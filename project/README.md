@@ -23,13 +23,13 @@ There is no logo. Set the name "Scheduler" in plain type: `display` or `heading`
 
 **Contrast.** Every text token reaches 4.5:1 on the grounds named in its usage note, in every theme. Control borders, icons and the focus ring reach 3:1.
 
-**Type.** One family, Geist, with Geist Mono for codes, both hosted on Google Fonts. Figures are tabular everywhere (`font-variant-numeric: tabular-nums`) so times and counts align. Use the styles: `display` (40) once per screen at most, `title` (28) for screens, `heading` (20) for cards, `body` (16) as default, `body-small` (14) for metadata, `caption` (12) for badges, `code` (32 mono, 48 in the CheckInCode component) for the 6-digit code. Never go below 12px; never use a weight above 600.
+**Type.** One sans stack and one mono stack. The sans stack asks the device for its own system font first (`-apple-system, BlinkMacSystemFont`), so Apple devices render their native font; every other device gets Geist, hosted on Google Fonts, with Geist Mono for codes. Never bundle or serve Apple's San Francisco files. The two faces have similar metrics, so the scale below holds for both. Figures are tabular everywhere (`font-variant-numeric: tabular-nums`) so times and counts align. Use the styles: `display` (40) once per screen at most, `title` (28) for screens, `heading` (20) for cards, `body` (16) as default, `body-small` (14) for metadata, `caption` (12) for badges, `code` (32 mono, 48 in the CheckInCode component) for the 6-digit code. Never go below 12px; never use a weight above 600.
 
 **Spacing.** A 4px base: `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-5` 24, `space-6` 32, `space-7` 48, `space-8` 64. Cards pad with `space-4`; gaps between cards are `space-4`; screen sections are `space-5` to `space-6` apart. Prefer more space to more borders.
 
 **Radius and shadow.** `radius-sm` 4 for badges and checkboxes, `radius-md` 8 for buttons and fields, `radius-lg` 12 for cards and banners, `radius-full` only for progress bars. Cards rest on a `line` hairline and `shadow-sm`; `shadow-md` is for sheets, menus and the undo toast. No other shadows, no gradients, no glass, no coloured side borders on cards.
 
-**Layout.** Mobile-first: ISAs use phones. One job per screen. The primary action is one tap away and sits at the bottom within thumb reach, full width. One column under 640px; at most two columns above. Content max width 640px for ISA flows; admin tables can run wider. Touch targets are at least 48px tall. Generous whitespace is the design.
+**Layout.** Mobile-first: ISAs use phones. One job per screen. The primary action is one tap away and sits at the bottom within thumb reach, full width. One column under 640px; at most two columns above. Content max width 640px for ISA flows; admin tables can run wider. Touch targets are at least `size-touch` (44px). Screens open with a large title (`display` or `title`), use a bottom tab bar on mobile and sheets for secondary tasks. Generous whitespace is the design.
 
 **Focus.** The focus ring is solid `focus-ring`, 2px wide after a 2px gap in the page colour, at least 3:1 on every surface. Never remove it.
 
@@ -56,16 +56,39 @@ The SDSU logo is not included. University marks need the university's permission
 
 ## Motion
 
-Minimal. Colour changes take 120ms ease. The CheckInCode bar moves linearly, one second per step. Nothing slides, bounces or pulses. Under `prefers-reduced-motion`, all transitions are off.
+Minimal. Colour changes take 120ms ease. Sheets and bars fade or move a short distance with a plain ease; no springs. The CheckInCode bar moves linearly, one second per step. Nothing slides, bounces or pulses. Under `prefers-reduced-motion`, all transitions are off.
 
 ## Accessibility
 
-Target WCAG 2.1 AA. Text 4.5:1, large text and controls 3:1, tap targets at least 48px, visible focus, full keyboard operation, one `h1` per screen. Every input has a visible `label`. Status is never colour alone. Errors and warnings use full sentences and are announced (`role="alert"` for new errors; banners are labelled regions). The countdown is a `progressbar` with `aria-valuetext` and a text line. The 6-digit code is an `img` role with an `aria-label` that spaces the digits so screen readers read them one by one. Respect `prefers-reduced-motion`. Text must reflow at 200% zoom.
+Target WCAG 2.1 AA. Text 4.5:1, large text and controls 3:1, tap targets at least `size-touch` (44px), visible focus, full keyboard operation, one `h1` per screen. Every input has a visible `label`. Status is never colour alone. Errors and warnings use full sentences and are announced (`role="alert"` for new errors; banners are labelled regions). The countdown is a `progressbar` with `aria-valuetext` and a text line. The 6-digit code is an `img` role with an `aria-label` that spaces the digits so screen readers read them one by one. Respect `prefers-reduced-motion`. Text must reflow at 200% zoom.
 
 ## Iconography
 
-No brand icons exist. As a substitute, use Lucide (https://lucide.dev, ISC licence), pinned to `lucide-static@0.469.0`: outline icons, 24px grid, 2px stroke, round caps and joins, `currentColor`. Draw them at 16px next to text and 20px in banners. The components inline the few they need (circle, user, check, x, ban, lock, triangle-alert). Pair every icon with a word; icons never stand alone except in the top bar. Do not use emoji or filled icons. Replace Lucide when the brand commissions its own set.
+No brand icons exist. As a substitute, use Lucide (https://lucide.dev, ISC licence), pinned to `lucide-static@0.469.0`: outline icons, 24px grid, 2px stroke, round caps and joins, `currentColor`. Draw them at 16px next to text and 20px in banners. The components inline the few they need (circle, user, check, x, ban, lock, triangle-alert). Pair every icon with a word; icons never stand alone except in the top bar. Do not use emoji or filled icons. Replace Lucide when the brand commissions its own set. SF Symbols are licensed only for apps on Apple platforms, so they never appear on the web; a future native iOS app may use them there only.
+
+## Glass
+
+Glass is the system's material for layered surfaces: a translucent fill, a backdrop blur (`blur-md`, with `saturate-glass`), a one-pixel specular edge (`glass-border` plus the inner highlight in `glass-shadow`) and a soft shadow. It gives depth and keeps content in view behind it. Build it with `GlassSurface`, never by hand. It is called Glass, nothing else.
+
+**Use glass for:** the top bar (`NavBar`), the bottom tab bar, sheets and modals, the floating action area, and cards over a tinted backdrop or imagery (`SlotCard` with `variant="glass"`).
+
+**Keep solid (`surface-raised`) for:** body text areas, long forms, data tables and the check-in code. Legibility comes first.
+
+**Text rule.** Text sits only on `glass-fill-strong` (strength `strong`), never on `glass-fill` (`regular`), which is for containers with no text of their own. `strong` is 92% opaque. Contrast was computed with the fill composited over white, black, `accent`, `accent-soft` and the success, danger and warning colours of each theme (blur only averages the backdrop, so these extremes bound it). Worst case for `ink`, `ink-muted` and `accent-text` on `strong` is at least 5.5:1 in every theme. `ink` on `regular` is at least 5.54:1 in every theme.
+
+**Fallbacks.** Glass turns into an opaque `surface-raised` with no blur in three cases: `@supports not (backdrop-filter: blur(1px))`, `prefers-reduced-transparency: reduce` and `prefers-contrast: more` (which also uses a `line-strong` border). Do not animate the blur; motion stays minimal and off under `prefers-reduced-motion`.
+
+**Backdrops.** Show glass over the system's own colours: `surface-sunken` with flat `accent-soft`, `line` and `accent` shapes. No gradients, no rainbow or purple-blue washes.
+
+## Third-party IP
+
+- Fonts: ask the device for its system font through the stack (`-apple-system, BlinkMacSystemFont`). Never bundle, host or serve San Francisco files. Geist is the hosted fallback.
+- Icons: no SF Symbols on the web. Lucide only. A native iOS app may use SF Symbols there only.
+- Apple's logo and marks are never used, and we never copy Apple screenshots, UI assets or icons. We follow general platform principles (clarity, deference to content, depth) in our own design.
+- Apple word marks appear only in referential phrases such as "works with Apple Calendar", less prominent than our name.
+- If we ship Wallet passes, the "Add to Apple Wallet" badge is used only as Apple's badge guidelines allow.
+- Do not use Apple's names for our own parts. Our material is Glass.
 
 ## Components
 
-`Button`, `TextField`, `StatusBadge`, `SlotCard`, `WarningBanner` and `CheckInCode` are in `components/bundle.js` as `window.Scheduler` (React 18, `components/bundle.css`). Each has a README with props and rules. This is a standard starter set because no brand components exist; build screens from these and the tokens before inventing new parts.
+`GlassSurface`, `NavBar`, `Button`, `TextField`, `StatusBadge`, `SlotCard`, `WarningBanner` and `CheckInCode` are in `components/bundle.js` as `window.Scheduler` (React 18, `components/bundle.css`). Each has a README with props and rules. This is a standard starter set because no brand components exist; build screens from these and the tokens before inventing new parts.

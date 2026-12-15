@@ -1,0 +1,13 @@
+<!-- @dsCard group="Glass" height=360 subtitle="Regular and strong, over a tinted backdrop" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlassSurface preview</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap"></head>
+<body>
+<div id="static"><div class="sc-stage"><div class="sc-stack"><div class="sc-backdrop"><span class="sc-backdrop__blob"></span><div class="sc-glass" style="padding:16px;margin-bottom:16px"><button type="button" class="sc-btn sc-btn--primary sc-btn--block">Claim slot</button></div><div class="sc-glass sc-glass--strong" style="padding:16px"><p style="margin:0;font-size:16px">Regular glass holds only opaque controls. Strong glass carries text: <span style="color:var(--ink-muted)">secondary text stays at 4.5:1.</span></p></div></div></div></div></div><div id="root"></div>
+<script>
+(function(){try{var S=window.Scheduler,R=window.React,D=window.ReactDOM;if(!S||!R||!D||!D.createRoot)return;var h=R.createElement,e=document.getElementById("root"),n=function(){};
+var stage=function(){return h("div",{className:"sc-stage"},h.apply(null,["div",{className:"sc-stack"}].concat([].slice.call(arguments))))};
+D.createRoot(e).render(h("div",{className:"sc-stage"},h("div",{className:"sc-stack"},h("div",{className:"sc-backdrop"},h("span",{className:"sc-backdrop__blob"}),h(S.GlassSurface,{style:{padding:16,marginBottom:16}},h(S.Button,{block:true},"Claim slot")),h(S.GlassSurface,{strength:"strong",style:{padding:16}},h("p",{style:{margin:0,fontSize:16}},"Regular glass holds only opaque controls. Strong glass carries text: ",h("span",{style:{color:"var(--ink-muted)"}},"secondary text stays at 4.5:1.")))))));document.getElementById("static").hidden=true;}catch(x){}})();
+</script>
+</body>
+</html>

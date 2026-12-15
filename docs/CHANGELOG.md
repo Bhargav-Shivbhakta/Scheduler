@@ -4,6 +4,8 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Rules catalog: 339 rules with IDs (`docs/rules/rules.yaml`); design pack gained a Privacy and operations controls section covering 15 previously undesigned rules; repo copies of both live docs re-synced.
+- Design system round-5 minor fixes applied (glass preview text, README contrast wording, 44 px confirm row).
 - Decision T-14: legal review gate for every feature; baseline legal review of everything designed so far started.
 - Decision P-24: Apple feel within Apple's licences; `docs/legal/third-party-ip.md` added (SF via system font stack only, no SF Symbols on web, no Apple logos, referential word marks; Wallet pass and native iOS app as options).
 - Decision P-23: Apple-style glass finish (Design team implementing). Decision T-13: Rule Inspector and rules catalog; Inspection team added; CLAUDE.md gains rule-traceability rules.

@@ -1,0 +1,13 @@
+<!-- @dsCard group="Glass" height=300 subtitle="Title and one action over content" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NavBar preview</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap"></head>
+<body>
+<div id="static"><div class="sc-stage"><div class="sc-stack"><div class="sc-backdrop" style="padding:0"><header class="sc-glass sc-glass--strong sc-navbar"><h1 class="sc-navbar__title">Open exams</h1><button type="button" class="sc-navbar__action">Filter</button></header><div style="padding:24px"><p class="sc-help" style="color:var(--ink)">Content scrolls under the bar and shows through the glass.</p><div style="height:72px"></div></div></div></div></div></div><div id="root"></div>
+<script>
+(function(){try{var S=window.Scheduler,R=window.React,D=window.ReactDOM;if(!S||!R||!D||!D.createRoot)return;var h=R.createElement,e=document.getElementById("root"),n=function(){};
+var stage=function(){return h("div",{className:"sc-stage"},h.apply(null,["div",{className:"sc-stack"}].concat([].slice.call(arguments))))};
+D.createRoot(e).render(h("div",{className:"sc-stage"},h("div",{className:"sc-stack"},h("div",{className:"sc-backdrop",style:{padding:0}},h(S.NavBar,{title:"Open exams",actionLabel:"Filter",onAction:n}),h("div",{style:{padding:24}},h("p",{className:"sc-help",style:{color:"var(--ink)"}},"Content scrolls under the bar and shows through the glass."),h("div",{style:{height:72}}))))));document.getElementById("static").hidden=true;}catch(x){}})();
+</script>
+</body>
+</html>

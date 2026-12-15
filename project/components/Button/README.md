@@ -14,6 +14,6 @@ Button starts one action: primary for the one thing a screen is for, secondary f
 
 ## Do / Don't
 - Do write "Claim slot", "Cancel my slot". Don't write "Submit", "OK" or "Click here".
-- Do keep the 48px height; it is the touch target.
+- Do keep the `size-touch` (44px) minimum; it is the touch target.
 - Don't put two primary buttons side by side.
 - Don't hide a disabled button's reason; say it in text nearby.

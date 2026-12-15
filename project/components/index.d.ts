@@ -6,10 +6,14 @@ export declare function TextField(props: TextFieldProps): React.ReactElement;
 export type SlotStatus = 'open' | 'assigned' | 'checked-in' | 'no-show' | 'cancelled' | 'locked';
 export interface StatusBadgeProps { status: SlotStatus; className?: string }
 export declare function StatusBadge(props: StatusBadgeProps): React.ReactElement;
-export interface SlotCardProps { name: string; when: string; room: string; slotsLeft: number; status?: SlotStatus; onClaim?: () => void; className?: string }
+export interface SlotCardProps { variant?: 'solid' | 'glass'; name: string; when: string; room: string; slotsLeft: number; status?: SlotStatus; onClaim?: () => void; className?: string }
 export declare function SlotCard(props: SlotCardProps): React.ReactElement;
 export interface WarningBannerProps { children: React.ReactNode; checked: boolean; onChange: React.ChangeEventHandler<HTMLInputElement>; onConfirm?: () => void; confirmLabel?: string; actionLabel?: string; id?: string; className?: string }
 export declare function WarningBanner(props: WarningBannerProps): React.ReactElement;
 export interface CheckInCodeProps { isaName: string; code: string; secondsLeft?: number; totalSeconds?: number; label?: string; className?: string }
 export declare function CheckInCode(props: CheckInCodeProps): React.ReactElement;
-declare global { interface Window { Scheduler: { Button: typeof Button; TextField: typeof TextField; StatusBadge: typeof StatusBadge; SlotCard: typeof SlotCard; WarningBanner: typeof WarningBanner; CheckInCode: typeof CheckInCode } } }
+export interface GlassSurfaceProps extends Omit<React.HTMLAttributes<HTMLElement>, 'className'> { as?: keyof JSX.IntrinsicElements; strength?: 'regular' | 'strong'; className?: string; children?: React.ReactNode }
+export declare function GlassSurface(props: GlassSurfaceProps): React.ReactElement;
+export interface NavBarProps { title: string; actionLabel?: string; onAction?: () => void; className?: string }
+export declare function NavBar(props: NavBarProps): React.ReactElement;
+declare global { interface Window { Scheduler: { GlassSurface: typeof GlassSurface; NavBar: typeof NavBar; Button: typeof Button; TextField: typeof TextField; StatusBadge: typeof StatusBadge; SlotCard: typeof SlotCard; WarningBanner: typeof WarningBanner; CheckInCode: typeof CheckInCode } } }

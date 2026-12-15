@@ -26,10 +26,17 @@ c("on-danger","ondang","Text and icons on a `danger` fill (destructive button)."
 c("warning","warn","Warning text and icon: the 20-hour banner. Dark amber in light, bright amber in dark (darker and lighter again in the SDSU themes, to keep its lightness apart from `danger`). Text "+G+" and on `warning-soft`. Always paired with a word and an icon."),
 c("warning-soft","warnsoft","Background of the warning banner. Text on it: `warning`, `ink`."),
 ]
+
+def g(n,l,d,u): return {"name":n,"value":{"light":l,"dark":d,"sdsu-light":l,"sdsu-dark":d},"usage":u}
+colors+=[
+g("glass-fill","rgba(255,255,255,0.70)","rgba(29,27,25,0.70)","Translucent material for glass containers with NO text of their own (floating action area, decorative panels, controls that carry their own opaque fill). Do not set text on it: only `ink` reaches 4.5:1 across every backdrop, `ink-muted` does not."),
+g("glass-fill-strong","rgba(255,255,255,0.92)","rgba(29,27,25,0.92)","Translucent material for glass that carries text: top bar, bottom tab bar, sheets, glass SlotCard. `ink`, `ink-muted` and `accent-text` reach 4.5:1 on it composited over white, black and every brand and status colour, in all four themes. Text on glass always sits on this token."),
+g("glass-border","rgba(255,255,255,0.75)","rgba(255,255,255,0.14)","One-pixel specular edge of a glass surface. Decorative only; never the sole boundary of a control."),
+]
 t={"name":"Scheduler","version":1,
 "color":{"themes":[{"id":"light","name":"Light"},{"id":"dark","name":"Dark"},{"id":"sdsu-light","name":"SDSU Light"},{"id":"sdsu-dark","name":"SDSU Dark"}],"tokens":colors},
 "type":{"fonts":[],
-"families":{"sans":"\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif","mono":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},
+"families":{"sans":"-apple-system, BlinkMacSystemFont, \"Geist\", system-ui, sans-serif","mono":"ui-monospace, \"Geist Mono\", monospace"},
 "groups":[{"name":"Text","family":"sans","styles":[
 {"name":"display","fontSize":"40px","lineHeight":"44px","fontWeight":600,"letterSpacing":"-0.025em","usage":"One per screen at most: page hero and onboarding.","sample":"Your week, at a glance"},
 {"name":"title","fontSize":"28px","lineHeight":"34px","fontWeight":600,"letterSpacing":"-0.02em","usage":"Screen titles.","sample":"Midterm 2, Room 214"},
@@ -44,5 +51,9 @@ t={"name":"Scheduler","version":1,
 "radius":{"tokens":[{"name":"radius-sm","value":"4px","usage":"Badges, checkboxes."},{"name":"radius-md","value":"8px","usage":"Buttons, text fields."},{"name":"radius-lg","value":"12px","usage":"Cards, banners, sheets."},{"name":"radius-full","value":"999px","usage":"Progress bars and pills only."}]},
 "shadow":{"tokens":[
 {"name":"shadow-sm","value":{"light":"0 1px 2px rgba(26,25,23,0.06)","dark":"0 1px 2px rgba(0,0,0,0.4)","sdsu-light":"0 1px 2px rgba(26,25,23,0.06)","sdsu-dark":"0 1px 2px rgba(0,0,0,0.4)"},"usage":"Resting cards. Pair with a `line` border."},
-{"name":"shadow-md","value":{"light":"0 8px 24px rgba(26,25,23,0.10)","dark":"0 8px 24px rgba(0,0,0,0.5)","sdsu-light":"0 8px 24px rgba(26,25,23,0.10)","sdsu-dark":"0 8px 24px rgba(0,0,0,0.5)"},"usage":"Sheets, menus and the undo toast only."}]}}
+{"name":"shadow-md","value":{"light":"0 8px 24px rgba(26,25,23,0.10)","dark":"0 8px 24px rgba(0,0,0,0.5)","sdsu-light":"0 8px 24px rgba(26,25,23,0.10)","sdsu-dark":"0 8px 24px rgba(0,0,0,0.5)"},"usage":"Sheets, menus and the undo toast only."},
+{"name":"glass-shadow","value":{"light":"0 8px 32px rgba(26,25,23,0.12), inset 0 1px 0 rgba(255,255,255,0.8), 0 0 0 1px rgba(26,25,23,0.05)","dark":"0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06)","sdsu-light":"0 8px 32px rgba(26,25,23,0.12), inset 0 1px 0 rgba(255,255,255,0.8), 0 0 0 1px rgba(26,25,23,0.05)","sdsu-dark":"0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12), 0 0 0 1px rgba(255,255,255,0.06)"},"usage":"Glass surfaces: soft drop shadow, a 1px inner top highlight (the specular edge) and a faint outer hairline. Use with `glass-border`."}]},
+"size":{"tokens":[{"name":"size-touch","value":"44px","usage":"Minimum touch target height and width (iOS 44pt). Buttons, text fields, the NavBar action and checkbox rows are at least this size."}]},
+"blur":{"tokens":[{"name":"blur-sm","value":"8px","usage":"Backdrop blur for small glass: chips, small controls."},{"name":"blur-md","value":"20px","usage":"Default backdrop blur: top bar, tab bar, glass cards."},{"name":"blur-lg","value":"32px","usage":"Sheets and modals over busy content."}]},
+"saturate":{"tokens":[{"name":"saturate-glass","value":"160%","usage":"Backdrop saturation behind glass, paired with `blur-md`."}]}}
 json.dump(t,open('/home/claude/scheduler/project/tokens.json','w'),indent=1)

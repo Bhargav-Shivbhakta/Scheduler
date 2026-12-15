@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Scheduler","components":[{"name":"Button"},{"name":"TextField"},{"name":"StatusBadge"},{"name":"SlotCard"},{"name":"WarningBanner"},{"name":"CheckInCode"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Scheduler","components":[{"name":"GlassSurface"},{"name":"NavBar"},{"name":"Button"},{"name":"TextField"},{"name":"StatusBadge"},{"name":"SlotCard"},{"name":"WarningBanner"},{"name":"CheckInCode"}]} */
 (function () {
   var React = window.React, h = React.createElement;
   var ICONS = {
@@ -45,16 +45,29 @@
     return h('span', { className: cx('sc-badge', 'sc-badge--' + p.status, p.className) }, h(Icon, { name: s[1] }), s[0]);
   }
 
+  function GlassSurface(p) {
+    var rest = Object.assign({}, p); ['as', 'strength', 'className', 'children'].forEach(function (k) { delete rest[k]; });
+    return h(p.as || 'div', Object.assign({}, rest, { className: cx('sc-glass', p.strength === 'strong' && 'sc-glass--strong', p.className) }), p.children);
+  }
+
+  function NavBar(p) {
+    return h(GlassSurface, { as: 'header', strength: 'strong', className: cx('sc-navbar', p.className) },
+      h('h1', { className: 'sc-navbar__title' }, p.title),
+      p.actionLabel ? h('button', { type: 'button', className: 'sc-navbar__action', onClick: p.onAction }, p.actionLabel) : null);
+  }
+
   function SlotCard(p) {
     var left = p.slotsLeft;
     var headId = React.useRef(nextId('sc-slot-')).current;
-    return h('article', { className: cx('sc-card', p.className), 'aria-labelledby': headId },
-      h('div', { className: 'sc-card__head' },
+    var inner = [
+      h('div', { className: 'sc-card__head', key: 'h' },
         h('h3', { className: 'sc-card__title', id: headId }, p.name),
         p.status ? h(StatusBadge, { status: p.status }) : null),
-      h('p', { className: 'sc-card__meta' }, p.when),
-      h('p', { className: 'sc-card__meta' }, p.room, ' · ', h('strong', null, left > 0 ? left + (left === 1 ? ' slot left' : ' slots left') : 'No slots left')),
-      left > 0 ? h(Button, { block: true, onClick: p.onClaim, 'aria-label': 'Claim a slot for ' + p.name }, 'Claim slot') : null);
+      h('p', { className: 'sc-card__meta', key: 'w' }, p.when),
+      h('p', { className: 'sc-card__meta', key: 'r' }, p.room, ' \u00b7 ', h('strong', null, left > 0 ? left + (left === 1 ? ' slot left' : ' slots left') : 'No slots left')),
+      left > 0 ? h(Button, { key: 'b', block: true, onClick: p.onClaim, 'aria-label': 'Claim a slot for ' + p.name }, 'Claim slot') : null];
+    if (p.variant === 'glass') return h(GlassSurface, { as: 'article', strength: 'strong', className: cx('sc-card', p.className), 'aria-labelledby': headId }, inner);
+    return h('article', { className: cx('sc-card', p.className), 'aria-labelledby': headId }, inner);
   }
 
   function WarningBanner(p) {
@@ -84,5 +97,5 @@
       h('p', { className: 'sc-code__time' }, expired ? 'This code has expired. Get a new one.' : 'This code expires in ' + s + ' seconds.'));
   }
 
-  window.Scheduler = Object.assign(window.Scheduler || {}, { Button: Button, TextField: TextField, StatusBadge: StatusBadge, SlotCard: SlotCard, WarningBanner: WarningBanner, CheckInCode: CheckInCode });
+  window.Scheduler = Object.assign(window.Scheduler || {}, { GlassSurface: GlassSurface, NavBar: NavBar, Button: Button, TextField: TextField, StatusBadge: StatusBadge, SlotCard: SlotCard, WarningBanner: WarningBanner, CheckInCode: CheckInCode });
 })();

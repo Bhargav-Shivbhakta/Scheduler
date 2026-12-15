@@ -282,7 +282,7 @@ Every screen does one job, the most common action is one tap away, and nobody ty
 2. Everything known is pre-filled (course, room, time, check-in times); people only confirm or change.
 3. Warnings are plain sentences with the numbers in them, never just a red icon.
 4. Mobile first for ISAs, because claiming and check-in happen on phones. Professors and the admin get the same layouts, wider.
-5. Calm visual style: SDSU colours as accents only, one type family, generous spacing, no clutter.
+5. Calm visual style with an Apple-style glass finish: translucent, blurred bars, sheets and floating surfaces with depth; long text, forms, tables and the check-in code stay solid. The product's own neutral brand, plus a colour theme per university (SDSU first). One type family, generous spacing, no clutter.
 6. Accessible to WCAG 2.1 AA: keyboard use, screen readers, sufficient contrast, no meaning shown by colour alone.
 7. Fast: the first screen loads in under 2 seconds on campus Wi-Fi, and every action confirms within 1 second.
 8. Every destructive action (drop, cancel, override) asks once, says what will happen, and can be undone for 10 seconds where possible.
@@ -366,6 +366,8 @@ Each role runs on the cheapest model that does it well, so the strongest model i
 | Legal and compliance | Claude Opus 5.5 drafts; a human lawyer approves | FERPA and data agreements, accessibility (VPAT), privacy policy and terms, breach plan, state-by-state checks |
 | Data | Claude Sonnet 5.5; Claude Haiku 5.5 for clean-up | Data model, import templates and checks, migrations, test data, forecasts and reports |
 | Design | Claude Sonnet 5.5 | Design system, screen designs, accessibility checks, keeping every screen simple and consistent |
+| Documentation | Claude Sonnet 5.5; Claude Haiku 5.5 for formatting | Keeping the GitHub repo (github.com/Bhargav-Shivbhakta/Scheduler) complete enough that any AI or person can resume with no chat history: HANDOFF.md, CLAUDE.md, decision log, verification records, changelog |
+| Inspection | Claude Sonnet 5.5 keeps the rules catalog; Claude Opus 5.5 inspects critical rules in a fresh session | Rule Inspector: every rule has an ID, every test is tagged with the rule it proves, CI fails if any rule is unproven, a traceability report each release, and a spot-check before every phase gate |
 
 A human lawyer, and the university's own IT and HR, make the final call on legal, security and employment questions. The AI teams prepare the work and flag issues.
 

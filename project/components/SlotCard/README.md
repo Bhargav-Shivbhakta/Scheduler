@@ -6,6 +6,7 @@ SlotCard shows one proctoring slot (exam, time, room, slots left) with a single 
 - `name` (required): exam name, such as "Midterm 2, CS 160".
 - `when` (required): a full, readable date and time range.
 - `room` (required), `slotsLeft` (required, number).
+- `variant`: `solid` (default) or `glass`. Glass uses strong glass and is for cards over a tinted backdrop or imagery; in a plain list use solid.
 - `status`: optional StatusBadge status shown top right.
 - `onClaim`: called when Claim slot is pressed. The button is removed when `slotsLeft` is 0.
 

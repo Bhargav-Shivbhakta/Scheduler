@@ -46,6 +46,8 @@ university's own IT and HR. AI teams prepare and flag.
 | Data analysis (Spring 2027 CS + CY) | `docs/data/spring-2027-enrollment-analysis.md` | — |
 | How the teams work | `docs/process/teams-and-workflow.md` | — |
 | Documentation rules | `docs/process/documentation-standards.md` | — |
+| Rules catalog (339 rules) and Rule Inspector | `docs/rules/` | — |
+| Legal reviews | `docs/legal/reviews/` | — |
 | Third-party IP (Apple fonts, icons, marks) | `docs/legal/third-party-ip.md` | — |
 | Design system | `docs/design/README.md` | https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC |
 | Session records | `docs/history/` | — |

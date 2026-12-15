@@ -1,0 +1,2780 @@
+# Rules catalog. Generated structure is hand-maintained from now on; see README.md.
+# IDs are stable and never reused. Status lifecycle: specified > designed > implemented > tested > verified (or retired).
+# Rules NOT covered by the design pack (status: specified). Each needs a design addition before it can be implemented:
+#   R-IMP-018: Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, peop
+#   R-EXM-006: There is no pre-semester posting deadline for exams.
+#   R-CLM-024: Claim is available one tap from the notification link and requires no typed input from the ISA.
+#   R-ALR-010: Every alert links directly to the one claim action.
+#   R-DRP-012: A drop asks for confirmation once, states what will happen, and can be undone for 10 seconds where possible.
+#   R-HRS-018: Visa or immigration status is never asked for or stored; one hours rule applies to everyone.
+#   R-CHK-016: An ISA can complete check-in in under 10 seconds (effort budget).
+#   R-SRV-004: Professors are never blocked for not completing the survey.
+#   R-SRV-019: The ISA survey takes about 30 seconds and the professor survey about 60 seconds to complete.
+#   R-SRV-020: Survey questions are configurable and are not hard-coded outside the proctoring pack (questions to be decided 
+#   R-SRV-031: A low score never triggers an automatic penalty; it flags coaching or training only.
+#   R-SRV-032: Incident reports use seat numbers and never student names.
+#   R-SRV-033: The Proctor Score does not affect claim priority or eligibility in release 1 (open question).
+#   R-NOT-002: Every notification links directly to the single action it asks for.
+#   R-NOT-011: Web push on iPhone requires the app added to the home screen, so email is always sent too.
+#   R-NOT-014: There is no in-app inbox or chat in release 1.
+#   R-SEC-038: New features are switched on per university with feature flags.
+#   R-SEC-042: Platform monitoring tracks errors, slow requests, failed notifications and cost per university, and alerts whe
+#   R-SEC-043: Data and hosting cache are in a US region.
+#   R-PRV-004: Visa or immigration status is never collected, stored or requested by any field, form or import column.
+#   R-PRV-011: Data is used only to run the service and never sold or used for ads or AI training.
+#   R-PRV-014: Check-in codes, tokens and secrets never appear in logs or error messages.
+#   R-PRV-015: Outside the US (e.g. GDPR) is not offered; data stays in a US region.
+#   R-PRV-016: An incident plan exists that meets the strictest breach-notification deadline of any state served.
+#   R-PRV-017: A data agreement making the platform a school official is signed with each university before production use; H
+#   R-A11Y-002: Every action is usable by keyboard alone with a visible focus indicator.
+#   R-A11Y-003: Every screen works with a screen reader (landmarks, labels, announcements for async results such as claim succ
+#   R-A11Y-004: Text and UI contrast meets WCAG 2.1 AA ratios (4.5:1 body, 3:1 large text and controls), including in every un
+#   R-A11Y-005: No meaning is conveyed by colour alone (status always has text or an icon plus label).
+#   R-A11Y-007: A VPAT / accessibility conformance report exists for buyers before commercial launch.
+#   R-A11Y-008: Touch targets are large enough for mobile use and pages reflow without horizontal scroll at 320 px width.
+#   R-UX-001: Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields.
+#   R-UX-002: Claiming a slot takes an ISA 1 tap from the notification.
+#   R-UX-003: Semester setup for an admin is 3 uploads plus one review screen.
+#   R-UX-004: The home screen shows only what needs action now: open slots, a due survey, an exam today.
+#   R-UX-005: Everything known (course, room, time, check-in times) is pre-filled; users only confirm or change.
+#   R-UX-006: Warnings are plain sentences with the numbers in them, never only a colour or icon.
+#   R-UX-007: ISA screens are mobile first; professor and admin screens use the same layouts, wider.
+#   R-UX-008: Visual style is calm: one type family, generous spacing, accent colours used as accents only.
+#   R-UX-009: Every destructive action (drop, cancel, override) asks once and states what will happen.
+#   R-UX-010: Destructive actions can be undone for 10 seconds where possible.
+#   R-UX-012: The product has its own neutral brand (pine accent, warm neutrals) by default and supports one theme per unive
+#   R-UX-013: A university theme changes only brand-carrying tokens; status colours, type, spacing and radii never change.
+#   R-UX-014: The SDSU theme uses the official palette (Bright Red #D41736, Dark Red #A6192E, Charcoal #2D2828, Black #00000
+#   R-UX-015: No university logo is shown until that university approves its use.
+#   R-UX-016: Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in
+#   R-CODE-015: Code is auto-formatted, has no unused code, and uses consistent names (lint check).
+#   R-CODE-016: Shared types are defined once per engine.
+#   R-CODE-018: Engines are built in dependency order and none starts until its dependencies pass verification.
+#   R-CODE-019: No feature goes live without automated tests for its rules, including the edge cases in the spec.
+#   R-DOC-002: Verification is by an agent in a fresh session that did not write the code; Opus verifies security-critical co
+#   R-DOC-003: Verification results are written to docs/verification/.
+#   R-DOC-004: A task is escalated to Opus only when a Sonnet agent fails it twice.
+#   R-DOC-005: If code and the source-of-truth documents disagree, work stops and the disagreement is raised, not silently fi
+#   R-DOC-006: Product rule changes are written to plan-and-spec.md plus a decisions row in the same session.
+#   R-DOC-007: Technical decisions are recorded as a decisions row; history is never edited, only superseded by a new row.
+#   R-DOC-008: HANDOFF.md and docs/CHANGELOG.md are updated at the end of every session.
+#   R-DOC-009: Each engine has a README.md next to index.ts describing purpose, public interface, events and invariants.
+#   R-DOC-010: Every verification round is written as a new file in docs/verification/ with date, subject, verifier, model, f
+#   R-DOC-011: Live docs and repo copies are kept in step, and the CHANGELOG notes each sync.
+#   R-DOC-012: Every rule ID in docs/rules/rules.yaml is stable, never reused, and retired rules keep status retired with the
+#   R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
+#   R-PERF-006: Every user action confirms within 1 second.
+#   R-PERF-007: Uptime during the semester is 99.9%.
+
+- id: R-ACC-001
+  rule: "Nobody can self-register; access requires the university's own sign-in plus an allowlist entry controlled by the department."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: P-04
+  design: ["system-design-pack.md#security-rules-model (blocking function)", "Identity.resolveSession"]
+  verify_by: [rules-test, unit, integration, e2e]
+  severity: critical
+  status: designed
+- id: R-ACC-002
+  rule: "The platform owner cannot read a university's data except for support cases the university approves, time-limited and audited."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["system-design-pack.md#threat-model (Insider misuse)", "orgs/{o} readable by nobody"]
+  verify_by: [rules-test, integration, manual]
+  severity: critical
+  status: designed
+- id: R-ACC-003
+  rule: "A University admin can connect SSO, create departments, appoint department admins and see university-wide reports, and nothing else beyond those."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Identity.createUnit", "Identity.appointAdmin", "units.create / admins.appoint"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-ACC-004
+  rule: "A Department admin can import schedule, enrollment and roster, set tiers, caps and hour limits, override locked exams, review disputes and export hours, only within their own unit."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Identity.requireRole", "api-contracts (unit_admin rows)"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-ACC-005
+  rule: "A professor is granted the host role automatically from the instructor field of the department's schedule import."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: P-04
+  design: ["Identity.deriveHostsFromSchedule", "system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-ACC-006
+  rule: "An ISA is granted the worker role only by the department admin's roster upload."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: P-04
+  design: ["Identity.upsertPeopleFromRoster"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ACC-007
+  rule: "A professor can post, edit and cancel only their own exams (caller pid is in the event's hostIds)."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Identity.requireHostOf", "events.create / update / cancel"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-ACC-008
+  rule: "A professor cannot show the check-in code or read assignments for another professor's exam in the same unit."
+  source: "system-design-pack.md#threat-model"
+  decision: P-21
+  design: ["Identity.requireHostOf", "attendance.code"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-ACC-009
+  rule: "One person can hold several roles (membership per unit) and each role sees only its own screens."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["system-design-pack.md#domain-model (Membership)", "orgs/{o}/units/{u}/memberships/{p}"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-ACC-010
+  rule: "A person removed from the roster loses access at their next sign-in (sign-in denied when no active roster record exists)."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["system-design-pack.md#security-rules-model (blocking function)"]
+  verify_by: [integration, e2e]
+  severity: critical
+  status: designed
+- id: R-ACC-011
+  rule: "When a person is removed from a roster, their future claimed slots are released and reposted with alerts to eligible ISAs."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Booking.releaseAllForPerson", "system-design-pack.md#key-data-flows (flow 9)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ACC-012
+  rule: "When a person is removed, their refresh tokens are revoked and every function rejects their tokens (revocation check), so no action succeeds after removal."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["tokensValidAfter", "system-design-pack.md#threat-model (Removed user keeps access)"]
+  verify_by: [integration, e2e]
+  severity: critical
+  status: designed
+- id: R-ACC-013
+  rule: "After removal, read access via security rules ends within 1 hour (token expiry); feedback, responses and ledgers also check tokensValidAfter."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["tokensValidAfter check in rules"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-ACC-014
+  rule: "Every admin action (override, approval, import) writes an audit entry that cannot be edited or deleted by any role."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Audit.record", "audit append-only"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-ACC-015
+  rule: "Only the unit admin can move, change or cancel an exam after its lock."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: ["events.update / events.cancel", "Calendar.updateEvent"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-IMP-001
+  rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: P-19
+  design: ["Import.startImport", "system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-IMP-002
+  rule: "Each import shows a review screen listing every problem with a one-click fix, and nothing goes live until the admin confirms the commit."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["Import.listIssues", "Import.applyFix", "Import.commitImport"]
+  verify_by: [unit, integration, e2e]
+  severity: critical
+  status: designed
+- id: R-IMP-003
+  rule: "An import flags a missing Class Nbr or Section column (needed to tell two sections of the same course apart)."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-004
+  rule: "The importer finds the real header row (row 2 in SDSU's enrollment file) instead of assuming row 1."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-005
+  rule: "Meeting times are read as text (e.g. '09:30 AM') and 'ARR' is treated as no fixed meeting time."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-006
+  rule: "Paired lab rows (an in-person row plus an ONLINE row with the same enrollment) are merged so students are not counted twice."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-007
+  rule: "Only lecture components LLC, LED and LEC create exam eligibility; LAB and TAC rows are used only as busy time for ISAs."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-008
+  rule: "Lectures with no instructor are flagged for the admin to assign an instructor or mark the course as having no exams."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["offerings.noExams", "system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-009
+  rule: "Large ONLINE lectures are flagged so the professor confirms whether exams are in person and gives a room."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-IMP-010
+  rule: "Faculty IDs are read as text, never as numbers (leading zeros kept), and mapped to university emails."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-IMP-011
+  rule: "Faculty IDs are used only for matching and are never stored in displayed fields, shown in the app, or committed to the repo."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit, e2e, integration]
+  severity: critical
+  status: designed
+- id: R-IMP-012
+  rule: "The import stores only head counts and never student names, IDs or grades; any such columns are dropped and reported."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-IMP-013
+  rule: "The ISA roster import reads name, university email and the courses the ISA is enrolled in, and stores enrollments to block time conflicts."
+  source: "plan-and-spec.md#data-sources-and-imports"
+  decision: P-09
+  design: ["people/{p}/enrollments", "Import engine"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-IMP-014
+  rule: "Spreadsheets are parsed as values only (formulas never evaluated) with file-size and row limits, stored privately."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["system-design-pack.md#threat-model (Malicious import file)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-IMP-015
+  rule: "On commit, a per-ISA transaction replaces only busyIntervals and enrolledOfferingIds in the booking record, never overwriting assignments or counts."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1 step 3)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-IMP-016
+  rule: "Busy times are stored as weekly patterns, not expanded dates, keeping each booking record under 100 KB."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["busyIntervals pattern"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-IMP-017
+  rule: "Each import writes an audit entry on commit."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Audit.record in commitImport"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-IMP-018
+  rule: "Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, people or busy blocks."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: []
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-IMP-019
+  rule: "Imported unit data is isolated per university and department (every written record carries orgId and unitId)."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["system-design-pack.md#firestore-data-model"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-EXM-001
+  rule: "A professor can post, move or cancel an exam at any time up to 7 days before it starts."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: ["Calendar.createEvent", "Calendar.updateEvent", "Rules.lockTimeFor"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-002
+  rule: "Each exam locks exactly 7 days (lockDays) before its start; lockAt = start minus 7 days."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: ["system-design-pack.md#key-data-flows (flow 2)", "policy.lockDays"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-003
+  rule: "An exam's ISA slots open at the same moment the exam locks."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: ["system-design-pack.md#key-data-flows (flow 3)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-004
+  rule: "The lock-and-open job runs every 5 minutes and, in one transaction per event, locks the event and opens its slots only if lockedAt is empty."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: P-14
+  design: ["Lock and open job", "lockedAt marker"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-005
+  rule: "Re-running or overlapping the lock job never opens slots twice or sends digests twice."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["lockedAt marker", "deterministic outbox IDs"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-006
+  rule: "There is no pre-semester posting deadline for exams."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: []
+  verify_by: [unit]
+  severity: minor
+  status: specified
+- id: R-EXM-007
+  rule: "Any number of exams per course is allowed, including a 4th midterm or no final."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-13
+  design: ["Calendar.createEvent (no count limit)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-008
+  rule: "A new exam pre-fills date, time, room and length from the class meeting, and all of them are editable."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 2 step 1)"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-EXM-009
+  rule: "An exam posted less than 7 days before its start locks immediately, is marked shortNotice and opens its slots in the same transaction."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-14
+  design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-010
+  rule: "A short-notice exam shows the note 'Short notice, staffing is not guaranteed.'"
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["event.shortNotice flag (copy text not specified)"]
+  verify_by: [unit, e2e]
+  severity: minor
+  status: designed
+- id: R-EXM-011
+  rule: "For a short-notice exam, unfilled alerts fire only for thresholds still ahead at the moment slots open."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-012
+  rule: "A host can correct a short-notice exam for 15 minutes after posting, through the same change path as an admin change so bookings and ledgers stay correct."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-EXM-013
+  rule: "Posting an exam whose start time has already passed is rejected."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 2 step 1)", "INVALID_INPUT"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-014
+  rule: "After the lock, a host's edit or cancel is rejected with EVENT_LOCKED."
+  source: "system-design-pack.md#api-contracts"
+  decision: P-14
+  design: ["EVENT_LOCKED"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-015
+  rule: "When an admin moves or cancels a locked exam, all signed-up ISAs are notified and their hours are released or moved to the right week."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8)", "Booking.applyEventChange"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-016
+  rule: "While an admin change is in progress the event is status 'changing', and claims and drops are refused with EVENT_CHANGING."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 1)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-017
+  rule: "If an exam stays 'changing' for more than 10 minutes, the unit admin and platform on-call are alerted."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-EXM-018
+  rule: "An admin change rechecks every assignee: conflicting assignments are released, credit minutes recomputed, and ledger minutes moved; retrying does nothing twice (keyed on assignment and event version)."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-019
+  rule: "Cancelling an exam releases every assignment, reduces ledgers, cancels queued reminders, pushes and emails assignees and emails the host."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-14
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 3)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-020
+  rule: "Event edits use optimistic versioning; a stale version returns VERSION_CONFLICT."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["event.version", "VERSION_CONFLICT"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-EXM-021
+  rule: "An exam's check-in window and slots follow the event's lock state (status transitions only along the slot lifecycle; only the Booking engine changes slot state)."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: null
+  design: ["Slot lifecycle diagram"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-022
+  rule: "A slot has exactly seven states and only the Booking engine changes a slot's state."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: null
+  design: ["Slot lifecycle (7 states)"]
+  verify_by: [unit, lint, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-023
+  rule: "The admin dashboard lists courses with no exams posted yet."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["Reporting.coursesWithoutExams", "reports.noExams"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-EXM-024
+  rule: "The admin forecast screen totals slots and hours per week as exams are posted and compares them with ISA capacity."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["Reporting.forecast", "reports.forecast"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-STF-001
+  rule: "Staffing tier 1-30 students requires 1 ISA."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots", "policy.tiers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-002
+  rule: "Staffing tier 31-70 students requires 2 ISAs."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots", "policy.tiers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-003
+  rule: "Staffing tier 71-110 students requires 3 ISAs."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots", "policy.tiers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-004
+  rule: "Staffing tier 111+ students requires 4 ISAs."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots", "policy.tiers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-005
+  rule: "Tier boundaries are exact: 30->1, 31->2, 70->2, 71->3, 110->3, 111->4 ISAs."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-006
+  rule: "Tiers are department settings editable only by the unit admin; the 111 vs 125 top-tier boundary is configurable."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["policy.tiers", "policy.update"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-STF-007
+  rule: "The professor is always in the room and never takes an ISA slot or counts toward required slots."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-12
+  design: ["Rules.requiredSlots"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-STF-008
+  rule: "An exam split across rooms gets at least 1 ISA per room: requiredSlots = max(tier, rooms) + extra."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["Rules.requiredSlots", "system-design-pack.md#key-data-flows (flow 2 step 2)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-009
+  rule: "A professor can request extra ISAs beyond the tier and can never request fewer."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["requestedExtraSlots", "Rules.requiredSlots"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-010
+  rule: "The number of slots created for an exam equals requiredSlots, and slots are separate documents."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-04
+  design: ["events/{e}/slots/{s}"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-011
+  rule: "An ISA slot's credit equals exam length plus 15 minutes before and 15 after, rounded up to the next 30 minutes."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-06
+  design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-012
+  rule: "Credit rounding examples hold: a 50-minute exam credits 90 minutes; a 75-minute exam credits 120 minutes; a 60-minute exam credits 90 minutes."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-06
+  design: ["Hours.creditMinutesFor"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-013
+  rule: "Credit minutes are recomputed when an exam's time or length changes."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-014
+  rule: "The Spring 2027 forecast (15 exams need 1 ISA, 21 need 2, 7 need 3) yields 78 slots per round."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: null
+  design: ["Rules.requiredSlots", "Reporting.forecast"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-CLM-001
+  rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-14
+  design: ["system-design-pack.md#key-data-flows (flow 3)", "digest per eligible worker"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-002
+  rule: "A claim is rejected with NOT_ELIGIBLE unless the person is an active member of the unit on the roster."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-04
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 2)"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-CLM-003
+  rule: "A claim is rejected when it overlaps any of the ISA's own classes or blocked times (busyIntervals)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-09
+  design: ["Rules.checkEligibility", "busyIntervals"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-004
+  rule: "A claim is rejected when it overlaps another assignment the ISA already holds, in any department."
+  source: "system-design-pack.md#key-data-flows"
+  decision: T-09
+  design: ["Rules.checkEligibility", "booking.assignments"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-005
+  rule: "A claim is rejected when the ISA is enrolled in the exam's course (offering in enrolledOfferingIds)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: null
+  design: ["Rules.checkEligibility", "enrolledOfferingIds"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-006
+  rule: "An ISA can hold at most 3 claims per week; a 4th claim in the same week is rejected with a weekly-cap reason."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-08
+  design: ["Rules.checkEligibility", "policy.weeklyClaimCap"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-007
+  rule: "An ISA can hold at most 1 shift per day; a 2nd claim on the same day is rejected with a daily-cap reason."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-08
+  design: ["Rules.checkEligibility", "policy.dailyShiftCap"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-008
+  rule: "Caps (3/week, 1/day) are department settings, changeable only by the unit admin."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-08
+  design: ["policy.weeklyClaimCap", "policy.dailyShiftCap", "policy.update"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-009
+  rule: "An event counts in the ISO week (in the organization's time zone) in which it starts, for cap and ledger purposes."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["Hours.weekKeyFor"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-010
+  rule: "The weekly cap is counted per person across all departments of the organization."
+  source: "system-design-pack.md#key-data-flows"
+  decision: T-09
+  design: ["per-person booking record"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-011
+  rule: "A claim is rejected while the ISA has any pending mandatory survey (pendingSurveyCount > 0)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-17
+  design: ["Rules.checkEligibility", "pendingSurveyCount"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-012
+  rule: "A claim is rejected unless the slot is open (an expired hold counts as open) and the event is locked and not started."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 2)", "EVENT_STARTED"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-013
+  rule: "Claims are first come first served: slots are claimable by any eligible ISA the moment they open, with no priority by score."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-08
+  design: ["Booking.claimSlot"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-014
+  rule: "A claim runs inside one Firestore transaction that checks caps, conflicts, lock, survey gate and hours and writes slot, assignment, booking record, ledger, audit, event and calendar message together."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 4)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-015
+  rule: "A claim transaction uses no queries; every value comes from documents read by path."
+  source: "system-design-pack.md#key-data-flows"
+  decision: T-09
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 1)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-016
+  rule: "When two ISAs claim the last slot at once, exactly one succeeds and the other receives SLOT_TAKEN."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-08
+  design: ["SLOT_TAKEN", "transaction retry"]
+  verify_by: [integration, load, unit]
+  severity: critical
+  status: designed
+- id: R-CLM-017
+  rule: "An ISA who loses a claim race is shown similar open slots straight away (attached to SLOT_TAKEN)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: null
+  design: ["SLOT_TAKEN with similar slots"]
+  verify_by: [integration, e2e]
+  severity: major
+  status: designed
+- id: R-CLM-018
+  rule: "After 5 contention retries with jittered back-off, a claim returns BUSY_RETRY."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["BUSY_RETRY"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-019
+  rule: "Claiming a slot the ISA already holds returns that assignment (idempotent) instead of an error."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["claim idempotency"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-020
+  rule: "A claim moves the slot to assigned, increments the slot version and records claimedAt."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 4)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-021
+  rule: "Concurrent claims by one person across departments and weeks never exceed the weekly cap, daily cap or hour limits."
+  source: "system-design-pack.md#threat-model"
+  decision: T-09
+  design: ["per-person booking record and ledger"]
+  verify_by: [integration, load]
+  severity: critical
+  status: designed
+- id: R-CLM-022
+  rule: "Claiming never leaves the same ISA assigned to two slots that overlap in time."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: null
+  design: ["booking.assignments overlap check"]
+  verify_by: [integration, load, unit]
+  severity: critical
+  status: designed
+- id: R-CLM-023
+  rule: "A busy block that overlaps a slot the ISA already holds is saved with a warning and the ISA is asked to drop or keep that slot."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (end note)", "Calendar.setBusyBlock"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CLM-024
+  rule: "Claim is available one tap from the notification link and requires no typed input from the ISA."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-ALR-001
+  rule: "An unfilled-slot alert is sent at 72 hours before the exam to every eligible ISA by urgent push and email."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-10
+  design: ["Unfilled alerts job", "policy.alertHours [72,48,24]"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-002
+  rule: "An unfilled-slot alert repeats at 48 hours before the exam."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-10
+  design: ["Unfilled alerts job", "policy.alertHours"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-003
+  rule: "An unfilled-slot alert repeats at 24 hours before the exam and also notifies the professor (email) and the admin (email plus dashboard)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-10
+  design: ["Unfilled alerts job"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-004
+  rule: "Alerts are sent only for exams that still have unfilled slots."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-10
+  design: ["slot.unfilled"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-ALR-005
+  rule: "Each threshold sends exactly one alert per recipient even if the job runs repeatedly (alertsSent[] marker and deterministic outbox ID)."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: T-06
+  design: ["alertsSent[]", "outbox id {eventId}_{threshold}_{recipient}"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-006
+  rule: "The unfilled-alerts job runs every 15 minutes."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["Unfilled alerts job"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-ALR-007
+  rule: "Alerts go only to eligible ISAs (after caps, conflicts and survey gate are considered), not to every roster member."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: null
+  design: ["Rules.checkEligibility used by digest"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-ALR-008
+  rule: "Alert messages come only from the platform; ISAs never email each other and no ISA contact details appear in any message."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-10
+  design: ["system-design-pack.md#threat-model (Notification leak)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-009
+  rule: "Alert text includes course, kind, day, time, room and number of proctors still needed."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: null
+  design: ["notification templates"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-ALR-010
+  rule: "Every alert links directly to the one claim action."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: specified
+- id: R-DRP-001
+  rule: "An ISA can drop a claimed slot at any time while the event is locked and has not started."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-11
+  design: ["Booking.releaseSlot", "slots.drop"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-DRP-002
+  rule: "A drop after the exam has started is rejected with EVENT_STARTED."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["EVENT_STARTED"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-DRP-003
+  rule: "A dropped slot reopens instantly (state open, private assignment cleared) and every eligible ISA is alerted."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-11
+  design: ["system-design-pack.md#key-data-flows (flow 5)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-DRP-004
+  rule: "A drop reduces the person's booking record and ledger in the same transaction."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 5)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-DRP-005
+  rule: "A drop less than 24 hours (lateDropHours) before the exam start is recorded as a late drop."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-11
+  design: ["drops.late", "policy.lateDropHours"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-DRP-006
+  rule: "A drop at exactly 24 hours or more before start is not a late drop."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-11
+  design: ["policy.lateDropHours"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-DRP-007
+  rule: "A late drop counts against reliability in the Proctor Score."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-15
+  design: ["drops record", "Feedback.computeScore"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-DRP-008
+  rule: "The professor receives a short notice when a proctor drops and the slot is reposted."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: P-11
+  design: ["slot.released event; notification matrix"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-DRP-009
+  rule: "The dropping ISA's queued reminders for that slot are cancelled."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["Notifications.cancelQueued"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-DRP-010
+  rule: "A drop record (event, slot, person, time, late flag) is stored in drops."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["units/{u}/drops"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-DRP-011
+  rule: "Dropping a slot the ISA no longer holds returns the current state, not an error."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["drop idempotency"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-DRP-012
+  rule: "A drop asks for confirmation once, states what will happen, and can be undone for 10 seconds where possible."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-HRS-001
+  rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["orgs/{o}/people/{p}/ledgers/{weekKey}", "softWeeklyMinutes 1200"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-002
+  rule: "When allocated plus proctoring is 20 hours or less, no hours message is shown."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["Hours.checkHours"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-HRS-003
+  rule: "When allocated plus proctoring would exceed 20 hours, the claim requires confirmation and returns NEEDS_HOUR_CONFIRMATION without one."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["Hours.checkHours", "NEEDS_HOUR_CONFIRMATION"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-004
+  rule: "Exactly 20 hours does not trigger the warning; 20 hours 30 minutes does."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["Hours.checkHours"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-005
+  rule: "The over-20 warning is a plain bold sentence showing the numbers (grading allocated + proctoring = total, and the limit)."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["NEEDS_HOUR_CONFIRMATION message"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-HRS-006
+  rule: "To continue past the soft cap the ISA ticks 'I confirm my total hours this week will not exceed 20.'"
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["slots.claim confirmation"]
+  verify_by: [e2e]
+  severity: major
+  status: designed
+- id: R-HRS-007
+  rule: "The confirmation is bound to the specific slot and projected minutes and saved with a timestamp in the ledger."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["ledger.confirmations (slotPath, projectedMinutes, at)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-008
+  rule: "A confirmation for a different slot or different minutes is rejected."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-07
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-009
+  rule: "Proctoring hours alone can never exceed 20 hours (proctoringHardWeeklyMinutes 1200) in a week; the claim is rejected with HOUR_CAP_HARD even with confirmation."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["proctoringHardWeeklyMinutes", "HOUR_CAP_HARD"]
+  verify_by: [unit, integration, load]
+  severity: critical
+  status: designed
+- id: R-HRS-010
+  rule: "Hour limits are applied per person across all departments, not per department."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-09
+  design: ["org-level policy", "per-person ledger"]
+  verify_by: [integration, load]
+  severity: critical
+  status: designed
+- id: R-HRS-011
+  rule: "Allocated grading hours per ISA are set by the unit admin (setAllocation) or default from the membership's defaultGradingMinutesPerWeek."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-05
+  design: ["Hours.setAllocation", "ledger.setAllocation"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-012
+  rule: "Ledger remaining time equals appointment cap minus allocated minus proctoring minutes."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: null
+  design: ["ledger fields"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-HRS-013
+  rule: "Every Monday at 7:00 local time each ISA gets an email with their week (grading allocated, proctoring claimed)."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["Weekly summary job"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-014
+  rule: "The weekly summary is queued once per ISA per week even if the hourly job repeats."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["deterministic outbox ID"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-015
+  rule: "The admin sees a for-information list of ISAs whose allocated plus claimed hours exceed 20, and nobody is blocked by it."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["Reporting.overCapList", "ledger.overCap", "reports.overCap"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-016
+  rule: "Hours are never lost or double-counted across drops, claims and admin moves: ledger proctoring minutes always equal the sum of the person's assignment credit minutes for that week."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["ledger invariants"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-017
+  rule: "Hours export per unit is available to the unit admin as a short-lived signed URL and the read is audited."
+  source: "plan-and-spec.md#roles-and-access"
+  decision: null
+  design: ["Reporting.hoursExport", "reports.hours"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-018
+  rule: "Visa or immigration status is never asked for or stored; one hours rule applies to everyone."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: null
+  design: []
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-CHK-001
+  rule: "From 30 minutes before the exam start until the exam ends, the professor's exam page lists the assigned ISAs for check-in."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["system-design-pack.md#key-data-flows (flow 7 step 1)", "policy.checkInWindow"]
+  verify_by: [unit, e2e, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-002
+  rule: "Outside that window (before start minus 30 minutes, or after the exam ends) no code is shown and check-in is rejected."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-21
+  design: ["Attendance.currentCode", "CODE_INVALID"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-003
+  rule: "Only the host of the event can request an ISA's code (attendance.code); other hosts, ISAs and admins are rejected with NOT_AUTHORIZED."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["Identity.requireHostOf", "attendance.code"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-CHK-004
+  rule: "Each ISA gets a personal 6-digit code (and QR code) computed as HMAC(secret key, eventId + personId + 60-second window)."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["Attendance.currentCode", "system-design-pack.md#key-data-flows (flow 7)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-005
+  rule: "The code rotates every 60 seconds."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["60-second window"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-006
+  rule: "A code works only for the ISA it was issued to; another ISA's valid code is rejected with CODE_INVALID."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["personId in HMAC"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-CHK-007
+  rule: "The server accepts a code for the current 60-second window plus 10 seconds of grace, and rejects older codes."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-21
+  design: ["10-second grace"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-008
+  rule: "Check-in attempts are limited to 5 per minute per person; the 6th returns RATE_LIMITED."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: P-21
+  design: ["rateLimits/{p}_{action}", "RATE_LIMITED"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-009
+  rule: "Check-in codes are never stored; they are computed on the server from a secret key held in Secret Manager."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["Secret Manager"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-010
+  rule: "A code is shown only to the host when they tap that ISA's name in person; an ISA cannot request their own code."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["attendance.code (host only)"]
+  verify_by: [unit, integration, e2e]
+  severity: critical
+  status: designed
+- id: R-CHK-011
+  rule: "A successful check-in is saved with a timestamp and method (code)."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: null
+  design: ["units/{u}/checkins/{e}_{p}", "attendance.checkIn"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CHK-012
+  rule: "Only the person assigned to the slot can check in for that event (an unassigned ISA with a code is rejected)."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["attendance.checkIn caller assignee"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-013
+  rule: "Check-in is idempotent: a second check-in does not overwrite the first timestamp (deterministic ID)."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["checkins/{e}_{p}"]
+  verify_by: [unit, integration]
+  severity: minor
+  status: designed
+- id: R-CHK-014
+  rule: "The professor can tap 'Mark present' for an ISA as a backup, recorded with method host-confirmed and a host timestamp."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-21
+  design: ["Attendance.hostConfirm", "attendance.confirm"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-CHK-015
+  rule: "A claimed slot with no check-in and no professor confirmation by the end of the exam becomes no_show."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: null
+  design: ["Close out job", "attendance.noShow"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-016
+  rule: "An ISA can complete check-in in under 10 seconds (effort budget)."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-CHK-017
+  rule: "Check-in by an ISA who is absent cannot succeed: no valid code exists for them unless the host hands it out in person (absent-worker test with a valid code from another source fails)."
+  source: "system-design-pack.md#threat-model"
+  decision: P-21
+  design: ["threat model: Faked attendance"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-018
+  rule: "Check-in records are readable only by the person, the event's hosts and the unit admin."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules: checkins"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-001
+  rule: "When an event ends, the Close out job creates survey records with deterministic IDs (one professor-to-ISA and one ISA-to-professor per assigned ISA); re-running creates no duplicates."
+  source: "system-design-pack.md#key-data-flows"
+  decision: T-06
+  design: ["Close out job", "Feedback.createPendingSurveys"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-002
+  rule: "The Close out job runs every 15 minutes."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["Close out job"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-SRV-003
+  rule: "The professor survey on each ISA's strictness and proctoring behavior is sent right after the exam."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-16
+  design: ["survey.due"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-004
+  rule: "Professors are never blocked for not completing the survey."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-16
+  design: []
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-005
+  rule: "Professor survey reminders go out at 24 and 72 hours after the exam."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-16
+  design: ["Survey reminders job"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-006
+  rule: "The ISA survey is mandatory after every exam; creating it raises the ISA's pendingSurveyCount."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["pendingSurveyCount", "Close out job"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-007
+  rule: "While pendingSurveyCount > 0 the ISA cannot claim new slots, but slots already claimed stay theirs."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["Rules.checkEligibility surveyGate"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-008
+  rule: "ISA survey reminders go out at 24 and 48 hours after the exam."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["Survey reminders job"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-009
+  rule: "After an ISA's last exam of the term the survey gate is not applied; the ISA only receives 'Feedback needed' notifications."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["surveys.lastEventOfTerm", "system-design-pack.md#key-data-flows (flow 9)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-010
+  rule: "Each survey submission lowers pendingSurveyCount, updates the ISA's feedback view and completes the survey exactly once."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["Feedback.submitResponse"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-011
+  rule: "A blocked ISA who taps Claim on an urgent slot is taken to the survey first and the slot is held for 2 minutes while they finish."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["Booking.holdSlot", "slots.hold"]
+  verify_by: [unit, integration, e2e]
+  severity: critical
+  status: designed
+- id: R-SRV-012
+  rule: "A survey hold is allowed only for a worker with a pending survey and only on a slot whose exam is within 72 hours; otherwise HOLD_NOT_ALLOWED."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["HOLD_NOT_ALLOWED"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-013
+  rule: "A worker can have at most one active hold at a time and at most 3 holds per day."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["activeHold", "holdsToday"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-014
+  rule: "A hold reserves the slot for exactly 2 minutes (holdUntil); after expiry every read treats the slot as open."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-17
+  design: ["slot.holdUntil"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-015
+  rule: "A hold never lifts the survey gate: submitting the survey runs the full claim checks, and the claim completes only if they all pass."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["Survey-gate bypass control"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-016
+  rule: "If another survey is still pending or an hour confirmation is needed after submitting, the hold stays and the app asks the ISA to finish the claim."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 6)"]
+  verify_by: [integration, e2e]
+  severity: major
+  status: designed
+- id: R-SRV-017
+  rule: "Holding a slot already held by the same worker returns the existing holdUntil."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["hold idempotency"]
+  verify_by: [unit, integration]
+  severity: minor
+  status: designed
+- id: R-SRV-018
+  rule: "Surveys are readable only by their rater and the unit admin; responses only by the rater and the unit admin."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules: surveys, responses"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-019
+  rule: "The ISA survey takes about 30 seconds and the professor survey about 60 seconds to complete."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e, manual]
+  severity: minor
+  status: specified
+- id: R-SRV-020
+  rule: "Survey questions are configurable and are not hard-coded outside the proctoring pack (questions to be decided later)."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: null
+  design: []
+  verify_by: [lint]
+  severity: minor
+  status: specified
+- id: R-SRV-021
+  rule: "Proctor Score is 70% professor ratings plus 30% reliability."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["Feedback.computeScore"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-022
+  rule: "Professor ratings in the score weight recent exams more than older ones."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["Feedback.computeScore (weighting not defined)"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-SRV-023
+  rule: "Reliability is computed automatically from on-time check-in, no-shows and late drops."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["Feedback.computeScore", "checkins", "drops"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-SRV-024
+  rule: "The score is shown only after 3 rated exams; with 2 or fewer there is no score displayed."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["score recomputed once 3 rated exams exist"]
+  verify_by: [unit, e2e, integration]
+  severity: critical
+  status: designed
+- id: R-SRV-025
+  rule: "Every rating, check-in and drop is stored per exam, giving a semester-by-semester record."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["feedback.items[]"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-026
+  rule: "An ISA can see their own score and every rating, without the rater's ID."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["feedback/{p}", "rules: feedback"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-027
+  rule: "An ISA can dispute any rating with a note, and the dispute is routed to the unit admin."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["Feedback.disputeRating", "ratings.dispute"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SRV-028
+  rule: "Only the unit admin can resolve a dispute, and the resolution is audited."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["Feedback.resolveDispute", "disputes.resolve"]
+  verify_by: [unit, integration, rules-test]
+  severity: major
+  status: designed
+- id: R-SRV-029
+  rule: "Professors cannot read other professors' ratings of an ISA."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: ["rules: responses (rater only)"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-030
+  rule: "Survey ratings are visible only to the rated ISA, the professor who wrote them and the admin."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["rules: feedback, responses"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-031
+  rule: "A low score never triggers an automatic penalty; it flags coaching or training only."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-15
+  design: []
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-SRV-032
+  rule: "Incident reports use seat numbers and never student names."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: null
+  design: []
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-033
+  rule: "The Proctor Score does not affect claim priority or eligibility in release 1 (open question)."
+  source: "plan-and-spec.md#open-questions"
+  decision: P-15
+  design: []
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-SRV-034
+  rule: "Reads of scores, feedback, responses and exports are logged via recordRead."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["Audit.recordRead"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-001
+  rule: "Notifications are sent by push and email, and email is always sent in addition to push."
+  source: "plan-and-spec.md#notifications"
+  decision: P-03
+  design: ["Notifications.enqueue (channel)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-002
+  rule: "Every notification links directly to the single action it asks for."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: specified
+- id: R-NOT-003
+  rule: "Slots-open notification (7 days before) goes to all eligible ISAs only, not to professor or admin."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["notification matrix"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-004
+  rule: "At 24 hours unfilled, the professor gets an email and the admin gets an email plus a dashboard entry."
+  source: "plan-and-spec.md#notifications"
+  decision: P-10
+  design: ["Unfilled alerts job"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-005
+  rule: "A drop notifies all eligible ISAs by push and email, the professor with a short notice, and the admin on the dashboard."
+  source: "plan-and-spec.md#notifications"
+  decision: P-11
+  design: ["slot.released"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-006
+  rule: "An admin move or cancel notifies signed-up ISAs by push and email, the professor by email, and writes an audit entry."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 8 step 3)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-007
+  rule: "Assigned ISAs get an exam reminder 24 hours and 2 hours before the exam; the professor gets one 24 hours before."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["Exam reminders job"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-008
+  rule: "Survey-due notifications and reminders follow the ISA (24 h, 48 h) and professor (24 h, 72 h) schedules, and the admin dashboard shows the pending count."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["Survey reminders job", "Reporting"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-009
+  rule: "A user can mute non-urgent notification types, and muted types are skipped by the outbox sender."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["Notifications.updatePrefs", "Outbox sender"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-010
+  rule: "Urgent staffing alerts and survey reminders cannot be muted."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: ["prefs.update mutable types only"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-011
+  rule: "Web push on iPhone requires the app added to the home screen, so email is always sent too."
+  source: "plan-and-spec.md#notifications"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-NOT-012
+  rule: "Each user has a personal .ics calendar feed (/ics/{token}) that updates automatically when claims, drops or changes happen."
+  source: "plan-and-spec.md#notifications"
+  decision: P-03
+  design: ["Notifications.calendarFeed", "calendar-feed refresh message"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-013
+  rule: "Only a hash of the calendar token is stored, and rotating the token invalidates the old URL."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["calendarTokenHash", "calendar.rotateToken"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-NOT-014
+  rule: "There is no in-app inbox or chat in release 1."
+  source: "plan-and-spec.md#notifications"
+  decision: P-03
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-NOT-015
+  rule: "Messages are queued in the outbox with deterministic IDs and are written in the same transaction as the change that caused them."
+  source: "system-design-pack.md#engine-interfaces"
+  decision: T-06
+  design: ["Notifications.enqueue(tx)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-016
+  rule: "The outbox sender runs every minute, leases up to 500 messages, sends with an idempotency key, retries with back-off and never sends a message twice."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: T-06
+  design: ["Outbox sender job", "leaseUntil"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-017
+  rule: "Templates receive only the recipient's own data and contain no student names or other people's details."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["Notification leak control"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-018
+  rule: "A failed message is retried and recorded (message.failed) and failed notifications raise a monitoring alert."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["message.failed", "monitoring"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-NOT-019
+  rule: "Slot-opening digests for a full midterm week at the largest expected university are all sent within 10 minutes."
+  source: "system-design-pack.md#repo-ci-and-environments"
+  decision: null
+  design: ["Load tests"]
+  verify_by: [load]
+  severity: major
+  status: designed
+- id: R-SEC-001
+  rule: "Each university signs in through its own SSO (SAML or OIDC) in its own Identity Platform tenant."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-03
+  design: ["ssoTenantId", "Identity Platform tenant per org"]
+  verify_by: [integration, e2e]
+  severity: critical
+  status: designed
+- id: R-SEC-002
+  rule: "The blocking sign-in function rejects accounts from outside the university."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["system-design-pack.md#security-rules-model (blocking function)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-003
+  rule: "The blocking sign-in function rejects a university account that is not on any department's allowlist."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: P-04
+  design: ["system-design-pack.md#security-rules-model (blocking function)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-004
+  rule: "The blocking function matches people by a stable SSO attribute (persistent NameID or eduPersonPrincipalName), not by email alone."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["samlSubject"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-005
+  rule: "The blocking function verifies that the sign-in tenant belongs to the person's organization."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["orgs/{o}.ssoTenantId"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-006
+  rule: "Admin accounts must use multi-factor sign-in."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Identity Platform MFA"]
+  verify_by: [integration, e2e]
+  severity: critical
+  status: designed
+- id: R-SEC-007
+  rule: "Sessions end after 12 hours of inactivity by default, adjustable per organization."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["session policy"]
+  verify_by: [integration, e2e]
+  severity: major
+  status: designed
+- id: R-SEC-008
+  rule: "ID tokens carry orgId, pid, oa and a unit-role map; above 15 memberships the map is omitted and rules read the membership document."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["custom claims"]
+  verify_by: [unit, rules-test]
+  severity: major
+  status: designed
+- id: R-SEC-009
+  rule: "Roles are authoritative from membership documents; token claims are only a fast path for rules."
+  source: "system-design-pack.md#engine-interfaces"
+  decision: null
+  design: ["ctx built from membership docs"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-010
+  rule: "Firestore security rules deny everything by default."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["firestore.rules default deny"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-011
+  rule: "The browser never writes to Firestore: every client write is denied by rules in every collection."
+  source: "CLAUDE.md#privacy-rules"
+  decision: T-02
+  design: ["Security rules model (Browser writes: None)"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-012
+  rule: "Every state change (claim, drop, check-in, exam edit, lock, override) runs in a Cloud Function with server credentials."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-02
+  design: ["API contracts"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-013
+  rule: "Every function takes full resource paths and checks that the path's organization and unit match the caller's ctx before checking role."
+  source: "system-design-pack.md#engine-interfaces"
+  decision: null
+  design: ["ctx", "full resource paths"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-014
+  rule: "Every function validates input against a schema and returns INVALID_INPUT on failure, never an untyped exception."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["typed errors"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-015
+  rule: "Functions never trust browser-supplied IDs for assignee, hours or roles; they are resolved on the server (fuzz tests)."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["Tampered requests control"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-016
+  rule: "Callable functions require App Check."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["App Check"]
+  verify_by: [integration, e2e]
+  severity: major
+  status: designed
+- id: R-SEC-017
+  rule: "Every rule checks the path's orgId against the token and reads only the document being read, so list queries work."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules design"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-018
+  rule: "Per-collection read permissions match the security-rules table exactly (e.g. orgs, outbox, domainEvents, rateLimits are unreadable by all clients)."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules table"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-019
+  rule: "Records are split by reader: public slot vs private assignment; responses vs feedback; org vs public profile."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-10
+  design: ["document splitting"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-020
+  rule: "Slot private assignment is readable only by the assignee, the event's hosts and the unit admin."
+  source: "system-design-pack.md#security-rules-model"
+  decision: T-10
+  design: ["rules: slots/private/assignment"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-021
+  rule: "A person's own subtree (booking, ledgers, busyBlocks, enrollments) is readable only by that person; admins see hours only via reporting functions filtered to their unit."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules: people/{p}"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-022
+  rule: "Every record carries its organization and unit, and rules check both on every read and write."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-03
+  design: ["path prefix tenancy"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-023
+  rule: "A user from university A cannot read or call any resource of university B in any collection or function (cross-tenant tests for every collection and function)."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-03
+  design: ["Threat: Cross-tenant access"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-024
+  rule: "A user from department A cannot read or act on department B's data in the same university unless they hold a role there."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["unit checks"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-025
+  rule: "Automated cross-university and cross-department read tests run before every release."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["CI check 4"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-026
+  rule: "Security-rules tests use the exact queries the app makes, from the wrong organization, unit, role and person."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules tests"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-027
+  rule: "Every state-changing function writes its audit entry, domain events and outbox messages in the same transaction."
+  source: "system-design-pack.md#engine-interfaces"
+  decision: null
+  design: ["Audit.record(tx)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-028
+  rule: "Domain-event consumers process each event at least once and skip IDs already handled (idempotent)."
+  source: "system-design-pack.md#engine-interfaces"
+  decision: null
+  design: ["processedBy[]"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-029
+  rule: "Every scheduled job changes state inside a transaction that checks a marker first, so repeated or overlapping runs do nothing twice."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["lockedAt", "alertsSent[]"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-030
+  rule: "Each scheduled job records its last successful run, and an alert fires if any job misses two runs in a row."
+  source: "system-design-pack.md#scheduled-jobs"
+  decision: null
+  design: ["job heartbeat"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-SEC-031
+  rule: "The audit log is append-only and readable only by the unit admin of that unit and the org admin."
+  source: "system-design-pack.md#security-rules-model"
+  decision: null
+  design: ["rules: audit"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-032
+  rule: "Check-in code guessing is infeasible: 6 digits with 5 attempts per minute per person."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["rate limit"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-033
+  rule: "Hosts cannot read or edit another host's event even within the same unit (same-unit different-host tests)."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["pid in hostIds"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-034
+  rule: "Secrets are never committed to GitHub and live only in the deployment environment / Secret Manager."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["Secret Manager"]
+  verify_by: [lint, manual, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-035
+  rule: "Dependencies and secrets are scanned automatically on every pull request, and dependencies are updated monthly."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["CI check 6"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-SEC-036
+  rule: "Staging uses a separate Firebase project with fake data only; production data is never used in tests."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["system-design-pack.md#repo-ci-and-environments"]
+  verify_by: [manual, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-037
+  rule: "Daily Firestore backups run, and a restore is tested once before launch."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Restore drill"]
+  verify_by: [manual, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-038
+  rule: "New features are switched on per university with feature flags."
+  source: "plan-and-spec.md#team-and-verification-process"
+  decision: null
+  design: []
+  verify_by: [unit, manual]
+  severity: major
+  status: designed
+- id: R-SEC-039
+  rule: "Every data-structure change ships as a tested migration that can be rolled back."
+  source: "plan-and-spec.md#team-and-verification-process"
+  decision: null
+  design: ["Reversible migrations"]
+  verify_by: [integration, manual]
+  severity: major
+  status: designed
+- id: R-SEC-040
+  rule: "Support access to a university's data requires that university's approval, is time-limited and audited, and access is reviewed quarterly."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["Insider misuse control"]
+  verify_by: [integration, manual]
+  severity: critical
+  status: designed
+- id: R-SEC-041
+  rule: "A platform-wide request flood at slot opening is mitigated by rate limits, function concurrency limits and budget alerts."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["Denial of service control"]
+  verify_by: [load, manual]
+  severity: major
+  status: designed
+- id: R-SEC-042
+  rule: "Platform monitoring tracks errors, slow requests, failed notifications and cost per university, and alerts when any passes its limit."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-SEC-043
+  rule: "Data and hosting cache are in a US region."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-PRV-001
+  rule: "No student names, IDs, grades or rosters are stored anywhere; only head counts."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit, integration, lint]
+  severity: critical
+  status: designed
+- id: R-PRV-002
+  rule: "The codebase and test data contain no real names, IDs, rosters, exports or spreadsheets; all test data is generated."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["tools/ test data generators"]
+  verify_by: [lint, manual, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-003
+  rule: "Faculty employee IDs are never displayed in any screen, API response, log or committed file."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["system-design-pack.md#key-data-flows (flow 1)"]
+  verify_by: [unit, integration, lint]
+  severity: critical
+  status: designed
+- id: R-PRV-004
+  rule: "Visa or immigration status is never collected, stored or requested by any field, form or import column."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: []
+  verify_by: [unit, lint, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-005
+  rule: "ISA hours, ratings and scores are treated as FERPA education records with least-privilege access."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["rules table; recordRead"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-PRV-006
+  rule: "Reads of ISA hours, ratings, scores, responses and exports are audited."
+  source: "CLAUDE.md#privacy-rules"
+  decision: null
+  design: ["Audit.recordRead"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-007
+  rule: "ISAs can review their own records (hours, ratings, score) and dispute them."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: P-15
+  design: ["feedback/{p}", "ratings.dispute"]
+  verify_by: [integration, e2e]
+  severity: critical
+  status: designed
+- id: R-PRV-008
+  rule: "A university can export all its data (org.export) and delete all its data (org.delete), each requiring platform confirmation and audited."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Audit.exportOrg", "Audit.deleteOrg", "org.export / org.delete"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-009
+  rule: "Records are deleted by a daily retention job after each organization's retention schedule and not earlier except on that organization's request; expired export files are also deleted."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Retention job", "Audit.purgeExpired"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-010
+  rule: "The default retention period is decided with the department (open question; no number is assumed)."
+  source: "plan-and-spec.md#open-questions"
+  decision: null
+  design: ["retention schedule field (value open)"]
+  verify_by: [manual]
+  severity: minor
+  status: designed
+- id: R-PRV-011
+  rule: "Data is used only to run the service and never sold or used for ads or AI training."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-012
+  rule: "ISA enrollment data (courses an ISA is enrolled in) is stored only under the person and readable only by that person and functions."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["people/{p}/enrollments"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-PRV-013
+  rule: "The feedback view hides the rater ID from the rated ISA."
+  source: "system-design-pack.md#threat-model"
+  decision: null
+  design: ["feedback/{p} without rater"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-PRV-014
+  rule: "Check-in codes, tokens and secrets never appear in logs or error messages."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: []
+  verify_by: [unit, lint, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-015
+  rule: "Outside the US (e.g. GDPR) is not offered; data stays in a US region."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-PRV-016
+  rule: "An incident plan exists that meets the strictest breach-notification deadline of any state served."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-PRV-017
+  rule: "A data agreement making the platform a school official is signed with each university before production use; HECVAT is completed before selling."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-A11Y-001
+  rule: "Every screen meets WCAG 2.1 AA."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["CI check 5 (accessibility)"]
+  verify_by: [a11y, e2e, integration]
+  severity: critical
+  status: designed
+- id: R-A11Y-002
+  rule: "Every action is usable by keyboard alone with a visible focus indicator."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
+  status: specified
+- id: R-A11Y-003
+  rule: "Every screen works with a screen reader (landmarks, labels, announcements for async results such as claim success or failure)."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [a11y, manual]
+  severity: major
+  status: specified
+- id: R-A11Y-004
+  rule: "Text and UI contrast meets WCAG 2.1 AA ratios (4.5:1 body, 3:1 large text and controls), including in every university theme."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: []
+  verify_by: [a11y]
+  severity: major
+  status: specified
+- id: R-A11Y-005
+  rule: "No meaning is conveyed by colour alone (status always has text or an icon plus label)."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
+  status: specified
+- id: R-A11Y-006
+  rule: "Automated accessibility checks run on every screen in CI on every pull request."
+  source: "system-design-pack.md#repo-ci-and-environments"
+  decision: null
+  design: ["CI check 5"]
+  verify_by: [a11y]
+  severity: major
+  status: designed
+- id: R-A11Y-007
+  rule: "A VPAT / accessibility conformance report exists for buyers before commercial launch."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-A11Y-008
+  rule: "Touch targets are large enough for mobile use and pages reflow without horizontal scroll at 320 px width."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [a11y, e2e]
+  severity: minor
+  status: specified
+- id: R-UX-001
+  rule: "Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-UX-002
+  rule: "Claiming a slot takes an ISA 1 tap from the notification."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-003
+  rule: "Semester setup for an admin is 3 uploads plus one review screen."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-UX-004
+  rule: "The home screen shows only what needs action now: open slots, a due survey, an exam today."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-005
+  rule: "Everything known (course, room, time, check-in times) is pre-filled; users only confirm or change."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-006
+  rule: "Warnings are plain sentences with the numbers in them, never only a colour or icon."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: specified
+- id: R-UX-007
+  rule: "ISA screens are mobile first; professor and admin screens use the same layouts, wider."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-008
+  rule: "Visual style is calm: one type family, generous spacing, accent colours used as accents only."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-UX-009
+  rule: "Every destructive action (drop, cancel, override) asks once and states what will happen."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-010
+  rule: "Destructive actions can be undone for 10 seconds where possible."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e]
+  severity: minor
+  status: specified
+- id: R-UX-011
+  rule: "Typed errors are shown to users as plain sentences, never raw codes."
+  source: "system-design-pack.md#api-contracts"
+  decision: null
+  design: ["typed errors"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-UX-012
+  rule: "The product has its own neutral brand (pine accent, warm neutrals) by default and supports one theme per university."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: specified
+- id: R-UX-013
+  rule: "A university theme changes only brand-carrying tokens; status colours, type, spacing and radii never change."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: []
+  verify_by: [unit, lint]
+  severity: major
+  status: specified
+- id: R-UX-014
+  rule: "The SDSU theme uses the official palette (Bright Red #D41736, Dark Red #A6192E, Charcoal #2D2828, Black #000000; teal #00A39D / #008080 secondary)."
+  source: "decisions/README.md#product-decisions"
+  decision: P-22
+  design: []
+  verify_by: [unit]
+  severity: minor
+  status: specified
+- id: R-UX-015
+  rule: "No university logo is shown until that university approves its use."
+  source: "decisions/README.md#product-decisions"
+  decision: P-22
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-UX-016
+  rule: "Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-02
+  design: []
+  verify_by: [e2e]
+  severity: minor
+  status: specified
+- id: R-CODE-001
+  rule: "Every source file is at most 200 lines."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["system-design-pack.md#repo-ci-and-environments (check 2)"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-002
+  rule: "Every function is at most 40 lines."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["system-design-pack.md#repo-ci-and-environments (check 2)"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-003
+  rule: "TypeScript strict mode is enabled everywhere (apps, packs, engines, platform, tools)."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["CI check 1"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-004
+  rule: "Each feature lives in its own folder with its tests next to the code."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["repo layout"]
+  verify_by: [lint]
+  severity: minor
+  status: designed
+- id: R-CODE-005
+  rule: "The repo layout is apps/web, packs/<usecase>, engines/<name>, platform/firebase, tools, docs."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["repo layout"]
+  verify_by: [lint]
+  severity: minor
+  status: designed
+- id: R-CODE-006
+  rule: "Dependency direction is one way: packs -> engines -> platform; the lint check fails on any reverse import."
+  source: "CLAUDE.md#code-rules"
+  decision: T-07
+  design: ["CI check 2 import-direction rules"]
+  verify_by: [lint]
+  severity: critical
+  status: designed
+- id: R-CODE-007
+  rule: "An engine never imports from a pack or from the app shell."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: ["import-direction lint"]
+  verify_by: [lint]
+  severity: critical
+  status: designed
+- id: R-CODE-008
+  rule: "Engines import each other only through the other engine's public index.ts, never its internal files."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: ["index.ts public interface"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-009
+  rule: "Engines communicate only through public interfaces or domain events."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: ["domainEvents"]
+  verify_by: [lint, unit]
+  severity: major
+  status: designed
+- id: R-CODE-010
+  rule: "Each engine owns its data; other engines read it only through that engine's interface."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: ["Owned by column"]
+  verify_by: [lint, integration]
+  severity: major
+  status: designed
+- id: R-CODE-011
+  rule: "Proctoring words (ISA, exam, professor, proctor) never appear in engines/; engines use organization, unit, event, slot, worker, host."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["domain model mapping"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-012
+  rule: "The platform has 12 independent engines, each with one public index.ts."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: ["Engine interfaces table"]
+  verify_by: [lint]
+  severity: minor
+  status: designed
+- id: R-CODE-013
+  rule: "Engines have at least 90% test coverage."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["CI check 3"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-CODE-014
+  rule: "Every rule in the Rules engine has at least one dedicated test."
+  source: "CLAUDE.md#code-rules"
+  decision: null
+  design: ["Rules engine"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-CODE-015
+  rule: "Code is auto-formatted, has no unused code, and uses consistent names (lint check)."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: []
+  verify_by: [lint]
+  severity: minor
+  status: specified
+- id: R-CODE-016
+  rule: "Shared types are defined once per engine."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: []
+  verify_by: [lint]
+  severity: minor
+  status: specified
+- id: R-CODE-017
+  rule: "Durations are stored as whole minutes and times as UTC; display uses the organization's time zone."
+  source: "CLAUDE.md#code-rules"
+  decision: T-05
+  design: ["Conventions"]
+  verify_by: [unit, lint]
+  severity: major
+  status: designed
+- id: R-CODE-018
+  rule: "Engines are built in dependency order and none starts until its dependencies pass verification."
+  source: "plan-and-spec.md#engine-architecture"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-CODE-019
+  rule: "No feature goes live without automated tests for its rules, including the edge cases in the spec."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-CODE-020
+  rule: "All pull requests run: type check, lint, unit tests, integration tests with emulators, accessibility checks and dependency/secret scanning; main is protected."
+  source: "system-design-pack.md#repo-ci-and-environments"
+  decision: null
+  design: ["CI checks 1-7"]
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-CODE-021
+  rule: "Slots, bookings and ledgers are separate documents (one document per slot; one booking record and one ledger per person per week)."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-04
+  design: ["decision records 4 and 9"]
+  verify_by: [integration]
+  severity: critical
+  status: designed
+- id: R-CODE-022
+  rule: "Every record has createdAt, updatedAt and updatedBy; events and slots carry a version."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["Conventions"]
+  verify_by: [unit]
+  severity: minor
+  status: designed
+- id: R-CODE-023
+  rule: "Retried operations are harmless: deterministic IDs used for outbox, surveys and check-ins."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-06
+  design: ["Conventions"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-DOC-001
+  rule: "Every task follows spec -> build -> verify -> CEO review; nothing reaches the CEO unverified."
+  source: "CLAUDE.md#documentation-rules"
+  decision: T-11
+  design: ["teams-and-workflow.md"]
+  verify_by: [manual]
+  severity: major
+  status: designed
+- id: R-DOC-002
+  rule: "Verification is by an agent in a fresh session that did not write the code; Opus verifies security-critical code and Sonnet routine code."
+  source: "CLAUDE.md#documentation-rules"
+  decision: T-11
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-003
+  rule: "Verification results are written to docs/verification/."
+  source: "CLAUDE.md#documentation-rules"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-004
+  rule: "A task is escalated to Opus only when a Sonnet agent fails it twice."
+  source: "CLAUDE.md#documentation-rules"
+  decision: T-11
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-DOC-005
+  rule: "If code and the source-of-truth documents disagree, work stops and the disagreement is raised, not silently fixed."
+  source: "CLAUDE.md#documentation-rules"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-006
+  rule: "Product rule changes are written to plan-and-spec.md plus a decisions row in the same session."
+  source: "documentation-standards.md"
+  decision: T-12
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-007
+  rule: "Technical decisions are recorded as a decisions row; history is never edited, only superseded by a new row."
+  source: "documentation-standards.md"
+  decision: T-12
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-008
+  rule: "HANDOFF.md and docs/CHANGELOG.md are updated at the end of every session."
+  source: "CLAUDE.md#documentation-rules"
+  decision: T-12
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-DOC-009
+  rule: "Each engine has a README.md next to index.ts describing purpose, public interface, events and invariants."
+  source: "documentation-standards.md"
+  decision: T-12
+  design: []
+  verify_by: [lint]
+  severity: major
+  status: specified
+- id: R-DOC-010
+  rule: "Every verification round is written as a new file in docs/verification/ with date, subject, verifier, model, findings, fixes and verdict."
+  source: "documentation-standards.md"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-DOC-011
+  rule: "Live docs and repo copies are kept in step, and the CHANGELOG notes each sync."
+  source: "documentation-standards.md"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
+  status: specified
+- id: R-DOC-012
+  rule: "Every rule ID in docs/rules/rules.yaml is stable, never reused, and retired rules keep status retired with the superseding decision."
+  source: "docs/rules/README.md"
+  decision: null
+  design: []
+  verify_by: [lint]
+  severity: major
+  status: specified
+- id: R-PERF-001
+  rule: "95% of claim requests are confirmed in under 1 second."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: ["system-design-pack.md#repo-ci-and-environments (load tests)"]
+  verify_by: [load, integration]
+  severity: critical
+  status: designed
+- id: R-PERF-002
+  rule: "5,000 people claiming at once when popular slots open produce no errors, zero double bookings and zero cap violations."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: ["Load tests: 5,000 workers across 200 exams"]
+  verify_by: [load, integration]
+  severity: critical
+  status: designed
+- id: R-PERF-003
+  rule: "300 workers racing for one exam's last slots produce correct winners and a BUSY_RETRY rate under 1%."
+  source: "system-design-pack.md#repo-ci-and-environments"
+  decision: null
+  design: ["Load tests"]
+  verify_by: [load]
+  severity: major
+  status: designed
+- id: R-PERF-004
+  rule: "No counter on any event document is written during claims, so no exam becomes a write hot spot."
+  source: "system-design-pack.md#repo-ci-and-environments"
+  decision: T-04
+  design: ["Load tests; slot-per-document"]
+  verify_by: [load, integration]
+  severity: major
+  status: designed
+- id: R-PERF-005
+  rule: "The first screen loads in under 2 seconds on campus Wi-Fi."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-PERF-006
+  rule: "Every user action confirms within 1 second."
+  source: "plan-and-spec.md#design-rules"
+  decision: null
+  design: []
+  verify_by: [e2e, load]
+  severity: major
+  status: specified
+- id: R-PERF-007
+  rule: "Uptime during the semester is 99.9%."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: major
+  status: specified
+- id: R-PERF-008
+  rule: "The deployment supports 100+ universities without code changes."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: P-19
+  design: ["tenant = path prefix"]
+  verify_by: [integration, manual]
+  severity: major
+  status: designed
+- id: R-PERF-009
+  rule: "Claims for different exams never wait on each other; only claims for the same exam's slots share a transaction."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: T-04
+  design: ["slot-per-document"]
+  verify_by: [integration, load]
+  severity: major
+  status: designed
+- id: R-PERF-010
+  rule: "Notifications go out through a queue in batches so a slot opening for thousands of ISAs does not slow the app."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: T-06
+  design: ["outbox batches of 500"]
+  verify_by: [load]
+  severity: major
+  status: designed
+- id: R-PERF-011
+  rule: "A load test simulating a midterm week at the largest expected university runs before every major release."
+  source: "plan-and-spec.md#tech-architecture"
+  decision: null
+  design: ["Load tests (Phase 3 gate)"]
+  verify_by: [load, manual]
+  severity: major
+  status: designed
+- id: R-PERF-012
+  rule: "Collection-group indexes exist for slots (state, unitId, startsAt), outbox (status, sendAfter), surveys (raterId, status), events (unitId, startsAt)."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: null
+  design: ["indexes"]
+  verify_by: [integration]
+  severity: minor
+  status: designed
+- id: R-PERF-013
+  rule: "A booking record stays under 100 KB."
+  source: "system-design-pack.md#key-data-flows"
+  decision: null
+  design: ["busy patterns"]
+  verify_by: [unit]
+  severity: minor
+  status: designed

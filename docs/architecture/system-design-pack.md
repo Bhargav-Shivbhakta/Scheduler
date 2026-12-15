@@ -348,6 +348,25 @@ docs/decisions/           decision records
 
 What I need to start Phase 2: a GitHub repository connected to this session, and two Firebase projects (staging and production) on the Blaze plan with billing alerts set.
 
+## Privacy and operations controls
+
+These controls cover rules from the rules catalog (`docs/rules/rules.yaml`) that the sections above did not yet design.
+
+| Rule | Control |
+| --- | --- |
+| R-HRS-018, R-PRV-004: no visa or immigration status | No field, form or import column for it exists. The Import engine rejects any column whose header matches visa, immigration, citizenship or residency terms, and shows why. |
+| R-SRV-032: no student names in incident reports | The incident form has a seat-number field and a short free-text note limited to 280 characters, with a visible rule "Use seat numbers, never names". Notes are scanned against the course offering's roster-free name list (instructor, ISAs) and common name patterns; a likely name blocks submission with a plain message. |
+| R-PRV-011: data only used to run the service | Written into the data agreement and the privacy policy. No analytics or AI service receives customer data; product analytics are aggregate counts per organization only. |
+| R-PRV-014: secrets never logged | A structured logger with an allow-list of fields; check-in codes, tokens, HMAC keys and calendar tokens are never passed to it; CI test scans log output from the test suite for code-like and token-like strings. |
+| R-IMP-018: idempotent re-import | Records are matched on natural keys (term + classNbr + section for offerings, emailLower for people, person + source + pattern for busy blocks). A re-import updates in place and reports added, changed and removed rows before commit. |
+| R-SEC-038: feature flags | `orgs/{o}/flags/current` (server-only) lists enabled features per organization; functions and screens check it. Default off for new features. |
+| R-SEC-042: monitoring | Cloud Logging and Error Reporting with alerts on error rate, p95 latency above 1 s for claims, failed outbox sends, job misses, and daily cost per organization above its budget. |
+| R-SEC-043, R-PRV-015: US data region | Firestore, Functions and Storage in a US multi-region (nam5) or a single US region; no deployment outside the US until a legal review approves it. |
+| R-PRV-016: incident plan | A written incident runbook in the repo with roles, a 24-hour internal assessment target and the strictest applicable notification deadline; tested once before launch. |
+| R-PRV-017: agreements before production | An organization cannot be switched to production status until its data agreement date and HECVAT reference are recorded on the org record by the platform owner. |
+| R-SRV-031, R-SRV-033: no automatic penalties | The score is read-only information: no function uses it to block, rank or prioritise claims in release 1. A test asserts claim eligibility never reads the score. |
+| R-SRV-004: professors never blocked | Host functions never check pending surveys; a test asserts it. |
+
 ## Verification record
 
 Two independent verifiers reviewed draft rev 16 on 2026-12-15 and found 41 issues. All are fixed. Rounds 2 and 3 re-checked the fixes; round 3 approved after one last fix, which is applied.
