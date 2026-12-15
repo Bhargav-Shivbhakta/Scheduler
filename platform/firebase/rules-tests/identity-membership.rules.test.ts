@@ -1,0 +1,89 @@
+import {
+  assertFails,
+  assertSucceeds,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import { claims, startEnv } from './rules-env';
+
+let env: RulesTestEnvironment;
+beforeAll(async () => {
+  env = await startEnv('demo-identity-membership');
+});
+afterAll(async () => {
+  await env.cleanup();
+});
+
+const as = (orgId: string, pid: string, u?: Record<string, number>) =>
+  env.authenticatedContext(`uid-${orgId}-${pid}`, claims(orgId, pid, u)).firestore();
+const m = (o: string, u: string, p: string) => `orgs/${o}/units/${u}/memberships/${p}`;
+const list = (o: string, u: string) => `orgs/${o}/units/${u}/memberships`;
+
+describe('memberships: self and unit admin', () => {
+  it('[R-ACC-004] a person reads their own membership', async () => {
+    await assertSucceeds(getDoc(doc(as('o1', 'p1', { u1: 4, u2: 4 }), m('o1', 'u1', 'p1'))));
+    await assertSucceeds(getDoc(doc(as('o1', 'p1', { u1: 4, u2: 4 }), m('o1', 'u2', 'p1'))));
+  });
+
+  it('[R-ACC-004] a worker cannot read another person membership or list the unit', async () => {
+    const db = as('o1', 'p1', { u1: 4 });
+    await assertFails(getDoc(doc(db, m('o1', 'u1', 'p2'))));
+    await assertFails(getDocs(collection(db, list('o1', 'u1'))));
+  });
+
+  it('[R-ACC-004] a unit admin reads and lists memberships of their own unit', async () => {
+    const db = as('o1', 'p2', { u1: 1 });
+    await assertSucceeds(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+    await assertSucceeds(getDocs(collection(db, list('o1', 'u1'))));
+    await assertSucceeds(getDoc(doc(as('o1', 'p2', { u1: 3 }), m('o1', 'u1', 'p1'))));
+  });
+});
+
+describe('memberships: wrong unit, role and organization', () => {
+  it('[R-SEC-024] [R-ACC-004] a unit admin of u1 cannot read memberships of unit u2', async () => {
+    const db = as('o1', 'p2', { u1: 1 });
+    await assertFails(getDoc(doc(db, m('o1', 'u2', 'p1'))));
+    await assertFails(getDocs(collection(db, list('o1', 'u2'))));
+  });
+
+  it('[R-SEC-024] host and worker flags are not unit admin', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 6 }), m('o1', 'u1', 'p1'))));
+    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 2 }), m('o1', 'u1', 'p1'))));
+  });
+
+  it('[R-SEC-023] [R-SEC-017] a unit admin of another organization reads nothing here', async () => {
+    const db = as('o2', 'p2', { u1: 1 });
+    await assertFails(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+    await assertFails(getDocs(collection(db, list('o1', 'u1'))));
+    await assertFails(getDoc(doc(db, m('o1', 'u1', 'p2'))));
+  });
+
+  it('[R-SEC-023] signed-out users read nothing', async () => {
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+  });
+
+  it('[R-SEC-011] [R-SEC-013] no one writes memberships from the browser', async () => {
+    const db = as('o1', 'p2', { u1: 1 });
+    await assertFails(
+      setDoc(doc(db, m('o1', 'u1', 'p1')), { roles: ['unit_admin'], active: true }),
+    );
+    await assertFails(setDoc(doc(db, m('o1', 'u1', 'p9')), { roles: ['worker'], active: true }));
+    await assertFails(deleteDoc(doc(db, m('o1', 'u1', 'p1'))));
+  });
+});
+
+describe('memberships: unit map omitted above 15 memberships', () => {
+  it('[R-SEC-008] without the unit map, a unit admin is found from the membership document', async () => {
+    const db = as('o1', 'p2');
+    await assertSucceeds(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+    await assertSucceeds(getDocs(collection(db, list('o1', 'u1'))));
+  });
+
+  it('[R-SEC-008] without the unit map, the fallback still checks unit and role', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p2'), m('o1', 'u2', 'p1'))));
+    await assertFails(getDoc(doc(as('o1', 'p1'), m('o1', 'u1', 'p2'))));
+    await assertFails(getDoc(doc(as('o2', 'p2'), m('o1', 'u1', 'p1'))));
+  });
+});

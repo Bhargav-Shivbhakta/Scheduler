@@ -8,6 +8,8 @@
     "node": "20"
   },
   "dependencies": {
+    "@scheduler/engine-identity": "workspace:*",
+    "@scheduler/platform-firebase": "workspace:*",
     "firebase-admin": "13.10.0",
     "firebase-functions": "6.6.0"
   }
