@@ -1,0 +1,89 @@
+import { overlapsBusy, overlaps } from './busy';
+import type { BookingView, EventView, OrgPolicy, SlotView, UnitPolicy, WeekLedger } from './types';
+import { localDateKey } from './zone';
+import { weekKeyFor } from './weeks';
+
+export type EligibilityReason =
+  | 'EVENT_CHANGING'
+  | 'EVENT_NOT_LOCKED'
+  | 'EVENT_STARTED'
+  | 'SLOT_NOT_OPEN'
+  | 'HOLD_BY_OTHER'
+  | 'NOT_MEMBER'
+  | 'ENROLLED_IN_OFFERING'
+  | 'TIME_CONFLICT'
+  | 'WEEKLY_CAP'
+  | 'DAILY_CAP'
+  | 'HOUR_CAP_HARD'
+  | 'SURVEY_PENDING';
+
+export interface EligibilityInput {
+  readonly workerId: string;
+  readonly isActiveMember: boolean;
+  readonly booking: BookingView;
+  readonly slot: SlotView;
+  readonly event: EventView;
+  readonly unitPolicy: UnitPolicy;
+  readonly orgPolicy: OrgPolicy;
+  readonly ledger: WeekLedger;
+  readonly timeZone: string;
+  readonly now: number;
+  /** The survey feature flag for the organization; with it off, surveys never block. */
+  readonly surveysEnabled: boolean;
+  /** `approval` re-runs every check except the soft hour limit (coordinator approval). */
+  readonly mode?: 'claim' | 'approval';
+}
+
+export type Check = (i: EligibilityInput) => EligibilityReason | null;
+
+// @rule R-EXM-016, R-EXM-021, R-CLM-012
+export const eventCheck: Check = ({ event, now }) => {
+  if (event.status === 'changing') return 'EVENT_CHANGING';
+  if (event.status !== 'locked') return 'EVENT_NOT_LOCKED';
+  return now >= event.startsAt ? 'EVENT_STARTED' : null;
+};
+
+// @rule R-CLM-012
+export const slotCheck: Check = ({ slot, workerId, now }) => {
+  if (slot.state !== 'open') return 'SLOT_NOT_OPEN';
+  const heldByOther = slot.holdBy !== null && slot.holdBy !== workerId;
+  const stillHeld = slot.holdUntil === null || slot.holdUntil > now;
+  return heldByOther && stillHeld ? 'HOLD_BY_OTHER' : null;
+};
+
+// @rule R-CLM-002
+export const memberCheck: Check = ({ isActiveMember }) => (isActiveMember ? null : 'NOT_MEMBER');
+
+// @rule R-CLM-005
+export const enrollmentCheck: Check = ({ booking, slot }) =>
+  booking.enrolledOfferingIds.includes(slot.offeringId) ? 'ENROLLED_IN_OFFERING' : null;
+
+// @rule R-CLM-003, R-CLM-004, R-CLM-022
+export const conflictCheck: Check = ({ booking, slot, timeZone }) => {
+  const clash = booking.assignments.some((a) => overlaps(slot, a));
+  return clash || overlapsBusy(slot, booking.busy, timeZone) ? 'TIME_CONFLICT' : null;
+};
+
+// @rule R-CLM-006, R-CLM-010
+export const weeklyCapCheck: Check = ({ booking, slot, unitPolicy, timeZone }) => {
+  const week = weekKeyFor(slot.startsAt, timeZone);
+  const held = booking.assignments.filter((a) => weekKeyFor(a.startsAt, timeZone) === week);
+  return held.length >= unitPolicy.weeklyClaimCap ? 'WEEKLY_CAP' : null;
+};
+
+// @rule R-CLM-007
+export const dailyCapCheck: Check = ({ booking, slot, unitPolicy, timeZone }) => {
+  const day = localDateKey(slot.startsAt, timeZone);
+  const held = booking.assignments.filter((a) => localDateKey(a.startsAt, timeZone) === day);
+  return held.length >= unitPolicy.dailyShiftCap ? 'DAILY_CAP' : null;
+};
+
+// @rule R-HRS-034
+export const hardHourCheck: Check = ({ ledger, slot, orgPolicy }) =>
+  ledger.workMinutes + slot.creditMinutes > orgPolicy.hardWorkWeeklyMinutes
+    ? 'HOUR_CAP_HARD'
+    : null;
+
+// @rule R-CLM-011, R-SRV-007
+export const surveyCheck: Check = ({ booking, surveysEnabled }) =>
+  surveysEnabled && booking.pendingSurveyCount > 0 ? 'SURVEY_PENDING' : null;
