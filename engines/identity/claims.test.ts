@@ -16,7 +16,6 @@ describe('compactClaims', () => {
     ]);
     expect(claims).toEqual({ orgId: 'orgA', pid: 'p1', oa: true, u: { u1: 3, u2: 4 } });
   });
-
   it('[R-SEC-008] leaves inactive memberships out of the map', () => {
     const claims = compactClaims(who, [
       active('u1', ['worker']),
@@ -25,7 +24,6 @@ describe('compactClaims', () => {
     ]);
     expect(claims.u).toEqual({ u1: 4 });
   });
-
   it('[R-SEC-008] keeps the map at 15 memberships and drops it at 16', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => active(`u${i}`, ['worker']));
     expect(compactClaims(who, many(15)).u).toBeDefined();
@@ -33,19 +31,21 @@ describe('compactClaims', () => {
     expect(sixteen.u).toBeUndefined();
     expect(sixteen).toEqual({ orgId: 'orgA', pid: 'p1', oa: false });
   });
-
   it('[R-SEC-008] stays within 1000 bytes for 15 memberships with long IDs', () => {
     const id = 'x'.repeat(30);
     const list = Array.from({ length: 15 }, (_, i) => active(`${id}${i}`, ['worker']));
     expect(size(compactClaims(who, list))).toBeLessThanOrEqual(MAX_CLAIMS_BYTES);
   });
+});
 
-  it('[R-SEC-008] refuses to build claims over 1000 bytes', () => {
-    const id = 'y'.repeat(64);
-    const list = Array.from({ length: 15 }, (_, i) => active(`${id.slice(2)}${i}`, ['worker']));
-    expect(() => compactClaims(who, list)).toThrow(/too large/);
+describe('compactClaims (2)', () => {
+  it('[R-SEC-008] drops the unit map instead of failing when it would exceed 1000 bytes', () => {
+    const id = 'y'.repeat(62);
+    const list = Array.from({ length: 15 }, (_, i) => active(`${id}${i}`, ['worker']));
+    const claims = compactClaims(who, list);
+    expect(claims).toEqual({ orgId: 'orgA', pid: 'p1', oa: false });
+    expect(size(claims)).toBeLessThanOrEqual(MAX_CLAIMS_BYTES);
   });
-
   it('[R-SEC-008] converts roles to flags and back', () => {
     expect(flagsOf(['unit_admin', 'host', 'worker'])).toBe(7);
     expect(rolesOf(5)).toEqual(['unit_admin', 'worker']);

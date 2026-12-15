@@ -1,5 +1,5 @@
 import { invalidInput } from './errors';
-import { membershipPath, personPath, unitPath } from './paths';
+import { emailIndexPath, membershipPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { CleanRow } from './validate';
 import type {
@@ -35,7 +35,8 @@ export function newPerson(deps: IdentityDeps, row: CleanRow, actor: string): Per
     authUid: null,
     status: 'active',
     orgAdmin: false,
-    tokensValidAfter: at,
+    tokensValidAfter: deps.now(),
+    lastActiveAt: null,
     createdAt: at,
     updatedAt: at,
     updatedBy: actor,
@@ -51,33 +52,32 @@ export async function requireActiveUnit(
   if (unit?.status !== 'active') throw invalidInput('That unit does not exist.');
 }
 
-/** Finds the person by email or creates it; a removed person is brought back as active. */
+/**
+ * Finds the person through the email index or creates both in this transaction, so two
+ * concurrent imports of the same email cannot make two people (the second one retries).
+ * A removed person is brought back as active and never regains the organization-admin flag.
+ */
 async function ensurePerson(
   deps: IdentityDeps,
   orgId: string,
   row: CleanRow,
   actor: string,
 ): Promise<{ pid: string; isNew: boolean }> {
-  const found = await deps.tx.findOne<PersonDoc>(
-    `orgs/${orgId}/people`,
-    'emailLower',
-    row.emailLower,
-  );
-  if (!found) {
+  const indexPath = emailIndexPath(orgId, row.emailLower);
+  const index = await deps.tx.get<{ pid: string }>(indexPath);
+  if (!index) {
     const pid = deps.newId();
     deps.tx.set(personPath(orgId, pid), newPerson(deps, row, actor));
+    deps.tx.set(indexPath, { pid, createdAt: deps.now().toISOString() });
     return { pid, isNew: true };
   }
-  if (found.data.status === 'removed') {
+  const found = await deps.tx.get<PersonDoc>(personPath(orgId, index.pid));
+  if (found?.status === 'removed') {
     const at = deps.now().toISOString();
-    deps.tx.set(personPath(orgId, found.id), {
-      ...found.data,
-      status: 'active',
-      updatedAt: at,
-      updatedBy: actor,
-    });
+    const back = { ...found, status: 'active', orgAdmin: false, updatedAt: at, updatedBy: actor };
+    deps.tx.set(personPath(orgId, index.pid), back);
   }
-  return { pid: found.id, isNew: false };
+  return { pid: index.pid, isNew: false };
 }
 
 /** Adds `role` to the person's membership in the unit; returns true when anything changed. */

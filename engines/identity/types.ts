@@ -9,7 +9,18 @@ export type OrgStatus = 'pending' | 'active' | 'suspended';
 export interface OrgDoc {
   readonly slug: string;
   readonly ssoTenantId: string;
+  /** The one sign-in provider (SAML or OIDC) allowed to sign people in; e.g. `saml.alpha-idp`. */
+  readonly ssoProviderId: string;
+  /** Where the stable subject comes from: `persistent_name_id` (the provider's user ID) or a named attribute. */
+  readonly ssoSubjectAttribute: string;
   readonly status: OrgStatus;
+  /** Set by the platform owner with `hecvatRef`; both are needed before anyone can sign in (R-PRV-017). */
+  readonly agreementSignedAt?: Date | null;
+  readonly hecvatRef?: string | null;
+  /** Value of the IdP `amr` claim that proves multi-factor sign-in, when the IdP is the second factor. */
+  readonly mfaAmrValue?: string | null;
+  readonly sessionIdleHours?: number;
+  readonly sessionMaxDays?: number;
 }
 
 /** `orgs/{o}/people/{p}`; `p` is the `pid` claim. Times are ISO-8601 UTC strings. */
@@ -22,8 +33,10 @@ export interface PersonDoc {
   readonly authUid: string | null;
   readonly status: 'active' | 'removed';
   readonly orgAdmin: boolean;
-  /** Tokens issued before this instant are rejected. */
-  readonly tokensValidAfter: string;
+  /** Tokens issued before this instant are rejected (stored as a Firestore Timestamp). */
+  readonly tokensValidAfter: Date;
+  /** Last activity of the session; written at most every 15 minutes. */
+  readonly lastActiveAt: Date | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
@@ -53,8 +66,15 @@ export interface Ctx {
   readonly pid: string;
   /** Organization admin flag. */
   readonly oa: boolean;
-  /** Active roles per unit ID. */
+  /** Active roles per unit ID. Admin roles are left out when the session shows no multi-factor sign-in. */
   readonly units: Readonly<Record<string, readonly UnitRole[]>>;
+  /** True when admin roles were withheld because the token shows no multi-factor sign-in. */
+  readonly mfaRequired?: boolean;
+}
+
+/** The platform owner: acts on organizations, belongs to none. */
+export interface PlatformCtx {
+  readonly uid: string;
 }
 
 /**

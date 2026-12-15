@@ -36,3 +36,5 @@ export const unitPath = (orgId: string, unitId: string): string => `orgs/${orgId
 export const personPath = (orgId: string, pid: string): string => `orgs/${orgId}/people/${pid}`;
 export const membershipPath = (orgId: string, unitId: string, pid: string): string =>
   `orgs/${orgId}/units/${unitId}/memberships/${pid}`;
+export const emailIndexPath = (orgId: string, emailLower: string): string =>
+  `orgs/${orgId}/emailIndex/${emailLower}`;

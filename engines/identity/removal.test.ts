@@ -32,9 +32,25 @@ describe('releaseOnRemoval', () => {
     });
     expect(await w.store.get('orgs/orgA/people/pw1')).toMatchObject({
       status: 'removed',
-      tokensValidAfter: T0,
+      tokensValidAfter: new Date(T0),
     });
   });
+  it('[R-ACC-012] a rolled-back removal revokes nothing and the revoke runs only after the commit', async () => {
+    const base = await w.store.get<object>('orgs/orgA/people/pw1');
+    w.store.seed('orgs/orgA/people/pw1', { ...base, authUid: 'uid-pw1' });
+    await expect(
+      w.run(async (d) => {
+        await releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d);
+        expect(w.auth.revokeCalls).toEqual([]);
+        throw new Error('later step failed');
+      }),
+    ).rejects.toThrow();
+    expect(w.auth.revokeCalls).toEqual([]);
+    expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({ active: true });
+  });
+});
+
+describe('releaseOnRemoval (2)', () => {
   it('[R-ACC-012] revokes refresh tokens of a signed-in person', async () => {
     const base = await w.store.get<object>('orgs/orgA/people/pw1');
     w.store.seed('orgs/orgA/people/pw1', { ...base, authUid: 'uid-pw1' });
@@ -48,7 +64,7 @@ describe('releaseOnRemoval', () => {
     expect(out.events.map((e) => e.type)).toEqual(['membership.changed']);
     expect(await w.store.get('orgs/orgA/people/pw1')).toMatchObject({
       status: 'active',
-      tokensValidAfter: T0,
+      tokensValidAfter: new Date(T0),
     });
     expect(await w.store.get('orgs/orgA/units/u2/memberships/pw1')).toMatchObject({ active: true });
   });

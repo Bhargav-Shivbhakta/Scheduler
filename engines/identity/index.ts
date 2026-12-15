@@ -20,13 +20,18 @@ export { deriveHostsFromSchedule, upsertPeopleFromRoster } from './roster';
 export type { GrantSummary } from './people';
 export { resolveSession, resolveSessionChecked } from './session';
 export { beforeSignIn } from './signin';
-export type { SignInDecision, SignInEvent, SsoSubject } from './signin';
+export type { ProviderEntry, SignInDecision, SignInEvent } from './signin';
+export { activateOrg, grantOrgAdmin, resolvePlatformOwner, revokeOrgAdmin } from './platform';
+export type { ActivateInput } from './platform';
+export { hasMfa } from './mfa';
+export type { MfaEvidence } from './mfa';
 export { appointAdmin, createUnit } from './units';
 export type { CreateUnitInput } from './units';
 export type {
   AuditEntry,
   Claims,
   Ctx,
+  PlatformCtx,
   DomainEvent,
   MembershipDoc,
   OrgDoc,

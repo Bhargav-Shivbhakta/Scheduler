@@ -27,6 +27,14 @@ export interface VerifiedToken {
   readonly authTime: number;
   readonly orgId?: unknown;
   readonly pid?: unknown;
+  /** The tenant the token was issued in (`firebase.tenant`). */
+  readonly tenantId?: string;
+  /** Present when a second factor was used (`firebase.sign_in_second_factor`). */
+  readonly secondFactor?: string;
+  /** Authentication methods the IdP asserted (`amr`). */
+  readonly amr?: readonly string[];
+  /** Custom claim set out of band on platform-owner accounts. */
+  readonly platformOwner?: boolean;
 }
 
 export interface AuthPort {
@@ -38,6 +46,8 @@ export interface AuthPort {
 export interface IdentityDeps {
   readonly tx: DocTx;
   readonly auth: AuthPort;
+  /** Runs after the transaction commits (never on rollback): token revocation and similar. */
+  readonly afterCommit: (fn: () => Promise<void>) => void;
   readonly now: () => Date;
   readonly newId: () => string;
 }

@@ -81,41 +81,67 @@ export interface World {
   readonly store: FakeStore;
   readonly auth: FakeAuth;
   readonly deps: IdentityDeps;
+  /** Hooks registered with `afterCommit`, run after a successful `run`. */
+  readonly hooks: (() => Promise<void>)[];
+  /** Moves the fake clock forward and returns the new time in seconds since epoch. */
+  tick(ms: number): number;
   /** Runs one "transaction": writes are committed only when `fn` resolves. */
   run<T>(fn: (deps: IdentityDeps) => Promise<T>): Promise<T>;
 }
 
 export const T0 = '2026-01-05T10:00:00.000Z';
+/** Seconds since epoch of a sign-in one minute before T0. */
+export const AUTH_TIME = Date.parse(T0) / 1000 - 60;
 
 export function makeWorld(): World {
   const store = new FakeStore();
   const auth = new FakeAuth();
   let n = 0;
+  let offset = 0;
+  const hooks: (() => Promise<void>)[] = [];
   const deps: IdentityDeps = {
     tx: store,
     auth,
-    now: () => new Date(T0),
+    afterCommit: (fn) => void hooks.push(fn),
+    now: () => new Date(Date.parse(T0) + offset),
     newId: () => `id${String(++n).padStart(3, '0')}`,
   };
   const run = async <T>(fn: (d: IdentityDeps) => Promise<T>): Promise<T> => {
     try {
       const result = await fn(deps);
       store.commit();
+      for (const hook of hooks.splice(0)) await hook();
       return result;
     } catch (error) {
       store.rollback();
+      hooks.length = 0;
       throw error;
     }
   };
-  return { store, auth, deps, run };
+  const tick = (ms: number) => ((offset += ms), (Date.parse(T0) + offset) / 1000);
+  return { store, auth, deps, hooks, run, tick };
+}
+
+/** An organization ready for sign-in: provider, subject attribute, agreement and HECVAT reference. */
+export function orgDoc(tenant: string, provider: string, extra = {}): object {
+  return {
+    slug: tenant,
+    ssoTenantId: tenant,
+    ssoProviderId: provider,
+    ssoSubjectAttribute: 'eduPersonPrincipalName',
+    status: 'active',
+    agreementSignedAt: new Date('2026-01-02T00:00:00.000Z'),
+    hecvatRef: 'HECVAT-TEST-1',
+    ...extra,
+  };
 }
 
 const stamp = { createdAt: T0, updatedAt: T0, updatedBy: 'seed' };
 
 /** Generated test data: two organizations, two units in the first, a few people. */
 export function seedWorld(w: World): void {
-  w.store.seed('orgs/orgA', { slug: 'alpha', ssoTenantId: 'tenant-a', status: 'active' });
-  w.store.seed('orgs/orgB', { slug: 'beta', ssoTenantId: 'tenant-b', status: 'active' });
+  w.store.seed('orgs/orgA', orgDoc('tenant-a', 'saml.alpha'));
+  w.store.seed('orgs/orgB', orgDoc('tenant-b', 'saml.beta'));
   for (const u of ['u1', 'u2']) {
     w.store.seed(`orgs/orgA/units/${u}`, { name: `Unit ${u}`, status: 'active', ...stamp });
   }
@@ -136,10 +162,12 @@ export function person(w: World, org: string, pid: string, email: string, extra 
     authUid: null,
     status: 'active',
     orgAdmin: false,
-    tokensValidAfter: '2026-01-01T00:00:00.000Z',
+    tokensValidAfter: new Date('2026-01-01T00:00:00.000Z'),
+    lastActiveAt: new Date(Date.parse(T0) - 60_000),
     ...stamp,
     ...extra,
   });
+  w.store.seed(`orgs/${org}/emailIndex/${email}`, { pid });
 }
 
 export function member(w: World, org: string, unit: string, pid: string, roles: string[]): void {

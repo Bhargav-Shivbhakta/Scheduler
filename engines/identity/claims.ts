@@ -1,4 +1,3 @@
-import { invalidInput } from './errors';
 import type { Claims, MembershipDoc, UnitRole } from './types';
 
 /** Bit flags in the unit map of the token; the security rules read the same values. */
@@ -30,19 +29,21 @@ export function rolesOf(flags: number): UnitRole[] {
   return (Object.keys(ROLE_BITS) as UnitRole[]).filter((r) => (flags & ROLE_BITS[r]) !== 0);
 }
 
+const sizeOf = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
+
 /**
  * Builds the custom-claims object for the ID token, at most 1000 bytes. Above 15 active
- * memberships the unit map is left out and the security rules read the membership document.
+ * memberships, or when the unit map would not fit, the map is left out and the security rules
+ * read the membership document.
  */
 // @rule R-SEC-008
 export function compactClaims(who: ClaimIdentity, memberships: readonly ClaimMembership[]): Claims {
   const active = memberships.filter((m) => m.data.active && m.data.roles.length > 0);
-  const base = { orgId: who.orgId, pid: who.pid, oa: who.oa };
-  const claims: Claims =
-    active.length > MAX_UNIT_CLAIMS
-      ? base
-      : { ...base, u: Object.fromEntries(active.map((m) => [m.unitId, flagsOf(m.data.roles)])) };
-  if (new TextEncoder().encode(JSON.stringify(claims)).length > MAX_CLAIMS_BYTES)
-    throw invalidInput('The sign-in claims are too large.');
-  return claims;
+  const base: Claims = { orgId: who.orgId, pid: who.pid, oa: who.oa };
+  if (active.length > MAX_UNIT_CLAIMS) return base;
+  const full: Claims = {
+    ...base,
+    u: Object.fromEntries(active.map((m) => [m.unitId, flagsOf(m.data.roles)])),
+  };
+  return sizeOf(full) > MAX_CLAIMS_BYTES ? base : full;
 }

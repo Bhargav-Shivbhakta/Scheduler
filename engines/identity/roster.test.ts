@@ -96,6 +96,36 @@ describe('upsertPeopleFromRoster (3)', () => {
 
 const schedule = [{ email: 'teacher@a.test', displayName: 'Teacher T' }];
 
+describe('upsertPeopleFromRoster: email index', () => {
+  it('[R-ACC-006] creates the email index entry with the person, in the same transaction', async () => {
+    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    const created = await w.store.findOne('orgs/orgA/people', 'emailLower', 'new.person@a.test');
+    expect(await w.store.get('orgs/orgA/emailIndex/new.person@a.test')).toMatchObject({
+      pid: created?.id,
+    });
+  });
+
+  it('[R-ACC-006] two imports of the same new email give one person, never two', async () => {
+    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    await w.run((d) => deriveHostsFromSchedule(admin, 'orgs/orgA/units/u1', rows, d));
+    const people = [...w.store.docs.keys()].filter((k) => /^orgs\/orgA\/people\/[^/]+$/.test(k));
+    const same = people.filter(
+      (k) => (w.store.docs.get(k) as { emailLower: string }).emailLower === 'new.person@a.test',
+    );
+    expect(same).toHaveLength(1);
+  });
+
+  it('[R-ACC-006] a rolled-back import leaves neither person nor index entry', async () => {
+    await expect(
+      w.run(async (d) => {
+        await upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d);
+        throw new Error('conflict');
+      }),
+    ).rejects.toThrow();
+    expect(await w.store.get('orgs/orgA/emailIndex/new.person@a.test')).toBeUndefined();
+  });
+});
+
 describe('deriveHostsFromSchedule', () => {
   it('[R-ACC-005] grants the host role from instructor rows', async () => {
     const out = await w.run((d) =>

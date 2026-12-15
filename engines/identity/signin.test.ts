@@ -1,112 +1,182 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { beforeSignIn, type SignInEvent } from './signin';
-import { makeWorld, person, seedWorld, type World } from './testing.fakes';
+import { makeWorld, orgDoc, person, seedWorld, T0, type World } from './testing.fakes';
 
 let w: World;
 const event = (extra: Partial<SignInEvent> = {}): SignInEvent => ({
   tenantId: 'tenant-a',
   authUid: 'uid-1',
-  subject: { kind: 'eppn', value: 'worker1@alpha.test' },
+  signInProviderId: 'saml.alpha',
+  providers: [{ providerId: 'saml.alpha', uid: 'nameid-1' }],
+  attributes: { eduPersonPrincipalName: 'worker1@alpha.test' },
   email: 'worker1@a.test',
   ...extra,
 });
-
-async function codeOf(p: Promise<unknown>): Promise<string> {
+const deny = async (e: SignInEvent) => {
   try {
-    await p;
-  } catch (e) {
-    return (e as { code?: string }).code ?? 'UNTYPED';
+    await beforeSignIn(e, w.deps);
+  } catch (err) {
+    return (err as { code?: string }).code ?? 'UNTYPED';
   }
   return 'OK';
-}
+};
+const setOrg = (extra: object) =>
+  w.store.seed('orgs/orgA', orgDoc('tenant-a', 'saml.alpha', extra));
 
 beforeEach(() => {
   w = makeWorld();
   seedWorld(w);
 });
 
-describe('beforeSignIn', () => {
-  it('[R-SEC-004] binds the SSO subject on first sign-in and returns compact claims', async () => {
+describe('beforeSignIn: binding and claims', () => {
+  it('[R-SEC-004] binds the SSO subject on first sign-in, audits it and returns compact claims', async () => {
     const out = await w.run((d) => beforeSignIn(event(), d));
     expect(out.claims).toEqual({ orgId: 'orgA', pid: 'pw1', oa: false, u: { u1: 4 } });
-    const saved = await w.store.get<{ samlSubject: string; authUid: string }>(
+    const saved = await w.store.get<{ samlSubject: string; authUid: string; lastActiveAt: Date }>(
       'orgs/orgA/people/pw1',
     );
-    expect(saved?.samlSubject).toBe('eppn:worker1@alpha.test');
-    expect(saved?.authUid).toBe('uid-1');
+    expect(saved).toMatchObject({
+      samlSubject: 'eduPersonPrincipalName:worker1@alpha.test',
+      authUid: 'uid-1',
+    });
+    expect(saved?.lastActiveAt.toISOString()).toBe(T0);
+    expect(out.audit).toHaveLength(1);
+    expect(out.audit[0]).toMatchObject({
+      action: 'signin.bindSubject',
+      target: 'orgs/orgA/people/pw1',
+    });
   });
-  it('[R-SEC-004] matches by subject afterwards, even if the email differs', async () => {
+  it('[R-SEC-004] matches by subject afterwards, even if the email differs, without a second audit entry', async () => {
     await w.run((d) => beforeSignIn(event(), d));
-    const again = event({ authUid: 'uid-2', email: 'changed@a.test' });
-    const out = await w.run((d) => beforeSignIn(again, d));
+    const out = await w.run((d) =>
+      beforeSignIn(event({ authUid: 'uid-2', email: 'changed@a.test' }), d),
+    );
     expect(out.pid).toBe('pw1');
+    expect(out.audit).toEqual([]);
   });
-  it('[R-SEC-004] does not let a different subject take over an already bound person', async () => {
+  it('[R-SEC-004] a different subject cannot take over an already bound person', async () => {
     await w.run((d) => beforeSignIn(event(), d));
-    const thief = event({ subject: { kind: 'eppn', value: 'thief@alpha.test' } });
-    expect(await codeOf(beforeSignIn(thief, w.deps))).toBe('NOT_AUTHORIZED');
+    const thief = event({ attributes: { eduPersonPrincipalName: 'thief@alpha.test' } });
+    expect(await deny(thief)).toBe('NOT_AUTHORIZED');
   });
 });
 
-describe('beforeSignIn (2)', () => {
-  it('[R-SEC-004] refuses a sign-in with no stable identifier', async () => {
-    const bad = {
-      ...event(),
-      subject: { kind: 'email', value: 'a@b.test' },
-    } as unknown as SignInEvent;
-    expect(await codeOf(beforeSignIn(bad, w.deps))).toBe('INVALID_INPUT');
+describe('beforeSignIn: binding and claims (2)', () => {
+  it('[R-SEC-004] uses the provider user ID when the organization is configured for persistent_name_id', async () => {
+    setOrg({ ssoSubjectAttribute: 'persistent_name_id' });
+    const out = await w.run((d) => beforeSignIn(event({ attributes: {} }), d));
+    expect(out.pid).toBe('pw1');
+    expect((await w.store.get<{ samlSubject: string }>('orgs/orgA/people/pw1'))?.samlSubject).toBe(
+      'persistent_name_id:nameid-1',
+    );
     expect(
-      await codeOf(beforeSignIn(event({ subject: { kind: 'eppn', value: ' ' } }), w.deps)),
-    ).toBe('INVALID_INPUT');
-    expect(await codeOf(beforeSignIn(event({ tenantId: '' }), w.deps))).toBe('INVALID_INPUT');
-    expect(await codeOf(beforeSignIn(event({ authUid: '' }), w.deps))).toBe('INVALID_INPUT');
-    expect(await codeOf(beforeSignIn({} as SignInEvent, w.deps))).toBe('INVALID_INPUT');
+      await deny(event({ attributes: {}, providers: [{ providerId: 'password', uid: 'x' }] })),
+    ).toBe('NOT_AUTHORIZED');
   });
-  it('[R-SEC-002] rejects a tenant that belongs to no organization', async () => {
-    expect(await codeOf(beforeSignIn(event({ tenantId: 'tenant-unknown' }), w.deps))).toBe(
+  it('[R-SEC-003] lets an organization admin with a second factor sign in and carry the admin flag', async () => {
+    const admin = event({
+      email: 'oadmin@a.test',
+      secondFactor: 'totp',
+      attributes: { eduPersonPrincipalName: 'oa@alpha.test' },
+    });
+    expect((await beforeSignIn(admin, w.deps)).claims).toEqual({
+      orgId: 'orgA',
+      pid: 'padmin',
+      oa: true,
+      u: {},
+    });
+  });
+});
+
+describe('beforeSignIn: binding and claims (3)', () => {
+  it('[R-SEC-006] without a second factor the claims carry no admin rights', async () => {
+    const e = event({
+      email: 'u1admin@a.test',
+      attributes: { eduPersonPrincipalName: 'u1@alpha.test' },
+    });
+    expect((await beforeSignIn(e, w.deps)).claims.u).toEqual({});
+    const adminNoMfa = event({
+      email: 'oadmin@a.test',
+      attributes: { eduPersonPrincipalName: 'oa@alpha.test' },
+    });
+    expect((await beforeSignIn(adminNoMfa, w.deps)).claims.oa).toBe(false);
+    const viaAmr = { ...e, attributes: { eduPersonPrincipalName: 'u1@alpha.test' } };
+    setOrg({ mfaAmrValue: 'mfa' });
+    expect((await beforeSignIn({ ...viaAmr, amr: ['mfa'] }, w.deps)).claims.u).toEqual({ u1: 1 });
+  });
+});
+
+describe('beforeSignIn: provider and subject', () => {
+  it('[R-SEC-001] [R-SEC-004] denies a password-provider sign-in even for a rostered email', async () => {
+    expect(await deny(event({ signInProviderId: 'password' }))).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ signInProviderId: 'google.com' }))).toBe('NOT_AUTHORIZED');
+  });
+  it('[R-SEC-001] [R-SEC-005] denies a provider that is not exactly the one configured', async () => {
+    expect(await deny(event({ signInProviderId: 'saml.beta' }))).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ signInProviderId: 'saml.alpha2' }))).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ signInProviderId: '' }))).toBe('NOT_AUTHORIZED');
+  });
+  it('[R-SEC-004] denies when the configured subject attribute is missing or empty', async () => {
+    expect(await deny(event({ attributes: {} }))).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ attributes: { eduPersonPrincipalName: '  ' } }))).toBe(
+      'NOT_AUTHORIZED',
+    );
+    expect(await deny(event({ attributes: { eduPersonPrincipalName: 42 } }))).toBe(
       'NOT_AUTHORIZED',
     );
   });
-  it('[R-SEC-002] rejects accounts of an organization that is not active', async () => {
-    w.store.seed('orgs/orgA', { slug: 'alpha', ssoTenantId: 'tenant-a', status: 'suspended' });
-    expect(await codeOf(beforeSignIn(event(), w.deps))).toBe('NOT_AUTHORIZED');
+  it('[R-SEC-004] never binds on an email the IdP did not assert', async () => {
+    expect(await deny(event({ email: '' }))).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ email: '   ' }))).toBe('NOT_AUTHORIZED');
   });
-  it('[R-SEC-005] a person of organization B cannot sign in through organization A tenant', async () => {
-    const b = event({ subject: { kind: 'eppn', value: 'admin@beta.test' }, email: 'admin@b.test' });
-    expect(await codeOf(beforeSignIn(b, w.deps))).toBe('NOT_AUTHORIZED');
-    expect(await codeOf(beforeSignIn({ ...b, tenantId: 'tenant-b' }, w.deps))).toBe('OK');
+  it('[R-SEC-004] denies incomplete events', async () => {
+    expect(await deny(event({ authUid: '' }))).toBe('NOT_AUTHORIZED');
+    expect(await deny({} as SignInEvent)).toBe('NOT_AUTHORIZED');
+    expect(await deny(event({ tenantId: '' }))).toBe('NOT_AUTHORIZED');
   });
 });
 
-describe('beforeSignIn (3)', () => {
-  it('[R-SEC-003] rejects a university account that is on no roster', async () => {
-    const stranger = event({
-      email: 'stranger@a.test',
-      subject: { kind: 'eppn', value: 's@alpha.test' },
+describe('beforeSignIn: organization and roster', () => {
+  it('[R-SEC-002] [R-SEC-005] rejects unknown tenants and persons of another organization', async () => {
+    expect(await deny(event({ tenantId: 'tenant-unknown' }))).toBe('NOT_AUTHORIZED');
+    const b = event({
+      attributes: { eduPersonPrincipalName: 'b@beta.test' },
+      email: 'admin@b.test',
     });
-    expect(await codeOf(beforeSignIn(stranger, w.deps))).toBe('NOT_AUTHORIZED');
-    expect(await codeOf(beforeSignIn(event({ email: '' }), w.deps))).toBe('NOT_AUTHORIZED');
+    expect(await deny(b)).toBe('NOT_AUTHORIZED');
+    const ok = { ...b, tenantId: 'tenant-b', signInProviderId: 'saml.beta' };
+    expect(await deny(ok)).toBe('OK');
   });
-  it('[R-SEC-003] rejects a person with no active membership or removed status', async () => {
+  it('[R-PRV-017] needs an active organization with its agreement date and HECVAT reference', async () => {
+    setOrg({ status: 'suspended' });
+    expect(await deny(event())).toBe('NOT_AUTHORIZED');
+    setOrg({ status: 'pending' });
+    expect(await deny(event())).toBe('NOT_AUTHORIZED');
+    setOrg({ agreementSignedAt: null });
+    expect(await deny(event())).toBe('NOT_AUTHORIZED');
+    setOrg({ hecvatRef: '' });
+    expect(await deny(event())).toBe('NOT_AUTHORIZED');
+    setOrg({});
+    expect(await deny(event())).toBe('OK');
+  });
+  it('[R-SEC-003] rejects an account that is on no roster', async () => {
+    expect(await deny(event({ email: 'stranger@a.test' }))).toBe('NOT_AUTHORIZED');
+  });
+});
+
+describe('beforeSignIn: organization and roster (2)', () => {
+  it('[R-SEC-003] rejects a person with no active membership or with removed status', async () => {
     person(w, 'orgA', 'idle', 'idle@a.test');
     const idle = event({
       email: 'idle@a.test',
-      subject: { kind: 'eppn', value: 'idle@alpha.test' },
+      attributes: { eduPersonPrincipalName: 'idle@alpha.test' },
     });
-    expect(await codeOf(beforeSignIn(idle, w.deps))).toBe('NOT_AUTHORIZED');
+    expect(await deny(idle)).toBe('NOT_AUTHORIZED');
     w.store.seed('orgs/orgA/units/u1/memberships/idle', { roles: ['worker'], active: false });
-    expect(await codeOf(beforeSignIn(idle, w.deps))).toBe('NOT_AUTHORIZED');
+    expect(await deny(idle)).toBe('NOT_AUTHORIZED');
     w.store.seed('orgs/orgA/units/u1/memberships/idle', { roles: ['worker'], active: true });
-    expect(await codeOf(beforeSignIn(idle, w.deps))).toBe('OK');
+    expect(await deny(idle)).toBe('OK');
     person(w, 'orgA', 'idle', 'idle@a.test', { status: 'removed' });
-    expect(await codeOf(beforeSignIn(idle, w.deps))).toBe('NOT_AUTHORIZED');
-  });
-  it('[R-SEC-003] lets an organization admin sign in with no unit membership', async () => {
-    const admin = event({
-      email: 'oadmin@a.test',
-      subject: { kind: 'persistent_name_id', value: 'n-1' },
-    });
-    const out = await beforeSignIn(admin, w.deps);
-    expect(out.claims).toEqual({ orgId: 'orgA', pid: 'padmin', oa: true, u: {} });
+    expect(await deny(idle)).toBe('NOT_AUTHORIZED');
   });
 });

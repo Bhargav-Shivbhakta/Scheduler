@@ -1,4 +1,5 @@
-export type IdentityErrorCode = 'NOT_AUTHORIZED' | 'INVALID_INPUT';
+export type IdentityErrorCode =
+  'NOT_AUTHORIZED' | 'INVALID_INPUT' | 'SESSION_EXPIRED' | 'MFA_REQUIRED';
 
 /** Typed error; the message is a plain sentence and never contains tokens or secrets. */
 export class IdentityError extends Error {
@@ -21,4 +22,12 @@ export function invalidInput(message: string): IdentityError {
 
 export function isIdentityError(value: unknown): value is IdentityError {
   return value instanceof IdentityError;
+}
+
+export function sessionExpired(): IdentityError {
+  return new IdentityError('SESSION_EXPIRED', 'Your session has ended. Please sign in again.');
+}
+
+export function mfaRequired(): IdentityError {
+  return new IdentityError('MFA_REQUIRED', 'Sign in with a second factor to use admin features.');
 }

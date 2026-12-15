@@ -1,20 +1,27 @@
-import { compactClaims } from './claims';
-import { invalidInput, notAuthorized } from './errors';
-import { personPath } from './paths';
+import { compactClaims, type ClaimMembership } from './claims';
+import { notAuthorized } from './errors';
+import { hasMfa, stripAdmin, type MfaEvidence } from './mfa';
+import { emailIndexPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
-import type { Claims, OrgDoc, PersonDoc } from './types';
+import { subjectOf } from './subject';
+import type { AuditEntry, Claims, OrgDoc, PersonDoc } from './types';
 
-/** The stable SSO attribute: a persistent NameID or eduPersonPrincipalName, never an email. */
-export interface SsoSubject {
-  readonly kind: 'persistent_name_id' | 'eppn';
-  readonly value: string;
+/** One entry of the user's provider data: the provider's ID and the user's ID at that provider. */
+export interface ProviderEntry {
+  readonly providerId: string;
+  readonly uid: string;
 }
 
 /** What the sign-in blocking function receives, already normalised by the composition root. */
-export interface SignInEvent {
+export interface SignInEvent extends MfaEvidence {
   readonly tenantId: string;
   readonly authUid: string;
-  readonly subject: SsoSubject;
+  /** The provider the user signed in with (for example `saml.alpha-idp`, or `password`). */
+  readonly signInProviderId: string;
+  readonly providers: readonly ProviderEntry[];
+  /** SAML attributes or OIDC claims released by the provider. */
+  readonly attributes: Readonly<Record<string, unknown>>;
+  /** The email the IdP asserted. */
   readonly email: string;
 }
 
@@ -22,41 +29,52 @@ export interface SignInDecision {
   readonly orgId: string;
   readonly pid: string;
   readonly claims: Claims;
+  readonly audit: readonly AuditEntry[];
 }
 
-function readEvent(event: SignInEvent): { subject: string; email: string } {
-  const kind = event.subject?.kind;
-  const value = event.subject?.value;
-  const okKind = kind === 'persistent_name_id' || kind === 'eppn';
-  if (!okKind || typeof value !== 'string' || value.trim() === '' || value.length > 256)
-    throw invalidInput('The sign-in has no stable identifier.');
-  const hasIds = typeof event.tenantId === 'string' && event.tenantId !== '';
-  if (!hasIds || typeof event.authUid !== 'string' || event.authUid === '')
-    throw invalidInput('The sign-in is incomplete.');
-  const email = typeof event.email === 'string' ? event.email.trim().toLowerCase() : '';
-  return { subject: `${kind}:${value.trim()}`, email };
+const DENIED = 'This account cannot sign in here.';
+
+/** The organization must be active with its agreement and HECVAT reference on record (R-PRV-017). */
+// @rule R-PRV-017
+function requireSignableOrg(org: OrgDoc | undefined): OrgDoc {
+  const agreed = org?.agreementSignedAt instanceof Date;
+  const ref = typeof org?.hecvatRef === 'string' && org.hecvatRef !== '';
+  if (org?.status !== 'active' || !agreed || !ref) throw notAuthorized(DENIED);
+  return org;
 }
 
-/** First sign-in binds the roster record by email; after that only the SSO subject matches. */
-async function findPerson(
-  deps: IdentityDeps,
-  orgId: string,
-  subject: string,
-  email: string,
-): Promise<{ pid: string; person: PersonDoc } | undefined> {
-  const people = `orgs/${orgId}/people`;
-  const bySubject = await deps.tx.findOne<PersonDoc>(people, 'samlSubject', subject);
-  if (bySubject) return { pid: bySubject.id, person: bySubject.data };
-  if (email === '') return undefined;
-  const byEmail = await deps.tx.findOne<PersonDoc>(people, 'emailLower', email);
-  if (!byEmail || byEmail.data.samlSubject !== null) return undefined;
-  return { pid: byEmail.id, person: byEmail.data };
+/** First sign-in binds the roster record by the IdP-asserted email; afterwards only the subject matches. */
+async function findPerson(deps: IdentityDeps, orgId: string, subject: string, email: string) {
+  const bySubject = await deps.tx.findOne<PersonDoc>(
+    `orgs/${orgId}/people`,
+    'samlSubject',
+    subject,
+  );
+  if (bySubject) return { pid: bySubject.id, person: bySubject.data, first: false };
+  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, email));
+  const person = index ? await deps.tx.get<PersonDoc>(personPath(orgId, index.pid)) : undefined;
+  if (!index || !person || person.samlSubject !== null) return undefined;
+  return { pid: index.pid, person, first: true };
+}
+
+function claimsFor(
+  org: OrgDoc,
+  ids: { orgId: string; pid: string; orgAdmin: boolean },
+  ms: readonly ClaimMembership[],
+  evidence: MfaEvidence,
+): Claims {
+  const mfa = hasMfa(org, evidence);
+  const kept = mfa
+    ? ms
+    : ms.map((m) => ({ ...m, data: { ...m.data, roles: stripAdmin(m.data.roles) } }));
+  return compactClaims({ orgId: ids.orgId, pid: ids.pid, oa: mfa && ids.orgAdmin }, kept);
 }
 
 /**
- * Blocking sign-in: the tenant must belong to an active organization, the person must be found
- * by the stable SSO subject (or bound from the roster on first sign-in) and must have an active
- * roster record (an active membership or organization admin). Any failure is NOT_AUTHORIZED.
+ * Blocking sign-in. The sign-in provider must be exactly the organization's configured SAML or
+ * OIDC provider; the subject comes from that provider's entry or the configured attribute; the
+ * person needs an active roster record. Any failure is NOT_AUTHORIZED with the same message.
+ * The first binding of subject to person is audited (R-SEC-004).
  */
 // @rule R-SEC-002
 // @rule R-SEC-003
@@ -67,19 +85,33 @@ export async function beforeSignIn(
   event: SignInEvent,
   deps: IdentityDeps,
 ): Promise<SignInDecision> {
-  const { subject, email } = readEvent(event);
-  const org = await deps.tx.findOne<OrgDoc>('orgs', 'ssoTenantId', event.tenantId);
-  if (org?.data.status !== 'active') throw notAuthorized('This account cannot sign in here.');
-  const orgId = org.id;
-  const found = await findPerson(deps, orgId, subject, email);
-  if (found?.person.status !== 'active') throw notAuthorized('This account cannot sign in here.');
-  const memberships = await deps.tx.listMemberships(orgId, found.pid);
-  const hasRecord = found.person.orgAdmin || memberships.some((m) => m.data.active);
-  if (!hasRecord) throw notAuthorized('This account cannot sign in here.');
-  if (found.person.samlSubject !== subject || found.person.authUid !== event.authUid) {
-    const bound = { ...found.person, samlSubject: subject, authUid: event.authUid };
-    deps.tx.set(personPath(orgId, found.pid), { ...bound, updatedAt: deps.now().toISOString() });
-  }
-  const who = { orgId, pid: found.pid, oa: found.person.orgAdmin };
-  return { orgId, pid: found.pid, claims: compactClaims(who, memberships) };
+  const found = await deps.tx.findOne<OrgDoc>('orgs', 'ssoTenantId', String(event?.tenantId ?? ''));
+  const org = requireSignableOrg(found?.data);
+  const orgId = found?.id ?? '';
+  const subject = subjectOf(org, event);
+  const email = typeof event.email === 'string' ? event.email.trim().toLowerCase() : '';
+  if (subject === undefined || email === '' || !event.authUid) throw notAuthorized(DENIED);
+  const hit = await findPerson(deps, orgId, subject, email);
+  if (hit?.person.status !== 'active') throw notAuthorized(DENIED);
+  const memberships = await deps.tx.listMemberships(orgId, hit.pid);
+  if (!hit.person.orgAdmin && !memberships.some((m) => m.data.active)) throw notAuthorized(DENIED);
+  const now = deps.now();
+  const bound = { ...hit.person, samlSubject: subject, authUid: event.authUid, lastActiveAt: now };
+  deps.tx.set(personPath(orgId, hit.pid), { ...bound, updatedAt: now.toISOString() });
+  const ids = { orgId, pid: hit.pid, orgAdmin: hit.person.orgAdmin };
+  const claims = claimsFor(org, ids, memberships, event);
+  const audit = hit.first ? [bindingAudit(hit.pid, orgId, subject, now)] : [];
+  return { orgId, pid: hit.pid, claims, audit };
+}
+
+function bindingAudit(pid: string, orgId: string, subject: string, at: Date): AuditEntry {
+  const target = personPath(orgId, pid);
+  return {
+    actorId: pid,
+    action: 'signin.bindSubject',
+    target,
+    before: null,
+    after: { subject },
+    at: at.toISOString(),
+  };
 }

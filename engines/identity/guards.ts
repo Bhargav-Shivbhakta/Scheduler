@@ -1,4 +1,4 @@
-import { notAuthorized } from './errors';
+import { mfaRequired, notAuthorized } from './errors';
 import { parseOrgPath, parseUnitPath } from './paths';
 import type { Ctx, Role } from './types';
 
@@ -10,13 +10,16 @@ import type { Ctx, Role } from './types';
 // @rule R-SEC-013
 // @rule R-ACC-004
 export function requireRole(ctx: Ctx, path: string, role: Role): void {
+  const adminRole = role === 'org_admin' || role === 'unit_admin';
+  const deny = () => (adminRole && ctx.mfaRequired === true ? mfaRequired() : notAuthorized());
   if (role === 'org_admin') {
-    if (parseOrgPath(path) !== ctx.orgId || !ctx.oa) throw notAuthorized();
+    const orgId = parseOrgPath(path);
+    if (orgId !== ctx.orgId || !ctx.oa) throw orgId === ctx.orgId ? deny() : notAuthorized();
     return;
   }
   const ref = parseUnitPath(path);
   if (ref.orgId !== ctx.orgId) throw notAuthorized();
-  if (!(ctx.units[ref.unitId] ?? []).includes(role)) throw notAuthorized();
+  if (!(ctx.units[ref.unitId] ?? []).includes(role)) throw deny();
 }
 
 /** The part of an event the host check needs: its full path and its host IDs. */

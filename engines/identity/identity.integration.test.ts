@@ -11,7 +11,7 @@ import {
   upsertPeopleFromRoster,
   type Ctx,
 } from './index';
-import { makeWorld, seedWorld, type World } from './testing.fakes';
+import { AUTH_TIME, makeWorld, seedWorld, type World } from './testing.fakes';
 
 let w: World;
 
@@ -26,21 +26,35 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
 
 /** Signs a person in through the blocking function and returns a token for the session. */
 async function signIn(email: string, subject: string, tenant: string, uid: string) {
-  const event = {
-    tenantId: tenant,
-    authUid: uid,
-    subject: { kind: 'eppn' as const, value: subject },
-    email,
-  };
+  const provider = tenant === 'tenant-b' ? 'saml.beta' : 'saml.alpha';
+  const event = signInEvent({ tenant, uid, provider, subject, email });
+  const authTime = w.tick(60_000);
   const decision = await w.run((d) => beforeSignIn(event, d));
   const token = `token-${uid}`;
-  w.auth.issue(token, { uid, authTime: 1_800_000_000, orgId: decision.orgId, pid: decision.pid });
+  const base = { uid, authTime, orgId: decision.orgId, pid: decision.pid };
+  w.auth.issue(token, { ...base, tenantId: tenant, secondFactor: 'totp' });
   return { token, decision };
 }
 
 beforeEach(() => {
   w = makeWorld();
   seedWorld(w);
+});
+
+const signInEvent = (o: {
+  tenant: string;
+  uid: string;
+  provider: string;
+  subject: string;
+  email: string;
+}) => ({
+  tenantId: o.tenant,
+  authUid: o.uid,
+  signInProviderId: o.provider,
+  providers: [{ providerId: o.provider, uid: 'nameid' }],
+  attributes: { eduPersonPrincipalName: o.subject },
+  email: o.email,
+  secondFactor: 'totp',
 });
 
 describe('roster to sign-in to session', () => {
@@ -75,17 +89,19 @@ describe('removal ends access', () => {
     const worker = await signIn('worker1@a.test', 'w1@alpha.test', 'tenant-a', 'uid-w1');
     expect((await resolveSessionChecked(worker.token, w.deps)).units).toEqual({ u1: ['worker'] });
     const admin: Ctx = { orgId: 'orgA', pid: 'pu1', oa: false, units: { u1: ['unit_admin'] } };
+    w.tick(60_000);
     const out = await w.run((d) => releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d));
     expect(out.events.map((e) => e.type)).toContain('person.removed');
     expect(w.auth.revokeCalls).toEqual(['uid-w1']);
     expect(await codeOf(resolveSession(worker.token, w.deps))).toBe('NOT_AUTHORIZED');
     expect(await codeOf(resolveSessionChecked(worker.token, w.deps))).toBe('NOT_AUTHORIZED');
-    const again = {
-      tenantId: 'tenant-a',
-      authUid: 'uid-w1',
-      subject: { kind: 'eppn' as const, value: 'w1@alpha.test' },
+    const again = signInEvent({
+      tenant: 'tenant-a',
+      uid: 'uid-w1',
+      provider: 'saml.alpha',
+      subject: 'w1@alpha.test',
       email: 'worker1@a.test',
-    };
+    });
     expect(await codeOf(beforeSignIn(again, w.deps))).toBe('NOT_AUTHORIZED');
   });
 });
@@ -140,16 +156,17 @@ describe('cross-tenant and cross-unit attempts on every function (2)', () => {
     );
   });
   it('[R-SEC-005] [R-SEC-002] a person from organization B cannot sign in through organization A tenant', async () => {
-    const event = {
-      tenantId: 'tenant-a',
-      authUid: 'u',
-      subject: { kind: 'eppn' as const, value: 'b@beta.test' },
+    const event = signInEvent({
+      tenant: 'tenant-a',
+      uid: 'u',
+      provider: 'saml.alpha',
+      subject: 'b@beta.test',
       email: 'admin@b.test',
-    };
+    });
     expect(await codeOf(beforeSignIn(event, w.deps))).toBe('NOT_AUTHORIZED');
   });
   it('[R-SEC-004] [R-SEC-009] a stolen token with another orgId claim cannot reach another organization', async () => {
-    w.auth.issue('forged', { uid: 'x', authTime: 1_800_000_000, orgId: 'orgB', pid: 'pw1' });
+    w.auth.issue('forged', { uid: 'x', authTime: AUTH_TIME, orgId: 'orgB', pid: 'pw1' });
     expect(await codeOf(resolveSession('forged', w.deps))).toBe('NOT_AUTHORIZED');
   });
 });

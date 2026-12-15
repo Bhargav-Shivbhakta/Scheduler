@@ -30,10 +30,12 @@ async function closeMembership(
   const rest = await deps.tx.listMemberships(orgId, pid);
   const stillActive = rest.some((m) => m.unitId !== unitId && m.data.active);
   const personRemoved = !stillActive && !person.orgAdmin;
-  const status = personRemoved ? 'removed' : person.status;
-  const next = { ...person, status, tokensValidAfter: at, updatedAt: at, updatedBy: ctx.pid };
-  deps.tx.set(personPath(orgId, pid), next);
-  if (person.authUid !== null) await deps.auth.revokeRefreshTokens(person.authUid);
+  const gone = personRemoved ? { status: 'removed' as const, orgAdmin: false } : {};
+  const stamp = { tokensValidAfter: deps.now(), updatedAt: at, updatedBy: ctx.pid };
+  deps.tx.set(personPath(orgId, pid), { ...person, ...gone, ...stamp });
+  const uid = person.authUid;
+  // Revoked only after the commit: a rolled-back removal must not sign anyone out (R-ACC-012).
+  if (uid !== null) deps.afterCommit(() => deps.auth.revokeRefreshTokens(uid));
   return personRemoved;
 }
 
