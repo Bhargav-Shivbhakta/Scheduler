@@ -40,3 +40,25 @@ describe('forbidden files', () => {
     expect(check('src/SFlow.ts')).toEqual([]);
   });
 });
+
+describe('forbidden files, more formats', () => {
+  it('[R-SEC-034] rejects the other spreadsheet formats and TSV outside tools/testdata', () => {
+    for (const name of ['a.xlsm', 'a.xlsb', 'a.ods', 'a.numbers', 'a.XLSM']) {
+      expect(check(`docs/${name}`, null), name).toHaveLength(1);
+    }
+    expect(check('docs/export.tsv')).toHaveLength(1);
+    expect(check('tools/testdata/people.tsv')).toEqual([]);
+  });
+
+  it('[R-UX-020] rejects San Francisco fonts by name anywhere in the file name', () => {
+    for (const name of [
+      'my-sf-pro-display.woff2',
+      'App_SanFrancisco.ttf',
+      'x-sfns-text.otf',
+      'San-Francisco.woff',
+    ]) {
+      expect(check(`assets/${name}`, null), name).toHaveLength(1);
+    }
+    expect(check('docs/san-francisco-map.png', null)).toEqual([]);
+  });
+});

@@ -18,3 +18,14 @@ it('[R-PRV-003] skips binary files and lockfiles', () => {
   expect(check(null)).toEqual([]);
   expect(check(`x ${n('98765', '4321')} y`, 'pnpm-lock.yaml')).toEqual([]);
 });
+
+it('[R-PRV-003] flags dashed and spaced 9-digit groups but not phone numbers or the example', () => {
+  const dashed = [n('100', '-019'), '-046'].join('');
+  const spaced = [n('100', ' 019'), ' 046'].join('');
+  const phone = [n('619', '-594'), '-5200'].join('');
+  const example = ['123', '456', '789'].join('-');
+  expect(check(`id ${dashed}`)).toHaveLength(1);
+  expect(check(`id ${spaced} end`)).toHaveLength(1);
+  expect(check(`call ${phone}`)).toEqual([]);
+  expect(check(`ok ${example}`)).toEqual([]);
+});
