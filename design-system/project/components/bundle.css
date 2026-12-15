@@ -134,8 +134,8 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 :root[data-device="tv"] .sc-shell, :root[data-device="tv"] .sc-page { padding: 5vh 5vw; }
 :root[data-device="tv"] :focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
 /* Viewport gallery preview helpers. */
-.vg { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; padding: var(--space-4); }
-.vg-cell { display: flex; flex-direction: column; gap: var(--space-1); }
+.vg { max-width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; padding: var(--space-4); }
+.vg-cell { display: flex; flex-direction: column; gap: var(--space-1); max-width: 100%; min-width: 0; }
 .vg-frame { position: relative; border: 1px dashed var(--line-strong); background: var(--surface); overflow: visible; }
 .vg-inner { transform-origin: 0 0; }
 .vg-cap { font-size: 12px; line-height: 16px; color: var(--ink-muted); }

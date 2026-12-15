@@ -83,3 +83,12 @@ scrolls at ≤360 px; `scale-tv` token unused in CSS; no truncation case to test
 3-segment and horizontal folds. **Verdict: approve after minor fixes** — sent to the Design team.
 App icons (pine tile, three slot pills) delivered; CTO flagged that the mark resembles a
 "menu" icon — CEO to decide.
+
+## Round 6b — fixes and accessible truncation
+
+Verifier (rendered, light/dark, 240/360/1280 px): SlotCard narrow title fixed; `var(--scale-tv)`
+used; `truncateRoom` passes (visible ellipsis aria-hidden, full name as visually hidden text,
+toggle with aria-expanded on Enter/Space, ≥ 44 px, 2 px focus ring, no overflow collapsed or
+expanded). Last fix: ViewportGallery page-level scroll → `.vg-cell { max-width: 100%; min-width: 0 }`;
+Design team measured scrollWidth 240/360/640 at those viewports; toggle announces ", show full
+name". **Verdict: approve** (last fix measured by the Design team, accepted by the CTO).

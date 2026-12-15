@@ -66,7 +66,7 @@
         p.status ? h(StatusBadge, { status: p.status }) : null),
       h('p', { className: 'sc-card__meta', key: 'w' }, p.when),
       p.truncateRoom
-        ? h('p', { className: 'sc-card__meta sc-card__meta--row', key: 'r' }, h('button', { type: 'button', className: 'sc-truncate-toggle', 'aria-expanded': open ? 'true' : 'false', title: p.room, onClick: function () { setOpen(!open); } }, h('span', { className: 'sc-truncate', 'aria-hidden': 'true' }, p.room), h('span', { className: 'sc-visually-hidden' }, p.room)), h('span', { className: 'sc-card__slots' }, ' \u00b7 ', h('strong', null, left > 0 ? left + (left === 1 ? ' slot left' : ' slots left') : 'No slots left')))
+        ? h('p', { className: 'sc-card__meta sc-card__meta--row', key: 'r' }, h('button', { type: 'button', className: 'sc-truncate-toggle', 'aria-expanded': open ? 'true' : 'false', title: p.room, onClick: function () { setOpen(!open); } }, h('span', { className: 'sc-truncate', 'aria-hidden': 'true' }, p.room), h('span', { className: 'sc-visually-hidden' }, p.room + (open ? '' : ', show full name'))), h('span', { className: 'sc-card__slots' }, ' \u00b7 ', h('strong', null, left > 0 ? left + (left === 1 ? ' slot left' : ' slots left') : 'No slots left')))
         : h('p', { className: 'sc-card__meta', key: 'r' }, p.room, ' \u00b7 ', h('strong', null, left > 0 ? left + (left === 1 ? ' slot left' : ' slots left') : 'No slots left')),
       left > 0 ? h(Button, { key: 'b', block: true, onClick: p.onClaim, 'aria-label': 'Claim a slot for ' + p.name }, 'Claim slot') : null];
     if (p.variant === 'glass') return h(GlassSurface, { as: 'article', strength: 'strong', className: cx('sc-card', p.className), 'aria-labelledby': headId }, inner);
