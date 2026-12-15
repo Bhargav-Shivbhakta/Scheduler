@@ -373,7 +373,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2)", "policy.lockDays"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-003
   rule: "An exam's ISA slots open at the same moment the exam locks."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -429,7 +429,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-010
   rule: "A short-notice exam shows the note 'Short notice, staffing is not guaranteed.'"
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -461,7 +461,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 1)", "INVALID_INPUT"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-014
   rule: "After the lock, a host's edit or cancel is rejected with EVENT_LOCKED."
   source: "system-design-pack.md#api-contracts"
@@ -485,7 +485,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 8 step 1)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-017
   rule: "If an exam stays 'changing' for more than 10 minutes, the unit admin and platform on-call are alerted."
   source: "system-design-pack.md#key-data-flows"
@@ -525,7 +525,7 @@
   design: ["Slot lifecycle diagram"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-022
   rule: "A slot has exactly seven states and only the Booking engine changes a slot's state."
   source: "system-design-pack.md#slot-lifecycle"
@@ -573,7 +573,7 @@
   design: ["Rules.requiredSlots", "policy.tiers"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-002
   rule: "Staffing tier 31-70 students requires 2 ISAs."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -581,7 +581,7 @@
   design: ["Rules.requiredSlots", "policy.tiers"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-003
   rule: "Staffing tier 71-110 students requires 3 ISAs."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -589,7 +589,7 @@
   design: ["Rules.requiredSlots", "policy.tiers"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-004
   rule: "Staffing tier 111+ students requires 4 ISAs."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -597,7 +597,7 @@
   design: ["Rules.requiredSlots", "policy.tiers"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-005
   rule: "Tier boundaries are exact: 30->1, 31->2, 70->2, 71->3, 110->3, 111->4 ISAs."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -605,7 +605,7 @@
   design: ["Rules.requiredSlots"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-006
   rule: "Tiers are department settings editable only by the unit admin; the 111 vs 125 top-tier boundary is configurable."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -621,7 +621,7 @@
   design: ["Rules.requiredSlots"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-STF-008
   rule: "An exam split across rooms gets at least 1 ISA per room: requiredSlots = max(tier, rooms) + extra."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -629,7 +629,7 @@
   design: ["Rules.requiredSlots", "system-design-pack.md#key-data-flows (flow 2 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-009
   rule: "A professor can request extra ISAs beyond the tier and can never request fewer."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -637,7 +637,7 @@
   design: ["requestedExtraSlots", "Rules.requiredSlots"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-010
   rule: "The number of slots created for an exam equals requiredSlots, and slots are separate documents."
   source: "system-design-pack.md#firestore-data-model"
@@ -653,7 +653,7 @@
   design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-012
   rule: "Credit rounding example: a 50-minute exam (80 minutes with buffers) credits 90 minutes, a multiple of 30."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -661,7 +661,7 @@
   design: ["Hours.creditMinutesFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-013
   rule: "Credit minutes are recomputed when an exam's time or length changes."
   source: "system-design-pack.md#key-data-flows"
@@ -677,7 +677,7 @@
   design: ["Rules.requiredSlots", "Reporting.forecast"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-STF-015
   rule: "Credit rounding example: a 75-minute exam (105 minutes with buffers) credits 120 minutes, a multiple of 30."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -685,7 +685,7 @@
   design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-016
   rule: "Credit rounding example: a 60-minute exam (90 minutes with buffers) credits exactly 90 minutes, with no extra rounding."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -693,7 +693,7 @@
   design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -717,7 +717,7 @@
   design: ["Rules.checkEligibility", "busyIntervals"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-004
   rule: "A claim is rejected when it overlaps another assignment the ISA already holds, in any department."
   source: "system-design-pack.md#key-data-flows"
@@ -725,7 +725,7 @@
   design: ["Rules.checkEligibility", "booking.assignments"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-005
   rule: "A claim is rejected when the ISA is enrolled in the exam's course (offering in enrolledOfferingIds)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -733,7 +733,7 @@
   design: ["Rules.checkEligibility", "enrolledOfferingIds"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-006
   rule: "An ISA can hold at most 3 claims per week; a 4th claim in the same week is rejected with a weekly-cap reason."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -741,7 +741,7 @@
   design: ["Rules.checkEligibility", "policy.weeklyClaimCap"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-007
   rule: "An ISA can hold at most 1 shift per day; a 2nd claim on the same day is rejected with a daily-cap reason."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -749,7 +749,7 @@
   design: ["Rules.checkEligibility", "policy.dailyShiftCap"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-008
   rule: "Caps (3/week, 1/day) are department settings, changeable only by the unit admin."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -765,7 +765,7 @@
   design: ["Hours.weekKeyFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-010
   rule: "The weekly cap is counted per person across all departments of the organization."
   source: "system-design-pack.md#key-data-flows"
@@ -773,7 +773,7 @@
   design: ["per-person booking record"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-011
   rule: "A claim is rejected while the ISA has any pending mandatory survey (pendingSurveyCount > 0)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -781,7 +781,7 @@
   design: ["Rules.checkEligibility", "pendingSurveyCount"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-012
   rule: "A claim is rejected unless the slot is open (an expired hold counts as open) and the event is locked and not started."
   source: "system-design-pack.md#key-data-flows"
@@ -789,7 +789,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 2)", "EVENT_STARTED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-013
   rule: "Claims are first come first served: slots are claimable by any eligible ISA the moment they open, with no priority by score."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -973,7 +973,7 @@
   design: ["Booking.releaseSlot", "slots.drop"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-DRP-002
   rule: "A drop after the exam has started is rejected with EVENT_STARTED."
   source: "system-design-pack.md#api-contracts"
@@ -981,7 +981,7 @@
   design: ["EVENT_STARTED"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-DRP-003
   rule: "A dropped slot reopens instantly (state open, private assignment cleared) and every eligible ISA is alerted."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1005,7 +1005,7 @@
   design: ["drops.late", "policy.lateDropHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-DRP-006
   rule: "A drop at exactly 24 hours or more before start is not a late drop."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1013,7 +1013,7 @@
   design: ["policy.lateDropHours"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-DRP-007
   rule: "A late drop counts against reliability in the Proctor Score."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1222,7 +1222,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-020
   rule: "An over-20 claim is not assigned: the same transaction writes a pending request and holds the slot for that ISA until the coordinator decides."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1558,7 +1558,7 @@
   design: ["Rules.checkEligibility surveyGate"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-008
   rule: "ISA survey reminders go out at 24 and 48 hours after the exam."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1598,7 +1598,7 @@
   design: ["HOLD_NOT_ALLOWED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-013
   rule: "A worker can have at most one active hold at a time and at most 3 holds per day."
   source: "system-design-pack.md#key-data-flows"
@@ -1606,7 +1606,7 @@
   design: ["activeHold", "holdsToday"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-014
   rule: "A hold reserves the slot for exactly 2 minutes (holdUntil); after expiry every read treats the slot as open."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1614,7 +1614,7 @@
   design: ["slot.holdUntil"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-015
   rule: "A hold never lifts the survey gate: submitting the survey runs the full claim checks, and the claim completes only if they all pass."
   source: "system-design-pack.md#threat-model"
@@ -1639,7 +1639,7 @@
   design: ["hold idempotency"]
   verify_by: [unit, integration]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-SRV-018
   rule: "Surveys are readable only by their rater and the unit admin; responses only by the rater and the unit admin."
   source: "system-design-pack.md#security-rules-model"
