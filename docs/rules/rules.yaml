@@ -1062,6 +1062,62 @@
   verify_by: [e2e]
   severity: major
   status: specified
+- id: R-HRS-037
+  rule: "Org policy validation rejects softWeeklyMinutes or hardWorkWeeklyMinutes above the platform hour ceiling (default 1200 minutes), and any decision that uses hour limits (eligibility, over-cap approval) applies the same bounds."
+  source: "docs/legal/reviews/2026-12-15-T2-003-rules.md"
+  decision: T-20
+  design: ["engines/rules validateOrgPolicy(ceiling)"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-038
+  rule: "hardWorkWeeklyMinutes is never greater than softWeeklyMinutes."
+  source: "docs/legal/reviews/2026-12-15-T2-003-rules.md"
+  decision: T-20
+  design: ["engines/rules validateOrgPolicy"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-039
+  rule: "The hours week starts on the org's workweekStartDay (ISO 1-7, default Monday) in the org's time zone, and weekly caps and ledgers use the same week."
+  source: "docs/legal/reviews/2026-12-15-T2-003-rules.md"
+  decision: T-20
+  design: ["engines/rules weekKeyFor"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-040
+  rule: "An over-20 request cannot be approved at or after its expiry time."
+  source: "docs/architecture/system-design-pack.md#key-data-flows"
+  decision: T-19
+  design: ["engines/rules decideOverCap"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-CLM-025
+  rule: "Time conflicts include the unit buffer: busy time conflicts with [start - buffer, end + buffer], and two assignments conflict when the gap between them is less than the sum of their buffers."
+  source: "docs/architecture/system-design-pack.md#key-data-flows"
+  decision: T-18
+  design: ["engines/rules checkEligibility"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-CLM-026
+  rule: "Holds per day are counted against a YYYY-MM-DD day key in the org time zone; a key from an earlier day counts as zero and a malformed or future key is rejected."
+  source: "docs/architecture/system-design-pack.md#key-data-flows"
+  decision: T-19
+  design: ["engines/rules checkHold"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-CLM-027
+  rule: "Every time-dependent rule decision requires an explicit valid IANA time zone; a missing or invalid zone is rejected, never defaulted."
+  source: "docs/tasks/T2-003-rules-engine.md"
+  decision: T-17
+  design: ["engines/rules zone.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
