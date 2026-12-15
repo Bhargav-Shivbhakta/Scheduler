@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Baseline legal review (Legal team, Opus): 41 findings, 4 High, 16 product changes, 19 questions for a lawyer. Not cleared for real data (`docs/legal/reviews/2026-12-15-baseline-review.md`).
 - Rules catalog verified in 2 rounds and approved: 367 active rules (181 critical); every critical rule needs automated proof of the right kind (`docs/verification/2026-12-15-rules-catalog.md`).
 - Rules catalog: 339 rules with IDs (`docs/rules/rules.yaml`); design pack gained a Privacy and operations controls section covering 15 previously undesigned rules; repo copies of both live docs re-synced.
 - Design system round-5 minor fixes applied (glass preview text, README contrast wording, 44 px confirm row).

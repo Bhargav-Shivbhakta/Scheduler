@@ -75,6 +75,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 
 ## 5. Open items (owner in brackets)
 
+- [ ] **Legal review 2026-12-15 found 4 High risks** (`docs/legal/reviews/2026-12-15-baseline-review.md`): no real data before a signed agreement; founder conflict of interest and IP (talk to a lawyer before any SDSU contract talks); surveys, score and survey gate likely need union (UAW 4123) bargaining; 20-hour warn-not-block design. CEO decisions needed [CEO]
 - [ ] Approve the system design pack [CEO]
 - [ ] Approve the design system [CEO]
 - [ ] Decide whether to force-push to erase one real faculty ID from the first commit's history (removed in commit a5f1dcb; still in history) [CEO]
