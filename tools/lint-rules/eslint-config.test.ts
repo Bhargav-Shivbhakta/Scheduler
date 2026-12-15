@@ -80,3 +80,43 @@ describe('ESLint composition-root zones', () => {
     expect(await ruleIds('apps/functions/src/probe.ts', code)).toEqual([]);
   });
 });
+
+describe('ESLint package-name import rules', () => {
+  const byName = 'no-restricted-imports';
+  const imp = (name: string) => `import x from '${name}';\nvoid x;\n`;
+
+  it('[R-CODE-007] rejects an engine importing a pack or app by package name', async () => {
+    expect(await ruleIds('engines/rules/probe.ts', imp('@scheduler/pack-proctoring'))).toContain(
+      byName,
+    );
+    expect(await ruleIds('engines/rules/probe.ts', imp('@scheduler/web'))).toContain(byName);
+  });
+
+  it('[R-CODE-008] rejects deep imports into an engine package from anywhere', async () => {
+    const deep = imp('@scheduler/engine-booking/engine-info');
+    expect(await ruleIds('packs/proctoring/probe.ts', deep)).toContain(byName);
+    expect(await ruleIds('apps/web/src/probe.ts', deep)).toContain(byName);
+    expect(await ruleIds('engines/rules/probe.ts', deep)).toContain(byName);
+  });
+
+  it('[R-CODE-006] rejects platform and pack imports against the direction, by package name', async () => {
+    expect(await ruleIds('platform/firebase/probe.ts', imp('@scheduler/engine-booking'))).toContain(
+      byName,
+    );
+    expect(
+      await ruleIds('packs/proctoring/probe.ts', imp('@scheduler/platform-firebase')),
+    ).toContain(byName);
+    expect(await ruleIds('packs/proctoring/probe.ts', imp('@scheduler/functions'))).toContain(
+      byName,
+    );
+  });
+
+  it('[R-CODE-006] allows apps and packs to import engines through the package index', async () => {
+    expect(await ruleIds('packs/proctoring/probe.ts', imp('@scheduler/engine-booking'))).toEqual(
+      [],
+    );
+    expect(await ruleIds('apps/functions/src/probe.ts', imp('@scheduler/engine-booking'))).toEqual(
+      [],
+    );
+  });
+});

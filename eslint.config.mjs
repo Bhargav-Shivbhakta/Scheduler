@@ -44,6 +44,21 @@ const zones = [
   })),
 ];
 
+/** The same direction rules as `zones`, for imports by workspace package name. */
+const deepEngine = {
+  group: ['@scheduler/engine-*/*'],
+  message: 'Import engines only through their index.ts (R-CODE-008).',
+};
+const byName = (files, groups, message) => ({
+  files,
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      { patterns: groups.length > 0 ? [deepEngine, { group: groups, message }] : [deepEngine] },
+    ],
+  },
+});
+
 export default tseslint.config(
   {
     ignores: [
@@ -74,5 +89,17 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  byName(['**/*.{ts,tsx,js,mjs}'], [], 'Import engines only through their index.ts (R-CODE-008).'),
+  byName(
+    ['engines/**'],
+    ['@scheduler/pack-*', '@scheduler/web', '@scheduler/functions'],
+    'Engines never import packs or apps (R-CODE-007).',
+  ),
+  byName(
+    ['packs/**'],
+    ['@scheduler/web', '@scheduler/functions', '@scheduler/platform-*'],
+    'Packs import engines only (R-CODE-006).',
+  ),
+  byName(['platform/**'], ['@scheduler/*'], 'Platform imports nothing of ours (R-CODE-006).'),
   prettier,
 );
