@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Decision T-14: legal review gate for every feature; baseline legal review of everything designed so far started.
 - Decision P-24: Apple feel within Apple's licences; `docs/legal/third-party-ip.md` added (SF via system font stack only, no SF Symbols on web, no Apple logos, referential word marks; Wallet pass and native iOS app as options).
 - Decision P-23: Apple-style glass finish (Design team implementing). Decision T-13: Rule Inspector and rules catalog; Inspection team added; CLAUDE.md gains rule-traceability rules.
 - SDSU themes verified (rounds 3–4) and approved by the verifier; design system waiting for CEO approval.

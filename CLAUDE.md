@@ -20,6 +20,8 @@ Every task follows: **spec → build → verify → CEO review**.
 - A verifier in a **fresh session** that did not write the code reviews it against the spec
   (Opus for security-critical code: sign-in, tenant isolation, security rules, claim
   transactions, check-in codes, billing; Sonnet for routine code).
+- Every new or changed feature gets a Legal team review (Opus, fresh session) recorded in
+  `docs/legal/reviews/`; an open High legal risk blocks it.
 - Nothing reaches the CEO unverified. Verification results go in `docs/verification/`.
 - Escalate a task to Opus only when a Sonnet agent fails it twice.
 - Give each agent only its task spec and the files it touches.

@@ -8,7 +8,7 @@
 | Development | Claude Sonnet builders; Claude Haiku for small tasks | Engines, packs and screens, one task at a time; small refactors, formatting |
 | Verification | Claude Opus for critical code, Claude Sonnet for routine code — always a fresh session | Reviewing every task against its spec; tests that try to break it; approve or send back |
 | Cybersecurity | Claude Opus | Threat model, security-rule design and review, tenant-isolation tests, dependency scanning, pre-release audit, HECVAT answers |
-| Legal and compliance | Claude Opus drafts; a human lawyer approves | FERPA and data agreements, accessibility (VPAT), privacy policy and terms, breach plan, state-by-state checks |
+| Legal and compliance | Claude Opus, fresh session, reviews every new feature; a human lawyer approves | FERPA and data agreements, accessibility (VPAT), privacy policy and terms, breach plan, state-by-state checks |
 | Data | Claude Sonnet; Claude Haiku for clean-up | Data model, import templates and checks, migrations, test data, forecasts and reports |
 | Design | Claude Sonnet | Design system, screen designs, accessibility checks, consistency |
 | Inspection | Claude Sonnet maintains the rules catalog; Claude Opus inspects critical rules, fresh session | `docs/rules/rules.yaml` (every rule with an ID), the Rule Inspector in CI, the traceability report, and a spot-check before every phase gate that tests really prove each rule |
@@ -26,8 +26,9 @@ transactions, check-in codes, billing.
    break it, reports findings with severity (Critical / Major / Minor) and a verdict.
 4. **Fix** — back to build until the verifier approves. Disagreements go to the CEO.
 5. **Inspect** — the Rule Inspector confirms every rule the task touches has a passing, tagged test; rule statuses in `docs/rules/rules.yaml` move forward.
-6. **Record** — verification report in `docs/verification/`; decisions in `docs/decisions/`.
-7. **CEO review** — on staging; approval recorded; then merge and deploy.
+6. **Legal review** — the Legal team checks the feature against privacy (FERPA, state law), employment, accessibility, communications, IP and contract rules, and records the result in `docs/legal/reviews/`. An open High risk blocks the feature.
+7. **Record** — verification report in `docs/verification/`; decisions in `docs/decisions/`.
+8. **CEO review** — on staging; approval recorded; then merge and deploy.
 
 ## Token efficiency
 
