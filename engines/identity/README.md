@@ -7,8 +7,9 @@ Identity and tenancy: resolves a verified sign-in into a session context, and ow
 ## Public interface
 
 Only `index.ts` is public; nothing else in this folder may be imported from outside the engine.
-Design pack functions (not yet implemented; this scaffold exposes only `describeEngine`):
-`resolveSession(idToken)`, `requireRole(ctx, unitPath, role)`, `requireHostOf(ctx, eventPath)`, `upsertPeopleFromRoster(unitPath, rows)`, `deriveHostsFromSchedule(unitPath, rows)`, `createUnit(ctx, input)`, `appointAdmin(ctx, unitPath, personId)`.
+`resolveSession(idToken, deps)` and `resolveSessionChecked` (adds the auth provider's revocation check), `requireRole(ctx, path, role)`, `requireHostOf(ctx, { path, hostIds })`, `compactClaims(identity, memberships)`, `beforeSignIn(event, deps)`, `upsertPeopleFromRoster(ctx, unitPath, rows, deps)`, `deriveHostsFromSchedule(ctx, unitPath, rows, deps)`, `releaseOnRemoval(ctx, unitPath, personId, deps)`, `createUnit(ctx, input, deps)`, `appointAdmin(ctx, unitPath, personId, deps)`.
+Changes return `{ value, audit, events }`; the caller records the audit entries and domain events in the same transaction. Errors are `IdentityError` with code `NOT_AUTHORIZED` or `INVALID_INPUT`. Ports (`DocTx`, `AuthPort`) are implemented by `platform/firebase` and wired in `apps/functions`.
+Token claims: `{ orgId, pid, oa, u }`, `u` maps unit ID to role flags (unit_admin 1, host 2, worker 4) and is left out above 15 memberships.
 
 ## Events emitted
 
@@ -16,7 +17,7 @@ Design pack functions (not yet implemented; this scaffold exposes only `describe
 
 ## Data owned
 
-`orgs/{o}/people/{p}`, `orgs/{o}/units/{u}`, `orgs/{o}/units/{u}/memberships/{p}`
+`orgs/{o}/people/{p}` (including `orgAdmin` and `authUid`), `orgs/{o}/units/{u}`, `orgs/{o}/units/{u}/memberships/{p}`
 
 ## Invariants
 

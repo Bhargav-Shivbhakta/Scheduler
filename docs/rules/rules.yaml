@@ -109,7 +109,7 @@
   design: ["Identity.createUnit", "Identity.appointAdmin", "units.create / admins.appoint"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ACC-004
   rule: "A Department admin can import schedule, enrollment and roster, set tiers, caps and hour limits, override locked exams, review disputes and export hours, only within their own unit."
   source: "plan-and-spec.md#roles-and-access"
@@ -117,7 +117,7 @@
   design: ["Identity.requireRole", "api-contracts (unit_admin rows)"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ACC-005
   rule: "A professor is granted the host role automatically from the instructor field of the department's schedule import."
   source: "plan-and-spec.md#roles-and-access"
@@ -125,7 +125,7 @@
   design: ["Identity.deriveHostsFromSchedule", "system-design-pack.md#key-data-flows (flow 1)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ACC-006
   rule: "An ISA is granted the worker role only by the department admin's roster upload."
   source: "plan-and-spec.md#roles-and-access"
@@ -133,7 +133,7 @@
   design: ["Identity.upsertPeopleFromRoster"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ACC-007
   rule: "A professor can post, edit and cancel only their own exams (caller pid is in the event's hostIds)."
   source: "plan-and-spec.md#roles-and-access"
@@ -2024,7 +2024,7 @@
   design: ["system-design-pack.md#security-rules-model (blocking function)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-003
   rule: "The blocking sign-in function rejects a university account that is not on any department's allowlist."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2032,7 +2032,7 @@
   design: ["system-design-pack.md#security-rules-model (blocking function)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-004
   rule: "The blocking function matches people by a stable SSO attribute (persistent NameID or eduPersonPrincipalName), not by email alone."
   source: "system-design-pack.md#security-rules-model"
@@ -2040,7 +2040,7 @@
   design: ["samlSubject"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-005
   rule: "The blocking function verifies that the sign-in tenant belongs to the person's organization."
   source: "system-design-pack.md#security-rules-model"
@@ -2048,7 +2048,7 @@
   design: ["orgs/{o}.ssoTenantId"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-006
   rule: "Admin accounts must use multi-factor sign-in."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2072,7 +2072,7 @@
   design: ["custom claims"]
   verify_by: [unit, rules-test]
   severity: major
-  status: designed
+  status: implemented
 - id: R-SEC-009
   rule: "Roles are authoritative from membership documents; token claims are only a fast path for rules."
   source: "system-design-pack.md#engine-interfaces"
@@ -2080,7 +2080,7 @@
   design: ["ctx built from membership docs"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-010
   rule: "Firestore security rules deny everything by default."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2088,7 +2088,7 @@
   design: ["firestore.rules default deny"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-011
   rule: "The browser never writes to Firestore: every client write is denied by rules in every collection."
   source: "CLAUDE.md#privacy-rules"
@@ -2096,7 +2096,7 @@
   design: ["Security rules model (Browser writes: None)"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-012
   rule: "Every state change (claim, drop, check-in, exam edit, lock, override) runs in a Cloud Function with server credentials."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2112,7 +2112,7 @@
   design: ["ctx", "full resource paths"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-014
   rule: "Every function validates input against a schema and returns INVALID_INPUT on failure, never an untyped exception."
   source: "system-design-pack.md#api-contracts"
@@ -2144,7 +2144,7 @@
   design: ["rules design"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-018
   rule: "Per-collection read permissions match the security-rules table exactly (e.g. orgs, outbox, domainEvents, rateLimits are unreadable by all clients)."
   source: "system-design-pack.md#security-rules-model"
@@ -2176,7 +2176,7 @@
   design: ["rules: people/{p}"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-022
   rule: "Every record carries its organization and unit, and rules check both on every read and write."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2200,7 +2200,7 @@
   design: ["unit checks"]
   verify_by: [integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-025
   rule: "Automated cross-university and cross-department read tests run before every release."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2368,7 +2368,7 @@
   design: ["document splitting"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-001
   rule: "No student names, IDs, grades or rosters are stored anywhere; only head counts."
   source: "CLAUDE.md#privacy-rules"
@@ -2464,7 +2464,7 @@
   design: ["people/{p}/enrollments"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-013
   rule: "The feedback view hides the rater ID from the rated ISA."
   source: "system-design-pack.md#threat-model"

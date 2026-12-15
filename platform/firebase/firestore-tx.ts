@@ -3,7 +3,13 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 /** Plain shape of one membership read (platform stays free of engine types). */
 export interface MembershipRead {
   readonly unitId: string;
-  readonly data: Record<string, unknown> & { roles: string[]; active: boolean };
+  readonly data: {
+    readonly roles: ('unit_admin' | 'host' | 'worker')[];
+    readonly active: boolean;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+    readonly updatedBy: string;
+  };
 }
 
 /**
