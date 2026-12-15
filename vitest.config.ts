@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['engines/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/*.d.ts', '**/dist/**', '**/node_modules/**'],
+      exclude: ['**/*.test.ts', '**/*.fakes.ts', '**/*.d.ts', '**/dist/**', '**/node_modules/**'],
       reporter: ['text-summary', 'json-summary'],
       reportsDirectory: 'coverage',
       thresholds: {

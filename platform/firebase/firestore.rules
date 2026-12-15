@@ -4,8 +4,98 @@ rules_version = '2';
 // every state change is a Cloud Function (R-SEC-010, R-SEC-011).
 service cloud.firestore {
   match /databases/{database}/documents {
+    // @rule R-SEC-010
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // ---- Identity and tenancy -------------------------------------------------------------
+    // Token claims: orgId, pid, oa, and u = { unitId: role flags } (unit_admin=1, host=2,
+    // worker=4). Above 15 memberships the engine leaves `u` out and the rules read the
+    // membership document instead (R-SEC-008). All writes are denied: only Cloud Functions write.
+
+    // Sessions older than 7 days end here too, even on refreshed tokens; the engine enforces
+    // stricter per-organization limits (R-SEC-007).
+    function sessionLive() {
+      return request.auth.token.get('auth_time', 0) * 1000 + (7 * 24 * 3600 * 1000) > request.time.toMillis();
+    }
+
+    // True when the caller's token belongs to organization o (R-SEC-017, R-SEC-022).
+    function inOrg(o) {
+      return request.auth != null && request.auth.token.get('orgId', '') == o && sessionLive();
+    }
+
+    // Multi-factor proof: an Identity Platform second factor, or the `mfa` claim that sign-in
+    // sets only when the organization's amr evidence was present (R-SEC-006).
+    function hasMfa() {
+      return request.auth.token.get('mfa', false) == true
+        || ('firebase' in request.auth.token
+            && request.auth.token.firebase.get('sign_in_second_factor', null) != null);
+    }
+
+    function isSelf(o, p) {
+      return inOrg(o) && request.auth.token.get('pid', '') == p;
+    }
+
+    // The membership document is the source of truth (R-SEC-009, R-SEC-008): the caller is a unit
+    // admin when it says so and is active. Used when the token map is omitted or lacks the unit.
+    function isUnitAdminByDocument(o, u) {
+      return request.auth.token.get('pid', '') != ''
+        && exists(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid))
+        && get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.active == true
+        && 'unit_admin' in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.roles;
+    }
+
+    // Admin access needs MFA on both paths: bit 1 of the unit's role flags in the token, else the
+    // membership document.
+    function isUnitAdmin(o, u) {
+      return inOrg(o) && hasMfa() && (
+        ('u' in request.auth.token && request.auth.token.u.get(u, 0) % 2 == 1)
+        || isUnitAdminByDocument(o, u));
+    }
+
+    // The organization record is server-only (R-SEC-045); members read only its public profile.
+    // @rule R-SEC-045
+    match /orgs/{o} {
+      allow read, write: if false;
+    }
+
+    // @rule R-SEC-045
+    match /orgs/{o}/public/profile {
+      allow read: if inOrg(o);
+      allow write: if false;
+    }
+
+    // A person and the named subcollections under it: the person only (R-SEC-021, R-PRV-012).
+    // Ledgers are denied until their own rules (R-ACC-013) are written; anything not listed is denied.
+    // @rule R-SEC-021
+    // @rule R-PRV-012
+    match /orgs/{o}/people/{p} {
+      allow read: if isSelf(o, p);
+      allow write: if false;
+
+      match /booking/{termId} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      match /busyBlocks/{id} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      match /enrollments/{offeringId} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+    }
+
+    // Memberships: the person themself and the unit admin of that unit (R-ACC-004, R-SEC-024).
+    // @rule R-ACC-004
+    // @rule R-SEC-024
+    match /orgs/{o}/units/{u}/memberships/{p} {
+      allow read: if isSelf(o, p) || isUnitAdmin(o, u);
+      allow write: if false;
     }
   }
 }
