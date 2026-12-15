@@ -5,6 +5,7 @@ import type { TagRef, TestKind } from './types';
 const ID = 'R-[A-Z0-9]+-\\d{3}';
 const TAG_GROUP = new RegExp(`\\[(${ID}(?:\\s*,\\s*${ID})*)\\]`, 'g');
 const TEST_CALL = /\b(?:it|test|describe)(?:\.\w+)*\s*\(|\)\s*\(\s*['"`]/;
+const SKIP_CALL = /\b(?:it|test|describe)\.(?:skip|todo|fixme|skipIf)\b/;
 const RULE_COMMENT = new RegExp(`^\\s*//\\s*@rule\\s+(${ID}(?:\\s*,\\s*${ID})*)`);
 const CODE_FILE = /\.(ts|tsx|js|mjs)$/;
 const TEST_FILE = /\.(test|spec)\.(ts|tsx|mjs)$/;
@@ -46,7 +47,9 @@ export function scanTestText(file: string, text: string): TagRef[] {
   text.split('\n').forEach((line, i) => {
     if (/^\s*(\/\/|\*|\/\*)/.test(line) || !TEST_CALL.test(line)) return;
     for (const group of line.matchAll(TAG_GROUP)) {
-      for (const id of idsIn(group[1] ?? '')) refs.push({ id, file, line: i + 1 });
+      for (const id of idsIn(group[1] ?? '')) {
+        refs.push({ id, file, line: i + 1, skipped: SKIP_CALL.test(line) });
+      }
     }
   });
   return refs;

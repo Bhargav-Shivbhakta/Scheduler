@@ -13,6 +13,7 @@ interface Args {
   results: string[];
   report: boolean;
   requireRun: boolean;
+  failOnSkipped: boolean;
 }
 
 export function parseArgs(argv: readonly string[]): Args {
@@ -22,6 +23,7 @@ export function parseArgs(argv: readonly string[]): Args {
     results: [],
     report: false,
     requireRun: false,
+    failOnSkipped: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -30,6 +32,7 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (a === '--results') args.results.push(resolve(argv[++i] ?? ''));
     else if (a === '--report') args.report = true;
     else if (a === '--require-run') args.requireRun = true;
+    else if (a === '--fail-on-skipped') args.failOnSkipped = true;
     else throw new Error(`Unknown argument: ${a}`);
   }
   if (args.rules === '') args.rules = join(args.root, 'docs', 'rules', 'rules.yaml');
@@ -42,7 +45,15 @@ export function main(argv: readonly string[]): number {
   const { testTags, codeTags } = scanRepo(args.root);
   const results = loadResults(args.results, args.root);
   const manual = manualEvidence(args.root);
-  const out = inspect({ rules, testTags, codeTags, results, manual, requireRun: args.requireRun });
+  const out = inspect({
+    rules,
+    testTags,
+    codeTags,
+    results,
+    manual,
+    requireRun: args.requireRun,
+    failOnSkipped: args.failOnSkipped,
+  });
   for (const f of out.findings) console.error(`${f.level} [${f.check}] ${f.ruleId}: ${f.message}`);
   const errors = out.findings.filter((f) => f.level === 'error').length;
   if (args.report)

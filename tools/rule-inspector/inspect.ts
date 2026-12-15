@@ -17,6 +17,8 @@ export interface InspectInput {
   readonly results: readonly TestResult[];
   readonly manual: readonly TagRef[];
   readonly requireRun: boolean;
+  /** Fail on skipped or todo tagged tests even when not-run tests are tolerated (local check). */
+  readonly failOnSkipped?: boolean;
 }
 
 /** Joins source tags with report results; results with no source tag are kept too. */
@@ -25,7 +27,8 @@ export function buildTestRefs(tags: readonly TagRef[], results: readonly TestRes
   const refs = new Map<string, TestRef>();
   for (const t of tags) {
     const key = `${t.file}\0${t.id}`;
-    refs.set(key, { ...t, kind: kindOf(t.file), status: status.get(key) ?? 'not-run' });
+    const ran = t.skipped ? 'skipped' : (status.get(key) ?? 'not-run');
+    refs.set(key, { ...t, kind: kindOf(t.file), status: ran });
   }
   for (const r of results) {
     const key = `${r.file}\0${r.id}`;
@@ -69,6 +72,16 @@ function provesCritical(rule: Rule, tests: readonly TestRef[], manual: readonly 
   return areaOf(rule.id) === 'DOC' && manual.length > 0;
 }
 
+function missingKindFindings(rule: Rule, tests: readonly TestRef[]): Finding[] {
+  const out: Finding[] = [];
+  for (const kind of rule.verifyBy.map(normalizeKind).filter((k) => k !== 'manual')) {
+    if (tests.some((t) => t.kind === kind)) continue;
+    const message = `verify_by lists ${kind} but no tagged ${kind} test exists`;
+    out.push({ level: 'error', check: 'e', ruleId: rule.id, message });
+  }
+  return out;
+}
+
 function ruleFindings(rule: Rule, tests: readonly TestRef[], manual: readonly TagRef[]): Finding[] {
   const out: Finding[] = [];
   const fail = (check: Finding['check'], message: string) =>
@@ -76,29 +89,17 @@ function ruleFindings(rule: Rule, tests: readonly TestRef[], manual: readonly Ta
   for (const t of tests.filter((x) => x.status === 'failed'))
     fail('c', `tagged test failed: ${t.file}`);
   if (!atLeastImplemented(rule.status)) return out;
-  const hasManual = rule.verifyBy.includes('manual') && manual.length > 0;
-  if (tests.length === 0 && !hasManual) {
-    fail('a', `status ${rule.status} but no tagged test`);
-  } else if (
-    rule.severity === 'critical' &&
-    tests.length > 0 &&
-    !provesCritical(rule, tests, manual)
-  ) {
+  // Manual evidence (an explicit PASS line in docs/verification/) is accepted for DOC rules only.
+  const docManual = areaOf(rule.id) === 'DOC' && manual.length > 0;
+  const manualOk = docManual && rule.verifyBy.includes('manual');
+  if (tests.length === 0 && !manualOk) fail('a', `status ${rule.status} but no tagged test`);
+  if (rule.severity === 'critical' && !provesCritical(rule, tests, manual)) {
     fail(
       'd',
       `critical rule has no test of an accepted kind (${acceptedKinds(areaOf(rule.id)).join(', ')})`,
     );
   }
-  for (const kind of rule.verifyBy.map(normalizeKind).filter((k) => k !== 'manual')) {
-    if (!tests.some((t) => t.kind === kind)) {
-      out.push({
-        level: 'warning',
-        check: 'e',
-        ruleId: rule.id,
-        message: `verify_by lists ${kind} but no tagged ${kind} test exists`,
-      });
-    }
-  }
+  if (!docManual) out.push(...missingKindFindings(rule, tests));
   return out;
 }
 
@@ -117,8 +118,10 @@ export function inspect(input: InspectInput): { findings: Finding[]; tests: Test
     const manual = input.manual.filter((m) => m.id === rule.id);
     findings.push(...ruleFindings(rule, own, manual));
   }
-  if (input.requireRun) {
-    for (const t of tests.filter((x) => x.status === 'not-run' || x.status === 'skipped')) {
+  if (input.requireRun || input.failOnSkipped) {
+    const bad = (x: TestRef) =>
+      x.status === 'skipped' || (input.requireRun && x.status === 'not-run');
+    for (const t of tests.filter(bad)) {
       findings.push({
         level: 'error',
         check: 'run',

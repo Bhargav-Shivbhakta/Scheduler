@@ -19,6 +19,8 @@ export interface TagRef {
   readonly id: string;
   readonly file: string;
   readonly line: number;
+  /** True when the tagged test call is `.skip`, `.todo`, `.fixme` or `.skipIf`. */
+  readonly skipped?: boolean;
 }
 
 export interface TestRef extends TagRef {

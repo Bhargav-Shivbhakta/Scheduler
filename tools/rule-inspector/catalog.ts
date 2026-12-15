@@ -4,6 +4,17 @@ import { STATUS_ORDER, type Rule, type Severity, type Status } from './types';
 
 const SEVERITIES: readonly string[] = ['critical', 'major', 'minor'];
 const STATUSES: readonly string[] = [...STATUS_ORDER, 'retired'];
+export const VERIFY_KINDS: readonly string[] = [
+  'unit',
+  'integration',
+  'e2e',
+  'rules-test',
+  'load',
+  'a11y',
+  'lint',
+  'manual',
+  'ci-check',
+];
 const ID_PATTERN = /^R-[A-Z0-9]+-\d{3}$/;
 
 function strings(value: unknown): string[] {
@@ -21,12 +32,15 @@ function toRule(raw: Record<string, unknown>): Rule {
   if (status === 'retired' && supersededBy === null) {
     throw new Error(`${id}: a retired rule needs superseded_by`);
   }
+  const verifyBy = strings(raw['verify_by']);
+  const unknown = verifyBy.filter((k) => !VERIFY_KINDS.includes(k));
+  if (unknown.length > 0) throw new Error(`${id}: unknown verify_by kind ${unknown.join(', ')}`);
   return {
     id,
     rule: String(raw['rule'] ?? ''),
     severity: severity as Severity,
     status: status as Status,
-    verifyBy: strings(raw['verify_by']),
+    verifyBy,
     design: strings(raw['design']),
     supersededBy,
   };

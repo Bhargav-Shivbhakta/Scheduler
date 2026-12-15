@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "checks": "tsx tools/lint-rules/cli.ts",
     "test": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=reports/vitest.json",
-    "inspect": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json",
+    "inspect": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json --fail-on-skipped",
     "rules:report": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json --report",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm checks && pnpm test && pnpm inspect",
     "emulators": "pnpm --filter @scheduler/platform-firebase emulators",

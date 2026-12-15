@@ -23,6 +23,9 @@ describe('rule catalog', () => {
     expect(() => parseCatalog(one('').replace('designed', 'done'))).toThrow(/invalid status/);
     expect(() => parseCatalog(one('').replace('designed', 'retired'))).toThrow(/superseded_by/);
     expect(() => parseCatalog(one('').replace('major', 'huge'))).toThrow(/invalid severity/);
+    expect(() => parseCatalog(one('  verify_by: [unit, magic]\n'))).toThrow(
+      /unknown verify_by kind magic/,
+    );
     expect(() => parseCatalog('- id: bad\n')).toThrow(/Invalid rule id/);
     expect(() => parseCatalog('id: x')).toThrow(/list/);
   });

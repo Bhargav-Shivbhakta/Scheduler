@@ -13,10 +13,15 @@ function makeRoot(testBody: string): string {
   cpSync(new URL('./fixtures/rules.yaml', import.meta.url), join(root, 'docs/rules/rules.yaml'));
   mkdirSync(join(root, 'engines/x'), { recursive: true });
   writeFileSync(join(root, 'engines/x/a.integration.test.ts'), testBody);
-  writeFileSync(
-    join(root, 'tools/x/a.test.ts'),
-    "it('\x5bR-UX-001] c', () => {});\nit('\x5bR-DOC-001] d', () => {});",
-  );
+  const files: Record<string, string> = {
+    'engines/x/a.test.ts': "it('\x5bR-AAA-004] u', () => {});",
+    'apps/web/e2e/a.spec.ts': "test('\x5bR-UX-001] c', () => {});",
+    'tools/x/a.test.ts': "it('\x5bR-DOC-001] d', () => {});",
+  };
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), body);
+  }
   return root;
 }
 
@@ -53,14 +58,14 @@ describe('rule-inspector CLI', () => {
     expect(() => parseArgs(['--wat'])).toThrow(/Unknown/);
   });
 
-  it('[R-CODE-026] counts only dated verification files from the current phase as manual evidence', () => {
+  it('[R-CODE-026] counts only explicit PASS lines in dated current-phase verification files as manual evidence', () => {
     const root = makeRoot(GOOD);
     writeFileSync(
       join(root, 'docs/verification/2026-12-20-check.md'),
-      'Checked R-DOC-001 by hand.',
+      '- R-DOC-001: PASS\nR-DOC-004 was discussed.\nR-DOC-005: FAIL',
     );
-    writeFileSync(join(root, 'docs/verification/2026-01-01-old.md'), 'R-DOC-002');
-    writeFileSync(join(root, 'docs/verification/notes.md'), 'R-DOC-003');
+    writeFileSync(join(root, 'docs/verification/2026-01-01-old.md'), 'R-DOC-002: PASS');
+    writeFileSync(join(root, 'docs/verification/notes.md'), 'R-DOC-003: PASS');
     expect(manualEvidence(root).map((r) => r.id)).toEqual(['R-DOC-001']);
     expect(manualEvidence(join(root, 'nope'))).toEqual([]);
   });

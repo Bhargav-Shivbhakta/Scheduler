@@ -18,6 +18,15 @@ describe('scanning tags', () => {
     ]);
   });
 
+  it('[R-CODE-024] marks .skip, .todo and .fixme tagged tests as skipped', () => {
+    const text = [
+      "it.skip('\x5bR-AAA-001] a', f);",
+      "test.todo('\x5bR-AAA-002] b');",
+      "it('\x5bR-AAA-004] c', f);",
+    ].join('\n');
+    expect(scanTestText('a.test.ts', text).map((r) => r.skipped)).toEqual([true, true, false]);
+  });
+
   it('[R-CODE-025] finds tags on describe and test lines for unknown ids', () => {
     const refs = scanTestText('b.test.ts', fixture('bad.test.ts.fixture'));
     expect(refs.map((r) => r.id)).toEqual(['R-ZZZ-999', 'R-AAA-003']);
@@ -33,7 +42,9 @@ describe('scanning tags', () => {
     ]);
     expect(idsIn('R-A-01 R-AB1-002')).toEqual(['R-AB1-002']);
   });
+});
 
+describe('classifying test files', () => {
   it('[R-CODE-026] classifies test files by kind', () => {
     expect(kindOf('x/a.rules.test.ts')).toBe('rules-test');
     expect(kindOf('x/rules-tests/a.test.ts')).toBe('rules-test');
