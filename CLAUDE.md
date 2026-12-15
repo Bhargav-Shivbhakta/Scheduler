@@ -43,6 +43,12 @@ Full team list and model assignments: `docs/process/teams-and-workflow.md`.
 - Engines need ≥ 90% test coverage; every rule in the Rules engine is tested.
 - Accessibility: WCAG 2.1 AA on every screen.
 
+## Rule traceability
+
+- Every product, design and code rule has a stable ID in `docs/rules/rules.yaml`.
+- Tag each test that proves a rule with its ID in the test name, e.g. `it('[R-CLM-001] rejects a 4th claim in one week', …)`, and mark the implementing function with `// @rule R-CLM-001`.
+- The Rule Inspector (CI) fails the build when a rule lacks a proving test. Never delete or reuse an ID; retire it with the superseding decision.
+
 ## Privacy rules (non-negotiable)
 
 - Never store student names, IDs or grades. Only head counts.

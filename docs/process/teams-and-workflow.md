@@ -11,6 +11,7 @@
 | Legal and compliance | Claude Opus drafts; a human lawyer approves | FERPA and data agreements, accessibility (VPAT), privacy policy and terms, breach plan, state-by-state checks |
 | Data | Claude Sonnet; Claude Haiku for clean-up | Data model, import templates and checks, migrations, test data, forecasts and reports |
 | Design | Claude Sonnet | Design system, screen designs, accessibility checks, consistency |
+| Inspection | Claude Sonnet maintains the rules catalog; Claude Opus inspects critical rules, fresh session | `docs/rules/rules.yaml` (every rule with an ID), the Rule Inspector in CI, the traceability report, and a spot-check before every phase gate that tests really prove each rule |
 | Documentation | Claude Sonnet (Haiku for formatting) | Keeps the repo complete enough to resume with no chat: `HANDOFF.md`, `CLAUDE.md`, `docs/`, changelog, decision log, verification records |
 
 Critical code (always Opus verification): sign-in, tenant isolation, security rules, claim/drop/hold
@@ -24,8 +25,9 @@ transactions, check-in codes, billing.
 3. **Verify** — fresh-session verifier reads the spec and the diff, writes tests that try to
    break it, reports findings with severity (Critical / Major / Minor) and a verdict.
 4. **Fix** — back to build until the verifier approves. Disagreements go to the CEO.
-5. **Record** — verification report in `docs/verification/`; decisions in `docs/decisions/`.
-6. **CEO review** — on staging; approval recorded; then merge and deploy.
+5. **Inspect** — the Rule Inspector confirms every rule the task touches has a passing, tagged test; rule statuses in `docs/rules/rules.yaml` move forward.
+6. **Record** — verification report in `docs/verification/`; decisions in `docs/decisions/`.
+7. **CEO review** — on staging; approval recorded; then merge and deploy.
 
 ## Token efficiency
 

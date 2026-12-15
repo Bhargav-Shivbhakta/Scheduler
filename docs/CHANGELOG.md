@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Decision P-23: Apple-style glass finish (Design team implementing). Decision T-13: Rule Inspector and rules catalog; Inspection team added; CLAUDE.md gains rule-traceability rules.
 - SDSU themes verified (rounds 3–4) and approved by the verifier; design system waiting for CEO approval.
 - Decision P-22: per-university themes, SDSU first; Design team adding `sdsu-light` / `sdsu-dark` themes.
 - Design system verified in 2 rounds and approved by the verifier (`docs/verification/2026-12-15-design-system.md`).
