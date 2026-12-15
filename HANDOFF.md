@@ -46,6 +46,8 @@ university's own IT and HR. AI teams prepare and flag.
 | Data analysis (Spring 2027 CS + CY) | `docs/data/spring-2027-enrollment-analysis.md` | — |
 | How the teams work | `docs/process/teams-and-workflow.md` | — |
 | Documentation rules | `docs/process/documentation-standards.md` | — |
+| Design system | `docs/design/README.md` | https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC |
+| Session records | `docs/history/` | — |
 | Change history | `docs/CHANGELOG.md` | — |
 | Rules for AI agents in this repo | `CLAUDE.md` | — |
 
@@ -59,8 +61,8 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | Phase 1 — Foundations | **In progress** |
 | ↳ System design pack | Done, verified in 3 rounds. **Waiting for CEO approval** (the Phase 1 gate) |
 | ↳ Threat model | Done (inside the design pack) |
-| ↳ Design system | In progress (Design team) |
-| ↳ Repo + CI | Repo created (empty). CI not set up yet |
+| ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verification in progress — see `docs/design/README.md` |
+| ↳ Repo + CI | Repo has full docs; CI not set up yet (starts with Phase 2 scaffold) |
 | ↳ First legal review | Not started (needs a human lawyer) |
 | Phase 2 — Core engines | Not started. Blocked on Phase 1 gate |
 | Phase 3 — Proctoring pack | Not started |

@@ -4,6 +4,8 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Design system built (Geist, pine accent, warm neutrals, Okabe-Ito status colours, 6 components); verification started (`docs/design/README.md`).
+- Documentation team added to the Plan & Spec team table.
 - Repo initialised with full documentation: `HANDOFF.md`, `CLAUDE.md`, `docs/` (Documentation team set up, decision T-12).
 - Check-in changed to a personal code per ISA, handed out by the professor (P-21); Plan & Spec and design pack updated.
 - System design pack verified in 3 rounds; all fixes applied (`docs/verification/2026-12-15-system-design-pack.md`).
