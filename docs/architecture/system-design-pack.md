@@ -326,7 +326,8 @@ One GitHub monorepo, a protected main branch, and three environments; nothing re
 apps/web/                 app shell and screens (React + Vite PWA)
 packs/proctoring/         proctoring settings, rules, screens, copy
 engines/<name>/           one folder per engine, index.ts is the only public file
-platform/firebase/        functions entry points, security rules, indexes
+apps/functions/           Cloud Functions entry points: callables and jobs (decision T-15)
+platform/firebase/        config, security rules, indexes, emulator config, thin adapters
 tools/                    lint rules, scripts, test data generators
 docs/decisions/           decision records
 ```
