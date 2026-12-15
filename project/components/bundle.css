@@ -1,0 +1,60 @@
+/* Scheduler components. All values come from tokens.css. */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 24px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.sc-stage { padding: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.sc-stack { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 360px; }
+.sc-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.sc-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-5); border-radius: var(--radius-md); border: 1px solid transparent; font: inherit; font-size: 16px; font-weight: 500; line-height: 24px; cursor: pointer; transition: background-color 120ms ease; }
+.sc-btn--block { display: flex; width: 100%; }
+.sc-btn--primary { background: var(--accent); color: var(--on-accent); }
+.sc-btn--primary:hover { background: var(--accent-hover); }
+.sc-btn--secondary { background: var(--surface-raised); color: var(--ink); border-color: var(--line-strong); }
+.sc-btn--secondary:hover { background: var(--surface-sunken); }
+.sc-btn--destructive { background: var(--danger); color: var(--on-danger); }
+.sc-btn--destructive:hover { filter: brightness(0.92); }
+.sc-btn:disabled, .sc-btn[aria-disabled="true"] { background: var(--surface-sunken); color: var(--ink-muted); border-color: var(--line); cursor: not-allowed; filter: none; }
+.sc-btn:focus-visible, .sc-input:focus-visible, .sc-check input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.sc-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.sc-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ink); }
+.sc-input { box-sizing: border-box; min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--line-strong); background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 16px; line-height: 24px; }
+.sc-input::placeholder { color: var(--ink-muted); }
+.sc-input[aria-invalid="true"] { border-color: var(--danger); border-width: 2px; }
+.sc-help { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sc-error { margin: 0; display: flex; gap: var(--space-2); align-items: flex-start; font-size: 14px; line-height: 20px; color: var(--danger); }
+.sc-error .sc-icon { margin-top: 2px; }
+
+.sc-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-sm); border: 1px solid transparent; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+.sc-badge .sc-icon { width: 12px; height: 12px; stroke-width: 2.5; }
+.sc-badge--open { background: var(--accent-soft); color: var(--accent-text); }
+.sc-badge--assigned { background: var(--surface-sunken); color: var(--ink); border-color: var(--line-strong); }
+.sc-badge--checked-in { background: var(--success-soft); color: var(--success); }
+.sc-badge--no-show { background: var(--danger-soft); color: var(--danger); }
+.sc-badge--cancelled { background: var(--surface-sunken); color: var(--ink-muted); border-style: dashed; border-color: var(--line-strong); }
+.sc-badge--locked { background: var(--surface-sunken); color: var(--ink-muted); }
+
+.sc-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.sc-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.sc-card__title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.sc-card__meta { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sc-card__meta strong { color: var(--ink); font-weight: 500; }
+
+.sc-banner { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); background: var(--warning-soft); color: var(--ink); border: 1px solid var(--warning); border-radius: var(--radius-lg); }
+.sc-banner__head { display: flex; gap: var(--space-3); align-items: flex-start; }
+.sc-banner__head .sc-icon { width: 20px; height: 20px; margin-top: 2px; color: var(--warning); }
+.sc-banner__text { margin: 0; font-size: 16px; line-height: 24px; }
+.sc-check { display: flex; gap: var(--space-3); align-items: flex-start; font-size: 14px; line-height: 20px; cursor: pointer; padding: var(--space-2) 0; }
+.sc-check input { appearance: none; margin: 0; flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-raised); display: grid; place-content: center; cursor: pointer; }
+.sc-check input::after { content: ""; width: 12px; height: 7px; border-left: 2.5px solid var(--on-accent); border-bottom: 2.5px solid var(--on-accent); transform: translateY(-1px) rotate(-45deg) scale(0); }
+.sc-check input:checked { background: var(--accent); border-color: var(--accent); }
+.sc-check input:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
+
+.sc-code { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-5) var(--space-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); text-align: center; }
+.sc-code__label { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.sc-code__digits { margin: 0; font-family: var(--font-mono); font-size: 48px; line-height: 56px; font-weight: 500; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sc-code__track { width: 100%; height: 8px; background: var(--surface-sunken); border-radius: var(--radius-full); overflow: hidden; }
+.sc-code__bar { height: 100%; background: var(--accent); border-radius: var(--radius-full); transition: width 1s linear; }
+.sc-code__time { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .sc-btn, .sc-code__bar { transition: none; } }

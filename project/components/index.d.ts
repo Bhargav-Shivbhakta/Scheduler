@@ -1,0 +1,15 @@
+import type * as React from 'react';
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'className'> { variant?: 'primary' | 'secondary' | 'destructive'; block?: boolean; className?: string }
+export declare function Button(props: ButtonProps): React.ReactElement;
+export interface TextFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'className'> { label: string; help?: string; error?: string; className?: string }
+export declare function TextField(props: TextFieldProps): React.ReactElement;
+export type SlotStatus = 'open' | 'assigned' | 'checked-in' | 'no-show' | 'cancelled' | 'locked';
+export interface StatusBadgeProps { status: SlotStatus; className?: string }
+export declare function StatusBadge(props: StatusBadgeProps): React.ReactElement;
+export interface SlotCardProps { name: string; when: string; room: string; slotsLeft: number; status?: SlotStatus; onClaim?: () => void; className?: string }
+export declare function SlotCard(props: SlotCardProps): React.ReactElement;
+export interface WarningBannerProps { children: React.ReactNode; checked: boolean; onChange: React.ChangeEventHandler<HTMLInputElement>; onConfirm?: () => void; confirmLabel?: string; actionLabel?: string; id?: string; className?: string }
+export declare function WarningBanner(props: WarningBannerProps): React.ReactElement;
+export interface CheckInCodeProps { code: string; secondsLeft?: number; totalSeconds?: number; label?: string; className?: string }
+export declare function CheckInCode(props: CheckInCodeProps): React.ReactElement;
+declare global { interface Window { Scheduler: { Button: typeof Button; TextField: typeof TextField; StatusBadge: typeof StatusBadge; SlotCard: typeof SlotCard; WarningBanner: typeof WarningBanner; CheckInCode: typeof CheckInCode } } }

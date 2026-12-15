@@ -1,0 +1,57 @@
+# Decision log
+
+Every product and technical decision, newest first within each table. A decision changes only
+by adding a new row that supersedes the old one (never edit history; mark the old row
+"superseded by #N").
+
+Decided by: **CEO** = Bhargav (product owner) · **CTO** = Claude, Opus (architecture) ·
+**Verifier** = an independent review agent's finding, accepted by the CTO.
+
+## Product decisions
+
+| # | Date | Decision | Decided by | Notes |
+| --- | --- | --- | --- | --- |
+| P-21 | 2026-12-15 | Check-in: each ISA gets a **personal code** from the professor, in person. The professor taps the ISA's name; the screen shows that ISA's 6-digit code (and QR) which rotates every 60 s and works only for that ISA. "Mark present" is the backup if a phone fails. | CEO | Replaces the shared rotating code (an ISA could text a shared code to an absent friend). |
+| P-20 | 2026-12-15 | Product is a **general scheduling platform**; proctoring is the first use-case pack. Goal: "the Apple of scheduling". | CEO | Later packs: room booking, office hours, shift scheduling. |
+| P-19 | 2026-12-15 | **Multi-university**, sold per department (per semester) or per university (per year); free one-semester pilot. Department heads supply timings, rooms and enrollment counts. | CEO | Pricing set after the pilot. |
+| P-18 | 2026-12-15 | Proctoring must be a **module** that can plug into a larger platform later. | CEO | Which platform: open. |
+| P-17 | 2026-12-15 | Mandatory **ISA survey** after every exam; until done the ISA cannot claim new slots (slots already held stay). Not applied after the ISA's last exam of the term — only reminders then. | CEO | Survey questions deferred. |
+| P-16 | 2026-12-15 | **Professor survey** on each ISA's strictness and behaviour after every exam; reminders only, never blocking. | CEO | Questions deferred. |
+| P-15 | 2026-12-15 | **Proctor Score**: 70% professor ratings (recent weighted more) + 30% reliability (on-time check-in, no-shows, late drops). Shown after 3 rated exams. ISAs see their own ratings and can dispute; low score → coaching first; professors don't see each other's ratings. | CEO (approved "perfect") | Whether score affects claim priority: open. |
+| P-14 | 2026-12-15 | Exams can be posted **any time**; each exam **locks 7 days before** it and its ISA slots **open at that moment**. Professors can change or cancel until the lock; after it only the department admin can. | CEO | Exams posted < 7 days ahead lock and open immediately ("short notice"). |
+| P-13 | 2026-12-15 | Usual pattern per course: 3 midterms + 1 final; any number allowed, including no final. | CEO | |
+| P-12 | 2026-12-15 | **Staffing tiers**: 1–30 students → 1 ISA; 31–70 → 2; 71–110 → 3; 111+ → 4. Professor always present, not counted. | CEO | 111 vs 125 for the top tier: open. Tiers are department settings. |
+| P-11 | 2026-12-15 | Drop: slot reopens, alert to all eligible ISAs, notice to professor; drops < 24 h before are "late drops". | CEO | |
+| P-10 | 2026-12-15 | Unfilled slots: urgent push + email to all eligible ISAs at **72 h**, then 48 h and 24 h (24 h also to professor and admin). Messages come only from the platform. | CEO | |
+| P-09 | 2026-12-15 | ISA availability comes from the **classes they take** (admin's roster Excel lists their sections), plus optional self-blocked times. | CEO | |
+| P-08 | 2026-12-15 | Claiming is **first come, first served**, with caps: 3 claims per ISA per week, 1 shift per day. | CEO (after discussing a fair-assignment alternative) | |
+| P-07 | 2026-12-15 | **20-hour rule is a warning, not a block**, because the platform cannot see grading hours actually worked. Bold warning with the numbers + a confirmation checkbox (saved). Hard limit only on proctoring alone. Monday hours email. Admin sees a for-information over-20 list. | CEO | Counted per person across all departments (see T-09). |
+| P-06 | 2026-12-15 | Credit per slot = exam length + 15 min before + 15 min after, rounded up to the half hour. | CTO, accepted | |
+| P-05 | 2026-12-15 | Department provides each ISA's **allocated grading hours**. | CEO | |
+| P-04 | 2026-12-15 | Access: only SDSU (university) accounts; ISAs only if on the department's roster (Excel upload); professors from the schedule's instructor field. | CEO | |
+| P-03 | 2026-12-15 | Notifications by **push and email**; personal calendar feed (.ics); **no in-app inbox/chat** in release 1. | CEO + CTO | |
+| P-02 | 2026-12-15 | Minimum work for professors, admins and ISAs is a core requirement. | CEO | |
+| P-01 | 2026-12-15 | Build a platform where departments, professors and ISAs schedule exam proctoring. | CEO | Origin of the project. |
+
+## Technical decisions
+
+| # | Date | Decision | Alternatives considered | Why |
+| --- | --- | --- | --- | --- |
+| T-12 | 2026-12-15 | Documentation team keeps the repo complete enough to resume with no chat history (`HANDOFF.md`, `CLAUDE.md`, `docs/`). | Chat history only | CEO requirement: survive losing the chat. |
+| T-11 | 2026-12-15 | AI teams with model assignments (Opus for architecture, security and critical verification; Sonnet for building and routine verification; Haiku for small tasks). | One model for everything | Spend the strongest model only where mistakes are expensive. |
+| T-10 | 2026-12-15 | Split documents by reader (public slot vs private assignment, org vs public profile, responses vs feedback view). | Field-level hiding in rules | Firestore rules allow or deny whole documents only. (Verifier A, round 1) |
+| T-09 | 2026-12-15 | One **booking record** and one **weekly ledger per person**, read and written in every claim transaction. | Query the person's slots inside the transaction; per-unit ledgers | Queries in a transaction don't lock future matches; hour limits apply across departments. (Verifier A, round 1) |
+| T-08 | 2026-12-15 | React + Vite PWA frontend. | Next.js; native apps | Static hosting, installable for push. **Needs CEO confirmation.** |
+| T-07 | 2026-12-15 | TypeScript monorepo. | Separate repos | Shared types, one CI, enforced dependency direction. |
+| T-06 | 2026-12-15 | Outbox for notifications (deterministic IDs, leases). | Send inside each function | Retries, batching, no lost or double messages. |
+| T-05 | 2026-12-15 | Durations in minutes, times in UTC. | Hours, local times | No rounding or daylight-saving errors. |
+| T-04 | 2026-12-15 | One document per slot. | Counter on the event | Claims for different slots never contend. |
+| T-03 | 2026-12-15 | Tenant = path prefix + Identity Platform tenant per university. | Shared user pool | Strongest separation, simplest rules. |
+| T-02 | 2026-12-15 | All writes through Cloud Functions; browser read-only. | Direct writes guarded by rules | Rules can't check caps, conflicts, hour limits across records. |
+| T-01 | 2026-12-15 | Firebase (Firestore, Functions, Hosting, Identity Platform); code on GitHub. | AWS; Supabase | CEO's choice; transactions, SSO tenants, hosting in one place. Note: Firestore is the database, hosting is Firebase Hosting (not GitHub Pages). |
+
+## Engineering rules (decided 2026-12-15, CEO)
+
+Files ≤ 200 lines, functions ≤ 40 lines, one feature per folder, 12 independent engines with
+one public `index.ts` each, nothing rushed: build engines in dependency order, each verified
+before the next starts.

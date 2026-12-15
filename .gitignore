@@ -1,0 +1,17 @@
+# Never commit real data or secrets
+*.xlsx
+*.xls
+*.csv
+!tools/testdata/**/*.csv
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
+firebase-debug.log
+
+# Build output
+node_modules/
+dist/
+coverage/
+.DS_Store

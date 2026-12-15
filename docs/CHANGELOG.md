@@ -1,0 +1,14 @@
+# Changelog
+
+Newest first. One line per change; link the file that holds the detail.
+
+## 2026-12-15
+
+- Repo initialised with full documentation: `HANDOFF.md`, `CLAUDE.md`, `docs/` (Documentation team set up, decision T-12).
+- Check-in changed to a personal code per ISA, handed out by the professor (P-21); Plan & Spec and design pack updated.
+- System design pack verified in 3 rounds; all fixes applied (`docs/verification/2026-12-15-system-design-pack.md`).
+- System design pack drafted (`docs/architecture/system-design-pack.md`).
+- Plan & Spec renamed to "Scheduling Platform — Plan & Spec"; expanded to multi-university, general scheduling platform, engine architecture, teams with model assignments, engineering practices, laws and compliance (FERPA, ADA Title II / WCAG 2.1 AA, HECVAT).
+- Spring 2027 CS + CY enrollment analysed (`docs/data/spring-2027-enrollment-analysis.md`).
+- Product rules agreed in discussion (staffing tiers, 7-day lock, alerts, hours warning, surveys, Proctor Score) — see `docs/decisions/README.md`.
+- Design system started (Design team).
