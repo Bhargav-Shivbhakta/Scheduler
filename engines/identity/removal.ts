@@ -1,0 +1,79 @@
+import { requireRole } from './guards';
+import { makeEvent } from './people';
+import { membershipPath, parseUnitPath, personPath } from './paths';
+import type { IdentityDeps } from './ports';
+import type { Ctx, MembershipDoc, PersonDoc, Written } from './types';
+import { requireId } from './validate';
+
+export interface RemovalResult {
+  /** True when the membership was active and is now closed. */
+  readonly removed: boolean;
+  /** True when the person has no active membership left and is now removed from the organization. */
+  readonly personRemoved: boolean;
+}
+
+async function closeMembership(
+  ctx: Ctx,
+  ids: { orgId: string; unitId: string; pid: string },
+  current: MembershipDoc,
+  person: PersonDoc,
+  deps: IdentityDeps,
+): Promise<boolean> {
+  const { orgId, unitId, pid } = ids;
+  const at = deps.now().toISOString();
+  deps.tx.set(membershipPath(orgId, unitId, pid), {
+    ...current,
+    active: false,
+    updatedAt: at,
+    updatedBy: ctx.pid,
+  });
+  const rest = await deps.tx.listMemberships(orgId, pid);
+  const stillActive = rest.some((m) => m.unitId !== unitId && m.data.active);
+  const personRemoved = !stillActive && !person.orgAdmin;
+  const status = personRemoved ? 'removed' : person.status;
+  const next = { ...person, status, tokensValidAfter: at, updatedAt: at, updatedBy: ctx.pid };
+  deps.tx.set(personPath(orgId, pid), next);
+  if (person.authUid !== null) await deps.auth.revokeRefreshTokens(person.authUid);
+  return personRemoved;
+}
+
+/**
+ * Closes a person's membership in a unit. Tokens are invalidated at once (`tokensValidAfter`,
+ * refresh tokens revoked) so no action succeeds after removal; the person is removed from the
+ * organization when no active membership is left. Emits `membership.changed` (the Booking
+ * consumer releases future claims from it) and, for a last membership, `person.removed`.
+ */
+// @rule R-ACC-011
+// @rule R-ACC-012
+export async function releaseOnRemoval(
+  ctx: Ctx,
+  unitPath: string,
+  personId: unknown,
+  deps: IdentityDeps,
+): Promise<Written<RemovalResult>> {
+  requireRole(ctx, unitPath, 'unit_admin');
+  const { orgId, unitId } = parseUnitPath(unitPath);
+  const pid = requireId(personId, 'person');
+  const path = membershipPath(orgId, unitId, pid);
+  const current = await deps.tx.get<MembershipDoc>(path);
+  const person = await deps.tx.get<PersonDoc>(personPath(orgId, pid));
+  if (!current?.active || !person) {
+    return { value: { removed: false, personRemoved: false }, audit: [], events: [] };
+  }
+  const personRemoved = await closeMembership(ctx, { orgId, unitId, pid }, current, person, deps);
+  const payload = { orgId, unitId, personId: pid };
+  const events = [makeEvent(deps, 'membership.changed', { ...payload, roles: [], active: false })];
+  if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
+  const at = deps.now().toISOString();
+  const audit = [
+    {
+      actorId: ctx.pid,
+      action: 'roster.remove',
+      target: path,
+      before: current,
+      after: { active: false },
+      at,
+    },
+  ];
+  return { value: { removed: true, personRemoved }, audit, events };
+}
