@@ -1,0 +1,12 @@
+design-system
+docs
+*.md
+pnpm-lock.yaml
+dist
+coverage
+reports
+node_modules
+playwright-report
+test-results
+.github/pull_request_template.md
+.tsbuild

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/root",
+    "rootDir": ".",
+    "tsBuildInfoFile": "dist/root/.tsbuildinfo"
+  },
+  "include": ["vitest.config.ts"]
+}

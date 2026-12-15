@@ -9,9 +9,16 @@
 *.key
 service-account*.json
 firebase-debug.log
+firestore-debug.log
+ui-debug.log
 
 # Build output
 node_modules/
 dist/
 coverage/
+reports/
+playwright-report/
+test-results/
+*.tsbuildinfo
 .DS_Store
+.tsbuild/

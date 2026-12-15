@@ -1,0 +1,18 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['{apps,packs,engines,platform,tools}/**/*.test.{ts,tsx}'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'platform/firebase/rules-tests/**'],
+    coverage: {
+      provider: 'v8',
+      include: ['engines/**/*.ts'],
+      exclude: ['**/*.test.ts', '**/*.d.ts', '**/dist/**', '**/node_modules/**'],
+      reporter: ['text-summary', 'json-summary'],
+      reportsDirectory: 'coverage',
+      thresholds: {
+        'engines/**': { lines: 90, functions: 90, branches: 90, statements: 90 },
+      },
+    },
+  },
+});

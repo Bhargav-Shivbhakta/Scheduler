@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packs/*
+  - engines/*
+  - platform/*
+  - platform/firebase/functions
+  - tools/*

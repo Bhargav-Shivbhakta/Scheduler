@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.root.json" },
+    { "path": "./apps/web" },
+    { "path": "./packs/proctoring" },
+    { "path": "./engines/identity" },
+    { "path": "./engines/calendar" },
+    { "path": "./engines/booking" },
+    { "path": "./engines/rules" },
+    { "path": "./engines/audit" },
+    { "path": "./platform/firebase" },
+    { "path": "./platform/firebase/functions" },
+    { "path": "./tools/rule-inspector" },
+    { "path": "./tools/lint-rules" }
+  ]
+}
