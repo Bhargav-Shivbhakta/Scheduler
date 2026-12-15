@@ -1079,7 +1079,7 @@
   severity: critical
   status: implemented
 - id: R-HRS-039
-  rule: "The hours week starts on the org's workweekStartDay (ISO 1-7, default Monday) in the org's time zone, and weekly caps and ledgers use the same week."
+  rule: "The hours week starts on the org's workweekStartDay (ISO 1-7, default Monday) in the org's time zone, and weekly claim caps use that week."
   source: "docs/legal/reviews/2026-12-15-T2-003-rules.md"
   decision: T-20
   design: ["engines/rules weekKeyFor"]
@@ -1118,6 +1118,22 @@
   verify_by: [unit]
   severity: critical
   status: implemented
+- id: R-HRS-041
+  rule: "Weekly hours ledgers are keyed by the same workweekStartDay week as weekly claim caps."
+  source: "docs/legal/reviews/2026-12-15-T2-003-rules.md"
+  decision: T-20
+  design: ["orgs/{o}/people/{p}/ledgers/{weekKey}", "engines/rules weekKeyFor"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CLM-028
+  rule: "Eligibility input is rejected when the slot's start and end differ from its event's start and end."
+  source: "docs/tasks/T2-003-rules-engine.md"
+  decision: T-17
+  design: ["engines/rules eligibility-input.ts"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
