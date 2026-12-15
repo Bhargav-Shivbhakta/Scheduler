@@ -70,3 +70,16 @@ text, so the README forbids text on it. Fallbacks present; tokens valid; **no Ap
 (no SF files or names, no SF Symbols, no Apple marks or material names). Minor: one preview puts a
 sentence on regular glass; README rounds 5.91/5.52 up; WarningBanner confirm row is 40 px, not 44.
 **Verdict: approve after minor fixes** — sent to the Design team.
+
+## Round 6 — every screen (decision P-33) and app icons
+
+Verifier rendered a composite page and every preview with React 18 in Chrome (fallback fonts,
+offline) at 240×320, 360×800, 673×841, 1346×841 (dual-segment, 74 px hinge), 768×1024,
+1024×768, 1366×768, 1920×1080, 2560×1440, 3840×2160 and 1280 at 200% zoom, light and dark.
+No horizontal scroll, no clipped text, nothing under 12 px; check-in code never wraps (fits at
+240 px); foldable panes never cross the hinge; TV mode: 56 px targets, 24 px body, 4 px focus
+ring, 5% margins, sane tab order. Minor fixes: dead space in narrow SlotCard head; ViewportGallery
+scrolls at ≤360 px; `scale-tv` token unused in CSS; no truncation case to test. Not tested:
+3-segment and horizontal folds. **Verdict: approve after minor fixes** — sent to the Design team.
+App icons (pine tile, three slot pills) delivered; CTO flagged that the mark resembles a
+"menu" icon — CEO to decide.
