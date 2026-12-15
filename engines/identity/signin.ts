@@ -67,7 +67,7 @@ function claimsFor(
   const kept = mfa
     ? ms
     : ms.map((m) => ({ ...m, data: { ...m.data, roles: stripAdmin(m.data.roles) } }));
-  return compactClaims({ orgId: ids.orgId, pid: ids.pid, oa: mfa && ids.orgAdmin }, kept);
+  return compactClaims({ orgId: ids.orgId, pid: ids.pid, oa: mfa && ids.orgAdmin, mfa }, kept);
 }
 
 /**

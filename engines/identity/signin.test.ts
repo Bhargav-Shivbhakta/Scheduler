@@ -83,6 +83,7 @@ describe('beforeSignIn: binding and claims (2)', () => {
       orgId: 'orgA',
       pid: 'padmin',
       oa: true,
+      mfa: true,
       u: {},
     });
   });
@@ -100,9 +101,11 @@ describe('beforeSignIn: binding and claims (3)', () => {
       attributes: { eduPersonPrincipalName: 'oa@alpha.test' },
     });
     expect((await beforeSignIn(adminNoMfa, w.deps)).claims.oa).toBe(false);
+    expect((await beforeSignIn(adminNoMfa, w.deps)).claims).not.toHaveProperty('mfa');
     const viaAmr = { ...e, attributes: { eduPersonPrincipalName: 'u1@alpha.test' } };
     setOrg({ mfaAmrValue: 'mfa' });
-    expect((await beforeSignIn({ ...viaAmr, amr: ['mfa'] }, w.deps)).claims.u).toEqual({ u1: 1 });
+    const withAmr = (await beforeSignIn({ ...viaAmr, amr: ['mfa'] }, w.deps)).claims;
+    expect(withAmr).toMatchObject({ u: { u1: 1 }, mfa: true });
   });
 });
 

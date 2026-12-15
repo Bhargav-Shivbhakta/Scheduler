@@ -110,6 +110,8 @@ export interface Claims {
   readonly orgId: string;
   readonly pid: string;
   readonly oa: boolean;
+  /** True only when the sign-in showed multi-factor evidence; the rules need it for admin access. */
+  readonly mfa?: true;
   /** Unit ID to role bit flags; omitted above 15 memberships. */
   readonly u?: Readonly<Record<string, number>>;
 }

@@ -22,16 +22,45 @@ beforeEach(() => {
 });
 
 describe('resolvePlatformOwner', () => {
-  it('[R-ACC-002] needs the platformOwner claim and a second factor', async () => {
-    const base = { uid: 'owner-1', authTime: AUTH_TIME };
-    w.auth.issue('ok', { ...base, platformOwner: true, secondFactor: 'totp' });
-    w.auth.issue('nomfa', { ...base, platformOwner: true });
-    w.auth.issue('member', { ...base, secondFactor: 'totp', orgId: 'orgA', pid: 'padmin' });
+  const base = { uid: 'owner-1', authTime: AUTH_TIME, platformOwner: true, secondFactor: 'totp' };
+  const listed = () => w.store.seed('system/platformOwners', { uids: ['owner-1'] });
+  const deny = async (token: object) => {
+    w.auth.issue('t', { ...base, ...token });
+    return codeOf(resolvePlatformOwner('t', w.deps));
+  };
+
+  it('[R-ACC-002] accepts a listed owner with the claim, a second factor and a fresh sign-in', async () => {
+    listed();
+    w.auth.issue('ok', base);
     expect(await resolvePlatformOwner('ok', w.deps)).toEqual({ uid: 'owner-1' });
-    expect(await codeOf(resolvePlatformOwner('nomfa', w.deps))).toBe('NOT_AUTHORIZED');
-    expect(await codeOf(resolvePlatformOwner('member', w.deps))).toBe('NOT_AUTHORIZED');
+  });
+
+  it('[R-ACC-002] refuses without the claim, second factor or a valid token', async () => {
+    listed();
+    expect(await deny({ platformOwner: false })).toBe('NOT_AUTHORIZED');
+    expect(await deny({ secondFactor: undefined })).toBe('NOT_AUTHORIZED');
     expect(await codeOf(resolvePlatformOwner('nope', w.deps))).toBe('NOT_AUTHORIZED');
     expect(await codeOf(resolvePlatformOwner('', w.deps))).toBe('NOT_AUTHORIZED');
+  });
+
+  it('[R-ACC-002] refuses a tenant or organization member, even with the claim', async () => {
+    listed();
+    expect(await deny({ tenantId: 'tenant-a' })).toBe('NOT_AUTHORIZED');
+    expect(await deny({ orgId: 'orgA', pid: 'padmin' })).toBe('NOT_AUTHORIZED');
+  });
+
+  it('[R-ACC-002] refuses an owner who is not in the allowlist document, or when there is none', async () => {
+    expect(await deny({})).toBe('NOT_AUTHORIZED');
+    w.store.seed('system/platformOwners', { uids: ['someone-else'] });
+    expect(await deny({})).toBe('NOT_AUTHORIZED');
+    w.store.seed('system/platformOwners', { uids: 'owner-1' });
+    expect(await deny({})).toBe('NOT_AUTHORIZED');
+  });
+
+  it('[R-ACC-002] refuses a sign-in older than 7 days', async () => {
+    listed();
+    expect(await deny({ authTime: AUTH_TIME - 7 * 24 * 3600 - 120 })).toBe('NOT_AUTHORIZED');
+    expect(await deny({ authTime: AUTH_TIME - 6 * 24 * 3600 })).toBe('OK');
   });
 });
 

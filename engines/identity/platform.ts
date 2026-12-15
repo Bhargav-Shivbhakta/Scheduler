@@ -5,9 +5,12 @@ import type { IdentityDeps } from './ports';
 import type { AuditEntry, OrgDoc, PersonDoc, PlatformCtx, Written } from './types';
 import { requireId } from './validate';
 
+const OWNER_MAX_AGE_MS = 7 * 24 * 3_600_000;
+
 /**
- * The platform owner is a verified account with the `platformOwner` claim (set out of band) and
- * a second factor. It belongs to no organization and acts only through the functions below.
+ * The platform owner is a verified account that belongs to no tenant, carries the
+ * `platformOwner` claim, has a second factor, a sign-in younger than 7 days, and is listed in the
+ * server-only `system/platformOwners` document. It acts only through the functions below.
  */
 // @rule R-ACC-002
 export async function resolvePlatformOwner(
@@ -17,7 +20,13 @@ export async function resolvePlatformOwner(
   if (typeof idToken !== 'string' || idToken === '') throw notAuthorized('Please sign in.');
   const token = await deps.auth.verifyIdToken(idToken, true).catch(() => undefined);
   const second = typeof token?.secondFactor === 'string' && token.secondFactor !== '';
-  if (!token || token.platformOwner !== true || !second) throw notAuthorized();
+  const fresh =
+    token !== undefined && deps.now().getTime() - token.authTime * 1000 <= OWNER_MAX_AGE_MS;
+  if (!token || token.platformOwner !== true || !second || !fresh) throw notAuthorized();
+  if (token.tenantId !== undefined || token.orgId !== undefined) throw notAuthorized();
+  const allowed = await deps.tx.get<{ uids?: unknown }>('system/platformOwners');
+  const uids = Array.isArray(allowed?.uids) ? allowed.uids : [];
+  if (!uids.includes(token.uid)) throw notAuthorized();
   return { uid: token.uid };
 }
 

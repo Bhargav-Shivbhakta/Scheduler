@@ -53,6 +53,7 @@ describe('sign-in event mapping', () => {
       amr: ['mfa', '3'],
     });
     expect(e.providers).toEqual([{ providerId: 'saml.alpha', uid: 'nameid-1' }]);
+    expect(toSignInEvent({ ...raw, secondFactor: 'totp' }).secondFactor).toBe('totp');
     expect(toSignInEvent({ uid: 'u' })).toMatchObject({
       tenantId: '',
       signInProviderId: '',

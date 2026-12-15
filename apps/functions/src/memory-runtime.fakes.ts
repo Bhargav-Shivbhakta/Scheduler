@@ -139,5 +139,6 @@ export function seedRuntime(rt: MemoryRuntime): void {
   seedPerson(rt, 'orgA', 'workerA', 'worker@a.test', false);
   seedPerson(rt, 'orgB', 'adminB', 'admin@b.test', true);
   rt.put('orgs/orgA/units/u1/memberships/workerA', { roles: ['worker'], active: true, ...stamp });
+  rt.put('system/platformOwners', { uids: ['owner'] });
   seedTokens(rt);
 }

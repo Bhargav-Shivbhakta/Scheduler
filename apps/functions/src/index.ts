@@ -65,6 +65,7 @@ export const beforeSignIn: BlockingFunction = beforeUserSignedIn(async (event) =
     signInProviderId: info?.providerId,
     providerData: event.data?.providerData?.map((p) => ({ providerId: p.providerId, uid: p.uid })),
     attributes: info?.profile as Record<string, unknown> | undefined,
+    secondFactor: event.data?.multiFactor?.enrolledFactors?.[0]?.factorId,
   };
   const decision = await guard(() => signIn(toSignInEvent(raw), realRuntime()));
   return { sessionClaims: decision.claims };

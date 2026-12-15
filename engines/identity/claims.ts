@@ -19,6 +19,7 @@ export interface ClaimIdentity {
   readonly orgId: string;
   readonly pid: string;
   readonly oa: boolean;
+  readonly mfa?: boolean;
 }
 
 export function flagsOf(roles: readonly UnitRole[]): number {
@@ -39,7 +40,12 @@ const sizeOf = (value: unknown): number => new TextEncoder().encode(JSON.stringi
 // @rule R-SEC-008
 export function compactClaims(who: ClaimIdentity, memberships: readonly ClaimMembership[]): Claims {
   const active = memberships.filter((m) => m.data.active && m.data.roles.length > 0);
-  const base: Claims = { orgId: who.orgId, pid: who.pid, oa: who.oa };
+  const base: Claims = {
+    orgId: who.orgId,
+    pid: who.pid,
+    oa: who.oa,
+    ...(who.mfa === true ? { mfa: true as const } : {}),
+  };
   if (active.length > MAX_UNIT_CLAIMS) return base;
   const full: Claims = {
     ...base,
