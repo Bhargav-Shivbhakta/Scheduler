@@ -28,6 +28,7 @@ export class MemoryRuntime implements Runtime {
 
   transact<T>(fn: (deps: IdentityDeps) => Promise<T>): Promise<T> {
     const pending: [string, object][] = [];
+    const hooks: (() => Promise<void>)[] = [];
     const docs = this.docs;
     const deps: IdentityDeps = {
       tx: {
@@ -54,43 +55,89 @@ export class MemoryRuntime implements Runtime {
         },
       },
       auth: this.authPort(),
+      afterCommit: (fn) => void hooks.push(fn),
       now: () => new Date(AT),
       newId: () => `n${String(++this.n).padStart(3, '0')}`,
     };
-    return fn(deps).then((result) => {
+    return fn(deps).then(async (result) => {
       for (const [p, d] of pending) docs.set(p, d);
+      await Promise.allSettled(hooks.map((h) => h()));
       return result;
     });
   }
 }
 
-/** Generated test data: two organizations; an org admin in each; a worker and a unit admin in A. */
-export function seedRuntime(rt: MemoryRuntime): void {
-  const stamp = { createdAt: AT, updatedAt: AT, updatedBy: 'seed' };
-  const person = (org: string, pid: string, email: string, orgAdmin: boolean) =>
-    rt.put(`orgs/${org}/people/${pid}`, {
-      emailLower: email,
-      displayName: pid,
-      samlSubject: null,
-      authUid: null,
-      status: 'active',
-      orgAdmin,
-      tokensValidAfter: '2026-01-01T00:00:00.000Z',
-      ...stamp,
+const AUTH_TIME = Date.parse(AT) / 1000 - 60;
+const stamp = { createdAt: AT, updatedAt: AT, updatedBy: 'seed' };
+
+function orgDoc(tenant: string, provider: string) {
+  return {
+    slug: tenant,
+    ssoTenantId: tenant,
+    ssoProviderId: provider,
+    ssoSubjectAttribute: 'eduPersonPrincipalName',
+    status: 'active',
+    agreementSignedAt: new Date('2026-01-02T00:00:00Z'),
+    hecvatRef: 'HECVAT-TEST-1',
+  };
+}
+
+function seedPerson(rt: MemoryRuntime, o: string, pid: string, email: string, orgAdmin: boolean) {
+  rt.put(`orgs/${o}/people/${pid}`, {
+    emailLower: email,
+    displayName: pid,
+    samlSubject: null,
+    authUid: `uid-${pid}`,
+    status: 'active',
+    orgAdmin,
+    tokensValidAfter: new Date('2026-01-01T00:00:00Z'),
+    lastActiveAt: new Date(Date.parse(AT) - 60_000),
+    ...stamp,
+  });
+  rt.put(`orgs/${o}/emailIndex/${email}`, { pid });
+}
+
+function seedTokens(rt: MemoryRuntime): void {
+  const rows = [
+    ['tA', 'orgA', 'adminA', 'tenant-a'],
+    ['tW', 'orgA', 'workerA', 'tenant-a'],
+    ['tB', 'orgB', 'adminB', 'tenant-b'],
+  ] as const;
+  for (const [token, orgId, pid, tenantId] of rows) {
+    rt.tokens.set(token, {
+      uid: `uid-${pid}`,
+      authTime: AUTH_TIME,
+      orgId,
+      pid,
+      tenantId,
+      secondFactor: 'totp',
     });
-  rt.put('orgs/orgA', { slug: 'a', ssoTenantId: 'tenant-a', status: 'active' });
-  rt.put('orgs/orgB', { slug: 'b', ssoTenantId: 'tenant-b', status: 'active' });
+  }
+  rt.tokens.set('tAnoMfa', {
+    uid: 'uid-adminA',
+    authTime: AUTH_TIME,
+    orgId: 'orgA',
+    pid: 'adminA',
+    tenantId: 'tenant-a',
+  });
+  rt.tokens.set('tOwner', {
+    uid: 'owner',
+    authTime: AUTH_TIME,
+    secondFactor: 'totp',
+    platformOwner: true,
+  });
+}
+
+/** Generated test data: two organizations; an org admin in each; a worker in A; a pending org C. */
+export function seedRuntime(rt: MemoryRuntime): void {
+  rt.put('orgs/orgA', orgDoc('tenant-a', 'saml.alpha'));
+  rt.put('orgs/orgB', orgDoc('tenant-b', 'saml.beta'));
+  rt.put('orgs/orgC', { slug: 'c', ssoTenantId: 'tenant-c', status: 'pending' });
   rt.put('orgs/orgA/units/u1', { name: 'U1', status: 'active', ...stamp });
   rt.put('orgs/orgB/units/u1', { name: 'B1', status: 'active', ...stamp });
-  person('orgA', 'adminA', 'admin@a.test', true);
-  person('orgA', 'workerA', 'worker@a.test', false);
-  person('orgB', 'adminB', 'admin@b.test', true);
+  seedPerson(rt, 'orgA', 'adminA', 'admin@a.test', true);
+  seedPerson(rt, 'orgA', 'workerA', 'worker@a.test', false);
+  seedPerson(rt, 'orgB', 'adminB', 'admin@b.test', true);
   rt.put('orgs/orgA/units/u1/memberships/workerA', { roles: ['worker'], active: true, ...stamp });
-  for (const [token, org, pid] of [
-    ['tA', 'orgA', 'adminA'],
-    ['tW', 'orgA', 'workerA'],
-    ['tB', 'orgB', 'adminB'],
-  ] as const) {
-    rt.tokens.set(token, { uid: `uid-${pid}`, authTime: 1_800_000_000, orgId: org, pid });
-  }
+  seedTokens(rt);
 }

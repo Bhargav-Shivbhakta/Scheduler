@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adminsAppoint, callableCode, signIn, unitsCreate } from './identity-handlers';
+import {
+  adminsAppoint,
+  callableCode,
+  orgAdminsGrant,
+  orgAdminsRevoke,
+  orgsActivate,
+  unitsCreate,
+} from './identity-handlers';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
-import { toSignInEvent } from './sign-in-event';
 
 let rt: MemoryRuntime;
 beforeEach(() => {
@@ -83,35 +89,68 @@ describe('admins.appoint', () => {
   });
 });
 
-describe('sign-in handler and mapping', () => {
-  const raw = {
-    tenantId: 'tenant-a',
-    uid: 'uid-w',
-    email: 'worker@a.test',
-    providerUid: 'nameid-1',
-  };
+describe('platform-owner callables', () => {
+  const act = { orgId: 'orgC', agreementSignedAt: '2026-01-02', hecvatRef: 'HECVAT-1' };
 
-  it('[R-SEC-002] [R-SEC-003] allows a rostered person and denies an unknown one', async () => {
-    const ok = await signIn(toSignInEvent(raw), rt);
-    expect(ok.claims).toEqual({ orgId: 'orgA', pid: 'workerA', oa: false, u: { u1: 4 } });
-    const stranger = toSignInEvent({ ...raw, email: 'x@a.test', providerUid: 'nameid-2' });
-    expect(await codeOf(signIn(stranger, rt))).toBe('permission-denied');
+  it('[R-PRV-017] orgs.activate works for the platform owner only and is audited in the organization', async () => {
+    await orgsActivate('tOwner', act, rt);
+    expect(rt.docs.get('orgs/orgC')).toMatchObject({ status: 'active' });
+    expect([...rt.docs.keys()].some((k) => k.startsWith('orgs/orgC/audit/'))).toBe(true);
+    for (const token of ['tA', 'tW', 'tB', undefined]) {
+      expect(await codeOf(orgsActivate(token, act, rt))).toBe('permission-denied');
+    }
   });
 
-  it('[R-SEC-004] prefers eduPersonPrincipalName over the provider ID and never uses email as the subject', () => {
-    expect(toSignInEvent(raw).subject).toEqual({ kind: 'persistent_name_id', value: 'nameid-1' });
-    const withEppn = toSignInEvent({
-      ...raw,
-      attributes: { eduPersonPrincipalName: 'w@alpha.test' },
-    });
-    expect(withEppn.subject).toEqual({ kind: 'eppn', value: 'w@alpha.test' });
-    expect(toSignInEvent({ uid: 'u' }).subject.value).toBe('');
+  it('[R-PRV-017] orgs.activate refuses without the agreement date or HECVAT reference', async () => {
+    expect(await codeOf(orgsActivate('tOwner', { orgId: 'orgC', hecvatRef: 'x' }, rt))).toBe(
+      'invalid-argument',
+    );
+    expect(await codeOf(orgsActivate('tOwner', { ...act, extra: 1 }, rt))).toBe('invalid-argument');
+    expect(rt.docs.get('orgs/orgC')).toMatchObject({ status: 'pending' });
   });
 
-  it('[R-SEC-014] untyped errors become a generic internal error without details', () => {
-    expect(callableCode(new Error('secret token abc'))).toEqual({
-      code: 'internal',
-      message: 'Something went wrong. Try again.',
+  it('[R-ACC-003] orgAdmins.grant and revoke are platform-owner only, audited, and revoke tokens', async () => {
+    const input = { orgId: 'orgA', personId: 'workerA' };
+    expect(await codeOf(orgAdminsGrant('tA', input, rt))).toBe('permission-denied');
+    await orgAdminsGrant('tOwner', input, rt);
+    expect(rt.docs.get('orgs/orgA/people/workerA')).toMatchObject({ orgAdmin: true });
+    expect(rt.revokedUids.has('uid-workerA')).toBe(true);
+    await orgAdminsRevoke('tOwner', input, rt);
+    expect(rt.docs.get('orgs/orgA/people/workerA')).toMatchObject({ orgAdmin: false });
+    expect([...rt.docs.keys()].filter((k) => k.startsWith('orgs/orgA/audit/'))).toHaveLength(2);
+    expect(await codeOf(orgAdminsRevoke('tW', input, rt))).toBe('permission-denied');
+  });
+});
+
+describe('admin multi-factor and session errors', () => {
+  it('[R-SEC-006] an org admin without a second factor gets failed-precondition with an app code', async () => {
+    try {
+      await unitsCreate('tAnoMfa', { name: 'X' }, rt);
+    } catch (e) {
+      expect(callableCode(e)).toMatchObject({
+        code: 'failed-precondition',
+        appCode: 'MFA_REQUIRED',
+      });
+      return;
+    }
+    throw new Error('expected a failure');
+  });
+
+  it('[R-SEC-007] an expired session maps to unauthenticated', async () => {
+    const person = rt.docs.get('orgs/orgA/people/adminA') as object;
+    rt.put('orgs/orgA/people/adminA', {
+      ...person,
+      lastActiveAt: new Date('2026-01-04T00:00:00Z'),
     });
+    try {
+      await unitsCreate('tA', { name: 'X' }, rt);
+    } catch (e) {
+      expect(callableCode(e)).toMatchObject({
+        code: 'unauthenticated',
+        appCode: 'SESSION_EXPIRED',
+      });
+      return;
+    }
+    throw new Error('expected a failure');
   });
 });

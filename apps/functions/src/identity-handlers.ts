@@ -1,10 +1,14 @@
 import {
+  activateOrg,
   appointAdmin,
   beforeSignIn,
   createUnit,
+  grantOrgAdmin,
   IdentityError,
   isIdentityError,
+  resolvePlatformOwner,
   resolveSessionChecked,
+  revokeOrgAdmin,
   type IdentityDeps,
   type SignInDecision,
   type SignInEvent,
@@ -16,13 +20,24 @@ export interface Runtime {
   transact<T>(fn: (deps: IdentityDeps) => Promise<T>): Promise<T>;
 }
 
-export type CallableCode = 'permission-denied' | 'invalid-argument' | 'internal';
+export type CallableCode =
+  'permission-denied' | 'invalid-argument' | 'unauthenticated' | 'failed-precondition' | 'internal';
 
-/** Maps an engine error to a callable error code; anything untyped becomes a generic internal error. */
-export function callableCode(error: unknown): { code: CallableCode; message: string } {
+const CODES = {
+  NOT_AUTHORIZED: 'permission-denied',
+  INVALID_INPUT: 'invalid-argument',
+  SESSION_EXPIRED: 'unauthenticated',
+  MFA_REQUIRED: 'failed-precondition',
+} as const;
+
+/** Maps an engine error to a callable error; `appCode` lets the app show the right screen. */
+export function callableCode(error: unknown): {
+  code: CallableCode;
+  message: string;
+  appCode?: string;
+} {
   if (isIdentityError(error)) {
-    const code = error.code === 'NOT_AUTHORIZED' ? 'permission-denied' : 'invalid-argument';
-    return { code, message: error.message };
+    return { code: CODES[error.code], message: error.message, appCode: error.code };
   }
   return { code: 'internal', message: 'Something went wrong. Try again.' };
 }
@@ -66,7 +81,38 @@ export function adminsAppoint(rawToken: unknown, data: unknown, runtime: Runtime
   });
 }
 
-/** Blocking sign-in: returns the session claims, or throws NOT_AUTHORIZED to deny the sign-in. */
+/** Callable `orgs.activate`: platform owner only; needs the agreement date and HECVAT reference. */
+export function orgsActivate(rawToken: unknown, data: unknown, runtime: Runtime) {
+  return runtime.transact(async (deps) => {
+    const owner = await resolvePlatformOwner(rawToken, deps);
+    const input = exactKeys(data, ['orgId', 'agreementSignedAt', 'hecvatRef']);
+    const written = await activateOrg(owner, input.orgId, input as never, deps);
+    record(deps, written.value.orgId, written);
+    return written.value;
+  });
+}
+
+function orgAdminCall(flag: boolean) {
+  return (rawToken: unknown, data: unknown, runtime: Runtime) =>
+    runtime.transact(async (deps) => {
+      const owner = await resolvePlatformOwner(rawToken, deps);
+      const input = exactKeys(data, ['orgId', 'personId']);
+      const change = flag ? grantOrgAdmin : revokeOrgAdmin;
+      const written = await change(owner, input.orgId, input.personId, deps);
+      record(deps, String(input.orgId), written);
+      return written.value;
+    });
+}
+
+/** Callables `orgAdmins.grant` and `orgAdmins.revoke`: platform owner only. */
+export const orgAdminsGrant = orgAdminCall(true);
+export const orgAdminsRevoke = orgAdminCall(false);
+
+/** Blocking sign-in: returns the session claims, or throws to deny; the first binding is audited. */
 export function signIn(event: SignInEvent, runtime: Runtime): Promise<SignInDecision> {
-  return runtime.transact((deps) => beforeSignIn(event, deps));
+  return runtime.transact(async (deps) => {
+    const decision = await beforeSignIn(event, deps);
+    record(deps, decision.orgId, { value: null, audit: decision.audit, events: [] });
+    return decision;
+  });
 }
