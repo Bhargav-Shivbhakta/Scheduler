@@ -88,11 +88,11 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 }
 
 /* ===== Layout on every screen ===== */
-/* Fluid type styles. min to max in px; body 16, body-small 14 and caption 12 never shrink. TV scales by --sc-scale (1.5). */
+/* Fluid type styles. min to max in px; body 16, body-small 14 and caption 12 never shrink. TV scales by --sc-scale (the scale-tv token). */
 .sc-display { font-size: calc(clamp(28px, 4vw + 16px, 40px) * var(--sc-scale, 1)); line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; margin: 0; overflow-wrap: anywhere; }
 .sc-title { font-size: calc(clamp(22px, 2.4vw + 14px, 28px) * var(--sc-scale, 1)); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 0; overflow-wrap: anywhere; }
 .sc-heading { font-size: calc(clamp(18px, 1vw + 14px, 20px) * var(--sc-scale, 1)); line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
-/* Truncate only with a title attribute or accessible name holding the full text. */
+/* Truncate only with the full text as .sc-visually-hidden text and a tap-to-expand toggle (see README). */
 .sc-truncate { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-page { container-type: inline-size; container-name: sc; width: 100%; min-width: 0; max-width: var(--content-app); margin-inline: auto; padding-inline: max(clamp(var(--space-3), 4vw, var(--space-6)), env(safe-area-inset-left)) max(clamp(var(--space-3), 4vw, var(--space-6)), env(safe-area-inset-right)); padding-bottom: env(safe-area-inset-bottom); }
 .sc-reading { max-width: var(--content-reading); }
@@ -114,6 +114,7 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 @container sc (max-width: 359px) {
   .sc-card, .sc-banner { padding: var(--space-3); }
   .sc-card__head { flex-direction: column; align-items: flex-start; }
+  .sc-card__title { flex: 0 0 auto; }
   .sc-code { padding: var(--space-4) var(--space-3); }
   .sc-navbar { padding-inline: max(var(--space-3), env(safe-area-inset-left)) max(var(--space-3), env(safe-area-inset-right)); }
 }
@@ -128,8 +129,8 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 /* No hover dependence on touch and TV. */
 @media (hover: none) { .sc-btn--secondary:hover { background: var(--surface-raised); } .sc-btn--primary:hover { background: var(--accent); } .sc-btn--destructive:hover { filter: none; } .sc-navbar__action:hover { background: transparent; } }
 /* TV, 10-foot: type x1.5, 5% overscan-safe margins, strong focus. Set data-device="tv", or it applies at 1920px+ without hover. */
-:root[data-device="tv"] { --sc-scale: 1.5; --size-touch: var(--size-touch-tv); }
-@media (min-width: 1920px) and (hover: none) { :root { --sc-scale: 1.5; --size-touch: var(--size-touch-tv); } .sc-shell, .sc-page { padding-block: 5vh; padding-inline: 5vw; } :focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; } }
+:root[data-device="tv"] { --sc-scale: var(--scale-tv); --size-touch: var(--size-touch-tv); }
+@media (min-width: 1920px) and (hover: none) { :root { --sc-scale: var(--scale-tv); --size-touch: var(--size-touch-tv); } .sc-shell, .sc-page { padding-block: 5vh; padding-inline: 5vw; } :focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; } }
 :root[data-device="tv"] .sc-shell, :root[data-device="tv"] .sc-page { padding: 5vh 5vw; }
 :root[data-device="tv"] :focus-visible { outline: 4px solid var(--focus-ring); outline-offset: 4px; }
 /* Viewport gallery preview helpers. */
@@ -138,3 +139,12 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 .vg-frame { position: relative; border: 1px dashed var(--line-strong); background: var(--surface); overflow: visible; }
 .vg-inner { transform-origin: 0 0; }
 .vg-cap { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
+.sc-card__meta--row { display: flex; gap: var(--space-1); align-items: baseline; }
+.sc-card__meta--row .sc-truncate { flex: 0 1 auto; min-width: 0; }
+.sc-card__slots { flex: none; white-space: nowrap; }
+.vg-scroll { max-width: 100%; overflow-x: auto; }
+.sc-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.sc-truncate-toggle { flex: 0 1 auto; min-width: 0; max-width: 100%; min-height: var(--size-touch); display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
+.sc-truncate-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.sc-truncate-toggle[aria-expanded="true"] .sc-truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.sc-card__meta--row { flex-wrap: wrap; }

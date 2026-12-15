@@ -18,7 +18,7 @@ frames=[(240,1,1100,'240 flip phone'),(360,1,1000,'360 phone'),(768,.5,900,'768 
 cells=''
 for W,s,H,cap in frames:
     n[0]=n[0]
-    cells+='<div class="vg-cell"><div class="vg-frame" style="width:%dpx;height:%dpx"><div class="vg-inner sc-page" style="width:%dpx;padding-inline:%dpx;transform:scale(%s)">%s</div></div><span class="vg-cap">%s</span></div>'%(W*s,H*s,W,12 if W<400 else 24,s,content(),cap)
+    cells+='<div class="vg-cell"><div class="vg-scroll" tabindex="0" role="region" aria-label="Frame, scrolls sideways if narrower than the frame"><div class="vg-frame" style="width:%dpx;height:%dpx"><div class="vg-inner sc-page" style="width:%dpx;padding-inline:%dpx;transform:scale(%s)">%s</div></div></div><span class="vg-cap">%s (scrolls sideways if the card is narrower)</span></div>'%(W*s,H*s,W,12 if W<400 else 24,s,content(),cap)
 html='<!-- @dsCard group="Layout" height=640 subtitle="Same components at 240, 360, 768, 1280 and 1920 px containers" -->\n<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ViewportGallery preview</title>'+FONT+'</head>\n<body>\n<div class="vg">'+cells+'</div>\n</body>\n</html>\n'
 os.makedirs('project/components/ViewportGallery',exist_ok=True)
 open('project/components/ViewportGallery/preview.html','w').write(html)

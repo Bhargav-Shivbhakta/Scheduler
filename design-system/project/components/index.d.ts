@@ -6,7 +6,7 @@ export declare function TextField(props: TextFieldProps): React.ReactElement;
 export type SlotStatus = 'open' | 'assigned' | 'checked-in' | 'no-show' | 'cancelled' | 'locked';
 export interface StatusBadgeProps { status: SlotStatus; className?: string }
 export declare function StatusBadge(props: StatusBadgeProps): React.ReactElement;
-export interface SlotCardProps { variant?: 'solid' | 'glass'; name: string; when: string; room: string; slotsLeft: number; status?: SlotStatus; onClaim?: () => void; className?: string }
+export interface SlotCardProps { variant?: 'solid' | 'glass'; name: string; when: string; room: string; slotsLeft: number; truncateRoom?: boolean; status?: SlotStatus; onClaim?: () => void; className?: string }
 export declare function SlotCard(props: SlotCardProps): React.ReactElement;
 export interface WarningBannerProps { children: React.ReactNode; checked: boolean; onChange: React.ChangeEventHandler<HTMLInputElement>; onConfirm?: () => void; confirmLabel?: string; actionLabel?: string; id?: string; className?: string }
 export declare function WarningBanner(props: WarningBannerProps): React.ReactElement;
