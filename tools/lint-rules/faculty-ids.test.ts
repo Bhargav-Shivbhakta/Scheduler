@@ -19,13 +19,35 @@ it('[R-PRV-003] skips binary files and lockfiles', () => {
   expect(check(`x ${n('98765', '4321')} y`, 'pnpm-lock.yaml')).toEqual([]);
 });
 
-it('[R-PRV-003] flags dashed and spaced 9-digit groups but not phone numbers or the example', () => {
-  const dashed = [n('100', '-019'), '-046'].join('');
-  const spaced = [n('100', ' 019'), ' 046'].join('');
+it('[R-PRV-003] flags dashed 3-3-3 and 3-2-4 groups but not phone numbers or the example', () => {
+  const g333 = [n('100', '-019'), '-046'].join('');
+  const g324 = [n('824', '-11'), '-3597'].join('');
   const phone = [n('619', '-594'), '-5200'].join('');
   const example = ['123', '456', '789'].join('-');
-  expect(check(`id ${dashed}`)).toHaveLength(1);
-  expect(check(`id ${spaced} end`)).toHaveLength(1);
+  expect(check(`id ${g333}`)).toHaveLength(1);
+  expect(check(`ssn-style ${g324}.`)).toHaveLength(1);
   expect(check(`call ${phone}`)).toEqual([]);
   expect(check(`ok ${example}`)).toEqual([]);
+});
+
+it('[R-PRV-003] flags digits next to an id or emplid label, however written', () => {
+  const nine = n('82411', '3597');
+  for (const text of [
+    `id-${nine}`,
+    `ID ${nine}`,
+    `emplid: ${nine}`,
+    `user_id=${nine}`,
+    `EmplID#${nine}`,
+  ]) {
+    expect(check(text), text).toHaveLength(1);
+  }
+  expect(check(`ID ${n('824', ' 113')} 597`)).toHaveLength(1);
+  expect(check('id-123456789')).toEqual([]);
+});
+
+it('[R-PRV-003] does not flag spaced lists of short numbers such as viewport widths', () => {
+  expect(check('viewports 360 390 412 768')).toEqual([]);
+  expect(check('sizes 192 512 768 and id 42')).toEqual([]);
+  expect(check('240x320 320x568 1920x1080 3840x2160')).toEqual([]);
+  expect(check('width 360 390 412')).toEqual([]);
 });
