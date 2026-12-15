@@ -77,15 +77,14 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 
 - [ ] **Legal review 2026-12-15 found 4 High risks** (`docs/legal/reviews/2026-12-15-baseline-review.md`): no real data before a signed agreement; founder conflict of interest and IP (talk to a lawyer before any SDSU contract talks); surveys, score and survey gate likely need union (UAW 4123) bargaining; 20-hour warn-not-block design. CEO decisions needed [CEO]
 - [ ] Decide whether to force-push to erase one real faculty ID from the first commit's history (removed in commit a5f1dcb; still in history) [CEO]
-- [ ] Firebase: `scheduler-9f248` exists (used as staging). Still needed: a separate production project, Blaze plan and a monthly budget alert on both [CEO]
-- [ ] Confirm decision: web app (installable PWA) instead of native apps for release 1 [CEO]
+- [ ] Firebase: staging `scheduler-9f248` and a production project exist; record the production project ID; confirm Blaze plan and a monthly budget alert on both [CEO]
 - [ ] Ask Dr. Roger Whitney (SDSU CS) for the raw data file behind
       https://eli.sdsu.edu/schedule/spring/ [CEO]
 - [ ] Ask whoever produces the enrollment export to add Class Nbr and Section columns [CEO]
 - [ ] Find out if SDSU approved the 80% exam weighting and the 10 + 10 hour split [CEO]
 - [ ] Find out who the department admin is for the pilot, and whether SDSU IT will approve SSO [CEO]
+- [ ] Talk to a lawyer about the founder conflict of interest and IP before any SDSU contract talks (CEO confirmed he will) [CEO]
 - [ ] Check with HR / labour relations about ISA duty changes, surveys and the Proctor Score [CEO]
-- [ ] Choose Apple-ecosystem extras: Apple Wallet pass per claimed slot (needs Apple Developer Program) and/or a later native iOS app (see `docs/legal/third-party-ip.md`) [CEO]
 - [ ] Survey questions for professors and ISAs — deliberately deferred [CEO + CTO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
