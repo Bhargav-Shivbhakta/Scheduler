@@ -46,6 +46,7 @@ university's own IT and HR. AI teams prepare and flag.
 | Data analysis (Spring 2027 CS + CY) | `docs/data/spring-2027-enrollment-analysis.md` | — |
 | How the teams work | `docs/process/teams-and-workflow.md` | — |
 | Documentation rules | `docs/process/documentation-standards.md` | — |
+| Third-party IP (Apple fonts, icons, marks) | `docs/legal/third-party-ip.md` | — |
 | Design system | `docs/design/README.md` | https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC |
 | Session records | `docs/history/` | — |
 | Change history | `docs/CHANGELOG.md` | — |
@@ -84,6 +85,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] Find out if SDSU approved the 80% exam weighting and the 10 + 10 hour split [CEO]
 - [ ] Find out who the department admin is for the pilot, and whether SDSU IT will approve SSO [CEO]
 - [ ] Check with HR / labour relations about ISA duty changes, surveys and the Proctor Score [CEO]
+- [ ] Choose Apple-ecosystem extras: Apple Wallet pass per claimed slot (needs Apple Developer Program) and/or a later native iOS app (see `docs/legal/third-party-ip.md`) [CEO]
 - [ ] Survey questions for professors and ISAs — deliberately deferred [CEO + CTO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
