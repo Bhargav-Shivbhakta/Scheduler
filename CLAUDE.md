@@ -35,7 +35,7 @@ Full team list and model assignments: `docs/process/teams-and-workflow.md`.
 - One feature per folder, tests next to the code.
 - Layout: `apps/web/` (app shell, screens) · `packs/<usecase>/` · `engines/<name>/` (only
   `index.ts` is public) · `platform/firebase/` · `tools/` · `docs/`.
-- Dependency direction is one way: packs → engines → platform. An engine never imports a pack.
+- Dependency direction is one way: apps → packs → engines → platform (apps may also import engines and platform directly). Cloud Functions entry points live in `apps/functions` (decision T-15). An engine never imports a pack; platform imports nothing of ours.
 - Engines use general words (organization, unit, event, slot, worker, host). Proctoring words
   (ISA, exam, professor) appear only in `packs/proctoring/`.
 - The browser never writes to Firestore. Every state change is a Cloud Function that takes
