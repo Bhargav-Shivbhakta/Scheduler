@@ -429,7 +429,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-EXM-010
   rule: "A short-notice exam shows the note 'Short notice, staffing is not guaranteed.'"
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -621,7 +621,7 @@
   design: ["Rules.requiredSlots"]
   verify_by: [unit]
   severity: major
-  status: implemented
+  status: designed
 - id: R-STF-008
   rule: "An exam split across rooms gets at least 1 ISA per room: requiredSlots = max(tier, rooms) + extra."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -765,7 +765,7 @@
   design: ["Hours.weekKeyFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-CLM-010
   rule: "The weekly cap is counted per person across all departments of the organization."
   source: "system-design-pack.md#key-data-flows"
@@ -1005,7 +1005,7 @@
   design: ["drops.late", "policy.lateDropHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-DRP-006
   rule: "A drop at exactly 24 hours or more before start is not a late drop."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1222,7 +1222,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-HRS-020
   rule: "An over-20 claim is not assigned: the same transaction writes a pending request and holds the slot for that ISA until the coordinator decides."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1614,7 +1614,7 @@
   design: ["slot.holdUntil"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-SRV-015
   rule: "A hold never lifts the survey gate: submitting the survey runs the full claim checks, and the claim completes only if they all pass."
   source: "system-design-pack.md#threat-model"
