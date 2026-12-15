@@ -42,10 +42,10 @@ Every record lives under its organization. Records about a person's whole week (
 
 | Collection path | Holds | Key fields | Written by |
 | --- | --- | --- | --- |
-| `orgs/{o}` | Organization (server only) | slug, ssoTenantId, plan, status | Platform owner |
+| `orgs/{o}` | Organization (server only) | slug, ssoTenantId, ssoProviderId, ssoSubjectAttribute, plan, status, agreementSignedAt, hecvatRef, sessionPolicy | Platform owner |
 | `orgs/{o}/public/profile` | What members may see | name, timezone | Platform owner |
 | `orgs/{o}/policy/current` | Organization policy | softWeeklyMinutes (1200), proctoringHardWeeklyMinutes (1200), retention schedule | Org admin |
-| `orgs/{o}/people/{p}` | Person (`p` = the `pid` claim) | emailLower, displayName, samlSubject, status, tokensValidAfter, notificationPrefs, calendarTokenHash | Identity engine |
+| `orgs/{o}/people/{p}` | Person (`p` = the `pid` claim) | emailLower, displayName, samlSubject, authUid, orgAdmin, status, tokensValidAfter (Timestamp), lastActiveAt, notificationPrefs, calendarTokenHash; plus \`emailIndex/{emailLower}\` to keep people unique | Identity engine |
 | `orgs/{o}/people/{p}/booking/{termId}` | Per-person booking record, the serialisation point for every claim | assignments\[\] (slotPath, unitId, eventId, startsAt, endsAt, minutes), busyIntervals\[\], enrolledOfferingIds\[\], pendingSurveyCount, activeHold, holdsToday | Booking engine only |
 | `orgs/{o}/people/{p}/ledgers/{weekKey}` | Hours for one week, all departments | allocatedByUnit {unitId: minutes}, proctoringMinutes, confirmations\[\] (slotPath, projectedMinutes, at) | Hours ledger engine |
 | `orgs/{o}/people/{p}/busyBlocks/{id}` | Own classes and blocked times | source (roster, self), pattern or startsAt/endsAt | Import engine, worker via function |
@@ -149,7 +149,7 @@ Allowed only while the event is locked and has not started. One transaction: slo
 
 **6. Survey hold**
 
-Only a worker with a pending survey, on a slot whose exam is within 72 hours, can hold it: one active hold at a time, at most 3 a day. The hold reserves the slot for 2 minutes but does not lift the survey gate. Submitting the survey runs the same claim checks inside the submit transaction. If they pass, the claim completes. If another survey is still pending or an hour confirmation is needed, the hold stays and the app asks the worker to finish the claim.
+Only a worker with a pending survey, on a slot whose exam is within 72 hours, can hold it: one active hold at a time, at most 3 a day. The hold reserves the slot for 2 minutes but does not lift the survey gate. Submitting the survey runs the same claim checks inside the submit transaction. If they pass, the claim completes. If another survey is still pending or the claim needs an over-20 request, the hold stays and the app asks the worker to finish the claim.
 
 **7. Check in**
 
@@ -175,7 +175,7 @@ A busy block that overlaps a slot the worker already holds is saved with a warni
 **10. Over-20 request**
 
 1. A unit admin (department coordinator) opens the request, checks the ISA's actual timesheet outside the platform, and approves or declines with an optional note (`overcap.decide`).
-2. Approve: one transaction re-runs every claim check except the soft limit, assigns the slot, records the decision with the approver and time, and notifies the ISA. Decline: the hold is released, the slot reopens and the ISA is notified.
+2. Approve: the coordinator must tick "Total hours this week, including other campus jobs, stay within 20". One transaction re-runs every claim check except the soft limit, assigns the slot, lowers the worker's grading allocation for that week so allocated + proctoring stays within the soft limit, records the decision with the approver and time, and notifies the ISA not to grade beyond the new allocation. Reasons are preset choices plus an optional 280-character note with the free-text checks; rejected text is never logged. Decline: the hold is released, the slot reopens and the ISA is notified.
 3. A request still pending at `expiresAt` is declined automatically by the Close out job, and the slot reopens.
 4. Requests, reasons and decisions are FERPA records: readable by the ISA and unit admins only, audited, never used in the Proctor Score.
 
@@ -254,10 +254,10 @@ The browser can read a narrow set of records and write none; every write goes th
 
 **Sign-in and claims**
 
-- The blocking function matches the person by a stable single sign-on attribute (persistent NameID or eduPersonPrincipalName), not by email alone. It checks that the sign-in tenant belongs to the organization, and denies sign-in when no active roster record exists.
+- The blocking function accepts only the organization's configured SSO provider (\`ssoProviderId\`) and matches the person by the configured stable attribute (\`ssoSubjectAttribute\`: persistent NameID or eduPersonPrincipalName), never by email alone or from another provider; the IdP must assert the email. Sign-in also requires the organization to be active with a recorded data agreement and HECVAT reference. It checks that the sign-in tenant belongs to the organization, and denies sign-in when no active roster record exists.
 - The token gets compact claims: `orgId`, `pid` (person ID), `oa` (org admin flag), and a short map of unit IDs to role bit flags. Above 15 memberships the map is left out, and the rules fall back to reading the membership document.
 - When a person is removed, their refresh tokens are revoked and every function verifies tokens with revocation checks, so no action succeeds after removal. Rules rely on the token, so read access can last until it expires (at most 1 hour); an extra check against `tokensValidAfter` is added only for feedback, responses and ledgers, and tested with live listeners.
-- Admin accounts must use multi-factor sign-in. Sessions end after 12 hours of inactivity (adjustable per organization).
+- Admin roles take effect only when the token proves multi-factor sign-in (second factor or an IdP authentication-context claim the organization names); without it the session gets non-admin roles. Sessions end after 12 hours of inactivity and after 7 days in total (adjustable per organization, error SESSION\_EXPIRED). The unit-role claim \`u\` is dropped, not an error, if claims would exceed the size limit; rules then read the membership document. Refresh tokens are revoked after the removal commits.
 
 | Collection | Who can read | Browser writes |
 | --- | --- | --- |
