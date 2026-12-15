@@ -21,6 +21,7 @@ export async function startEnv(projectId: string): Promise<RulesTestEnvironment>
       await put(`orgs/${o}/people/p1/enrollments/off1`, { offeringId: 'off1', termId: 't1' });
       await put(`orgs/${o}/units/u1/memberships/p1`, { roles: ['worker'], active: true });
       await put(`orgs/${o}/units/u1/memberships/p2`, { roles: ['unit_admin'], active: true });
+      await put(`orgs/${o}/units/u1/memberships/p3`, { roles: ['unit_admin'], active: false });
       await put(`orgs/${o}/units/u2/memberships/p1`, { roles: ['worker'], active: true });
     }
   });

@@ -48,8 +48,8 @@ describe('memberships: wrong unit, role and organization', () => {
   });
 
   it('[R-SEC-024] host and worker flags are not unit admin', async () => {
-    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 6 }), m('o1', 'u1', 'p1'))));
-    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 2 }), m('o1', 'u1', 'p1'))));
+    await assertFails(getDoc(doc(as('o1', 'p1', { u1: 6 }), m('o1', 'u1', 'p2'))));
+    await assertFails(getDoc(doc(as('o1', 'p1', { u1: 2 }), m('o1', 'u1', 'p2'))));
   });
 
   it('[R-SEC-023] [R-SEC-017] a unit admin of another organization reads nothing here', async () => {
@@ -85,5 +85,24 @@ describe('memberships: unit map omitted above 15 memberships', () => {
     await assertFails(getDoc(doc(as('o1', 'p2'), m('o1', 'u2', 'p1'))));
     await assertFails(getDoc(doc(as('o1', 'p1'), m('o1', 'u1', 'p2'))));
     await assertFails(getDoc(doc(as('o2', 'p2'), m('o1', 'u1', 'p1'))));
+  });
+});
+
+describe('memberships: the document is the source of truth', () => {
+  it('[R-SEC-008] [R-SEC-009] a token map that lacks the unit falls back to the membership document', async () => {
+    const db = as('o1', 'p2', { u2: 4 });
+    await assertSucceeds(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+    await assertFails(getDoc(doc(db, m('o1', 'u2', 'p1'))));
+  });
+
+  it('[R-SEC-009] an inactive unit_admin membership document grants nothing', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p3'), m('o1', 'u1', 'p1'))));
+    await assertFails(getDoc(doc(as('o1', 'p3', { u2: 4 }), m('o1', 'u1', 'p1'))));
+  });
+
+  it('[R-SEC-009] a token without pid reads nothing through the fallback', async () => {
+    const db = env.authenticatedContext('uid-x', { orgId: 'o1' }).firestore();
+    await assertFails(getDoc(doc(db, m('o1', 'u1', 'p1'))));
+    await assertFails(getDocs(collection(db, list('o1', 'u1'))));
   });
 });

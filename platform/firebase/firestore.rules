@@ -23,14 +23,20 @@ service cloud.firestore {
       return inOrg(o) && request.auth.token.get('pid', '') == p;
     }
 
-    // Bit 1 of the unit's role flags, or the membership document when the map is omitted.
+    // The membership document is the source of truth (R-SEC-009, R-SEC-008): the caller is a unit
+    // admin when it says so and is active. Used when the token map is omitted or lacks the unit.
+    function isUnitAdminByDocument(o, u) {
+      return request.auth.token.get('pid', '') != ''
+        && exists(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid))
+        && get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.active == true
+        && 'unit_admin' in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.roles;
+    }
+
+    // Bit 1 of the unit's role flags in the token, else the membership document.
     function isUnitAdmin(o, u) {
       return inOrg(o) && (
         ('u' in request.auth.token && request.auth.token.u.get(u, 0) % 2 == 1)
-        || (!('u' in request.auth.token)
-            && exists(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid))
-            && get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.active == true
-            && 'unit_admin' in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.roles));
+        || isUnitAdminByDocument(o, u));
     }
 
     // The organization record is server-only (R-SEC-045); members read only its public profile.
@@ -45,14 +51,25 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // A person and everything under it: the person only (R-SEC-021, R-PRV-012).
+    // A person and the named subcollections under it: the person only (R-SEC-021, R-PRV-012).
+    // Ledgers are denied until their own rules (R-ACC-013) are written; anything not listed is denied.
     // @rule R-SEC-021
     // @rule R-PRV-012
     match /orgs/{o}/people/{p} {
       allow read: if isSelf(o, p);
       allow write: if false;
 
-      match /{subtree=**} {
+      match /booking/{termId} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      match /busyBlocks/{id} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      match /enrollments/{offeringId} {
         allow read: if isSelf(o, p);
         allow write: if false;
       }
