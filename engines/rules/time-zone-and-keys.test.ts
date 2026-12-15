@@ -111,6 +111,13 @@ it('[R-HRS-037] decideOverCap applies the hour ceiling (default 1200, caller-sup
   expect(invalid(() => decideOverCap(cap({ hourCeilingMinutes: Number.NaN })))).toBe(true);
 });
 
+it('[R-HRS-037] a null hourCeilingMinutes throws in decideOverCap and checkEligibility', () => {
+  expect(invalid(() => decideOverCap(cap({ hourCeilingMinutes: null })))).toBe(true);
+  expect(invalid(() => checkEligibility(baseInput({ hourCeilingMinutes: null as never })))).toBe(
+    true,
+  );
+});
+
 it('[R-HRS-038] decideOverCap rejects a hard limit above the soft limit', () => {
   expect(
     invalid(() => decideOverCap(cap({ softWeeklyMinutes: 900, hardWorkWeeklyMinutes: 1000 }))),
@@ -127,7 +134,7 @@ it('[R-HRS-040] an over-cap request cannot be approved at or after its expiry', 
   expect(decideOverCap(cap({ now: at - 1 }))).toMatchObject({ ok: true });
 });
 
-it('[R-CLM-012] slot times must equal the event times, or the input throws', () => {
+it('[R-CLM-028] slot times must equal the event times, or the input throws', () => {
   const start = START + 60_000;
   expect(invalid(() => checkEligibility(baseInput({ slot: slotWith({ startsAt: start }) })))).toBe(
     true,

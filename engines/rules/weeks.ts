@@ -9,7 +9,7 @@ import { localParts } from './zone';
  * unique per workweek. An event counts in the week it starts. DST is handled by reading the
  * local date, not by adding 24-hour blocks.
  */
-// @rule R-CLM-009, R-HRS-039
+// @rule R-CLM-009, R-HRS-039, R-HRS-041
 export function weekKeyFor(instant: number, timeZone: string, workweekStartDay = 1): string {
   if (!Number.isSafeInteger(workweekStartDay) || workweekStartDay < 1 || workweekStartDay > 7) {
     throw invalidInput('workweekStartDay must be 1 to 7.');

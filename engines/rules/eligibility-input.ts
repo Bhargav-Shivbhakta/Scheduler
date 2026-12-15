@@ -68,6 +68,7 @@ function parseBooking(raw: unknown): BookingView {
  * NaN, negative, fractional or of the wrong type throws RulesError INVALID_INPUT (fail closed).
  * Ledger fields have no default: a missing one throws. `surveysEnabled` undefined means off.
  */
+// @rule R-CLM-028
 export function parseEligibilityInput(i: EligibilityInput): EligibilityInput {
   const raw = record('input', i);
   const ledger = record('ledger', raw['ledger']);

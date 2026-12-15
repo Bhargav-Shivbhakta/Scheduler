@@ -47,6 +47,7 @@ Rules the engine decides only in part, or whose `verify_by` needs a test kind th
 - R-HRS-019: this engine returns `needsOverCapRequest`; writing the request and hold is Booking.
 - R-DRP-005: this engine returns `late`; recording it in the drops record is Booking.
 - R-SRV-014: this engine returns `holdUntil`; treating an expired hold as open on every read is Booking.
+- R-HRS-041: the ledger keyed by `workweekStartDay` is written by the Hours engine, which does not exist yet; `weekKeyFor` carries the `@rule` tag and will be reused there.
 - R-STF-007: `requiredSlots` has no host input, so a test cannot show that the host is excluded; that is a Calendar and Booking property.
 
 ## Events emitted

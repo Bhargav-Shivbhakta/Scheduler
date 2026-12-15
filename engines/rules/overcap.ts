@@ -34,7 +34,8 @@ export function decideOverCap(input: OverCapInput): OverCapDecision {
   const r = record('input', input);
   const allocated = count('allocatedMinutes', r['allocatedMinutes']);
   const work = count('workMinutes', r['workMinutes']) + count('slotMinutes', r['slotMinutes']);
-  const ceiling = r['hourCeilingMinutes'] ?? DEFAULT_CEILING_MINUTES;
+  const ceiling =
+    r['hourCeilingMinutes'] === undefined ? DEFAULT_CEILING_MINUTES : r['hourCeilingMinutes'];
   const limits = validateOrgPolicy(
     {
       softWeeklyMinutes: r['softWeeklyMinutes'],

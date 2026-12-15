@@ -109,7 +109,7 @@ it('[R-CLM-006, R-HRS-039] the weekly cap counts the org workweek, not the ISO w
   expect(reason(baseInput({ booking, orgPolicy: sunday }))).toBe('WEEKLY_CAP');
 });
 
-it('[R-CLM-009] the spring-forward gap maps 02:30 to 01:30 (the earlier wall time)', () => {
+it('[R-CLM-003] the spring-forward gap maps 02:30 to 01:30 (the earlier wall time)', () => {
   expect(zonedToUtc('2027-03-14', 150, LA)).toBe(Date.UTC(2027, 2, 14, 9, 30));
   expect(zonedToUtc('2027-03-14', 90, LA)).toBe(Date.UTC(2027, 2, 14, 9, 30));
   expect(zonedToUtc('2027-03-14', 180, LA)).toBe(Date.UTC(2027, 2, 14, 10, 0));
@@ -121,7 +121,7 @@ it('[R-CLM-002, R-CLM-012, R-HRS-034] reason codes map to API errors exactly as 
   const expected: Record<EligibilityReason, unknown> = {
     SLOT_NOT_OPEN: { code: 'SLOT_TAKEN' },
     EVENT_NOT_LOCKED: { code: 'EVENT_NOT_LOCKED' },
-    NOT_MEMBER: { code: 'NOT_MEMBER' },
+    NOT_MEMBER: notEligible('NOT_MEMBER'),
     EVENT_STARTED: { code: 'EVENT_STARTED' },
     EVENT_CHANGING: { code: 'EVENT_CHANGING' },
     TIME_CONFLICT: notEligible('TIME_CONFLICT'),
@@ -134,7 +134,10 @@ it('[R-CLM-002, R-CLM-012, R-HRS-034] reason codes map to API errors exactly as 
   };
   expect(API_CODE_FOR_REASON).toEqual(expected);
   const r = checkEligibility(baseInput({ isActiveMember: false }));
-  expect(!r.ok && API_CODE_FOR_REASON[r.reason]).toEqual({ code: 'NOT_MEMBER' });
+  expect(!r.ok && API_CODE_FOR_REASON[r.reason]).toEqual({
+    code: 'NOT_ELIGIBLE',
+    reason: 'NOT_MEMBER',
+  });
 });
 
 const gapBooking = (gapMinutes: number, extra = {}) => ({

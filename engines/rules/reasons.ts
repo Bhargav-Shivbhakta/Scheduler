@@ -5,7 +5,6 @@ export interface ApiError {
   readonly code:
     | 'SLOT_TAKEN'
     | 'EVENT_NOT_LOCKED'
-    | 'NOT_MEMBER'
     | 'EVENT_STARTED'
     | 'EVENT_CHANGING'
     | 'HOUR_CAP_HARD'
@@ -19,7 +18,7 @@ const notEligible = (reason: EligibilityReason): ApiError => ({ code: 'NOT_ELIGI
 export const API_CODE_FOR_REASON: Readonly<Record<EligibilityReason, ApiError>> = {
   SLOT_NOT_OPEN: { code: 'SLOT_TAKEN' },
   EVENT_NOT_LOCKED: { code: 'EVENT_NOT_LOCKED' },
-  NOT_MEMBER: { code: 'NOT_MEMBER' },
+  NOT_MEMBER: notEligible('NOT_MEMBER'),
   EVENT_STARTED: { code: 'EVENT_STARTED' },
   EVENT_CHANGING: { code: 'EVENT_CHANGING' },
   TIME_CONFLICT: notEligible('TIME_CONFLICT'),
