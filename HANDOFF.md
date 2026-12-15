@@ -67,7 +67,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified, **approved by CEO 2026-12-15** — see `docs/design/README.md` |
 | ↳ Repo + CI | **Done 2026-12-15**: monorepo, CI, custom checks, Rule Inspector merged (T2-001) |
 | ↳ First legal review | Not started (needs a human lawyer) |
-| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold merged; next: Identity & tenancy, Calendar, Booking, Rules, Audit engines |
+| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold and **T2-002 Identity & tenancy engine merged** (PR #1). Next: Rules, Calendar, Audit, Booking engines |
 | Phase 3 — Proctoring pack | Not started |
 | Phase 4 — SDSU pilot (CS + CY) | Not started |
 | Phase 5 — Commercial launch | Not started |
