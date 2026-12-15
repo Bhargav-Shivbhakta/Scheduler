@@ -765,7 +765,8 @@
   design: ["Hours.weekKeyFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-039, R-HRS-041
 - id: R-CLM-010
   rule: "The weekly cap is counted per person across all departments of the organization."
   source: "system-design-pack.md#key-data-flows"
@@ -1134,6 +1135,22 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-CLM-029
+  rule: "A hold is refused unless the caller's eligibility result for that worker and slot (ignoring only the survey gate) is ok."
+  source: "docs/architecture/system-design-pack.md#key-data-flows"
+  decision: T-19
+  design: ["engines/rules checkHold"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-CLM-030
+  rule: "Every Rules engine decision rejects malformed input (missing fields, non-integer or negative minutes, non-finite instants, invalid policies, bad patterns) with INVALID_INPUT and never returns an allowed result for it."
+  source: "docs/verification/2026-12-15-T2-003-rules.md"
+  decision: T-17
+  design: ["engines/rules validate.ts, eligibility-input.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
