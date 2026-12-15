@@ -71,8 +71,6 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 ## 5. Open items (owner in brackets)
 
 - [ ] Approve the system design pack [CEO]
-- [ ] Give this session push access to the repo: install the Claude GitHub App on
-      `Bhargav-Shivbhakta/Scheduler` [CEO]
 - [ ] Create two Firebase projects (staging, production) on the Blaze plan with a monthly
       budget alert [CEO]
 - [ ] Confirm decision: web app (installable PWA) instead of native apps for release 1 [CEO]
