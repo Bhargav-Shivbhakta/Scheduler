@@ -5,6 +5,7 @@ Newest first. One line per change; link the file that holds the detail.
 ## 2026-12-15
 
 - Decisions P-30 (score/surveys/gate off until labor relations clears), P-31 (production Firebase project), P-32 (web app only, installable on iPhone/Android, optional APK wrapper), P-33 (every screen size, no overflow; CI viewport matrix). Legal fixes for the over-20 flow (allocation lowered on approval, coordinator confirmation incl. other jobs, preset reasons).
+- **T2-001 built (branch `phase2/t2-001-scaffold`, awaiting fresh-session verification):** pnpm monorepo scaffold, ESLint structure/import rules, custom lint-rules checks, Rule Inspector with `docs/rules/report.md`, Vitest + coverage, Firestore deny-all rules test (CI-only), installable PWA shell with viewport/axe Playwright tests (CI-only), GitHub Actions CI and PR template. Dev-environment notes in `README.md`.
 - **CEO approved the design pack and design system (P-27): Phase 1 gate passed, Phase 2 started.** Firebase project `scheduler-9f248` recorded (P-28). CEO view on the 10 + 10 split recorded (P-29).
 - Decisions P-25 (over-20 claims need coordinator approval) and P-26 (no incident field in release 1); Plan & Spec and design pack (flow 10, `overcap.decide`, `NEEDS_HOUR_REASON`) updated; founder's job details removed from repo files at the CEO's request.
 - Baseline legal review (Legal team, Opus): 41 findings, 4 High, 16 product changes, 19 questions for a lawyer. Not cleared for real data (`docs/legal/reviews/2026-12-15-baseline-review.md`).
