@@ -11,6 +11,7 @@ Decided by: **CEO** = Bhargav (product owner) · **CTO** = Claude, Opus (archite
 
 | # | Date | Decision | Decided by | Notes |
 | --- | --- | --- | --- | --- |
+| P-22 | 2026-12-15 | **Brand colors:** the product keeps its own neutral brand (pine accent, warm neutrals) and supports a **theme per university**; SDSU is the first (official palette from brand.sdsu.edu: Bright Red #D41736, Dark Red #A6192E, Charcoal #2D2828, Black #000000; teal #00A39D / #008080 as secondary). A university theme changes only brand-carrying tokens; status colors, type, spacing and radii never change. No university logo until that university approves its use. | CEO | Chosen from three options: per-university (chosen), SDSU everywhere, own company colors. |
 | P-21 | 2026-12-15 | Check-in: each ISA gets a **personal code** from the professor, in person. The professor taps the ISA's name; the screen shows that ISA's 6-digit code (and QR) which rotates every 60 s and works only for that ISA. "Mark present" is the backup if a phone fails. | CEO | Replaces the shared rotating code (an ISA could text a shared code to an absent friend). |
 | P-20 | 2026-12-15 | Product is a **general scheduling platform**; proctoring is the first use-case pack. Goal: "the Apple of scheduling". | CEO | Later packs: room booking, office hours, shift scheduling. |
 | P-19 | 2026-12-15 | **Multi-university**, sold per department (per semester) or per university (per year); free one-semester pilot. Department heads supply timings, rooms and enrollment counts. | CEO | Pricing set after the pilot. |

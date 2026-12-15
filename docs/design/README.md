@@ -10,6 +10,10 @@ recomputation, format conformance, product fit). Not yet approved by the CEO.
 Built from scratch: no brand assets existed, so there is no logo; the name "Scheduler" is set
 in plain type. The product name is still open (see `HANDOFF.md`).
 
+## University themes (decision P-22)
+
+The product brand stays neutral; each university gets its own theme (`data-theme="sdsu-light"`, `"sdsu-dark"`, …) that changes only brand-carrying tokens. SDSU is first, using its official palette (Bright Red #D41736, Dark Red #A6192E, Charcoal #2D2828, Black #000000; teal #00A39D / #008080). Status colors must stay clearly different from a university's brand red. No SDSU logo until SDSU approves it. Status: being built by the Design team.
+
 ## Choices
 
 | Area | Choice | Why |
