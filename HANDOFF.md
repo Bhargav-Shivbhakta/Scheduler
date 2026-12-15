@@ -62,12 +62,12 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | Phase | Status |
 | --- | --- |
 | Phase 1 — Foundations | **In progress** |
-| ↳ System design pack | Done, verified in 3 rounds. **Waiting for CEO approval** (the Phase 1 gate) |
+| ↳ System design pack | Done, verified, **approved by CEO 2026-12-15** (P-27) |
 | ↳ Threat model | Done (inside the design pack) |
-| ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified (2 rounds, approved). **Waiting for CEO approval** — see `docs/design/README.md` |
+| ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified, **approved by CEO 2026-12-15** — see `docs/design/README.md` |
 | ↳ Repo + CI | Repo has full docs; CI not set up yet (starts with Phase 2 scaffold) |
 | ↳ First legal review | Not started (needs a human lawyer) |
-| Phase 2 — Core engines | Not started. Blocked on Phase 1 gate |
+| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). Task T2-001 scaffold + CI + Rule Inspector first |
 | Phase 3 — Proctoring pack | Not started |
 | Phase 4 — SDSU pilot (CS + CY) | Not started |
 | Phase 5 — Commercial launch | Not started |
@@ -76,11 +76,8 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 ## 5. Open items (owner in brackets)
 
 - [ ] **Legal review 2026-12-15 found 4 High risks** (`docs/legal/reviews/2026-12-15-baseline-review.md`): no real data before a signed agreement; founder conflict of interest and IP (talk to a lawyer before any SDSU contract talks); surveys, score and survey gate likely need union (UAW 4123) bargaining; 20-hour warn-not-block design. CEO decisions needed [CEO]
-- [ ] Approve the system design pack [CEO]
-- [ ] Approve the design system [CEO]
 - [ ] Decide whether to force-push to erase one real faculty ID from the first commit's history (removed in commit a5f1dcb; still in history) [CEO]
-- [ ] Create two Firebase projects (staging, production) on the Blaze plan with a monthly
-      budget alert [CEO]
+- [ ] Firebase: `scheduler-9f248` exists (used as staging). Still needed: a separate production project, Blaze plan and a monthly budget alert on both [CEO]
 - [ ] Confirm decision: web app (installable PWA) instead of native apps for release 1 [CEO]
 - [ ] Ask Dr. Roger Whitney (SDSU CS) for the raw data file behind
       https://eli.sdsu.edu/schedule/spring/ [CEO]

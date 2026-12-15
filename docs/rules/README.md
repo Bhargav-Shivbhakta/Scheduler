@@ -59,7 +59,7 @@ Before each phase gate, a fresh-session Inspector agent (Opus for critical rules
 
 ## Summary counts
 
-Active rules only (368 in the file, 1 retired).
+Active rules only (392 in the file, 11 retired).
 
 | Area | Rules | Critical | Major | Minor |
 | --- | --- | --- | --- | --- |
@@ -70,18 +70,18 @@ Active rules only (368 in the file, 1 retired).
 | CLM | 24 | 15 | 9 | 0 |
 | ALR | 10 | 5 | 3 | 2 |
 | DRP | 12 | 4 | 8 | 0 |
-| HRS | 17 | 8 | 9 | 0 |
+| HRS | 27 | 17 | 10 | 0 |
 | CHK | 18 | 14 | 3 | 1 |
-| SRV | 35 | 17 | 13 | 5 |
+| SRV | 36 | 17 | 14 | 5 |
 | NOT | 19 | 5 | 12 | 2 |
 | SEC | 45 | 35 | 10 | 0 |
-| PRV | 19 | 16 | 2 | 1 |
+| PRV | 22 | 18 | 3 | 1 |
 | A11Y | 12 | 2 | 8 | 2 |
 | UX | 23 | 1 | 17 | 5 |
 | CODE | 28 | 8 | 13 | 7 |
 | DOC | 16 | 3 | 9 | 4 |
 | PERF | 13 | 2 | 9 | 2 |
-| **Total active** | **367** | **181** | **150** | **36** |
+| **Total active** | **381** | **192** | **153** | **36** |
 
 ## Rules not yet covered by the design pack
 

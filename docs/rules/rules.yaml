@@ -8,6 +8,7 @@
 #   R-CHK-016: An ISA can complete check-in in under 10 seconds (effort budget).
 #   R-SRV-019: Usability check: the median ISA survey completes in 30 seconds or less and the median professor survey in 60 s
 #   R-SRV-020: Survey questions are configuration, not hard-coded logic (questions are to be decided later).
+#   R-SRV-035: Survey question text lives only in the proctoring pack, never in engines.
 #   R-NOT-002: Every notification links directly to the single action it asks for.
 #   R-NOT-011: Web push on iPhone requires the app added to the home screen, so email is always sent too.
 #   R-NOT-014: There is no in-app inbox or chat in release 1.
@@ -17,6 +18,10 @@
 #   R-A11Y-005: No meaning is conveyed by colour alone (status always has text or an icon plus label).
 #   R-A11Y-007: A VPAT / accessibility conformance report exists for buyers before commercial launch.
 #   R-A11Y-008: Touch targets are large enough for mobile use and pages reflow without horizontal scroll at 320 px width.
+#   R-A11Y-009: Text on a glass surface meets WCAG 2.1 AA contrast against the worst-case backdrop (lightest and darkest conte
+#   R-A11Y-010: Glass surfaces fall back to opaque when prefers-reduced-transparency applies (reduced transparency), with text
+#   R-A11Y-011: Glass surfaces fall back to opaque when prefers-contrast: more applies (increased contrast), with text still m
+#   R-A11Y-012: Glass surfaces fall back to opaque when no backdrop-filter support applies (browsers without backdrop-filter),
 #   R-UX-001: Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields.
 #   R-UX-002: Claiming a slot takes an ISA 1 tap from the notification.
 #   R-UX-003: Semester setup for an admin is 3 uploads plus one review screen.
@@ -32,6 +37,8 @@
 #   R-UX-014: The SDSU theme uses the official palette (Bright Red #D41736, Dark Red #A6192E, Charcoal #2D2828, Black #00000
 #   R-UX-015: No university logo is shown until that university approves its use.
 #   R-UX-016: Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in
+#   R-UX-017: Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are
+#   R-UX-023: All interactive targets are at least 44 px by 44 px.
 #   R-CODE-015: Code is auto-formatted, has no unused code, and uses consistent names (lint check).
 #   R-CODE-016: Shared types are defined once per engine.
 #   R-CODE-018: Engines are built in dependency order and none starts until its dependencies pass verification.
@@ -47,20 +54,13 @@
 #   R-DOC-010: Every verification round is written as a new file in docs/verification/ with date, subject, verifier, model, f
 #   R-DOC-011: Live docs and repo copies are kept in step, and the CHANGELOG notes each sync.
 #   R-DOC-012: Every rule ID in docs/rules/rules.yaml is stable, never reused, and retired rules keep status retired with the
-#   R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
-#   R-PERF-006: Every user action confirms within 1 second.
-#   R-PERF-007: Uptime during the semester is 99.9%.
-#   R-SRV-035: Survey question text lives only in the proctoring pack, never in engines.
-#   R-UX-017: Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are
-#   R-A11Y-009: Text on a glass surface meets WCAG 2.1 AA contrast against the worst-case backdrop (lightest and darkest conte
-#   R-A11Y-010: Glass surfaces fall back to opaque when prefers-reduced-transparency applies (reduced transparency), with text
-#   R-A11Y-011: Glass surfaces fall back to opaque when prefers-contrast: more applies (increased contrast), with text still m
-#   R-A11Y-012: Glass surfaces fall back to opaque when no backdrop-filter support applies (browsers without backdrop-filter),
-#   R-UX-023: All interactive targets are at least 44 px by 44 px.
 #   R-DOC-013: Every new or changed feature has a recorded legal review in docs/legal/reviews/ before CEO review.
 #   R-DOC-014: A feature with an open High legal risk cannot ship.
 #   R-DOC-015: A human lawyer approves before launch and before each new university contract.
 #   R-DOC-016: Each agent gets only its task spec and the files it touches.
+#   R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
+#   R-PERF-006: Every user action confirms within 1 second.
+#   R-PERF-007: Uptime during the semester is 99.9%.
 
 - id: R-ACC-001
   rule: "Nobody can self-register; access requires the university's own sign-in plus an allowlist entry controlled by the department."
@@ -1061,7 +1061,8 @@
   design: ["Hours.checkHours", "NEEDS_HOUR_CONFIRMATION"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-021, R-HRS-020
 - id: R-HRS-004
   rule: "Exactly 20 hours does not trigger the warning; 20 hours 30 minutes does."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1069,7 +1070,8 @@
   design: ["Hours.checkHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-019
 - id: R-HRS-005
   rule: "The over-20 warning is a plain bold sentence showing the numbers (grading allocated + proctoring = total, and the limit)."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1077,7 +1079,8 @@
   design: ["NEEDS_HOUR_CONFIRMATION message"]
   verify_by: [unit, e2e]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-HRS-024
 - id: R-HRS-006
   rule: "To continue past the soft cap the ISA ticks 'I confirm my total hours this week will not exceed 20.'"
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1085,7 +1088,8 @@
   design: ["slots.claim confirmation"]
   verify_by: [e2e]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-HRS-025
 - id: R-HRS-007
   rule: "The confirmation is bound to the specific slot and projected minutes and saved with a timestamp in the ledger."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1093,7 +1097,8 @@
   design: ["ledger.confirmations (slotPath, projectedMinutes, at)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-022
 - id: R-HRS-008
   rule: "A confirmation for a different slot or different minutes is rejected."
   source: "system-design-pack.md#key-data-flows"
@@ -1101,7 +1106,8 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-027
 - id: R-HRS-009
   rule: "Proctoring hours alone can never exceed 20 hours (proctoringHardWeeklyMinutes 1200) in a week; the claim is rejected with HOUR_CAP_HARD even with confirmation."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1109,7 +1115,8 @@
   design: ["proctoringHardWeeklyMinutes", "HOUR_CAP_HARD"]
   verify_by: [unit, integration, load]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-034
 - id: R-HRS-010
   rule: "Hour limits are applied per person across all departments, not per department."
   source: "system-design-pack.md#firestore-data-model"
@@ -1157,7 +1164,8 @@
   design: ["Reporting.overCapList", "ledger.overCap", "reports.overCap"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-HRS-035
 - id: R-HRS-016
   rule: "Hours are never lost or double-counted across drops, claims and admin moves: ledger proctoring minutes always equal the sum of the person's assignment credit minutes for that week."
   source: "system-design-pack.md#key-data-flows"
@@ -1183,6 +1191,150 @@
   severity: critical
   status: retired
   superseded_by: R-PRV-004
+- id: R-HRS-019
+  rule: "A claim whose allocated plus proctoring hours would be exactly 20 hours is assigned normally; one that would be 20 hours 30 minutes or more is held as an over-20 request."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-020
+  rule: "An over-20 claim is not assigned: the same transaction writes a pending request and holds the slot for that ISA until the coordinator decides."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-021
+  rule: "An over-20 claim without a reason is rejected with NEEDS_HOUR_REASON and nothing is held."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}", "NEEDS_HOUR_REASON"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-022
+  rule: "An over-20 request records slotPath, personId, projectedMinutes, reason, status pending and expiresAt = exam start minus 24 hours, and queues a notice to the unit admins."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-023
+  rule: "While a request is pending, the held slot cannot be claimed by any other ISA."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
+  verify_by: [unit, integration, load]
+  severity: critical
+  status: designed
+- id: R-HRS-024
+  rule: "The over-20 message shows the ISA the real numbers in the sentence: 'This would bring you to X hours this week (Y grading allocated + Z proctoring). The limit is 20. If you are not doing all your grading hours this week, tell your coordinator why and request approval.'"
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["plan-and-spec.md#hours-ledger-and-the-20-hour-rule (rule 2)"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-HRS-025
+  rule: "To continue, the ISA enters a short reason and sends the request; no confirmation checkbox exists."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 3)"]
+  verify_by: [e2e]
+  severity: major
+  status: designed
+- id: R-HRS-026
+  rule: "Only a unit admin (department coordinator) of that unit can approve or decline a request (overcap.decide), with an optional note; any other role, unit or organization gets NOT_AUTHORIZED."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-HRS-027
+  rule: "Approving a request runs, in one transaction, every claim check except the soft limit again (slot, event lock, enrollment, conflicts, caps, hard hour limit, survey gate) and assigns the slot only if all pass."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-028
+  rule: "An approval records the decision with approver and time and notifies the ISA."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-029
+  rule: "A decline releases the hold, reopens the slot, alerts eligible ISAs as for a drop, and notifies the ISA."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-030
+  rule: "A request still pending at its expiresAt (24 hours before the exam) is declined automatically by the Close out job and the slot reopens."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-031
+  rule: "Requests, reasons and decisions are saved with timestamps and written to the audit log."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-032
+  rule: "Over-20 requests, reasons and decisions are readable only by the requesting ISA and unit admins, and reads are audited (FERPA records)."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide", "rules table"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-HRS-033
+  rule: "Over-20 requests and their outcomes are never used in the Proctor Score."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-034
+  rule: "Proctoring hours alone can never exceed 20 hours (1200 minutes) in a week: the claim is rejected with HOUR_CAP_HARD, and a reason or coordinator approval cannot override it."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 4 step 2)", "HOUR_CAP_HARD"]
+  verify_by: [unit, integration, load]
+  severity: critical
+  status: designed
+- id: R-HRS-035
+  rule: "The coordinator sees a list of pending over-20 requests and of ISAs whose allocated plus claimed hours exceed 20."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-25
+  design: ["Reporting.overCapList", "reports.overCap"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HRS-036
+  rule: "Hours rules are the same for every ISA; no hours rule depends on visa or immigration status."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-07
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
 - id: R-CHK-001
   rule: "From 30 minutes before the exam start until the exam ends, the professor's exam page lists the assigned ISAs for check-in."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1454,7 +1606,8 @@
   design: ["system-design-pack.md#key-data-flows (flow 6)"]
   verify_by: [integration, e2e]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-SRV-036
 - id: R-SRV-017
   rule: "Holding a slot already held by the same worker returns the existing holdUntil."
   source: "system-design-pack.md#api-contracts"
@@ -1582,7 +1735,8 @@
   design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, rules-test]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-SRV-037, R-PRV-020, R-PRV-022
 - id: R-SRV-033
   rule: "The Proctor Score does not affect claim priority or eligibility in release 1 (open question)."
   source: "plan-and-spec.md#open-questions"
@@ -1607,6 +1761,30 @@
   verify_by: [lint]
   severity: minor
   status: specified
+- id: R-SRV-036
+  rule: "After a survey submission, if an over-20 request is needed, the hold stays and the app asks the ISA to finish the claim with a reason."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-25
+  design: ["system-design-pack.md#key-data-flows (flow 6, wording still says hour confirmation)"]
+  verify_by: [integration, e2e]
+  severity: major
+  status: designed
+- id: R-SRV-037
+  rule: "No incident-report field or form exists anywhere in release 1."
+  source: "docs/decisions/README.md#product-decisions"
+  decision: P-26
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
+  verify_by: [unit, integration, lint]
+  severity: critical
+  status: designed
+- id: R-SRV-038
+  rule: "Surveys show a link to the university's own academic integrity process."
+  source: "docs/decisions/README.md#product-decisions"
+  decision: P-26
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
 - id: R-NOT-001
   rule: "Notifications are sent by push and email, and email is always sent in addition to push."
   source: "plan-and-spec.md#notifications"
@@ -2270,6 +2448,30 @@
   design: ["Retention job", "Audit.purgeExpired"]
   verify_by: [unit, integration]
   severity: major
+  status: designed
+- id: R-PRV-020
+  rule: "Every free-text field (survey comments, exam notes, over-20 reasons) shows the warning 'Do not enter student names, IDs, seat numbers or grades'."
+  source: "docs/decisions/README.md#product-decisions"
+  decision: P-26
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: designed
+- id: R-PRV-021
+  rule: "Every free-text field is limited to 280 characters, enforced on the server."
+  source: "docs/decisions/README.md#product-decisions"
+  decision: P-26
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-PRV-022
+  rule: "Free text is checked on the server before saving for ID-like numbers and name patterns; a match blocks saving with a plain message."
+  source: "docs/decisions/README.md#product-decisions"
+  decision: P-26
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
+  verify_by: [unit, integration]
+  severity: critical
   status: designed
 - id: R-A11Y-001
   rule: "Every screen meets WCAG 2.1 AA."
