@@ -54,7 +54,6 @@ const signInEvent = (o: {
   providers: [{ providerId: o.provider, uid: 'nameid' }],
   attributes: { eduPersonPrincipalName: o.subject },
   email: o.email,
-  secondFactor: 'totp',
 });
 
 describe('roster to sign-in to session', () => {

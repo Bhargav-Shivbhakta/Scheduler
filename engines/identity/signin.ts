@@ -13,7 +13,7 @@ export interface ProviderEntry {
 }
 
 /** What the sign-in blocking function receives, already normalised by the composition root. */
-export interface SignInEvent extends MfaEvidence {
+export interface SignInEvent extends Pick<MfaEvidence, 'amr'> {
   readonly tenantId: string;
   readonly authUid: string;
   /** The provider the user signed in with (for example `saml.alpha-idp`, or `password`). */
@@ -63,7 +63,9 @@ function claimsFor(
   ms: readonly ClaimMembership[],
   evidence: MfaEvidence,
 ): Claims {
-  const mfa = hasMfa(org, evidence);
+  // Only the IdP's per-assertion amr value counts here. An Identity Platform second factor is
+  // checked on every request (rules and resolveSession) and is never cached as a claim.
+  const mfa = hasMfa(org, { amr: evidence.amr });
   const kept = mfa
     ? ms
     : ms.map((m) => ({ ...m, data: { ...m.data, roles: stripAdmin(m.data.roles) } }));

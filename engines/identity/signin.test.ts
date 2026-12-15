@@ -73,10 +73,11 @@ describe('beforeSignIn: binding and claims (2)', () => {
       await deny(event({ attributes: {}, providers: [{ providerId: 'password', uid: 'x' }] })),
     ).toBe('NOT_AUTHORIZED');
   });
-  it('[R-SEC-003] lets an organization admin with a second factor sign in and carry the admin flag', async () => {
+  it('[R-SEC-003] [R-SEC-006] lets an organization admin with the IdP amr evidence sign in with the admin flag', async () => {
+    setOrg({ mfaAmrValue: 'mfa' });
     const admin = event({
       email: 'oadmin@a.test',
-      secondFactor: 'totp',
+      amr: ['mfa'],
       attributes: { eduPersonPrincipalName: 'oa@alpha.test' },
     });
     expect((await beforeSignIn(admin, w.deps)).claims).toEqual({
@@ -90,6 +91,15 @@ describe('beforeSignIn: binding and claims (2)', () => {
 });
 
 describe('beforeSignIn: binding and claims (3)', () => {
+  it('[R-SEC-006] a second factor reported by the event is never cached as an mfa claim or admin bits', async () => {
+    const admin = {
+      ...event({ email: 'oadmin@a.test', attributes: { eduPersonPrincipalName: 'oa@alpha.test' } }),
+      secondFactor: 'totp',
+    };
+    const claims = (await beforeSignIn(admin, w.deps)).claims;
+    expect(claims).toEqual({ orgId: 'orgA', pid: 'padmin', oa: false, u: {} });
+  });
+
   it('[R-SEC-006] without a second factor the claims carry no admin rights', async () => {
     const e = event({
       email: 'u1admin@a.test',

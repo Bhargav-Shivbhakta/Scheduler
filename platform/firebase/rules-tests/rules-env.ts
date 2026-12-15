@@ -28,6 +28,13 @@ export async function startEnv(projectId: string): Promise<RulesTestEnvironment>
   return env;
 }
 
-/** Claims as the identity engine builds them: u maps unit IDs to role flags. */
-export const claims = (orgId: string, pid: string, u?: Record<string, number>, oa = false) =>
-  u === undefined ? { orgId, pid, oa } : { orgId, pid, oa, u };
+/**
+ * Claims as the identity engine builds them: u maps unit IDs to role flags. The emulator's mock
+ * token defaults `iat` and `auth_time` to 0, which the rules rightly treat as an expired session,
+ * so both are set to now (seconds). A test may override `auth_time` or `firebase` explicitly.
+ */
+export const claims = (orgId: string, pid: string, u?: Record<string, number>, oa = false) => {
+  const now = Math.floor(Date.now() / 1000);
+  const base = { orgId, pid, oa, iat: now, auth_time: now };
+  return u === undefined ? base : { ...base, u };
+};

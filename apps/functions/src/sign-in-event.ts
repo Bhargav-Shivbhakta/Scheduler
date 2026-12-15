@@ -9,7 +9,6 @@ export interface RawSignIn {
   readonly providerData?: readonly { providerId: string; uid: string }[];
   /** SAML attributes or OIDC claims released by the provider. */
   readonly attributes?: Readonly<Record<string, unknown>>;
-  readonly secondFactor?: string;
 }
 
 const AMR = 'amr';
@@ -28,7 +27,6 @@ export function toSignInEvent(raw: RawSignIn): SignInEvent {
     providers: raw.providerData ?? [],
     attributes,
     email: typeof email === 'string' ? email : '',
-    secondFactor: raw.secondFactor,
     amr,
   };
 }
