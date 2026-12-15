@@ -1,6 +1,6 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { describe, expect, it } from 'vitest';
-import { FirestoreDocTx, runInTransaction } from './firestore-tx';
+import { FirestoreDocTx, fromFirestore, runInTransaction } from './firestore-tx';
 
 type Target = { path: string; kind?: string; field?: string; value?: string };
 type Docs = Record<string, object>;
@@ -102,5 +102,17 @@ describe('FirestoreDocTx', () => {
     });
     expect(out).toBe('done');
     expect(f.writes).toEqual([['orgs/o1/b', { y: 2 }]]);
+  });
+});
+
+describe('fromFirestore', () => {
+  it('turns Timestamps into Dates and leaves other values alone', () => {
+    const at = new Date('2026-01-05T10:00:00Z');
+    const out = fromFirestore<{ a: Date; b: string; c: null }>({
+      a: { toDate: () => at },
+      b: 'x',
+      c: null,
+    });
+    expect(out).toEqual({ a: at, b: 'x', c: null });
   });
 });

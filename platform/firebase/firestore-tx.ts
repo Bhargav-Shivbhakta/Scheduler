@@ -12,6 +12,16 @@ export interface MembershipRead {
   };
 }
 
+/** Firestore Timestamps become Dates at the top level, so the engines never see SDK types. */
+export function fromFirestore<T>(data: unknown): T {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    const t = value as { toDate?: () => Date } | null;
+    out[key] = typeof t?.toDate === 'function' ? t.toDate() : value;
+  }
+  return out as T;
+}
+
 /**
  * Transaction-scoped document access for the engines. Reads go to Firestore at once; writes are
  * buffered and applied by `flush()` after every read, because a Firestore transaction cannot
@@ -27,7 +37,7 @@ export class FirestoreDocTx {
 
   async get<T>(path: string): Promise<T | undefined> {
     const snap = await this.tx.get(this.db.doc(path));
-    return snap.exists ? (snap.data() as T) : undefined;
+    return snap.exists ? fromFirestore<T>(snap.data()) : undefined;
   }
 
   set(path: string, data: object): void {
@@ -37,7 +47,7 @@ export class FirestoreDocTx {
   async findOne<T>(collectionPath: string, field: string, value: string) {
     const query = this.db.collection(collectionPath).where(field, '==', value).limit(1);
     const found = (await this.tx.get(query)).docs[0];
-    return found ? { id: found.id, data: found.data() as T } : undefined;
+    return found ? { id: found.id, data: fromFirestore<T>(found.data()) } : undefined;
   }
 
   /** Reads the person's membership document in every unit of the organization (no index needed). */
@@ -48,7 +58,12 @@ export class FirestoreDocTx {
     const snaps = await this.tx.getAll(...refs);
     return snaps.flatMap((s) =>
       s.exists
-        ? [{ unitId: s.ref.parent.parent?.id ?? '', data: s.data() as MembershipRead['data'] }]
+        ? [
+            {
+              unitId: s.ref.parent.parent?.id ?? '',
+              data: fromFirestore<MembershipRead['data']>(s.data()),
+            },
+          ]
         : [],
     );
   }
