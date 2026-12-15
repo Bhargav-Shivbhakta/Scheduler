@@ -3,7 +3,7 @@
 Live artifact (owner's claude.ai account): **Scheduler Design System** —
 https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC
 
-Status (2026-12-15): built by the Design team (Claude Sonnet); **verification in progress**
+Status (2026-12-15): built by the Design team (Claude Sonnet); **verified round 1: approve after fixes** — fixes in progress (`docs/verification/2026-12-15-design-system.md`)
 (fresh-session verifier: render check in both themes, icon paths vs the real package, contrast
 recomputation, format conformance, product fit). Not yet approved by the CEO.
 
