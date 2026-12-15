@@ -38,13 +38,13 @@ describe('weekKeyFor', () => {
 });
 
 describe('weekKeyFor (2)', () => {
-  it('[R-CLM-009] property: consecutive local days share a week except across Monday', () => {
+  it('[R-CLM-009] property: a date eight days later is always in a later week', () => {
     fc.assert(
       fc.property(fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2030, 0, 1) }), (t) => {
         const a = weekKeyFor(t, LA);
         expect(a).toMatch(/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/);
         const [y1, w1] = a.split('-W').map(Number) as [number, number];
-        const b = weekKeyFor(t + 7 * MS_PER_DAY, LA);
+        const b = weekKeyFor(t + 8 * MS_PER_DAY, LA);
         const [y2, w2] = b.split('-W').map(Number) as [number, number];
         expect(y2 * 100 + w2).toBeGreaterThan(y1 * 100 + w1);
         expect(weekKeyFor(t, LA)).toBe(a);

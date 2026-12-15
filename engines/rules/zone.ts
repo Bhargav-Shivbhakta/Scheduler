@@ -3,7 +3,15 @@ import { MS_PER_MINUTE } from './types';
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
+/**
+ * The formatter for an explicit IANA time zone. A missing, empty or invalid zone throws
+ * INVALID_INPUT; it never falls back to the process zone.
+ */
+// @rule R-CLM-027
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
+  if (typeof timeZone !== 'string' || timeZone.trim() === '') {
+    throw invalidInput('A time zone is required.');
+  }
   let f = formatters.get(timeZone);
   if (!f) {
     try {

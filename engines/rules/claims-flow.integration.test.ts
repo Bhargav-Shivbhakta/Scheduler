@@ -141,3 +141,52 @@ it('[R-SRV-012, R-SRV-013, R-SRV-014, R-SRV-017] survey holds: window, one at a 
     reason: 'OUTSIDE_WINDOW',
   });
 });
+
+it('[R-HRS-037, R-HRS-038, R-HRS-040] over-cap approval uses bounded limits and refuses after expiry', () => {
+  const base = {
+    allocatedMinutes: 1100,
+    workMinutes: 0,
+    slotMinutes: 90,
+    softWeeklyMinutes: 1200,
+    hardWorkWeeklyMinutes: 1200,
+    requestExpiresAt: MON - DAY,
+    now: MON - 2 * DAY,
+  };
+  expect(decideOverCap(base)).toMatchObject({ ok: true, newAllocatedMinutes: 1100 });
+  expect(() =>
+    decideOverCap({ ...base, softWeeklyMinutes: 2400, hardWorkWeeklyMinutes: 2400 }),
+  ).toThrow();
+  expect(() => decideOverCap({ ...base, hardWorkWeeklyMinutes: 1300 })).toThrow();
+  expect(decideOverCap({ ...base, now: MON - DAY })).toEqual({
+    ok: false,
+    reason: 'REQUEST_EXPIRED',
+  });
+});
+
+it('[R-CLM-025] a claim within 2 x buffer of an assignment conflicts', () => {
+  const w = new FakeWorker('w1');
+  const first = open('b1', 0);
+  expect(w.claim(first, slotOf(first), MON - DAY)).toMatchObject({ ok: true });
+  const adjacent = open('b2', 0, { startsAt: MON + 60 * 60_000 });
+  expect(w.claim(adjacent, slotOf(adjacent), MON - DAY)).toMatchObject({ reason: 'TIME_CONFLICT' });
+});
+
+it('[R-HRS-039] the weekly cap follows the org workweek start day', () => {
+  const run = (startDay: number) => {
+    const w = new FakeWorker('w1');
+    w.workweekStartDay = startDay;
+    return [-1, 0, 1, 2].map((d) => {
+      const e = open(`k${d}`, d);
+      const r = w.claim(e, slotOf(e), MON - 2 * DAY);
+      return r.ok ? 'ok' : r.reason;
+    });
+  };
+  expect(run(1)).toEqual(['ok', 'ok', 'ok', 'ok']);
+  expect(run(7)).toEqual(['ok', 'ok', 'ok', 'WEEKLY_CAP']);
+});
+
+it('[R-CLM-027] a claim without a time zone is rejected, never defaulted', () => {
+  const w = new FakeWorker('w1');
+  const e = open('z', 0);
+  expect(() => w.claim(e, slotOf(e), MON - DAY, undefined, '')).toThrow();
+});

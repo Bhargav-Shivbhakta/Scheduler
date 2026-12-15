@@ -1,3 +1,4 @@
+import { invalidInput } from './errors';
 import { validateOrgPolicy, validateUnitPolicy } from './policy';
 import type { EligibilityInput } from './eligibility-checks';
 import type { BookingView, EventStatus, EventView, SlotState, SlotView } from './types';
@@ -77,13 +78,18 @@ export function parseEligibilityInput(i: EligibilityInput): EligibilityInput {
   const orgPolicy = validateOrgPolicy(raw['orgPolicy'], ceiling as number | undefined);
   const now = instant('now', raw['now']);
   localDateKey(now, raw['timeZone'] as string);
+  const slot = parseSlot(raw['slot']);
+  const event = parseEvent(raw['event']);
+  if (slot.startsAt !== event.startsAt || slot.endsAt !== event.endsAt) {
+    throw invalidInput('The slot times must equal the event times.');
+  }
   return {
     ...i,
     workerId: text('workerId', raw['workerId']),
     isActiveMember: flag('isActiveMember', raw['isActiveMember']),
     booking: parseBooking(raw['booking']),
-    slot: parseSlot(raw['slot']),
-    event: parseEvent(raw['event']),
+    slot,
+    event,
     unitPolicy,
     orgPolicy,
     ledger: {

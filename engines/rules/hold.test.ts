@@ -74,7 +74,7 @@ describe('checkHold (2)', () => {
     expect(refusal(input({ ...base, holdsDayKey: '2027-03-08' }))).toBe(
       'HOLD_NOT_ALLOWED:DAILY_LIMIT',
     );
-    expect(refusal(input({ ...base, holdsDayKey: '2027-03-09' }))).toBe('OK');
+    expect(refusal(input({ ...base, holdsDayKey: '2027-03-07' }))).toBe('OK');
   });
   it('[R-SRV-017] holding the same slot again returns the existing hold unchanged', () => {
     const activeHold = { slotPath: 'slot/s1', until: NOW + 30_000 };

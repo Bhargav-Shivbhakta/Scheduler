@@ -75,6 +75,7 @@ export function lockEvent(e: FakeEvent): FakeEvent {
 export class FakeWorker {
   booking: BookingView;
   allocatedMinutes: number;
+  workweekStartDay = 1;
 
   constructor(
     readonly id: string,
@@ -95,14 +96,20 @@ export class FakeWorker {
   }
 
   workMinutesInWeekOf(instant: number): number {
-    const week = weekKeyFor(instant, ZONE);
+    const week = weekKeyFor(instant, ZONE, this.workweekStartDay);
     return this.booking.assignments
-      .filter((a) => weekKeyFor(a.startsAt, ZONE) === week)
+      .filter((a) => weekKeyFor(a.startsAt, ZONE, this.workweekStartDay) === week)
       .reduce((sum, a) => sum + a.minutes, 0);
   }
 
   /** Checks a claim; on success it records the assignment (the over-cap request is not applied). */
-  claim(event: FakeEvent, slot: SlotView, now: number, mode?: 'claim' | 'approval'): Eligibility {
+  claim(
+    event: FakeEvent,
+    slot: SlotView,
+    now: number,
+    mode?: 'claim' | 'approval',
+    timeZone = ZONE,
+  ): Eligibility {
     const result = checkEligibility({
       workerId: this.id,
       isActiveMember: true,
@@ -110,12 +117,12 @@ export class FakeWorker {
       slot,
       event: event.view,
       unitPolicy: DEFAULT_UNIT_POLICY,
-      orgPolicy: DEFAULT_ORG_POLICY,
+      orgPolicy: { ...DEFAULT_ORG_POLICY, workweekStartDay: this.workweekStartDay },
       ledger: {
         allocatedMinutes: this.allocatedMinutes,
         workMinutes: this.workMinutesInWeekOf(slot.startsAt),
       },
-      timeZone: ZONE,
+      timeZone,
       now,
       surveysEnabled: true,
       ...(mode ? { mode } : {}),

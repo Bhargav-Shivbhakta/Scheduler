@@ -1,3 +1,4 @@
+import { invalidInput } from './errors';
 import type { Eligibility } from './eligibility';
 import { MS_PER_HOUR, MS_PER_MINUTE } from './types';
 import { count, flag, instant, record, text } from './validate';
@@ -45,6 +46,21 @@ function parseHold(raw: unknown): { slotPath: string; until: number } | null {
   };
 }
 
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real `YYYY-MM-DD` date no later than today (org zone); null or an earlier day counts as 0. */
+// @rule R-CLM-026
+function parseDayKey(raw: unknown, today: string): string | null {
+  if (raw === null) return null;
+  const key = text('holdsDayKey', raw);
+  const parsed = new Date(`${key}T00:00:00Z`).getTime();
+  const real =
+    DAY_KEY.test(key) && Number.isFinite(parsed) && new Date(parsed).toISOString().startsWith(key);
+  if (!real || key > today)
+    throw invalidInput('holdsDayKey must be a real date, not in the future.');
+  return key;
+}
+
 /**
  * Whether a worker with a pending survey may hold a slot for 2 minutes. A hold never lifts
  * the survey gate; it is refused when the caller's eligibility result is not ok. Holding the
@@ -59,8 +75,8 @@ export function checkHold(input: HoldInput): HoldDecision {
   const startsAt = instant('eventStartsAt', r['eventStartsAt']);
   const pending = count('pendingSurveyCount', r['pendingSurveyCount']);
   const holds = count('holdsToday', r['holdsToday']);
-  const key = r['holdsDayKey'] === null ? null : text('holdsDayKey', r['holdsDayKey']);
   const today = localDateKey(now, r['timeZone'] as string);
+  const key = parseDayKey(r['holdsDayKey'], today);
   const enabled =
     r['surveysEnabled'] === undefined ? false : flag('surveysEnabled', r['surveysEnabled']);
   const eligible = record('eligibility', r['eligibility'])['ok'] === true;

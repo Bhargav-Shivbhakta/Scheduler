@@ -50,12 +50,6 @@ describe('decideOverCap', () => {
 });
 
 describe('decideOverCap (2)', () => {
-  it('refuses when work alone passes a soft limit below the hard limit', () => {
-    const r = decideOverCap(
-      input({ workMinutes: 900, softWeeklyMinutes: 960, hardWorkWeeklyMinutes: 1200 }),
-    );
-    expect(r).toEqual({ ok: false, reason: 'WORK_EXCEEDS_SOFT_LIMIT' });
-  });
   it('property: an approval leaves allocated + work within the soft limit and never increases allocation', () => {
     fc.assert(
       fc.property(

@@ -27,7 +27,11 @@ Design pack names `getPolicy(unitPath)` and a path-based `checkEligibility(booki
 
 `validateOrgPolicy(input, ceilingMinutes = 1200)` rejects soft or hard limits above the ceiling and requires hard <= soft. This engine has no roles: the caller supplies the ceiling, only the platform owner may raise it above 1200, and the caller audits each change (T-20). `workweekStartDay` (1 to 7, default 1) drives `weekKeyFor` and the weekly cap.
 
-Conflicts widen the slot by the paid buffer on both sides (T-18) for busy blocks. A local time inside the spring-forward gap (02:30 on the jump day) maps to 01:30, the earlier wall time. `API_CODE_FOR_REASON` maps each flat reason to its API error (T-17).
+Conflicts use the paid buffer (T-18, amended): busy blocks conflict with the slot widened by the unit buffer on both sides, and every assignment occupies [start - buffer, end + buffer] using its own unit buffer (`bufferMinutes` on the assignment, else the slot's unit buffer), so two assignments conflict when the gap between them is under the sum of their buffers. A local time inside the spring-forward gap (02:30 on the jump day) maps to 01:30, the earlier wall time. `API_CODE_FOR_REASON` maps each flat reason to its API error (T-17, amended): EVENT_STARTED, EVENT_CHANGING and HOUR_CAP_HARD keep their own codes.
+
+Time zone (R-CLM-027): every function that depends on a local day or week requires an explicit IANA `timeZone` (the organization's). A missing, empty or invalid zone throws INVALID_INPUT; it is never defaulted to the process zone. The hold day key must be a real `YYYY-MM-DD` date no later than today in that zone; an earlier day counts as 0 holds (R-CLM-026). The slot's times must equal its event's times.
+
+Hour ceiling (R-HRS-037, R-HRS-038): `checkEligibility` (`hourCeilingMinutes`) and `decideOverCap` apply the same bounds as `validateOrgPolicy`: both limits at most the ceiling (default 1200) and hard <= soft. The engine has no roles and no storage, so the CALLER reads the ceiling from the org record (only the platform owner can raise it) and passes it in; omitting it means 1200, and a ceiling below the policy's limits makes the call throw, so no claim can pass.
 
 ## Rule status notes
 

@@ -39,7 +39,7 @@ function eventDates(event: Interval, timeZone: string): string[] {
  * decision T-18), overlaps any blocked time. Weekly patterns are expanded only for the local
  * dates the widened interval covers.
  */
-// @rule R-CLM-003
+// @rule R-CLM-003, R-CLM-025
 export function overlapsBusy(
   slot: Interval,
   blocks: readonly BusyBlock[],

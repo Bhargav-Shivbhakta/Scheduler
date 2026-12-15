@@ -67,7 +67,7 @@ export const memberCheck: Check = ({ isActiveMember }) => (isActiveMember ? null
 export const enrollmentCheck: Check = ({ booking, slot }) =>
   booking.enrolledOfferingIds.includes(slot.offeringId) ? 'ENROLLED_IN_OFFERING' : null;
 
-// @rule R-CLM-003, R-CLM-004, R-CLM-022
+// @rule R-CLM-003, R-CLM-004, R-CLM-022, R-CLM-025
 export const conflictCheck: Check = ({ booking, slot, timeZone, unitPolicy }) => {
   const own = unitPolicy.bufferMinutes;
   const wide = widen(slot, own);
