@@ -1,31 +1,16 @@
-# Rules catalog. Generated structure is hand-maintained from now on; see README.md.
+# Rules catalog. Hand-maintained; see README.md.
 # IDs are stable and never reused. Status lifecycle: specified > designed > implemented > tested > verified (or retired).
 # Rules NOT covered by the design pack (status: specified). Each needs a design addition before it can be implemented:
-#   R-IMP-018: Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, peop
 #   R-EXM-006: There is no pre-semester posting deadline for exams.
 #   R-CLM-024: Claim is available one tap from the notification link and requires no typed input from the ISA.
 #   R-ALR-010: Every alert links directly to the one claim action.
 #   R-DRP-012: A drop asks for confirmation once, states what will happen, and can be undone for 10 seconds where possible.
-#   R-HRS-018: Visa or immigration status is never asked for or stored; one hours rule applies to everyone.
 #   R-CHK-016: An ISA can complete check-in in under 10 seconds (effort budget).
-#   R-SRV-004: Professors are never blocked for not completing the survey.
-#   R-SRV-019: The ISA survey takes about 30 seconds and the professor survey about 60 seconds to complete.
-#   R-SRV-020: Survey questions are configurable and are not hard-coded outside the proctoring pack (questions to be decided 
-#   R-SRV-031: A low score never triggers an automatic penalty; it flags coaching or training only.
-#   R-SRV-032: Incident reports use seat numbers and never student names.
-#   R-SRV-033: The Proctor Score does not affect claim priority or eligibility in release 1 (open question).
+#   R-SRV-019: Usability check: the median ISA survey completes in 30 seconds or less and the median professor survey in 60 s
+#   R-SRV-020: Survey questions are configuration, not hard-coded logic (questions are to be decided later).
 #   R-NOT-002: Every notification links directly to the single action it asks for.
 #   R-NOT-011: Web push on iPhone requires the app added to the home screen, so email is always sent too.
 #   R-NOT-014: There is no in-app inbox or chat in release 1.
-#   R-SEC-038: New features are switched on per university with feature flags.
-#   R-SEC-042: Platform monitoring tracks errors, slow requests, failed notifications and cost per university, and alerts whe
-#   R-SEC-043: Data and hosting cache are in a US region.
-#   R-PRV-004: Visa or immigration status is never collected, stored or requested by any field, form or import column.
-#   R-PRV-011: Data is used only to run the service and never sold or used for ads or AI training.
-#   R-PRV-014: Check-in codes, tokens and secrets never appear in logs or error messages.
-#   R-PRV-015: Outside the US (e.g. GDPR) is not offered; data stays in a US region.
-#   R-PRV-016: An incident plan exists that meets the strictest breach-notification deadline of any state served.
-#   R-PRV-017: A data agreement making the platform a school official is signed with each university before production use; H
 #   R-A11Y-002: Every action is usable by keyboard alone with a visible focus indicator.
 #   R-A11Y-003: Every screen works with a screen reader (landmarks, labels, announcements for async results such as claim succ
 #   R-A11Y-004: Text and UI contrast meets WCAG 2.1 AA ratios (4.5:1 body, 3:1 large text and controls), including in every un
@@ -35,11 +20,11 @@
 #   R-UX-001: Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields.
 #   R-UX-002: Claiming a slot takes an ISA 1 tap from the notification.
 #   R-UX-003: Semester setup for an admin is 3 uploads plus one review screen.
-#   R-UX-004: The home screen shows only what needs action now: open slots, a due survey, an exam today.
+#   R-UX-004: The home screen contains only action-needed items (open slots, a due survey, an exam today) and no other conte
 #   R-UX-005: Everything known (course, room, time, check-in times) is pre-filled; users only confirm or change.
 #   R-UX-006: Warnings are plain sentences with the numbers in them, never only a colour or icon.
 #   R-UX-007: ISA screens are mobile first; professor and admin screens use the same layouts, wider.
-#   R-UX-008: Visual style is calm: one type family, generous spacing, accent colours used as accents only.
+#   R-UX-008: Design review checklist passes: one type family, spacing from the token scale only, and accent colour used onl
 #   R-UX-009: Every destructive action (drop, cancel, override) asks once and states what will happen.
 #   R-UX-010: Destructive actions can be undone for 10 seconds where possible.
 #   R-UX-012: The product has its own neutral brand (pine accent, warm neutrals) by default and supports one theme per unive
@@ -65,6 +50,17 @@
 #   R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
 #   R-PERF-006: Every user action confirms within 1 second.
 #   R-PERF-007: Uptime during the semester is 99.9%.
+#   R-SRV-035: Survey question text lives only in the proctoring pack, never in engines.
+#   R-UX-017: Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are
+#   R-A11Y-009: Text on a glass surface meets WCAG 2.1 AA contrast against the worst-case backdrop (lightest and darkest conte
+#   R-A11Y-010: Glass surfaces fall back to opaque when prefers-reduced-transparency applies (reduced transparency), with text
+#   R-A11Y-011: Glass surfaces fall back to opaque when prefers-contrast: more applies (increased contrast), with text still m
+#   R-A11Y-012: Glass surfaces fall back to opaque when no backdrop-filter support applies (browsers without backdrop-filter),
+#   R-UX-023: All interactive targets are at least 44 px by 44 px.
+#   R-DOC-013: Every new or changed feature has a recorded legal review in docs/legal/reviews/ before CEO review.
+#   R-DOC-014: A feature with an open High legal risk cannot ship.
+#   R-DOC-015: A human lawyer approves before launch and before each new university contract.
+#   R-DOC-016: Each agent gets only its task spec and the files it touches.
 
 - id: R-ACC-001
   rule: "Nobody can self-register; access requires the university's own sign-in plus an allowlist entry controlled by the department."
@@ -326,7 +322,7 @@
   rule: "Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, people or busy blocks."
   source: "system-design-pack.md#key-data-flows"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, integration]
   severity: major
   status: designed
@@ -499,7 +495,7 @@
   severity: major
   status: designed
 - id: R-EXM-021
-  rule: "An exam's check-in window and slots follow the event's lock state (status transitions only along the slot lifecycle; only the Booking engine changes slot state)."
+  rule: "An event's slots are open only while the event is locked (and not changing or cancelled)."
   source: "system-design-pack.md#slot-lifecycle"
   decision: null
   design: ["Slot lifecycle diagram"]
@@ -529,6 +525,22 @@
   design: ["Reporting.forecast", "reports.forecast"]
   verify_by: [unit, e2e]
   severity: major
+  status: designed
+- id: R-EXM-025
+  rule: "Slot state changes only along the defined seven-state lifecycle transitions."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: null
+  design: ["Slot lifecycle diagram"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-026
+  rule: "Only the Booking engine writes a slot's state."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: null
+  design: ["Slot lifecycle diagram"]
+  verify_by: [unit, integration, lint]
+  severity: critical
   status: designed
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
@@ -611,7 +623,7 @@
   severity: critical
   status: designed
 - id: R-STF-011
-  rule: "An ISA slot's credit equals exam length plus 15 minutes before and 15 after, rounded up to the next 30 minutes."
+  rule: "An ISA slot's credit equals exam length plus 15 minutes before and 15 after, rounded up to a multiple of 30 minutes."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
   decision: P-06
   design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
@@ -619,7 +631,7 @@
   severity: critical
   status: designed
 - id: R-STF-012
-  rule: "Credit rounding examples hold: a 50-minute exam credits 90 minutes; a 75-minute exam credits 120 minutes; a 60-minute exam credits 90 minutes."
+  rule: "Credit rounding example: a 50-minute exam (80 minutes with buffers) credits 90 minutes, a multiple of 30."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
   decision: P-06
   design: ["Hours.creditMinutesFor"]
@@ -641,6 +653,22 @@
   design: ["Rules.requiredSlots", "Reporting.forecast"]
   verify_by: [unit]
   severity: minor
+  status: designed
+- id: R-STF-015
+  rule: "Credit rounding example: a 75-minute exam (105 minutes with buffers) credits 120 minutes, a multiple of 30."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-06
+  design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-STF-016
+  rule: "Credit rounding example: a 60-minute exam (90 minutes with buffers) credits exactly 90 minutes, with no extra rounding."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: P-06
+  design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
+  verify_by: [unit, integration]
+  severity: critical
   status: designed
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
@@ -1150,10 +1178,11 @@
   rule: "Visa or immigration status is never asked for or stored; one hours rule applies to everyone."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, rules-test]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-PRV-004
 - id: R-CHK-001
   rule: "From 30 minutes before the exam start until the exam ends, the professor's exam page lists the assigned ISAs for check-in."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1326,7 +1355,7 @@
   rule: "Professors are never blocked for not completing the survey."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-16
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, integration]
   severity: major
   status: designed
@@ -1443,15 +1472,15 @@
   severity: critical
   status: designed
 - id: R-SRV-019
-  rule: "The ISA survey takes about 30 seconds and the professor survey about 60 seconds to complete."
+  rule: "Usability check: the median ISA survey completes in 30 seconds or less and the median professor survey in 60 seconds or less."
   source: "plan-and-spec.md#design-rules"
   decision: null
   design: []
-  verify_by: [e2e, manual]
+  verify_by: [manual]
   severity: minor
   status: specified
 - id: R-SRV-020
-  rule: "Survey questions are configurable and are not hard-coded outside the proctoring pack (questions to be decided later)."
+  rule: "Survey questions are configuration, not hard-coded logic (questions are to be decided later)."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: null
   design: []
@@ -1542,7 +1571,7 @@
   rule: "A low score never triggers an automatic penalty; it flags coaching or training only."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-15
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit]
   severity: major
   status: designed
@@ -1550,7 +1579,7 @@
   rule: "Incident reports use seat numbers and never student names."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, rules-test]
   severity: critical
   status: designed
@@ -1558,7 +1587,7 @@
   rule: "The Proctor Score does not affect claim priority or eligibility in release 1 (open question)."
   source: "plan-and-spec.md#open-questions"
   decision: P-15
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit]
   severity: major
   status: designed
@@ -1570,6 +1599,14 @@
   verify_by: [unit, integration]
   severity: critical
   status: designed
+- id: R-SRV-035
+  rule: "Survey question text lives only in the proctoring pack, never in engines."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: null
+  design: []
+  verify_by: [lint]
+  severity: minor
+  status: specified
 - id: R-NOT-001
   rule: "Notifications are sent by push and email, and email is always sent in addition to push."
   source: "plan-and-spec.md#notifications"
@@ -1867,7 +1904,7 @@
   severity: critical
   status: designed
 - id: R-SEC-019
-  rule: "Records are split by reader: public slot vs private assignment; responses vs feedback; org vs public profile."
+  rule: "A slot's public part and its private assignment are separate documents; only the public part is readable by all unit members."
   source: "system-design-pack.md#firestore-data-model"
   decision: T-10
   design: ["document splitting"]
@@ -2022,7 +2059,7 @@
   rule: "New features are switched on per university with feature flags."
   source: "plan-and-spec.md#team-and-verification-process"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, manual]
   severity: major
   status: designed
@@ -2054,7 +2091,7 @@
   rule: "Platform monitoring tracks errors, slow requests, failed notifications and cost per university, and alerts when any passes its limit."
   source: "plan-and-spec.md#tech-architecture"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [manual]
   severity: major
   status: designed
@@ -2062,9 +2099,25 @@
   rule: "Data and hosting cache are in a US region."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [manual]
   severity: major
+  status: designed
+- id: R-SEC-044
+  rule: "Responses (raw answers with rater ID) and feedback (the rated ISA's view without rater ID) are separate documents with separate read rules."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-10
+  design: ["document splitting"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-045
+  rule: "The organization record and its public profile are separate documents; members can read only the public profile."
+  source: "system-design-pack.md#firestore-data-model"
+  decision: T-10
+  design: ["document splitting"]
+  verify_by: [rules-test]
+  severity: critical
   status: designed
 - id: R-PRV-001
   rule: "No student names, IDs, grades or rosters are stored anywhere; only head counts."
@@ -2094,7 +2147,7 @@
   rule: "Visa or immigration status is never collected, stored or requested by any field, form or import column."
   source: "CLAUDE.md#privacy-rules"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, lint, integration]
   severity: critical
   status: designed
@@ -2131,7 +2184,7 @@
   severity: critical
   status: designed
 - id: R-PRV-009
-  rule: "Records are deleted by a daily retention job after each organization's retention schedule and not earlier except on that organization's request; expired export files are also deleted."
+  rule: "A daily retention job deletes records past each organization's retention schedule."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
   design: ["Retention job", "Audit.purgeExpired"]
@@ -2139,7 +2192,7 @@
   severity: critical
   status: designed
 - id: R-PRV-010
-  rule: "The default retention period is decided with the department (open question; no number is assumed)."
+  rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"
   decision: null
   design: ["retention schedule field (value open)"]
@@ -2150,7 +2203,7 @@
   rule: "Data is used only to run the service and never sold or used for ads or AI training."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [manual, integration]
   severity: critical
   status: designed
@@ -2174,7 +2227,7 @@
   rule: "Check-in codes, tokens and secrets never appear in logs or error messages."
   source: "system-design-pack.md#firestore-data-model"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, lint, integration]
   severity: critical
   status: designed
@@ -2182,24 +2235,40 @@
   rule: "Outside the US (e.g. GDPR) is not offered; data stays in a US region."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
-  design: []
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [manual]
   severity: major
   status: designed
 - id: R-PRV-016
-  rule: "An incident plan exists that meets the strictest breach-notification deadline of any state served."
+  rule: "An incident runbook exists in the repo with roles, a 24-hour internal assessment target and the strictest applicable breach-notification deadline of any state served, and was tested once before launch."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
-  design: []
-  verify_by: [manual]
-  severity: major
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
+  verify_by: [integration, manual]
+  severity: critical
   status: designed
 - id: R-PRV-017
-  rule: "A data agreement making the platform a school official is signed with each university before production use; HECVAT is completed before selling."
+  rule: "An organization cannot be switched to production status until its data agreement date and HECVAT reference are recorded on the org record by the platform owner."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: null
-  design: []
-  verify_by: [manual]
+  design: ["system-design-pack.md#privacy-and-operations-controls"]
+  verify_by: [integration, rules-test, manual]
+  severity: critical
+  status: designed
+- id: R-PRV-018
+  rule: "Records are not deleted before the organization's retention schedule expires, except on that organization's request."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Retention job", "Audit.purgeExpired"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-019
+  rule: "Expired export files are deleted by the daily retention job."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: null
+  design: ["Retention job", "Audit.purgeExpired"]
+  verify_by: [unit, integration]
   severity: major
   status: designed
 - id: R-A11Y-001
@@ -2266,6 +2335,38 @@
   verify_by: [a11y, e2e]
   severity: minor
   status: specified
+- id: R-A11Y-009
+  rule: "Text on a glass surface meets WCAG 2.1 AA contrast against the worst-case backdrop (lightest and darkest content that can sit behind it)."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-23
+  design: []
+  verify_by: [a11y, e2e]
+  severity: critical
+  status: specified
+- id: R-A11Y-010
+  rule: "Glass surfaces fall back to opaque when prefers-reduced-transparency applies (reduced transparency), with text still meeting WCAG 2.1 AA."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-23
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
+  status: specified
+- id: R-A11Y-011
+  rule: "Glass surfaces fall back to opaque when prefers-contrast: more applies (increased contrast), with text still meeting WCAG 2.1 AA."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-23
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
+  status: specified
+- id: R-A11Y-012
+  rule: "Glass surfaces fall back to opaque when no backdrop-filter support applies (browsers without backdrop-filter), with text still meeting WCAG 2.1 AA."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-23
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
+  status: specified
 - id: R-UX-001
   rule: "Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields."
   source: "plan-and-spec.md#design-rules"
@@ -2291,7 +2392,7 @@
   severity: major
   status: specified
 - id: R-UX-004
-  rule: "The home screen shows only what needs action now: open slots, a due survey, an exam today."
+  rule: "The home screen contains only action-needed items (open slots, a due survey, an exam today) and no other content blocks."
   source: "plan-and-spec.md#design-rules"
   decision: null
   design: []
@@ -2323,7 +2424,7 @@
   severity: major
   status: specified
 - id: R-UX-008
-  rule: "Visual style is calm: one type family, generous spacing, accent colours used as accents only."
+  rule: "Design review checklist passes: one type family, spacing from the token scale only, and accent colour used only on accents (buttons, links, focus)."
   source: "plan-and-spec.md#design-rules"
   decision: P-22
   design: []
@@ -2393,6 +2494,62 @@
   design: []
   verify_by: [e2e]
   severity: minor
+  status: specified
+- id: R-UX-017
+  rule: "Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are solid."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-23
+  design: []
+  verify_by: [e2e, a11y]
+  severity: critical
+  status: specified
+- id: R-UX-018
+  rule: "A university theme changes only brand-carrying tokens (accent, links, ink, focus ring) and the danger colour shifts away from the brand red; status, type, spacing and radii tokens are identical across themes."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: ["design/README.md#university-themes"]
+  verify_by: [unit, lint]
+  severity: major
+  status: designed
+- id: R-UX-019
+  rule: "Status meaning (error, success, warning) never relies on colour alone in any theme; text or an icon with label always accompanies it."
+  source: "plan-and-spec.md#design-rules"
+  decision: P-22
+  design: ["design/README.md#university-themes"]
+  verify_by: [a11y, e2e]
+  severity: major
+  status: designed
+- id: R-UX-020
+  rule: "San Francisco is used only via the system font stack (-apple-system, BlinkMacSystemFont, system-ui...); no SF font file is bundled or served."
+  source: "docs/legal/third-party-ip.md"
+  decision: P-24
+  design: ["docs/legal/third-party-ip.md (font stack)"]
+  verify_by: [lint, manual]
+  severity: major
+  status: designed
+- id: R-UX-021
+  rule: "No SF Symbols are used on the web; icons come from Lucide."
+  source: "docs/legal/third-party-ip.md"
+  decision: P-24
+  design: ["design/README.md (Icons: Lucide)"]
+  verify_by: [lint]
+  severity: major
+  status: designed
+- id: R-UX-022
+  rule: "No Apple logos are used, and Apple word marks appear only referentially (e.g. 'Add exams to Apple Calendar'), never in the product name."
+  source: "docs/legal/third-party-ip.md"
+  decision: P-24
+  design: ["docs/legal/third-party-ip.md"]
+  verify_by: [lint, manual]
+  severity: major
+  status: designed
+- id: R-UX-023
+  rule: "All interactive targets are at least 44 px by 44 px."
+  source: "docs/legal/third-party-ip.md"
+  decision: P-24
+  design: []
+  verify_by: [a11y, e2e]
+  severity: major
   status: specified
 - id: R-CODE-001
   rule: "Every source file is at most 200 lines."
@@ -2578,6 +2735,46 @@
   verify_by: [unit, integration]
   severity: critical
   status: designed
+- id: R-CODE-024
+  rule: "CI fails when a rule with status implemented or later has no tagged test that proves it."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-13
+  design: ["docs/rules/README.md#rule-inspector"]
+  verify_by: [integration, lint]
+  severity: critical
+  status: designed
+- id: R-CODE-025
+  rule: "CI fails when a test cites an unknown or retired rule ID."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-13
+  design: ["docs/rules/README.md#rule-inspector"]
+  verify_by: [integration, lint]
+  severity: critical
+  status: designed
+- id: R-CODE-026
+  rule: "CI fails when a critical rule lacks an integration or rules test."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-13
+  design: ["docs/rules/README.md#rule-inspector"]
+  verify_by: [integration, lint]
+  severity: critical
+  status: designed
+- id: R-CODE-027
+  rule: "A traceability report (rule, design, code, tests, last result) is published to docs/rules/report.md on every release."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-13
+  design: ["docs/rules/README.md#rule-inspector"]
+  verify_by: [integration, manual]
+  severity: major
+  status: designed
+- id: R-CODE-028
+  rule: "A fresh-session Inspector agent spot-checks that tests prove their rules before every phase gate, recorded in docs/verification/."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-13
+  design: ["docs/rules/README.md#independent-inspection"]
+  verify_by: [manual]
+  severity: major
+  status: designed
 - id: R-DOC-001
   rule: "Every task follows spec -> build -> verify -> CEO review; nothing reaches the CEO unverified."
   source: "CLAUDE.md#documentation-rules"
@@ -2673,6 +2870,38 @@
   design: []
   verify_by: [lint]
   severity: major
+  status: specified
+- id: R-DOC-013
+  rule: "Every new or changed feature has a recorded legal review in docs/legal/reviews/ before CEO review."
+  source: "CLAUDE.md#how-work-moves"
+  decision: T-14
+  design: []
+  verify_by: [ci-check, manual]
+  severity: critical
+  status: specified
+- id: R-DOC-014
+  rule: "A feature with an open High legal risk cannot ship."
+  source: "CLAUDE.md#how-work-moves"
+  decision: T-14
+  design: []
+  verify_by: [ci-check, manual]
+  severity: critical
+  status: specified
+- id: R-DOC-015
+  rule: "A human lawyer approves before launch and before each new university contract."
+  source: "CLAUDE.md#how-work-moves"
+  decision: T-14
+  design: []
+  verify_by: [ci-check, manual]
+  severity: critical
+  status: specified
+- id: R-DOC-016
+  rule: "Each agent gets only its task spec and the files it touches."
+  source: "CLAUDE.md#how-work-moves"
+  decision: null
+  design: []
+  verify_by: [manual]
+  severity: minor
   status: specified
 - id: R-PERF-001
   rule: "95% of claim requests are confirmed in under 1 second."
