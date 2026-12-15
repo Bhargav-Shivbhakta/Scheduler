@@ -1,0 +1,7 @@
+import { it } from 'vitest';
+
+it('[R-AAA-001] proves the critical rule', () => {});
+it.each([1, 2])('[R-AAA-004, R-AAA-002] proves two rules %s', () => {});
+it('mentions R-AAA-001 without brackets', () => {});
+// it('[R-AAA-001] is commented out but still looks like a test call', () => {});
+const note = 'a string with [R-AAA-002] outside of a test call';

@@ -1,0 +1,24 @@
+{
+  "config": { "rootDir": "/repo/apps/web/e2e" },
+  "suites": [
+    {
+      "title": "page.a11y.spec.ts",
+      "file": "page.a11y.spec.ts",
+      "specs": [
+        {
+          "title": "[R-UX-001] looks right",
+          "file": "page.a11y.spec.ts",
+          "tests": [{ "status": "expected" }]
+        }
+      ],
+      "suites": [
+        {
+          "title": "[R-AAA-002] group",
+          "specs": [
+            { "title": "inner", "file": "page.a11y.spec.ts", "tests": [{ "status": "unexpected" }] }
+          ]
+        }
+      ]
+    }
+  ]
+}

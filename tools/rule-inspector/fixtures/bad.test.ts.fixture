@@ -1,0 +1,3 @@
+describe('[R-ZZZ-999] unknown rule', () => {
+  test('[R-AAA-003] cites a retired rule', () => {});
+});

@@ -1,0 +1,13 @@
+{
+  "testResults": [
+    {
+      "name": "/repo/engines/x/a.integration.test.ts",
+      "assertionResults": [
+        { "fullName": "suite [R-AAA-001] works", "status": "passed" },
+        { "fullName": "suite [R-AAA-001] also works", "status": "failed" },
+        { "fullName": "no tag here", "status": "passed" },
+        { "fullName": "[R-AAA-004] skipped one", "status": "pending" }
+      ]
+    }
+  ]
+}
