@@ -46,7 +46,7 @@ ISA-hours; a final round (assuming 2-hour finals) ≈ 195.
 2. Lab sections appear twice (in-person row + ONLINE row, same enrollment): merge, or students are double-counted.
 3. Lectures with no instructor.
 4. Large ONLINE lectures with no room.
-5. Faculty IDs stored as numbers (`100019046.0`): read as text; map to emails; never display.
+5. Faculty IDs stored as numbers (`123456789.0` (example)): read as text; map to emails; never display.
 6. Header on row 2; times are text ("09:30 AM"); "ARR" = no fixed time.
 
 ## Other data source
