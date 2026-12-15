@@ -61,7 +61,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | Phase 1 — Foundations | **In progress** |
 | ↳ System design pack | Done, verified in 3 rounds. **Waiting for CEO approval** (the Phase 1 gate) |
 | ↳ Threat model | Done (inside the design pack) |
-| ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verification in progress — see `docs/design/README.md` |
+| ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified (2 rounds, approved). **Waiting for CEO approval** — see `docs/design/README.md` |
 | ↳ Repo + CI | Repo has full docs; CI not set up yet (starts with Phase 2 scaffold) |
 | ↳ First legal review | Not started (needs a human lawyer) |
 | Phase 2 — Core engines | Not started. Blocked on Phase 1 gate |
@@ -73,6 +73,8 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 ## 5. Open items (owner in brackets)
 
 - [ ] Approve the system design pack [CEO]
+- [ ] Approve the design system [CEO]
+- [ ] Decide whether to force-push to erase one real faculty ID from the first commit's history (removed in commit a5f1dcb; still in history) [CEO]
 - [ ] Create two Firebase projects (staging, production) on the Blaze plan with a monthly
       budget alert [CEO]
 - [ ] Confirm decision: web app (installable PWA) instead of native apps for release 1 [CEO]

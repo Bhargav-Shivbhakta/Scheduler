@@ -26,3 +26,12 @@ Verifier: fresh session, Claude Sonnet, read only. Verdict round 1: **Approve af
 | 7 | Minor | WarningBanner | Default id collides when two banners show | Counter ids |
 
 Status: fixes sent to the Design team; a re-check follows.
+
+## Round 2 — same verifier
+
+All 7 findings resolved. Previews now mount the real components (verified by server-rendering
+the bundle with React 18 in Node: all components render without errors; no screenshots).
+No new major issues. Two minor leftovers sent back: CheckInCode label fallback when `isaName`
+is missing; comma ids in SlotCard's static fallback markup.
+
+**Verdict: Approve.** Waiting for CEO approval.

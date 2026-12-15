@@ -6,15 +6,16 @@
     x: ['M18 6 6 18', 'M6 6l12 12'],
     lock: ['M7 11V7a5 5 0 0 1 10 0v4', 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z'],
     alert: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01'],
-    circle: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
-    dot: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 12h.01'],
+    circle: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z'],
     user: ['M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'],
-    ban: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'm5.6 5.6 12.8 12.8']
+    ban: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'm4.9 4.9 14.2 14.2']
   };
   function Icon(props) {
     return h('svg', { className: 'sc-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
       ICONS[props.name].map(function (d, i) { return h('path', { key: i, d: d }); }));
   }
+  var uid = 0;
+  function nextId(prefix) { return prefix + (++uid); }
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
 
   function Button(p) {
@@ -23,9 +24,8 @@
     return h('button', Object.assign({ type: 'button' }, rest, { className: cx('sc-btn', 'sc-btn--' + variant, p.block && 'sc-btn--block', p.className) }), p.children);
   }
 
-  var fieldId = 0;
   function TextField(p) {
-    var id = React.useRef(p.id || 'sc-field-' + (++fieldId)).current;
+    var id = React.useRef(p.id || nextId('sc-field-')).current;
     var helpId = id + '-help', errId = id + '-err';
     var describedBy = [p.error ? errId : null, p.help ? helpId : null].filter(Boolean).join(' ') || undefined;
     var rest = Object.assign({}, p); ['label', 'help', 'error', 'id', 'className'].forEach(function (k) { delete rest[k]; });
@@ -47,7 +47,7 @@
 
   function SlotCard(p) {
     var left = p.slotsLeft;
-    var headId = 'sc-slot-' + String(p.name).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    var headId = React.useRef(nextId('sc-slot-')).current;
     return h('article', { className: cx('sc-card', p.className), 'aria-labelledby': headId },
       h('div', { className: 'sc-card__head' },
         h('h3', { className: 'sc-card__title', id: headId }, p.name),
@@ -58,7 +58,7 @@
   }
 
   function WarningBanner(p) {
-    var id = p.id || 'sc-warn';
+    var id = React.useRef(p.id || nextId('sc-warn-')).current;
     var checked = p.checked;
     return h('section', { className: cx('sc-banner', p.className), 'aria-labelledby': id + '-t' },
       h('div', { className: 'sc-banner__head' }, h(Icon, { name: 'alert' }),
@@ -75,9 +75,10 @@
     var code = String(p.code);
     var shown = code.slice(0, 3) + ' ' + code.slice(3);
     var expired = s <= 0;
-    return h('section', { className: cx('sc-code', p.className), 'aria-label': 'Check-in code' },
-      h('p', { className: 'sc-code__label' }, p.label || 'Show this code to the ISA at the door'),
-      h('p', { className: 'sc-code__digits', 'aria-label': code.split('').join(' ') }, shown),
+    var label = p.label || 'Check-in code for ' + p.isaName;
+    return h('section', { className: cx('sc-code', p.className), 'aria-label': label },
+      h('p', { className: 'sc-code__label' }, label),
+      h('p', { className: 'sc-code__digits', role: 'img', 'aria-label': code.split('').join(' ') }, shown),
       h('div', { className: 'sc-code__track', role: 'progressbar', 'aria-label': 'Time left', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': Math.max(0, s), 'aria-valuetext': expired ? 'Expired' : s + ' seconds left' },
         h('div', { className: 'sc-code__bar', style: { width: Math.max(0, s) / total * 100 + '%' } })),
       h('p', { className: 'sc-code__time' }, expired ? 'This code has expired. Get a new one.' : 'This code expires in ' + s + ' seconds.'));

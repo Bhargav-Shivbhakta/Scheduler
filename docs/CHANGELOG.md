@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- Design system verified in 2 rounds and approved by the verifier (`docs/verification/2026-12-15-design-system.md`).
 - Design system built (Geist, pine accent, warm neutrals, Okabe-Ito status colours, 6 components); verification started (`docs/design/README.md`).
 - Documentation team added to the Plan & Spec team table.
 - Repo initialised with full documentation: `HANDOFF.md`, `CLAUDE.md`, `docs/` (Documentation team set up, decision T-12).

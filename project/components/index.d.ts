@@ -10,6 +10,6 @@ export interface SlotCardProps { name: string; when: string; room: string; slots
 export declare function SlotCard(props: SlotCardProps): React.ReactElement;
 export interface WarningBannerProps { children: React.ReactNode; checked: boolean; onChange: React.ChangeEventHandler<HTMLInputElement>; onConfirm?: () => void; confirmLabel?: string; actionLabel?: string; id?: string; className?: string }
 export declare function WarningBanner(props: WarningBannerProps): React.ReactElement;
-export interface CheckInCodeProps { code: string; secondsLeft?: number; totalSeconds?: number; label?: string; className?: string }
+export interface CheckInCodeProps { isaName: string; code: string; secondsLeft?: number; totalSeconds?: number; label?: string; className?: string }
 export declare function CheckInCode(props: CheckInCodeProps): React.ReactElement;
 declare global { interface Window { Scheduler: { Button: typeof Button; TextField: typeof TextField; StatusBadge: typeof StatusBadge; SlotCard: typeof SlotCard; WarningBanner: typeof WarningBanner; CheckInCode: typeof CheckInCode } } }

@@ -17,7 +17,7 @@ There is no logo. Set the name "Scheduler" in plain type: `display` or `heading`
 
 ## Visual foundations
 
-**Colour.** A warm neutral ground with near-black ink, and one accent: pine, `accent` (a deep green-teal; never blue, never purple, never a gradient). Surfaces are `surface` (page), `surface-raised` (cards) and `surface-sunken` (fields, tracks). Body text is `ink`; secondary text is `ink-muted`. Accent text is `accent-text`; text on an accent fill is `on-accent`, never literal white. Use `accent` once per view: the primary action. Light is the default theme; dark follows `prefers-color-scheme` and the same token names.
+**Colour.** A warm neutral ground with near-black ink, and one accent: pine, `accent` (a deep green-teal; never blue, never purple, never a gradient). Surfaces are `surface` (page), `surface-raised` (cards) and `surface-sunken` (fields, tracks). Body text is `ink`; secondary text is `ink-muted`. Accent text is `accent-text`; text on an accent fill is `on-accent`, never literal white. Use `accent` once per view: the primary action. Light is the default theme. The consumer sets `data-theme="dark"` on the root element to switch to dark; the token names are the same.
 
 **Status.** Status colours are taken from the Okabe and Ito colour-blind-safe set. Checked in is blue (`success`), not green; No-show is vermillion (`danger`); warnings are amber (`warning`). Blue and vermillion differ in hue on an axis colour-blind users can read. Every status also carries a word and an icon; never colour alone. Open uses the accent tint; Assigned, Cancelled and Locked are neutral and told apart by icon and edge style.
 
@@ -50,7 +50,7 @@ Minimal. Colour changes take 120ms ease. The CheckInCode bar moves linearly, one
 
 ## Accessibility
 
-Target WCAG 2.1 AA. Text 4.5:1, large text and controls 3:1, tap targets at least 48px, visible focus, full keyboard operation, one `h1` per screen. Every input has a visible `label`. Status is never colour alone. Errors and warnings use full sentences and are announced (`role="alert"` for new errors; banners are labelled regions). The countdown is a `progressbar` with `aria-valuetext` and a text line. The 6-digit code has an `aria-label` that spaces the digits so screen readers read them one by one. Respect `prefers-reduced-motion` and `prefers-color-scheme`. Text must reflow at 200% zoom.
+Target WCAG 2.1 AA. Text 4.5:1, large text and controls 3:1, tap targets at least 48px, visible focus, full keyboard operation, one `h1` per screen. Every input has a visible `label`. Status is never colour alone. Errors and warnings use full sentences and are announced (`role="alert"` for new errors; banners are labelled regions). The countdown is a `progressbar` with `aria-valuetext` and a text line. The 6-digit code is an `img` role with an `aria-label` that spaces the digits so screen readers read them one by one. Respect `prefers-reduced-motion`. Text must reflow at 200% zoom.
 
 ## Iconography
 
