@@ -106,13 +106,25 @@ it('[R-CLM-030] a malformed busy block throws INVALID_INPUT instead of being ski
   }
 });
 
-it('[R-HRS-037] documented optional inputs still work', () => {
-  const noFlag = { ...baseInput() } as Record<string, unknown>;
+it('an absent surveysEnabled flag means surveys are off', () => {
+  const noFlag = { ...baseInput(), booking: { ...emptyBooking, pendingSurveyCount: 2 } } as Record<
+    string,
+    unknown
+  >;
   delete noFlag['surveysEnabled'];
   expect(checkEligibility(noFlag as never)).toMatchObject({ ok: true });
+});
+
+it('[R-HRS-037] org limit above the default ceiling is rejected unless the caller supplies a higher ceiling', () => {
   const org = { softWeeklyMinutes: 1800, hardWorkWeeklyMinutes: 1800, workweekStartDay: 1 };
-  expect(() => checkEligibility(bad({ orgPolicy: org }))).toThrow();
+  expect(() => checkEligibility(bad({ orgPolicy: org }))).toThrow(
+    expect.objectContaining({
+      code: 'INVALID_INPUT',
+      message: 'An hour limit is above the platform ceiling.',
+    }),
+  );
   expect(checkEligibility(bad({ orgPolicy: org, hourCeilingMinutes: 1800 }))).toMatchObject({
     ok: true,
   });
+});
 });
