@@ -27,9 +27,9 @@ describe('conflicts', () => {
       'TIME_CONFLICT',
     );
   });
-  it('[R-CLM-004] back-to-back assignments do not overlap', () => {
-    const before = assignment(START - 60 * MS_PER_MINUTE, 60);
-    const after = assignment(end, 60, 'slot/b');
+  it('[R-CLM-004] assignments separated by 2 x buffer or more do not overlap', () => {
+    const before = assignment(START - 90 * MS_PER_MINUTE, 60);
+    const after = assignment(end + 30 * MS_PER_MINUTE, 60, 'slot/b');
     const booking = { ...emptyBooking, assignments: [before, after] };
     const unitPolicy = { ...DEFAULT_UNIT_POLICY, dailyShiftCap: 5 };
     expect(reason(baseInput({ booking, unitPolicy }))).toBe('OK');

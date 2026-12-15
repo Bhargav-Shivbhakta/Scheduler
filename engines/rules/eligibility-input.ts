@@ -49,6 +49,7 @@ function parseBooking(raw: unknown): BookingView {
     const r = record('assignment', a);
     interval('An assignment', r['startsAt'], r['endsAt']);
     count('assignment minutes', r['minutes']);
+    if (r['bufferMinutes'] !== undefined) count('assignment bufferMinutes', r['bufferMinutes']);
     text('assignment slotPath', r['slotPath']);
     return a as BookingView['assignments'][number];
   });

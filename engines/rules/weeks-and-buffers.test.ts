@@ -136,3 +136,53 @@ it('[R-CLM-002, R-CLM-012, R-HRS-034] reason codes map to API errors exactly as 
   const r = checkEligibility(baseInput({ isActiveMember: false }));
   expect(!r.ok && API_CODE_FOR_REASON[r.reason]).toEqual({ code: 'NOT_MEMBER' });
 });
+
+const gapBooking = (gapMinutes: number, extra = {}) => ({
+  ...emptyBooking,
+  assignments: [
+    { ...assignment(START - 110 * MS_PER_MINUTE - gapMinutes * MS_PER_MINUTE, 110), ...extra },
+  ],
+});
+const noDaily = { ...DEFAULT_UNIT_POLICY, dailyShiftCap: 5 };
+
+it('[R-CLM-004, R-CLM-022] back-to-back assignments conflict while the gap is under 2 x buffer', () => {
+  for (const gap of [0, 1, 29]) {
+    expect(reason(baseInput({ booking: gapBooking(gap), unitPolicy: noDaily })), `gap ${gap}`).toBe(
+      'TIME_CONFLICT',
+    );
+  }
+});
+
+it('[R-CLM-004, R-CLM-022] a gap of exactly 2 x buffer does not conflict; the other side is symmetric', () => {
+  expect(reason(baseInput({ booking: gapBooking(30), unitPolicy: noDaily }))).toBe('OK');
+  const after = { ...emptyBooking, assignments: [assignment(SLOT_END + 29 * MS_PER_MINUTE, 60)] };
+  const apart = { ...emptyBooking, assignments: [assignment(SLOT_END + 30 * MS_PER_MINUTE, 60)] };
+  expect(reason(baseInput({ booking: after, unitPolicy: noDaily }))).toBe('TIME_CONFLICT');
+  expect(reason(baseInput({ booking: apart, unitPolicy: noDaily }))).toBe('OK');
+  const zero = { ...noDaily, bufferMinutes: 0 };
+  expect(reason(baseInput({ booking: gapBooking(0), unitPolicy: zero }))).toBe('OK');
+});
+
+it('[R-CLM-004] an assignment uses its own unit buffer when it carries one', () => {
+  const bigger = gapBooking(30, { bufferMinutes: 30 });
+  expect(reason(baseInput({ booking: bigger, unitPolicy: noDaily }))).toBe('TIME_CONFLICT');
+  const smaller = gapBooking(15, { bufferMinutes: 0 });
+  expect(reason(baseInput({ booking: smaller, unitPolicy: noDaily }))).toBe('OK');
+  expect(() =>
+    checkEligibility(baseInput({ booking: gapBooking(30, { bufferMinutes: -1 }) })),
+  ).toThrow();
+});
+
+it('[R-HRS-034, R-HRS-001] the hour ceiling defaults to 1200 and a low ceiling refuses every claim', () => {
+  const high = { softWeeklyMinutes: 1500, hardWorkWeeklyMinutes: 1500, workweekStartDay: 1 };
+  expect(() => checkEligibility(baseInput({ orgPolicy: high }))).toThrow();
+  expect(checkEligibility(baseInput({ orgPolicy: high, hourCeilingMinutes: 1500 }))).toMatchObject({
+    ok: true,
+  });
+  for (const ceiling of [600, 0, -5, Number.NaN, 1199.5]) {
+    expect(
+      () => checkEligibility(baseInput({ hourCeilingMinutes: ceiling })),
+      String(ceiling),
+    ).toThrow();
+  }
+});

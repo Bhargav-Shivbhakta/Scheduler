@@ -1,4 +1,5 @@
 import { overlapsBusy, overlaps } from './busy';
+import { MS_PER_MINUTE } from './types';
 import type { BookingView, EventView, OrgPolicy, SlotView, UnitPolicy, WeekLedger } from './types';
 import { localDateKey } from './zone';
 import { weekKeyFor } from './weeks';
@@ -36,6 +37,12 @@ export interface EligibilityInput {
   readonly mode?: 'claim' | 'approval';
 }
 
+/** An interval widened by the paid buffer on both sides (decision T-18). */
+function widen(i: { startsAt: number; endsAt: number }, bufferMinutes: number) {
+  const pad = bufferMinutes * MS_PER_MINUTE;
+  return { startsAt: i.startsAt - pad, endsAt: i.endsAt + pad };
+}
+
 export type Check = (i: EligibilityInput) => EligibilityReason | null;
 
 // @rule R-EXM-016, R-EXM-021, R-CLM-012
@@ -62,10 +69,10 @@ export const enrollmentCheck: Check = ({ booking, slot }) =>
 
 // @rule R-CLM-003, R-CLM-004, R-CLM-022
 export const conflictCheck: Check = ({ booking, slot, timeZone, unitPolicy }) => {
-  const clash = booking.assignments.some((a) => overlaps(slot, a));
-  return clash || overlapsBusy(slot, booking.busy, timeZone, unitPolicy.bufferMinutes)
-    ? 'TIME_CONFLICT'
-    : null;
+  const own = unitPolicy.bufferMinutes;
+  const wide = widen(slot, own);
+  const clash = booking.assignments.some((a) => overlaps(wide, widen(a, a.bufferMinutes ?? own)));
+  return clash || overlapsBusy(slot, booking.busy, timeZone, own) ? 'TIME_CONFLICT' : null;
 };
 
 // @rule R-CLM-006, R-CLM-010

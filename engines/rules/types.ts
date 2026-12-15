@@ -37,6 +37,8 @@ export interface AssignmentView {
   readonly startsAt: number;
   readonly endsAt: number;
   readonly minutes: number;
+  /** The buffer of the unit the assignment belongs to; absent means use the slot's unit buffer. */
+  readonly bufferMinutes?: number;
 }
 
 /** A blocked time: one concrete interval, or a weekly pattern in the organization's time zone. */
