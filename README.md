@@ -51,3 +51,8 @@ browser steps are CI-only when the local environment cannot download them.
 Layout and rules: `CLAUDE.md`. Tag tests `[R-XXX-NNN]` and implementations `// @rule R-XXX-NNN`.
 Fixtures for tool tests live in `tools/*/fixtures` (not scanned by the Inspector). Custom checks:
 `tools/lint-rules`; Rule Inspector: `tools/rule-inspector`.
+
+**Branch protection (CEO/CTO to set in GitHub):** the `Legal review link` workflow job
+(`legal-review-link`) and every CI job (`check`, `rules-tests`, `a11y`, `audit`, `audit-dev`,
+`gitleaks`, `rule-inspector`) must be marked as required status checks on `main`. Without this,
+a `feature` pull request can merge with no legal review file.
