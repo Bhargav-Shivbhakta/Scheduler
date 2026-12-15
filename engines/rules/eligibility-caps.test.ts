@@ -128,7 +128,7 @@ describe('hours and surveys', () => {
     expect(reason(baseInput({ ledger: ledger(1200, 1111) }))).toBe('HOUR_CAP_HARD');
   });
   it('[R-HRS-034] a different org hard limit applies', () => {
-    const orgPolicy = { softWeeklyMinutes: 1200, hardWorkWeeklyMinutes: 600 };
+    const orgPolicy = { softWeeklyMinutes: 1200, hardWorkWeeklyMinutes: 600, workweekStartDay: 1 };
     expect(reason(baseInput({ orgPolicy, ledger: ledger(0, 511) }))).toBe('HOUR_CAP_HARD');
   });
 });

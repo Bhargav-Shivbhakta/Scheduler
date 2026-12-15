@@ -1,5 +1,5 @@
-import type { BusyBlock } from './types';
-import { isoWeekday, localDateKey, zonedToUtc } from './zone';
+import { MS_PER_MINUTE, type BusyBlock } from './types';
+import { addDays, isoWeekday, localDateKey, zonedToUtc } from './zone';
 
 export interface Interval {
   readonly startsAt: number;
@@ -15,7 +15,7 @@ function weeklyOn(
   dateKey: string,
   timeZone: string,
 ): Interval | null {
-  if (isoWeekday(dateKey) !== block.weekday) return null;
+  if (isoWeekday(dateKey) !== block.isoWeekday) return null;
   if (block.firstDate !== undefined && dateKey < block.firstDate) return null;
   if (block.lastDate !== undefined && dateKey > block.lastDate) return null;
   return {
@@ -24,29 +24,36 @@ function weeklyOn(
   };
 }
 
-/** Local dates an event touches (its start date, and its last minute's date if different). */
+/** Every local date an interval touches, from its first to its last millisecond. */
 function eventDates(event: Interval, timeZone: string): string[] {
-  const first = localDateKey(event.startsAt, timeZone);
   const last = localDateKey(event.endsAt - 1, timeZone);
-  return first === last ? [first] : [first, last];
+  const dates = [localDateKey(event.startsAt, timeZone)];
+  while ((dates[dates.length - 1] as string) < last) {
+    dates.push(addDays(dates[dates.length - 1] as string, 1));
+  }
+  return dates;
 }
 
 /**
- * Whether the event overlaps any blocked time. Weekly patterns are expanded only for the
- * local date(s) the event itself falls on.
+ * Whether the slot, widened by the paid buffer on both sides ([start - buffer, end + buffer],
+ * decision T-18), overlaps any blocked time. Weekly patterns are expanded only for the local
+ * dates the widened interval covers.
  */
 // @rule R-CLM-003
 export function overlapsBusy(
-  event: Interval,
+  slot: Interval,
   blocks: readonly BusyBlock[],
   timeZone: string,
+  bufferMinutes: number,
 ): boolean {
-  const dates = eventDates(event, timeZone);
+  const pad = bufferMinutes * MS_PER_MINUTE;
+  const wide = { startsAt: slot.startsAt - pad, endsAt: slot.endsAt + pad };
+  const dates = eventDates(wide, timeZone);
   return blocks.some((b) => {
-    if (b.kind === 'once') return overlaps(event, b);
+    if (b.kind === 'once') return overlaps(wide, b);
     return dates.some((d) => {
       const iv = weeklyOn(b, d, timeZone);
-      return iv !== null && overlaps(event, iv);
+      return iv !== null && overlaps(wide, iv);
     });
   });
 }

@@ -10,13 +10,16 @@ export {
   updateUnitPolicy,
   validateOrgPolicy,
   validateUnitPolicy,
+  DEFAULT_CEILING_MINUTES,
 } from './policy';
 export { requiredSlots } from './staffing';
 export { creditMinutesFor, lockTimeFor } from './timing';
 export type { LockTime } from './timing';
 export { weekKeyFor } from './weeks';
 export { localDateKey } from './zone';
-export { checkEligibility, exceedsSoftLimit } from './eligibility';
+export { checkEligibility } from './eligibility';
+export { API_CODE_FOR_REASON } from './reasons';
+export type { ApiError } from './reasons';
 export type { Eligibility, EligibilityInput, EligibilityReason } from './eligibility';
 export { checkDrop } from './drop';
 export type { DropDecision, DropInput } from './drop';

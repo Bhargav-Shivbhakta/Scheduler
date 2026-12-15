@@ -19,9 +19,13 @@ export const DEFAULT_UNIT_POLICY: UnitPolicy = {
   lateDropHours: 24,
 };
 
+/** Default platform ceiling for the hour limits: 20 hours, in minutes (decision T-20). */
+export const DEFAULT_CEILING_MINUTES = 1200;
+
 export const DEFAULT_ORG_POLICY: OrgPolicy = {
   softWeeklyMinutes: 1200,
   hardWorkWeeklyMinutes: 1200,
+  workweekStartDay: 1,
 };
 
 const UNIT_KEYS = Object.keys(DEFAULT_UNIT_POLICY);
@@ -97,14 +101,35 @@ export function updateUnitPolicy(current: UnitPolicy, patch: unknown): UnitPolic
   return validateUnitPolicy({ ...current, ...asRecord(patch, UNIT_KEYS) });
 }
 
-export function validateOrgPolicy(input: unknown): OrgPolicy {
+/**
+ * Validate an organization policy. Both hour limits must be at most `ceilingMinutes`, and the
+ * hard limit must not exceed the soft limit. `workweekStartDay` defaults to 1 when absent.
+ *
+ * This engine has no roles: the CALLER must supply the ceiling. Only the platform owner may
+ * raise it above the default 1200, and the caller audits every change (decision T-20).
+ */
+export function validateOrgPolicy(
+  input: unknown,
+  ceilingMinutes: number = DEFAULT_CEILING_MINUTES,
+): OrgPolicy {
+  const ceiling = requireInt('ceilingMinutes', ceilingMinutes, 1);
   const p = asRecord(input, ORG_KEYS);
-  return {
-    softWeeklyMinutes: requireInt('softWeeklyMinutes', p['softWeeklyMinutes'], 1),
-    hardWorkWeeklyMinutes: requireInt('hardWorkWeeklyMinutes', p['hardWorkWeeklyMinutes'], 1),
-  };
+  const soft = requireInt('softWeeklyMinutes', p['softWeeklyMinutes'], 1);
+  const hard = requireInt('hardWorkWeeklyMinutes', p['hardWorkWeeklyMinutes'], 1);
+  const start = p['workweekStartDay'] === undefined ? 1 : p['workweekStartDay'];
+  const workweekStartDay = requireInt('workweekStartDay', start, 1);
+  if (workweekStartDay > 7) throw invalidInput('workweekStartDay must be 1 to 7.');
+  if (soft > ceiling || hard > ceiling) {
+    throw invalidInput('An hour limit is above the platform ceiling.');
+  }
+  if (hard > soft) throw invalidInput('The hard limit cannot be above the soft limit.');
+  return { softWeeklyMinutes: soft, hardWorkWeeklyMinutes: hard, workweekStartDay };
 }
 
-export function updateOrgPolicy(current: OrgPolicy, patch: unknown): OrgPolicy {
-  return validateOrgPolicy({ ...current, ...asRecord(patch, ORG_KEYS) });
+export function updateOrgPolicy(
+  current: OrgPolicy,
+  patch: unknown,
+  ceilingMinutes: number = DEFAULT_CEILING_MINUTES,
+): OrgPolicy {
+  return validateOrgPolicy({ ...current, ...asRecord(patch, ORG_KEYS) }, ceilingMinutes);
 }

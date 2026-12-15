@@ -28,8 +28,10 @@ export interface EligibilityInput {
   readonly ledger: WeekLedger;
   readonly timeZone: string;
   readonly now: number;
+  /** Platform ceiling for the org hour limits; default 1200 (decision T-20). */
+  readonly hourCeilingMinutes?: number;
   /** The survey feature flag for the organization; with it off, surveys never block. */
-  readonly surveysEnabled: boolean;
+  readonly surveysEnabled?: boolean;
   /** `approval` re-runs every check except the soft hour limit (coordinator approval). */
   readonly mode?: 'claim' | 'approval';
 }
@@ -59,15 +61,18 @@ export const enrollmentCheck: Check = ({ booking, slot }) =>
   booking.enrolledOfferingIds.includes(slot.offeringId) ? 'ENROLLED_IN_OFFERING' : null;
 
 // @rule R-CLM-003, R-CLM-004, R-CLM-022
-export const conflictCheck: Check = ({ booking, slot, timeZone }) => {
+export const conflictCheck: Check = ({ booking, slot, timeZone, unitPolicy }) => {
   const clash = booking.assignments.some((a) => overlaps(slot, a));
-  return clash || overlapsBusy(slot, booking.busy, timeZone) ? 'TIME_CONFLICT' : null;
+  return clash || overlapsBusy(slot, booking.busy, timeZone, unitPolicy.bufferMinutes)
+    ? 'TIME_CONFLICT'
+    : null;
 };
 
 // @rule R-CLM-006, R-CLM-010
-export const weeklyCapCheck: Check = ({ booking, slot, unitPolicy, timeZone }) => {
-  const week = weekKeyFor(slot.startsAt, timeZone);
-  const held = booking.assignments.filter((a) => weekKeyFor(a.startsAt, timeZone) === week);
+export const weeklyCapCheck: Check = ({ booking, slot, unitPolicy, orgPolicy, timeZone }) => {
+  const start = orgPolicy.workweekStartDay;
+  const week = weekKeyFor(slot.startsAt, timeZone, start);
+  const held = booking.assignments.filter((a) => weekKeyFor(a.startsAt, timeZone, start) === week);
   return held.length >= unitPolicy.weeklyClaimCap ? 'WEEKLY_CAP' : null;
 };
 
@@ -86,4 +91,4 @@ export const hardHourCheck: Check = ({ ledger, slot, orgPolicy }) =>
 
 // @rule R-CLM-011, R-SRV-007
 export const surveyCheck: Check = ({ booking, surveysEnabled }) =>
-  surveysEnabled && booking.pendingSurveyCount > 0 ? 'SURVEY_PENDING' : null;
+  surveysEnabled === true && booking.pendingSurveyCount > 0 ? 'SURVEY_PENDING' : null;

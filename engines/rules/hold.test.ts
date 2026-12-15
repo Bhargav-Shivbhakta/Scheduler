@@ -9,6 +9,9 @@ const input = (over: Partial<HoldInput> = {}): HoldInput => ({
   eventStartsAt: NOW + 48 * MS_PER_HOUR,
   pendingSurveyCount: 1,
   surveysEnabled: true,
+  eligibility: { ok: true, needsOverCapRequest: false },
+  holdsDayKey: '2027-03-08',
+  timeZone: 'America/Los_Angeles',
   activeHold: null,
   holdsToday: 0,
   now: NOW,
@@ -30,6 +33,9 @@ describe('checkHold', () => {
   it('[R-SRV-012] needs a pending survey (and the survey flag on)', () => {
     expect(refusal(input({ pendingSurveyCount: 0 }))).toBe('HOLD_NOT_ALLOWED:NO_PENDING_SURVEY');
     expect(refusal(input({ surveysEnabled: false }))).toBe('HOLD_NOT_ALLOWED:NO_PENDING_SURVEY');
+    expect(refusal(input({ surveysEnabled: undefined }))).toBe(
+      'HOLD_NOT_ALLOWED:NO_PENDING_SURVEY',
+    );
   });
   it('[R-SRV-012] only within 72 hours of the start, and never after it', () => {
     expect(refusal(input({ eventStartsAt: NOW + 72 * MS_PER_HOUR }))).toBe('OK');
@@ -51,6 +57,25 @@ describe('checkHold', () => {
 });
 
 describe('checkHold (2)', () => {
+  it('[R-SRV-012] refuses when the claim itself is not eligible, whatever the survey state', () => {
+    const eligibility = { ok: false as const, reason: 'TIME_CONFLICT' as const };
+    expect(refusal(input({ eligibility }))).toBe('HOLD_NOT_ALLOWED:NOT_ELIGIBLE');
+  });
+  it('[R-SRV-013] a stale or missing day key counts as zero holds today', () => {
+    expect(refusal(input({ holdsToday: 3, holdsDayKey: '2027-03-07' }))).toBe('OK');
+    expect(refusal(input({ holdsToday: 3, holdsDayKey: null }))).toBe('OK');
+    expect(refusal(input({ holdsToday: 3, holdsDayKey: '2027-03-08' }))).toBe(
+      'HOLD_NOT_ALLOWED:DAILY_LIMIT',
+    );
+  });
+  it('[R-SRV-013] the day key is the local day, not the UTC day', () => {
+    const now = Date.UTC(2027, 2, 9, 3, 0); // Mon 19:00 PST, already Tuesday in UTC
+    const base = { now, holdsToday: 3, eventStartsAt: now + MS_PER_HOUR };
+    expect(refusal(input({ ...base, holdsDayKey: '2027-03-08' }))).toBe(
+      'HOLD_NOT_ALLOWED:DAILY_LIMIT',
+    );
+    expect(refusal(input({ ...base, holdsDayKey: '2027-03-09' }))).toBe('OK');
+  });
   it('[R-SRV-017] holding the same slot again returns the existing hold unchanged', () => {
     const activeHold = { slotPath: 'slot/s1', until: NOW + 30_000 };
     expect(checkHold(input({ activeHold, holdsToday: 3 }))).toEqual({

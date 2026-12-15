@@ -87,7 +87,10 @@ it('[R-HRS-019] an approved over-cap request lowers grading so the week stays wi
     allocatedMinutes: w.allocatedMinutes,
     workMinutes: w.workMinutesInWeekOf(MON),
     slotMinutes: slot.creditMinutes,
-    ...DEFAULT_ORG_POLICY,
+    softWeeklyMinutes: DEFAULT_ORG_POLICY.softWeeklyMinutes,
+    hardWorkWeeklyMinutes: DEFAULT_ORG_POLICY.hardWorkWeeklyMinutes,
+    requestExpiresAt: MON - DAY,
+    now: MON - 2 * DAY,
   });
   expect(decision).toEqual({
     ok: true,
@@ -115,8 +118,11 @@ it('[R-SRV-012, R-SRV-013, R-SRV-014, R-SRV-017] survey holds: window, one at a 
     eventStartsAt: MON,
     pendingSurveyCount: 1,
     surveysEnabled: true,
+    eligibility: { ok: true as const, needsOverCapRequest: false },
     activeHold: null,
     holdsToday: 0,
+    holdsDayKey: '2027-03-06',
+    timeZone: 'America/Los_Angeles',
     now,
   };
   const first = checkHold(base);

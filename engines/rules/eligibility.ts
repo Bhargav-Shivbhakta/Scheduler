@@ -1,3 +1,4 @@
+import { parseEligibilityInput } from './eligibility-input';
 import {
   conflictCheck,
   dailyCapCheck,
@@ -34,7 +35,7 @@ const CHECKS: readonly Check[] = [
 
 /** True when allocated plus work minutes, with this slot, would pass the soft weekly limit. */
 // @rule R-HRS-002, R-HRS-010, R-HRS-019
-export function exceedsSoftLimit(i: EligibilityInput): boolean {
+function exceedsSoftLimit(i: EligibilityInput): boolean {
   const total = i.ledger.allocatedMinutes + i.ledger.workMinutes + i.slot.creditMinutes;
   return total > i.orgPolicy.softWeeklyMinutes;
 }
@@ -43,7 +44,8 @@ export function exceedsSoftLimit(i: EligibilityInput): boolean {
  * Whether a worker may claim a slot. Pure: everything it needs is in the input. A claim that
  * would pass the soft weekly limit is not refused; it needs an over-cap request instead.
  */
-export function checkEligibility(input: EligibilityInput): Eligibility {
+export function checkEligibility(raw: EligibilityInput): Eligibility {
+  const input = parseEligibilityInput(raw);
   for (const check of CHECKS) {
     const reason = check(input);
     if (reason !== null) return { ok: false, reason };

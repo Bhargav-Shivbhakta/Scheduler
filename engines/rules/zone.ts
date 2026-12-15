@@ -60,7 +60,12 @@ function offsetAt(instant: number, timeZone: string): number {
   return asUtc - Math.floor(whole / MS_PER_MINUTE) * MS_PER_MINUTE;
 }
 
-/** UTC instant of a local date and minute-of-day (minute 1440 is the next local midnight). */
+/**
+ * UTC instant of a local date and minute-of-day (minute 1440 is the next local midnight).
+ * A local time that does not exist (the spring-forward gap, for example 02:30 on the day the
+ * clocks jump from 02:00 to 03:00) maps to the same wall time before the jump (01:30), one
+ * hour earlier than a forward mapping. Ambiguous times (fall back) map to the first pass.
+ */
 export function zonedToUtc(dateKey: string, minuteOfDay: number, timeZone: string): number {
   const [y, m, d] = dateKey.split('-').map(Number) as [number, number, number];
   const guess = Date.UTC(y, m - 1, d) + minuteOfDay * MS_PER_MINUTE;
@@ -73,4 +78,10 @@ export function zonedToUtc(dateKey: string, minuteOfDay: number, timeZone: strin
 export function isoWeekday(dateKey: string): number {
   const dow = new Date(`${dateKey}T00:00:00Z`).getUTCDay();
   return dow === 0 ? 7 : dow;
+}
+
+/** The local date `n` days after a `YYYY-MM-DD` date. */
+export function addDays(dateKey: string, n: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }

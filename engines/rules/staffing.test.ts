@@ -22,7 +22,7 @@ describe('requiredSlots', () => {
   it('[R-STF-005] tier boundaries are exact', () => {
     expect([30, 31, 70, 71, 110, 111].map(tier)).toEqual([1, 2, 2, 3, 3, 4]);
   });
-  it('[R-STF-007] the host is not counted: slots depend only on head count, rooms, extra', () => {
+  it('the host is not counted: slots depend only on head count, rooms, extra', () => {
     expect(requiredSlots(30, 1, 0, P)).toBe(1);
   });
   it('[R-STF-008] split rooms get at least one slot each', () => {

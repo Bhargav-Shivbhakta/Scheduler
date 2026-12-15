@@ -97,10 +97,15 @@ describe('policy defaults and validation (3)', () => {
 
 describe('policy defaults and validation (4)', () => {
   it('validates organization policy', () => {
-    expect(DEFAULT_ORG_POLICY).toEqual({ softWeeklyMinutes: 1200, hardWorkWeeklyMinutes: 1200 });
-    expect(updateOrgPolicy(DEFAULT_ORG_POLICY, { softWeeklyMinutes: 900 }).softWeeklyMinutes).toBe(
-      900,
-    );
+    expect(DEFAULT_ORG_POLICY).toEqual({
+      softWeeklyMinutes: 1200,
+      hardWorkWeeklyMinutes: 1200,
+      workweekStartDay: 1,
+    });
+    expect(
+      updateOrgPolicy(DEFAULT_ORG_POLICY, { softWeeklyMinutes: 900, hardWorkWeeklyMinutes: 900 })
+        .softWeeklyMinutes,
+    ).toBe(900);
     expect(validateOrgPolicy(DEFAULT_ORG_POLICY)).toEqual(DEFAULT_ORG_POLICY);
     for (const c of [{ softWeeklyMinutes: 0 }, { x: 1 }, { hardWorkWeeklyMinutes: 1.5 }]) {
       expect(code(() => updateOrgPolicy(DEFAULT_ORG_POLICY, c))).toBe('INVALID_INPUT');

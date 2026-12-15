@@ -9,6 +9,8 @@ const input = (over: Partial<OverCapInput> = {}): OverCapInput => ({
   slotMinutes: 90,
   softWeeklyMinutes: 1200,
   hardWorkWeeklyMinutes: 1200,
+  requestExpiresAt: 2_000_000,
+  now: 1_000_000,
   ...over,
 });
 

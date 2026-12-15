@@ -1,14 +1,22 @@
-import { localParts } from './zone';
+import { invalidInput } from './errors';
 import { MS_PER_DAY } from './types';
+import { localParts } from './zone';
 
 /**
- * ISO week key `YYYY-Www` of the local date on which an instant falls in the organization's
- * time zone. An event counts in the week it starts. DST is handled by reading the local date.
+ * Workweek key `YYYY-Www` of the local date on which an instant falls in the organization's
+ * time zone. With the default start day (1, Monday) this is the ISO week. For another start
+ * day the local date is shifted so the workweek lines up with an ISO week, so keys stay
+ * unique per workweek. An event counts in the week it starts. DST is handled by reading the
+ * local date, not by adding 24-hour blocks.
  */
 // @rule R-CLM-009
-export function weekKeyFor(instant: number, timeZone: string): string {
+export function weekKeyFor(instant: number, timeZone: string, workweekStartDay = 1): string {
+  if (!Number.isSafeInteger(workweekStartDay) || workweekStartDay < 1 || workweekStartDay > 7) {
+    throw invalidInput('workweekStartDay must be 1 to 7.');
+  }
   const { year, month, day } = localParts(instant, timeZone);
-  const date = Date.UTC(year, month - 1, day);
+  const shift = (8 - workweekStartDay) % 7;
+  const date = Date.UTC(year, month - 1, day + shift);
   const weekday = new Date(date).getUTCDay() || 7;
   const thursday = date + (4 - weekday) * MS_PER_DAY;
   const isoYear = new Date(thursday).getUTCFullYear();

@@ -89,6 +89,7 @@ export class FakeWorker {
       pendingSurveyCount: 0,
       activeHold: null,
       holdsToday: 0,
+      holdsDayKey: null,
       ...booking,
     };
   }

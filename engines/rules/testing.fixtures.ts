@@ -16,6 +16,7 @@ export const emptyBooking: BookingView = {
   pendingSurveyCount: 0,
   activeHold: null,
   holdsToday: 0,
+  holdsDayKey: null,
 };
 
 export function assignment(startsAt: number, minutes = 90, slotPath = 'slot/a'): AssignmentView {

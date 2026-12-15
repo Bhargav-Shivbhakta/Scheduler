@@ -25,6 +25,8 @@ export interface UnitPolicy {
 export interface OrgPolicy {
   readonly softWeeklyMinutes: number;
   readonly hardWorkWeeklyMinutes: number;
+  /** ISO weekday (1 = Monday ... 7 = Sunday) on which the workweek starts; default 1. */
+  readonly workweekStartDay: number;
 }
 
 /** A booked slot as the worker's booking record stores it. */
@@ -43,7 +45,7 @@ export type BusyBlock =
   | {
       readonly kind: 'weekly';
       /** ISO weekday: 1 = Monday ... 7 = Sunday, in the organization's time zone. */
-      readonly weekday: number;
+      readonly isoWeekday: number;
       /** Minutes after local midnight; endMinute is exclusive and at most 1440. */
       readonly startMinute: number;
       readonly endMinute: number;
@@ -65,6 +67,8 @@ export interface BookingView {
   readonly pendingSurveyCount: number;
   readonly activeHold: ActiveHold | null;
   readonly holdsToday: number;
+  /** Local date (`YYYY-MM-DD`) that `holdsToday` was counted for; a stale key counts as 0. */
+  readonly holdsDayKey: string | null;
 }
 
 export type EventStatus = 'scheduled' | 'locked' | 'changing' | 'cancelled' | 'completed';

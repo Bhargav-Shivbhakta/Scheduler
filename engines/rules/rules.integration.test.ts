@@ -7,7 +7,7 @@ const NOW = START - 20 * DAY;
 const post = (id: string, startsAt: number, extra: Partial<Parameters<typeof postEvent>[0]> = {}) =>
   postEvent({ id, startsAt, lengthMinutes: 50, headcount: 40, now: NOW, ...extra });
 
-it('[R-STF-001, R-STF-002, R-STF-003, R-STF-004, R-STF-005, R-STF-007] posting sizes each event by tier', () => {
+it('[R-STF-001, R-STF-002, R-STF-003, R-STF-004, R-STF-005] posting sizes each event by tier', () => {
   const sizes = [30, 31, 70, 71, 110, 111].map(
     (h) => post('t', START, { headcount: h }).slots.length,
   );
@@ -65,7 +65,7 @@ it('[R-CLM-003, R-CLM-004, R-CLM-005] claims refuse enrollment, busy time and ov
   const enrolled = new FakeWorker('w1', 600, { enrolledOfferingIds: [e.offeringId] });
   expect(enrolled.claim(e, s0, START - DAY)).toMatchObject({ reason: 'ENROLLED_IN_OFFERING' });
   const busy = new FakeWorker('w2', 600, {
-    busy: [{ kind: 'weekly', weekday: 3, startMinute: 600, endMinute: 660 }],
+    busy: [{ kind: 'weekly', isoWeekday: 3, startMinute: 600, endMinute: 660 }],
   });
   expect(busy.claim(e, s0, START - DAY)).toMatchObject({ reason: 'TIME_CONFLICT' });
   const w = new FakeWorker('w3');

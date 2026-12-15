@@ -21,6 +21,30 @@ Everything here is a pure function: no I/O, no clock (callers pass `now`), no Fi
 
 Design pack names `getPolicy(unitPath)` and a path-based `checkEligibility(booking, slot, policy)`; reading policy documents belongs to the callers (Booking, Calendar), which pass plain values in.
 
+## Input validation (fail closed)
+
+`checkEligibility`, `checkDrop`, `checkHold` and `decideOverCap` validate every input first. Numbers must be safe non-negative whole numbers, instants must be finite, slots and events must end after they start (and span at most 14 days), policies go through their validators, and busy blocks must match the shape in decision T-17. Anything else throws `RulesError` with code `INVALID_INPUT`. There are no silent defaults: a missing ledger field, cap or `pendingSurveyCount` throws. The only optional inputs are `surveysEnabled` (undefined means off), `mode`, and `hourCeilingMinutes` (default 1200).
+
+`validateOrgPolicy(input, ceilingMinutes = 1200)` rejects soft or hard limits above the ceiling and requires hard <= soft. This engine has no roles: the caller supplies the ceiling, only the platform owner may raise it above 1200, and the caller audits each change (T-20). `workweekStartDay` (1 to 7, default 1) drives `weekKeyFor` and the weekly cap.
+
+Conflicts widen the slot by the paid buffer on both sides (T-18) for busy blocks. A local time inside the spring-forward gap (02:30 on the jump day) maps to 01:30, the earlier wall time. `API_CODE_FOR_REASON` maps each flat reason to its API error (T-17).
+
+## Rule status notes
+
+Rules the engine decides only in part, or whose `verify_by` needs a test kind this engine cannot supply, stay at `designed` even though `// @rule` tags remain in the code:
+
+- R-CLM-002: `verify_by` needs a rules-test (security rules emulator); the membership check is a boolean passed in.
+- R-CLM-008: only the unit admin can change caps; role checks live in `policy.update`, not here.
+- R-CLM-009: the week used for caps and ledgers depends on `workweekStartDay`, which is not yet confirmed against the university's payroll week; the ledger side is the Hours engine.
+- R-CLM-022 and R-HRS-010: need load tests of concurrent claims across departments; this engine is pure and single-threaded.
+- R-HRS-002: `verify_by` needs an e2e test of the screen message; the engine only returns `needsOverCapRequest`.
+- R-HRS-034: needs a load test; the hard limit is decided here, the transactional enforcement is in Booking.
+- R-EXM-009: this engine returns `shortNotice`; locking and opening slots in the same transaction is Calendar.
+- R-HRS-019: this engine returns `needsOverCapRequest`; writing the request and hold is Booking.
+- R-DRP-005: this engine returns `late`; recording it in the drops record is Booking.
+- R-SRV-014: this engine returns `holdUntil`; treating an expired hold as open on every read is Booking.
+- R-STF-007: `requiredSlots` has no host input, so a test cannot show that the host is excluded; that is a Calendar and Booking property.
+
 ## Events emitted
 
 `policy.changed`

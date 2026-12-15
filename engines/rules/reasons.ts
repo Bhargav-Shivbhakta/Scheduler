@@ -1,0 +1,25 @@
+import type { EligibilityReason } from './eligibility-checks';
+
+/** An API error code, with the reason attached when the code is NOT_ELIGIBLE. */
+export interface ApiError {
+  readonly code: 'SLOT_TAKEN' | 'EVENT_NOT_LOCKED' | 'NOT_MEMBER' | 'NOT_ELIGIBLE';
+  readonly reason?: EligibilityReason;
+}
+
+const notEligible = (reason: EligibilityReason): ApiError => ({ code: 'NOT_ELIGIBLE', reason });
+
+/** Flat engine reason to API error, exactly as decision T-17 lists. */
+export const API_CODE_FOR_REASON: Readonly<Record<EligibilityReason, ApiError>> = {
+  SLOT_NOT_OPEN: { code: 'SLOT_TAKEN' },
+  EVENT_NOT_LOCKED: { code: 'EVENT_NOT_LOCKED' },
+  NOT_MEMBER: { code: 'NOT_MEMBER' },
+  EVENT_STARTED: notEligible('EVENT_STARTED'),
+  EVENT_CHANGING: notEligible('EVENT_CHANGING'),
+  TIME_CONFLICT: notEligible('TIME_CONFLICT'),
+  WEEKLY_CAP: notEligible('WEEKLY_CAP'),
+  DAILY_CAP: notEligible('DAILY_CAP'),
+  HOUR_CAP_HARD: notEligible('HOUR_CAP_HARD'),
+  SURVEY_PENDING: notEligible('SURVEY_PENDING'),
+  HOLD_BY_OTHER: notEligible('HOLD_BY_OTHER'),
+  ENROLLED_IN_OFFERING: notEligible('ENROLLED_IN_OFFERING'),
+};

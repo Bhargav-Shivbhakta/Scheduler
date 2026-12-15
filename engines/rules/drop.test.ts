@@ -8,7 +8,7 @@ const START = Date.UTC(2027, 2, 10, 18, 0);
 const input = (over: Partial<DropInput> = {}): DropInput => ({
   workerId: 'w1',
   assigneeId: 'w1',
-  event: { startsAt: START, status: 'locked' },
+  event: { startsAt: START, endsAt: START + 3_000_000, status: 'locked' },
   unitPolicy: { lateDropHours: 24 },
   now: START - 48 * MS_PER_HOUR,
   ...over,
@@ -37,7 +37,7 @@ describe('checkDrop', () => {
     });
   });
   it('[R-EXM-016] refuses a drop while an admin change is in progress', () => {
-    const event = { startsAt: START, status: 'changing' as const };
+    const event = { startsAt: START, endsAt: START + 3_000_000, status: 'changing' as const };
     expect(checkDrop(input({ event }))).toMatchObject({ ok: false, reason: 'EVENT_CHANGING' });
   });
   it('[R-DRP-005] a drop less than 24 hours before the start is late', () => {
