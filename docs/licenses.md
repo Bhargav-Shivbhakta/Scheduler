@@ -4,7 +4,7 @@ Generated 2026-12-15 from `pnpm licenses list --json` (all packages in the lockf
 
 Policy: permissive licences (MIT, ISC, BSD, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0) are accepted. Copyleft (GPL, AGPL, LGPL) is not accepted in anything shipped. Weak copyleft (MPL-2.0) is accepted only as listed under Exceptions.
 
-## Summary by licence
+## Summary by licence (all packages in the lockfile)
 
 | Licence | Packages |
 | --- | --- |
@@ -39,292 +39,49 @@ Policy: permissive licences (MIT, ISC, BSD, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0
 
 ## Direct dependencies
 
-| Package | Declared | Section | Licence |
-| --- | --- | --- | --- |
-| `@ampproject/remapping` | ^2.3.0 | devDependencies | Apache-2.0 |
-| `@angular-eslint/template-parser` | ^13.5.0 | devDependencies | ? |
-| `@antfu/install-pkg` | ^1.1.0 | devDependencies | ? |
-| `@arethetypeswrong/cli` | ^0.18.0 | devDependencies | ? |
-| `@axe-core/playwright` | 4.14.1 | devDependencies | MPL-2.0 |
-| `@babel/core` | ^7.4.3 | devDependencies | MIT |
-| `@babel/plugin-transform-typescript` | ^7.12.17 | devDependencies | ? |
-| `@babel/preset-env` | ^7.4.3 | devDependencies | MIT |
-| `@cypress/webpack-preprocessor` | ^6.0.2 | devDependencies | ? |
-| `@dprint/formatter` | ^0.4.1 | devDependencies | ? |
-| `@dprint/typescript` | 0.93.4 | devDependencies | ? |
-| `@edge-runtime/vm` | ^5.0.0 | devDependencies | ? |
-| `@esfx/canceltoken` | ^1.0.0 | devDependencies | ? |
-| `@eslint-community/eslint-utils` | ^4.8.0 | dependencies | MIT |
-| `@eslint-community/regexpp` | ^4.12.1 | dependencies | MIT |
-| `@eslint/config-array` | ^0.21.2 | dependencies | Apache-2.0 |
-| `@eslint/config-helpers` | ^0.4.2 | dependencies | Apache-2.0 |
-| `@eslint/core` | ^0.17.0 | dependencies | Apache-2.0 |
-| `@eslint/eslintrc` | ^3.3.6 | dependencies | MIT |
-| `@eslint/import-test-order-redirect-scoped` | file:./tests/files/order-redirect-scoped | devDependencies | ? |
-| `@eslint/js` | 9.39.5 | dependencies | MIT |
-| `@eslint/json` | ^0.13.2 | devDependencies | ? |
-| `@eslint/plugin-kit` | ^0.4.1 | dependencies | Apache-2.0 |
-| `@firebase/rules-unit-testing` | 5.0.2 | devDependencies | Apache-2.0 |
-| `@humanfs/node` | ^0.16.6 | dependencies | Apache-2.0 |
-| `@humanwhocodes/module-importer` | ^1.0.1 | dependencies | Apache-2.0 |
-| `@humanwhocodes/retry` | ^0.4.2 | dependencies | Apache-2.0 |
-| `@ljharb/tsconfig` | ^0.3.2 | devDependencies | ? |
-| `@octokit/rest` | ^21.1.1 | devDependencies | ? |
-| `@playwright/test` | 1.65.1 | devDependencies | Apache-2.0 |
-| `@rollup/plugin-babel` | ^6.0.3 | devDependencies | MIT |
-| `@rollup/plugin-replace` | ^6.0.3 | devDependencies | MIT |
-| `@rollup/plugin-typescript` | ^12.1.1 | devDependencies | ? |
-| `@rtsao/scc` | ^1.1.0 | dependencies | MIT |
-| `@sinonjs/fake-timers` | 14.0.0 | devDependencies | ? |
-| `@test-scope/some-module` | file:./tests/files/symlinked-module | devDependencies | ? |
-| `@trunkio/launcher` | ^1.3.4 | devDependencies | ? |
-| `@types/chai` | ^4.3.20 | devDependencies | MIT |
-| `@types/debug` | ^4.1.12 | devDependencies | ? |
-| `@types/diff` | ^7.0.1 | devDependencies | ? |
-| `@types/eslint` | ^8.56.12 | devDependencies | ? |
-| `@types/esquery` | ^1.5.4 | devDependencies | ? |
-| `@types/estree` | ^1.0.6 | dependencies | MIT |
-| `@types/estree-jsx` | ^0.0.1 | devDependencies | ? |
-| `@types/istanbul-lib-coverage` | ^2.0.6 | devDependencies | ? |
-| `@types/istanbul-reports` | ^3.0.4 | devDependencies | ? |
-| `@types/jest` | ^29.2.4 | devDependencies | ? |
-| `@types/jsdom` | ^21.1.7 | devDependencies | ? |
-| `@types/mime` | ^4.0.0 | devDependencies | MIT |
-| `@types/minimist` | ^1.2.5 | devDependencies | ? |
-| `@types/mocha` | ^10.0.10 | devDependencies | ? |
-| `@types/ms` | ^0.7.34 | devDependencies | MIT |
-| `@types/node` | ^22.13.14 | devDependencies | MIT |
-| `@types/picomatch` | ^4.0.0 | devDependencies | ? |
-| `@types/prompts` | ^2.4.9 | devDependencies | ? |
-| `@types/react` | 18.3.32 | devDependencies | MIT |
-| `@types/react-dom` | 18.3.7 | devDependencies | MIT |
-| `@types/sinonjs__fake-timers` | ^8.1.5 | devDependencies | ? |
-| `@types/source-map-support` | ^0.5.10 | devDependencies | ? |
-| `@types/which` | ^3.0.4 | devDependencies | ? |
-| `@typescript-eslint/eslint-plugin` | 8.74.0 | dependencies | MIT |
-| `@typescript-eslint/parser` | ^8.4.0 | devDependencies | MIT |
-| `@typescript-eslint/rule-tester` | ^8.24.1 | devDependencies | ? |
-| `@typescript-eslint/type-utils` | ^8.24.1 | devDependencies | MIT |
-| `@typescript-eslint/typescript-estree` | 8.74.0 | dependencies | MIT |
-| `@typescript-eslint/utils` | ^8.24.1 | devDependencies | MIT |
-| `@typescript/native` | npm:typescript@7.1.0-dev.20261009.1 | devDependencies | ? |
-| `@vitejs/plugin-react` | 5.2.0 | devDependencies | MIT |
-| `@vitest/coverage-v8` | ^5.0.3 | devDependencies | MIT |
-| `@vitest/eslint-plugin` | ^1.6.27 | devDependencies | ? |
-| `@vitest/expect` | 3.2.7 | dependencies | MIT |
-| `@vitest/mocker` | 3.2.7 | dependencies | MIT |
-| `@vitest/pretty-format` | ^3.2.7 | dependencies | MIT |
-| `@vitest/runner` | 3.2.7 | dependencies | MIT |
-| `@vitest/snapshot` | 3.2.7 | dependencies | MIT |
-| `@vitest/spy` | 3.2.7 | dependencies | MIT |
-| `@vitest/utils` | 3.2.7 | dependencies | MIT |
-| `acorn-walk` | ^8.3.4 | devDependencies | ? |
-| `ajv` | ^6.14.0 | dependencies | MIT |
-| `array-includes` | ^3.1.9 | dependencies | MIT |
-| `array.prototype.findlastindex` | ^1.2.6 | dependencies | MIT |
-| `array.prototype.flat` | ^1.3.3 | dependencies | MIT |
-| `array.prototype.flatmap` | ^1.3.3 | dependencies | MIT |
-| `azure-devops-node-api` | ^14.1.0 | devDependencies | ? |
-| `babel-cli` | ^6.26.0 | devDependencies | ? |
-| `babel-core` | ^6.26.3 | devDependencies | ? |
-| `babel-eslint` | =8.0.3 || ^8.2.6 | devDependencies | ? |
-| `babel-jest` | ^29.0.1 | devDependencies | ? |
-| `babel-loader` | ^8.0.5 | devDependencies | ? |
-| `babel-plugin-istanbul` | ^4.1.6 | devDependencies | ? |
-| `babel-plugin-module-resolver` | ^2.7.1 | devDependencies | ? |
-| `babel-preset-airbnb` | ^2.6.0 | devDependencies | ? |
-| `babel-preset-flow` | ^6.23.0 | devDependencies | ? |
-| `babel-register` | ^6.26.0 | devDependencies | ? |
-| `babylon` | ^6.18.0 | devDependencies | ? |
-| `birpc` | 2.4.0 | devDependencies | ? |
-| `c8` | ^7.12.0 | devDependencies | ? |
-| `cac` | ^6.7.14 | devDependencies | MIT |
-| `chai` | ^4.0.1 | devDependencies | MIT |
-| `chai-subset` | ^1.6.0 | devDependencies | ? |
-| `chalk` | ^4.0.0 | dependencies | MIT |
-| `cheerio` | ^0.22.0 | devDependencies | ? |
-| `chokidar` | ^4.0.3 | devDependencies | MIT |
-| `common-tags` | ^1.8.0 | devDependencies | MIT |
-| `core-js` | ^3.1.3 | devDependencies | ? |
-| `cross-env` | ^4.0.0 | devDependencies | MIT |
-| `cross-spawn` | ^7.0.6 | dependencies | MIT |
-| `cypress` | ^14.1.0 | devDependencies | ? |
-| `debug` | ^4.3.2 | dependencies | MIT |
-| `diff` | ^7.0.0 | devDependencies | ? |
-| `doctrine` | ^2.1.0 | dependencies | Apache-2.0 |
-| `dprint` | ^0.49.0 | devDependencies | ? |
-| `ejs` | ^3.0.2 | devDependencies | Apache-2.0 |
-| `esbuild` | ~0.28.0 | dependencies | MIT |
-| `escape-string-regexp` | ^4.0.0 | dependencies | MIT |
-| `escope` | ^3.6.0 | devDependencies | ? |
-| `eslint` | file:. | devDependencies | MIT |
-| `eslint-config-eslint` | file:packages/eslint-config-eslint | devDependencies | ? |
-| `eslint-config-prettier` | ^10.1.8 | devDependencies | MIT |
-| `eslint-doc-generator` | ^1.6.1 | devDependencies | ? |
-| `eslint-formatter-autolinkable-stylish` | ^1.4.0 | devDependencies | ? |
-| `eslint-import-resolver-node` | file:./resolvers/node | devDependencies | MIT |
-| `eslint-import-resolver-typescript` | ^1.0.2 || ^1.1.1 | devDependencies | ? |
-| `eslint-import-resolver-webpack` | file:./resolvers/webpack | devDependencies | ? |
-| `eslint-import-test-order-redirect` | file:./tests/files/order-redirect | devDependencies | ? |
-| `eslint-module-utils` | file:./utils | devDependencies | MIT |
-| `eslint-plugin-eslint-plugin` | ^6.0.0 | devDependencies | ? |
-| `eslint-plugin-expect-type` | ^0.6.0 | devDependencies | ? |
-| `eslint-plugin-import` | 2.x | devDependencies | MIT |
-| `eslint-plugin-jest` | ^29.16.6 | devDependencies | ? |
-| `eslint-plugin-json` | ^2.1.2 | devDependencies | ? |
-| `eslint-plugin-regexp` | ^2.7.0 | devDependencies | ? |
-| `eslint-plugin-yml` | ^1.14.0 | devDependencies | ? |
-| `eslint-release` | ^3.3.0 | devDependencies | ? |
-| `eslint-rule-composer` | ^0.3.0 | devDependencies | ? |
-| `eslint-scope` | ^8.4.0 | dependencies | BSD-2-Clause |
-| `eslint-visitor-keys` | ^4.2.1 | dependencies | Apache-2.0 |
-| `eslump` | ^3.0.0 | devDependencies | ? |
-| `espree` | ^10.4.0 | dependencies | BSD-2-Clause |
-| `esprima` | ^4.0.1 | devDependencies | ? |
-| `esquery` | ^1.5.0 | dependencies | BSD-3-Clause |
-| `esrecurse` | ^4.3.0 | dependencies | BSD-2-Clause |
-| `estraverse` | ^5.2.0 | dependencies | BSD-2-Clause |
-| `esutils` | ^2.0.2 | dependencies | BSD-2-Clause |
-| `expect-type` | ^1.2.1 | dependencies | Apache-2.0 |
-| `fast-check` | ^2.12.0 | devDependencies | ? |
-| `fast-deep-equal` | ^3.1.3 | dependencies | MIT |
-| `fast-glob` | ^3.2.11 | devDependencies | ? |
-| `fast-xml-parser` | ^4.5.2 | devDependencies | MIT |
-| `file-entry-cache` | ^8.0.0 | dependencies | MIT |
-| `find-babel-config` | =1.2.0 | devDependencies | ? |
-| `find-up` | ^5.0.0 | dependencies | MIT |
-| `firebase` | 12.19.0 | devDependencies | Apache-2.0 |
-| `firebase-admin` | 13.10.0 | dependencies | Apache-2.0 |
-| `firebase-functions` | 6.6.0 | dependencies | MIT |
-| `firebase-tools` | 15.37.0 | devDependencies | MIT |
-| `flatted` | ^3.3.3 | devDependencies | ISC |
-| `fs-copy-file-sync` | ^1.1.1 | devDependencies | ? |
-| `fs-teardown` | ^0.1.3 | devDependencies | ? |
-| `get-port` | ^7.2.0 | devDependencies | ? |
-| `glob` | ^10.0.0 | devDependencies | BlueOak-1.0.0, ISC |
-| `glob-parent` | ^6.0.2 | dependencies | ISC |
-| `globals` | ^16.2.0 | devDependencies | MIT |
-| `got` | ^11.8.3 | devDependencies | ? |
-| `gray-matter` | ^4.0.3 | devDependencies | ? |
-| `happy-dom` | ^17.6.3 | devDependencies | ? |
-| `hasown` | ^2.0.2 | dependencies | MIT |
-| `hereby` | ^1.10.0 | devDependencies | ? |
-| `ignore` | ^5.2.0 | dependencies | MIT |
-| `imurmurhash` | ^0.1.4 | dependencies | MIT |
-| `in-publish` | ^2.0.1 | devDependencies | ? |
-| `is-core-module` | ^2.16.1 | dependencies | MIT |
-| `is-glob` | ^4.0.0 | dependencies | MIT |
-| `is-identifier` | ^1.1.0 | devDependencies | ? |
-| `jackspeak` | =2.1.1 | devDependencies | BlueOak-1.0.0 |
-| `jest` | ^29.0.1 | devDependencies | ? |
-| `jest-resolve` | ^29.7.0 | devDependencies | ? |
-| `jest-ts-webcompat-resolver` | ^1.0.0 | devDependencies | ? |
-| `jiti` | ^2.6.1 | devDependencies | ? |
-| `jiti-v2.0` | npm:jiti@2.0.x | devDependencies | ? |
-| `jiti-v2.1` | npm:jiti@2.1.x | devDependencies | ? |
-| `jsdom` | ^26.1.0 | devDependencies | ? |
-| `json-diff` | ^0.7.3 | devDependencies | ? |
-| `json-stable-stringify-without-jsonify` | ^1.0.1 | dependencies | MIT |
-| `jsonc-parser` | =3.2.0 | devDependencies | ? |
-| `knip` | ^5.60.2 | devDependencies | ? |
-| `linklocal` | ^2.8.2 | devDependencies | ? |
-| `lint-staged` | ^11.0.0 | devDependencies | ? |
-| `local-pkg` | ^1.1.1 | devDependencies | ? |
-| `lodash.isarray` | ^4.0.0 | devDependencies | ? |
-| `lodash.merge` | ^4.6.2 | dependencies | MIT |
-| `magic-string` | ^0.30.17 | dependencies | MIT |
-| `markdown-it` | ^12.2.0 | devDependencies | ? |
-| `markdown-it-container` | ^3.0.0 | devDependencies | ? |
-| `markdownlint-cli` | ~0.35 | devDependencies | ? |
-| `marked` | ^4.0.8 | devDependencies | MIT |
-| `metascraper` | ^5.25.7 | devDependencies | ? |
-| `metascraper-description` | ^5.25.7 | devDependencies | ? |
-| `metascraper-image` | ^5.29.3 | devDependencies | ? |
-| `metascraper-logo` | ^5.25.7 | devDependencies | ? |
-| `metascraper-logo-favicon` | ^5.25.7 | devDependencies | ? |
-| `metascraper-title` | ^5.25.7 | devDependencies | ? |
-| `mime` | ^4.0.7 | devDependencies | MIT |
-| `minimatch` | ^3.1.5 | dependencies | BlueOak-1.0.0, ISC |
-| `minimist` | ^1.2.8 | devDependencies | MIT |
-| `mocha` | ^11.7.1 | devDependencies | ? |
-| `mocha-fivemat-progress-reporter` | ^0.1.0 | devDependencies | ? |
-| `monocart-coverage-reports` | ^2.12.1 | devDependencies | ? |
-| `ms` | ^2.1.3 | devDependencies | MIT |
-| `nano-spawn` | ^2.1.0 | devDependencies | ? |
-| `natural-compare` | ^1.4.0 | dependencies | MIT |
-| `node-polyfill-webpack-plugin` | ^1.0.3 | devDependencies | ? |
-| `npm-license` | ^0.3.3 | devDependencies | ? |
-| `npm-run-all2` | ^9.0.3 | devDependencies | ? |
-| `npm-which` | ^3.0.1 | devDependencies | ? |
-| `nyc` | ^11.9.0 | devDependencies | ? |
-| `object.fromentries` | ^2.0.8 | dependencies | MIT |
-| `object.groupby` | ^1.0.3 | dependencies | MIT |
-| `object.values` | ^1.2.1 | dependencies | MIT |
-| `opener` | ^1.5.2 | devDependencies | ? |
-| `optionator` | ^0.9.3 | dependencies | MIT |
-| `outdent` | ^0.8.0 | devDependencies | ? |
-| `pathe` | ^2.0.3 | dependencies | MIT |
-| `picocolors` | ^1.1.1 | devDependencies | ISC |
-| `picomatch` | ^4.0.2 | dependencies | MIT |
-| `pirates` | ^4.0.5 | devDependencies | ? |
-| `playwright` | ^1.50.1 | devDependencies | Apache-2.0 |
-| `prettier` | ^3.0.2 | devDependencies | MIT |
-| `pretty-format` | ^29.7.0 | devDependencies | ? |
-| `progress` | ^2.0.3 | devDependencies | MIT |
-| `prompts` | ^2.4.2 | devDependencies | ? |
-| `proxyquire` | ^2.0.1 | devDependencies | ? |
-| `puppeteer` | ^25.16.0 | devDependencies | ? |
-| `react` | 18.3.1 | dependencies | MIT |
-| `react-dom` | 18.3.1 | dependencies | MIT |
-| `recast` | ^0.23.0 | devDependencies | ? |
-| `redux` | ^3.7.2 | devDependencies | ? |
-| `regenerator-runtime` | ^0.14.0 | devDependencies | ? |
-| `resolve` | ^2.0.0-next.6 | dependencies | MIT |
-| `rimraf` | ^2.7.1 | devDependencies | ISC |
-| `rollup` | ^2.52.7 | devDependencies | MIT |
-| `rollup-plugin-dts` | ^6.1.1 | devDependencies | ? |
-| `safe-publish-latest` | ^2.0.0 | devDependencies | ? |
-| `semver` | ^7.5.3 | devDependencies | ISC |
-| `shelljs` | ^0.10.0 | devDependencies | ? |
-| `sinon` | ^11.0.0 | devDependencies | ? |
-| `source-map-support` | ^0.5.21 | devDependencies | MIT |
-| `std-env` | ^3.9.0 | dependencies | MIT |
-| `string.prototype.trimend` | ^1.0.9 | dependencies | MIT |
-| `strip-literal` | ^3.0.0 | devDependencies | MIT |
-| `tinybench` | ^2.9.0 | dependencies | MIT |
-| `tinyexec` | ^0.3.2 | dependencies | MIT |
-| `tinyglobby` | ^0.2.14 | dependencies | MIT |
-| `tinypool` | ^1.1.1 | dependencies | MIT |
-| `tinyrainbow` | ^2.0.0 | dependencies | MIT |
-| `tmp` | ^0.2.1 | devDependencies | MIT |
-| `tsconfig-paths` | ^3.15.0 | dependencies | MIT |
-| `tsd` | ^0.31.2 | devDependencies | ? |
-| `tslib` | ^2.8.1 | devDependencies | 0BSD |
-| `tsx` | 4.23.15 | devDependencies | MIT |
-| `type-fest` | ^5.10.0 | devDependencies | (MIT OR CC0-1.0) |
-| `typescript` | ^5.3.3 | devDependencies | Apache-2.0 |
-| `typescript-eslint` | ^8.24.1 | devDependencies | MIT |
-| `typescript-eslint-parser` | ^15 || ^20 || ^22 | devDependencies | ? |
-| `vite` | 7.3.8 | devDependencies | MIT |
-| `vite-node` | 3.2.4 | dependencies | MIT |
-| `vite-plugin-pwa` | 2.0.0 | devDependencies | MIT |
-| `vitest` | ^5.0.3 | devDependencies | MIT |
-| `webpack` | ^5.23.0 | devDependencies | ? |
-| `webpack-cli` | ^4.5.0 | devDependencies | ? |
-| `which` | ^3.0.1 | devDependencies | ISC |
-| `why-is-node-running` | ^2.3.0 | dependencies | MIT |
-| `workbox-build` | 7.4.1 | devDependencies | MIT |
-| `workbox-core` | 7.4.1 | devDependencies | MIT |
-| `workbox-precaching` | 7.4.1 | devDependencies | MIT |
-| `workbox-routing` | 7.4.1 | devDependencies | MIT |
-| `workbox-strategies` | 7.4.1 | devDependencies | MIT |
-| `workbox-window` | 7.4.1 | devDependencies | MIT |
-| `ws` | ^8.18.2 | devDependencies | MIT |
-| `xo` | ^5.0.1 | devDependencies | ? |
-| `yaml` | 2.9.1 | devDependencies | ISC |
-| `yorkie` | ^2.0.0 | devDependencies | ? |
+Only packages declared in our own `package.json` files (`package.json`, `apps/web`, `apps/functions`, `platform/firebase`; the other workspaces declare none). Versions are exact pins. Licence is the `license` field of the installed package's own metadata.
 
-## Every package in the lockfile, by licence
+| Workspace | Package | Version | Section | Licence |
+| --- | --- | --- | --- | --- |
+| root | `@eslint/js` | 9.39.5 | devDependencies | MIT |
+| root | `@types/node` | 20.19.43 | devDependencies | MIT |
+| root | `@vitest/coverage-v8` | 3.2.7 | devDependencies | MIT |
+| root | `eslint` | 9.39.5 | devDependencies | MIT |
+| root | `eslint-config-prettier` | 10.1.9 | devDependencies | MIT |
+| root | `eslint-plugin-import` | 2.32.0 | devDependencies | MIT |
+| root | `globals` | 17.14.0 | devDependencies | MIT |
+| root | `prettier` | 3.10.1 | devDependencies | MIT |
+| root | `tsx` | 4.23.15 | devDependencies | MIT |
+| root | `typescript` | 5.9.3 | devDependencies | Apache-2.0 |
+| root | `typescript-eslint` | 8.74.0 | devDependencies | MIT |
+| root | `vitest` | 3.2.7 | devDependencies | MIT |
+| root | `yaml` | 2.9.1 | devDependencies | ISC |
+| apps/web | `react` | 18.3.1 | dependencies | MIT |
+| apps/web | `react-dom` | 18.3.1 | dependencies | MIT |
+| apps/web | `@axe-core/playwright` | 4.14.1 | devDependencies | MPL-2.0 |
+| apps/web | `@playwright/test` | 1.65.1 | devDependencies | Apache-2.0 |
+| apps/web | `@types/react` | 18.3.32 | devDependencies | MIT |
+| apps/web | `@types/react-dom` | 18.3.7 | devDependencies | MIT |
+| apps/web | `@vitejs/plugin-react` | 5.2.0 | devDependencies | MIT |
+| apps/web | `vite` | 7.3.8 | devDependencies | MIT |
+| apps/web | `vite-plugin-pwa` | 2.0.0 | devDependencies | MIT |
+| apps/web | `workbox-build` | 7.4.1 | devDependencies | MIT |
+| apps/web | `workbox-core` | 7.4.1 | devDependencies | MIT |
+| apps/web | `workbox-precaching` | 7.4.1 | devDependencies | MIT |
+| apps/web | `workbox-routing` | 7.4.1 | devDependencies | MIT |
+| apps/web | `workbox-strategies` | 7.4.1 | devDependencies | MIT |
+| apps/web | `workbox-window` | 7.4.1 | devDependencies | MIT |
+| apps/functions | `firebase-admin` | 13.10.0 | dependencies | Apache-2.0 |
+| apps/functions | `firebase-functions` | 6.6.0 | dependencies | MIT |
+| platform/firebase | `@firebase/rules-unit-testing` | 5.0.2 | devDependencies | Apache-2.0 |
+| platform/firebase | `firebase` | 12.19.0 | devDependencies | Apache-2.0 |
+| platform/firebase | `firebase-tools` | 15.37.0 | devDependencies | MIT |
+
+33 direct dependencies.
+
+## Transitive and all other packages in the lockfile, by licence
+
+Separate from the table above: 1124 package versions in the lockfile in total, grouped by licence with counts.
 
 ### MIT (852)
 
