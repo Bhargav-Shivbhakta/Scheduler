@@ -1142,7 +1142,7 @@
   design: ["engines/rules checkHold"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-030
   rule: "Every Rules engine decision rejects malformed input (missing fields, non-integer or negative minutes, non-finite instants, invalid policies, bad patterns) with INVALID_INPUT and never returns an allowed result for it."
   source: "docs/verification/2026-12-15-T2-003-rules.md"
@@ -1150,7 +1150,7 @@
   design: ["engines/rules validate.ts, eligibility-input.ts"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"

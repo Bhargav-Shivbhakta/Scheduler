@@ -66,7 +66,7 @@ function parseDayKey(raw: unknown, today: string): string | null {
  * the survey gate; it is refused when the caller's eligibility result is not ok. Holding the
  * same slot again returns the existing hold. Invalid input throws INVALID_INPUT.
  */
-// @rule R-SRV-012, R-SRV-013, R-SRV-014, R-SRV-017
+// @rule R-SRV-012, R-SRV-013, R-SRV-014, R-SRV-017, R-CLM-029, R-CLM-030
 export function checkHold(input: HoldInput): HoldDecision {
   const r = record('input', input);
   const now = instant('now', r['now']);

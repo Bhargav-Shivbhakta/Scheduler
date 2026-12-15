@@ -27,7 +27,7 @@ describe('conflicts', () => {
       'TIME_CONFLICT',
     );
   });
-  it('[R-CLM-004] assignments separated by 2 x buffer or more do not overlap', () => {
+  it('[R-CLM-025] assignments separated by 2 x buffer or more do not overlap', () => {
     const before = assignment(START - 90 * MS_PER_MINUTE, 60);
     const after = assignment(end + 30 * MS_PER_MINUTE, 60, 'slot/b');
     const booking = { ...emptyBooking, assignments: [before, after] };

@@ -29,7 +29,7 @@ export type OverCapDecision =
  * passes the hard limit, because no allocation could fix
  * that. Negative, fractional, missing or NaN numbers throw INVALID_INPUT.
  */
-// @rule R-HRS-027, R-HRS-037, R-HRS-038, R-HRS-040
+// @rule R-HRS-027, R-HRS-037, R-HRS-038, R-HRS-040, R-CLM-030
 export function decideOverCap(input: OverCapInput): OverCapDecision {
   const r = record('input', input);
   const allocated = count('allocatedMinutes', r['allocatedMinutes']);

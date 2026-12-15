@@ -39,7 +39,6 @@ Rules the engine decides only in part, or whose `verify_by` needs a test kind th
 
 - R-CLM-002: `verify_by` needs a rules-test (security rules emulator); the membership check is a boolean passed in.
 - R-CLM-008: only the unit admin can change caps; role checks live in `policy.update`, not here.
-- R-CLM-009: the week used for caps and ledgers depends on `workweekStartDay`, which is not yet confirmed against the university's payroll week; the ledger side is the Hours engine.
 - R-CLM-022 and R-HRS-010: need load tests of concurrent claims across departments; this engine is pure and single-threaded.
 - R-HRS-002: `verify_by` needs an e2e test of the screen message; the engine only returns `needsOverCapRequest`.
 - R-HRS-034: needs a load test; the hard limit is decided here, the transactional enforcement is in Booking.

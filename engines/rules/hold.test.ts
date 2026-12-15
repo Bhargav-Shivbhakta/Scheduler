@@ -57,18 +57,18 @@ describe('checkHold', () => {
 });
 
 describe('checkHold (2)', () => {
-  it('[R-SRV-012] refuses when the claim itself is not eligible, whatever the survey state', () => {
+  it('[R-CLM-029] refuses when the claim itself is not eligible, whatever the survey state', () => {
     const eligibility = { ok: false as const, reason: 'TIME_CONFLICT' as const };
     expect(refusal(input({ eligibility }))).toBe('HOLD_NOT_ALLOWED:NOT_ELIGIBLE');
   });
-  it('[R-SRV-013] a stale or missing day key counts as zero holds today', () => {
+  it('[R-CLM-026] a stale or missing day key counts as zero holds today', () => {
     expect(refusal(input({ holdsToday: 3, holdsDayKey: '2027-03-07' }))).toBe('OK');
     expect(refusal(input({ holdsToday: 3, holdsDayKey: null }))).toBe('OK');
     expect(refusal(input({ holdsToday: 3, holdsDayKey: '2027-03-08' }))).toBe(
       'HOLD_NOT_ALLOWED:DAILY_LIMIT',
     );
   });
-  it('[R-SRV-013] the day key is the local day, not the UTC day', () => {
+  it('[R-CLM-026] the day key is the local day, not the UTC day', () => {
     const now = Date.UTC(2027, 2, 9, 3, 0); // Mon 19:00 PST, already Tuesday in UTC
     const base = { now, holdsToday: 3, eventStartsAt: now + MS_PER_HOUR };
     expect(refusal(input({ ...base, holdsDayKey: '2027-03-08' }))).toBe(

@@ -69,7 +69,7 @@ const PROBES: ReadonlyArray<readonly [string, unknown]> = [
   ['input null', null],
 ];
 
-it('[R-HRS-034, R-CLM-006, R-CLM-007, R-CLM-011, R-CLM-012] every bad probe throws INVALID_INPUT', () => {
+it('[R-CLM-030] every bad probe throws INVALID_INPUT', () => {
   for (const [name, input] of PROBES) {
     let code = 'DID NOT THROW';
     try {
@@ -98,7 +98,7 @@ const BAD_BUSY = [
   weekly({ lastDate: 5 }),
 ];
 
-it('[R-CLM-003] a malformed busy block throws INVALID_INPUT instead of being skipped', () => {
+it('[R-CLM-030] a malformed busy block throws INVALID_INPUT instead of being skipped', () => {
   for (const block of BAD_BUSY) {
     expect(() => checkEligibility(withBooking({ busy: [block] })), JSON.stringify(block)).toThrow(
       expect.objectContaining({ code: 'INVALID_INPUT' }),
@@ -106,7 +106,7 @@ it('[R-CLM-003] a malformed busy block throws INVALID_INPUT instead of being ski
   }
 });
 
-it('[R-CLM-003, R-HRS-034] documented optional inputs still work', () => {
+it('[R-HRS-037] documented optional inputs still work', () => {
   const noFlag = { ...baseInput() } as Record<string, unknown>;
   delete noFlag['surveysEnabled'];
   expect(checkEligibility(noFlag as never)).toMatchObject({ ok: true });

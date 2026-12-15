@@ -7,23 +7,23 @@ import { MS_PER_DAY } from './types';
 const LA = 'America/Los_Angeles';
 
 describe('weekKeyFor', () => {
-  it('[R-CLM-009] uses ISO weeks, Monday to Sunday', () => {
+  it('[R-HRS-039] uses ISO weeks, Monday to Sunday', () => {
     expect(weekKeyFor(Date.UTC(2027, 2, 8, 20), LA)).toBe('2027-W10'); // Mon
     expect(weekKeyFor(Date.UTC(2027, 2, 14, 20), LA)).toBe('2027-W10'); // Sun
     expect(weekKeyFor(Date.UTC(2027, 2, 15, 20), LA)).toBe('2027-W11'); // Mon
   });
-  it('[R-CLM-009] an event counts in the week of its local start, not UTC', () => {
+  it('[R-HRS-039] an event counts in the week of its local start, not UTC', () => {
     // Sun 2027-03-14 23:30 PDT is Mon 06:30 UTC: local week W10, UTC week W11.
     const instant = Date.UTC(2027, 2, 15, 6, 30);
     expect(weekKeyFor(instant, LA)).toBe('2027-W10');
     expect(weekKeyFor(instant, 'UTC')).toBe('2027-W11');
   });
-  it('[R-CLM-009] handles year boundaries (ISO year differs from calendar year)', () => {
+  it('[R-HRS-039] handles year boundaries (ISO year differs from calendar year)', () => {
     expect(weekKeyFor(Date.UTC(2027, 0, 1, 12), 'UTC')).toBe('2026-W53');
     expect(weekKeyFor(Date.UTC(2024, 11, 30, 12), 'UTC')).toBe('2025-W01');
     expect(weekKeyFor(Date.UTC(2027, 0, 4, 12), 'UTC')).toBe('2027-W01');
   });
-  it('[R-CLM-009] stays correct across both DST transitions', () => {
+  it('[R-HRS-039] stays correct across both DST transitions', () => {
     // US spring forward 2027-03-14 and fall back 2027-11-07.
     expect(weekKeyFor(Date.UTC(2027, 2, 14, 9, 59), LA)).toBe('2027-W10'); // 01:59 PST
     expect(weekKeyFor(Date.UTC(2027, 2, 14, 10, 1), LA)).toBe('2027-W10'); // 03:01 PDT
@@ -38,7 +38,7 @@ describe('weekKeyFor', () => {
 });
 
 describe('weekKeyFor (2)', () => {
-  it('[R-CLM-009] property: a date eight days later is always in a later week', () => {
+  it('[R-HRS-039] property: a date eight days later is always in a later week', () => {
     fc.assert(
       fc.property(fc.integer({ min: Date.UTC(2025, 0, 1), max: Date.UTC(2030, 0, 1) }), (t) => {
         const a = weekKeyFor(t, LA);

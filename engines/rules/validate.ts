@@ -81,6 +81,7 @@ function weeklyBlock(b: Record<string, unknown>): void {
 }
 
 /** Validates the busy-block shape (decision T-17); throws INVALID_INPUT. */
+// @rule R-CLM-030
 export function busyBlock(raw: unknown): BusyBlock {
   const b = record('A busy block', raw);
   if (b['kind'] === 'once') interval('A busy block', b['startsAt'], b['endsAt'], false);

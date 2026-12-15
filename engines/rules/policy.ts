@@ -81,6 +81,7 @@ function parseAlertHours(v: unknown): number[] {
 }
 
 /** Validate a complete unit policy; throws RulesError INVALID_INPUT. */
+// @rule R-CLM-030
 export function validateUnitPolicy(input: unknown): UnitPolicy {
   const p = asRecord(input, UNIT_KEYS);
   const tiers = parseTiers(p['tiers']);
@@ -108,7 +109,7 @@ export function updateUnitPolicy(current: UnitPolicy, patch: unknown): UnitPolic
  * This engine has no roles: the CALLER must supply the ceiling. Only the platform owner may
  * raise it above the default 1200, and the caller audits every change (decision T-20).
  */
-// @rule R-HRS-037, R-HRS-038, R-HRS-039
+// @rule R-HRS-037, R-HRS-038, R-HRS-039, R-CLM-030
 export function validateOrgPolicy(
   input: unknown,
   ceilingMinutes: number = DEFAULT_CEILING_MINUTES,

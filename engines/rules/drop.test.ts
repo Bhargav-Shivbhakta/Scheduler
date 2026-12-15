@@ -26,7 +26,7 @@ describe('checkDrop', () => {
       reason: 'EVENT_STARTED',
     });
   });
-  it('[R-DRP-001] refuses someone who does not hold the slot', () => {
+  it('refuses someone who does not hold the slot', () => {
     expect(checkDrop(input({ assigneeId: 'w2' }))).toMatchObject({
       ok: false,
       reason: 'NOT_ASSIGNEE',

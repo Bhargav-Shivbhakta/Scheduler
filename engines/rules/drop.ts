@@ -27,7 +27,7 @@ export type DropDecision =
  * lateDropHours before the start; exactly that many hours is not late). Every input is
  * validated first; invalid input throws INVALID_INPUT. A drop needs a locked event.
  */
-// @rule R-DRP-001, R-DRP-002, R-DRP-005, R-DRP-006
+// @rule R-DRP-001, R-DRP-002, R-DRP-005, R-DRP-006, R-CLM-030
 export function checkDrop(input: DropInput): DropDecision {
   const raw = record('input', input);
   const event = parseEvent(raw['event']);

@@ -75,7 +75,7 @@ export const conflictCheck: Check = ({ booking, slot, timeZone, unitPolicy }) =>
   return clash || overlapsBusy(slot, booking.busy, timeZone, own) ? 'TIME_CONFLICT' : null;
 };
 
-// @rule R-CLM-006, R-CLM-010
+// @rule R-CLM-006, R-CLM-010, R-HRS-039
 export const weeklyCapCheck: Check = ({ booking, slot, unitPolicy, orgPolicy, timeZone }) => {
   const start = orgPolicy.workweekStartDay;
   const week = weekKeyFor(slot.startsAt, timeZone, start);

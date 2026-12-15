@@ -21,7 +21,7 @@ const open = (id: string, day: number, over: Partial<Parameters<typeof postEvent
     }),
   );
 
-it('[R-CLM-006, R-CLM-009, R-CLM-010] a 4th claim in one local week is refused, whichever unit each claim is in', () => {
+it('[R-CLM-006, R-CLM-010] a 4th claim in one local week is refused, whichever unit each claim is in', () => {
   const w = new FakeWorker('w1');
   const days = [0, 1, 2, 3];
   const events = days.map((d) => open(`e${d}`, d));
@@ -78,7 +78,7 @@ it('[R-HRS-034] work alone past the hard limit is refused even in approval mode'
   });
 });
 
-it('[R-HRS-019] an approved over-cap request lowers grading so the week stays within the limit', () => {
+it('[R-HRS-027] an approved over-cap request lowers grading so the week stays within the limit', () => {
   const e = open('a', 0);
   const w = new FakeWorker('w1', 1180);
   expect(w.claim(e, slotOf(e), MON - DAY)).toMatchObject({ needsOverCapRequest: true });

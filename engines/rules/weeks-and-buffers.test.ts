@@ -57,7 +57,7 @@ it('[R-CLM-003] an event of 24 hours or more checks every local date it covers',
 });
 
 const SUNDAY = Date.UTC(2027, 2, 7, 20); // Sun 12:00 PST
-it('[R-CLM-009, R-HRS-039] a Sunday-start workweek puts Sunday with the following Monday', () => {
+it('[R-HRS-039] a Sunday-start workweek puts Sunday with the following Monday', () => {
   const sun = (i: number) => weekKeyFor(SUNDAY + i * MS_PER_DAY, LA, 7);
   expect([0, 1, 2, 3, 4, 5, 6].map(sun)).toEqual(Array(7).fill(sun(0)));
   expect(sun(7)).not.toBe(sun(0));
@@ -67,7 +67,7 @@ it('[R-CLM-009, R-HRS-039] a Sunday-start workweek puts Sunday with the followin
   expect(() => weekKeyFor(SUNDAY, LA, 8)).toThrow();
 });
 
-it('[R-CLM-009, R-HRS-039] a non-Monday week start stays whole across spring-forward and fall-back', () => {
+it('[R-HRS-039] a non-Monday week start stays whole across spring-forward and fall-back', () => {
   // Sunday-start week of 2027-03-14 (clocks jump 02:00 to 03:00).
   const at = (h: number, m: number) => weekKeyFor(Date.UTC(2027, 2, 14, h, m), LA, 7);
   expect(at(9, 59)).toBe(at(10, 1)); // 01:59 PST and 03:01 PDT
@@ -80,7 +80,7 @@ it('[R-CLM-009, R-HRS-039] a non-Monday week start stays whole across spring-for
   expect(wed(Date.UTC(2027, 10, 10, 9))).not.toBe(wed(Date.UTC(2027, 10, 9, 7, 59)));
 });
 
-it('[R-CLM-009, R-HRS-039] property: seven days from any start day share a key; the day before differs', () => {
+it('[R-HRS-039] property: seven days from any start day share a key; the day before differs', () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 7 }),
@@ -116,7 +116,7 @@ it('[R-CLM-003] the spring-forward gap maps 02:30 to 01:30 (the earlier wall tim
   expect(addDays('2027-02-28', 1)).toBe('2027-03-01');
 });
 
-it('[R-CLM-002, R-CLM-012, R-HRS-034] reason codes map to API errors exactly as decision T-17 (amended)', () => {
+it('[R-CLM-002] reason codes map to API errors exactly as decision T-17 (amended)', () => {
   const notEligible = (reason: EligibilityReason) => ({ code: 'NOT_ELIGIBLE', reason });
   const expected: Record<EligibilityReason, unknown> = {
     SLOT_NOT_OPEN: { code: 'SLOT_TAKEN' },

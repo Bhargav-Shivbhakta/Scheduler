@@ -54,7 +54,7 @@ function throwsInvalid(fn: () => unknown): boolean {
   return false;
 }
 
-it('[R-DRP-001, R-DRP-002] checkDrop rejects bad instants, policy and ids', () => {
+it('[R-CLM-030] checkDrop rejects bad instants, policy and ids', () => {
   const bads = [
     drop({ now: Number.NaN }),
     drop({ now: undefined }),
@@ -79,7 +79,7 @@ it('[R-DRP-001] a drop needs a locked event: any other status is refused', () =>
   expect(checkDrop(drop())).toEqual({ ok: true, late: false });
 });
 
-it('[R-SRV-012, R-SRV-013] checkHold rejects bad instants, counts and day keys', () => {
+it('[R-CLM-030] checkHold rejects bad instants, counts and day keys', () => {
   const bads = [
     hold({ now: Number.NaN }),
     hold({ eventStartsAt: Number.NaN }),
@@ -97,7 +97,7 @@ it('[R-SRV-012, R-SRV-013] checkHold rejects bad instants, counts and day keys',
   for (const b of bads) expect(throwsInvalid(() => checkHold(b))).toBe(true);
 });
 
-it('[R-HRS-027, R-HRS-030] decideOverCap rejects bad numbers and refuses an expired request', () => {
+it('[R-CLM-030, R-HRS-040] decideOverCap rejects bad numbers and refuses an expired request', () => {
   const bads = [
     'allocatedMinutes',
     'workMinutes',
@@ -138,7 +138,7 @@ const wild = fc.oneof(
   fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, -0, undefined, null, '90'),
 );
 
-it('[R-HRS-027] property: with adversarial values it throws INVALID_INPUT or returns a safe answer', () => {
+it('[R-CLM-030] property: with adversarial values it throws INVALID_INPUT or returns a safe answer', () => {
   fc.assert(
     fc.property(wild, wild, wild, wild, (a, w, s, soft) => {
       const input = cap({

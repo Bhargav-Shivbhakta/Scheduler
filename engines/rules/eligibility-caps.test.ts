@@ -40,7 +40,7 @@ describe('caps', () => {
     ];
     expect(reason(baseInput({ booking: { ...emptyBooking, assignments: others } }))).toBe('OK');
   });
-  it('[R-CLM-008] uses the unit policy caps', () => {
+  it('uses the unit policy caps', () => {
     const unitPolicy = { ...DEFAULT_UNIT_POLICY, weeklyClaimCap: 1 };
     const booking = { ...emptyBooking, assignments: [assignment(day(-1), 60)] };
     expect(reason(baseInput({ booking, unitPolicy }))).toBe('WEEKLY_CAP');
