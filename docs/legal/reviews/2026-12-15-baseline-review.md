@@ -228,3 +228,97 @@ Intellectual property
 - SDSU logo and trademark policy: https://brand.sdsu.edu/identity/logos/policy
 - Google Fonts privacy FAQ: https://developers.google.com/fonts/faq/privacy
 - Apple sources as listed in `docs/legal/third-party-ip.md`.
+
+## Re-review 2026-12-15: P-25, P-26
+
+Scope: decisions P-25 and P-26 (`docs/decisions/README.md`), the "Hours ledger and the 20-hour
+rule" section of `docs/product/plan-and-spec.md`, and flow 4 step 3 plus flow 10 of
+`docs/architecture/system-design-pack.md`. Not legal advice; same sources as section 5.
+
+### P-25 Over-20-hour claims need coordinator approval → row 5: **High → Medium**
+
+**What it fixes.** The ISA can no longer cross 20 h with their own checkbox. A named
+coordinator decides, the decision is logged, unanswered requests are declined automatically,
+proctoring alone stays a hard block, and the new copy no longer tells the student to work less
+than assigned. The ISA is no longer the one carrying the employer's duty, and the record now
+shows a human check, not just knowledge of a possible breach. On that basis the High risk is
+closed.
+
+**Residual risk (why it stays Medium).**
+
+1. **Approval is based on planned hours, not actual ones.** The request is made days before the
+   exam, so the "actual timesheet" for that week mostly does not exist yet. What the coordinator
+   is really approving is a promise that the ISA will grade less. CSU's limit is on hours
+   *worked*. If the ISA still does all 14 h of grading, they work 22 h. That breaks CSU policy
+   (no overtime is authorized) and, for an F-1 student, an immigration condition. Either way the
+   hours must be paid.
+2. **Grading load is uneven.** Grading peaks right after exams, which are exactly the weeks with
+   proctoring. "No grading this week" will often be wrong in exam weeks, and the risky case is
+   an ISA doing unpaid grading off the clock to keep up.
+3. **Other campus jobs are invisible.** Both the CSU limit and the F-1 limit cover *all*
+   on-campus appointments. The platform adds up hours across its own departments (T-09), but it
+   cannot see a library or dining job. The coordinator may not see them either.
+4. **Approver authority.** The "department coordinator" (unit_admin) may not be the person HR
+   says can authorize an ISA's hours (the appointment's supervisor of record).
+5. **The reason text is a FERPA record and may hold sensitive data**, for example "I'm sick this
+   week" (health) or anything about visa status.
+6. **Still a working-conditions change.** A new approval step for hours is likely within scope
+   of bargaining. It joins the labor-relations packet in row 4.
+7. **Stale text elsewhere in the design pack.** Flow 4 step 4 still says "the confirmation if
+   any", and flow 6 still says "an hour confirmation is needed". They should say "an over-20
+   request". Please send this to the CTO; this review does not edit those files.
+
+**Changes that would bring it to Low (product, for the CTO):**
+
+- **Approval lowers the allocation.** Approving must record a lower grading allocation for that
+  ISA and that week (`setAllocation` scoped to the `weekKey`), so allocated plus proctoring is
+  at most 20. The ledger and the Monday email then show the lowered figure. There should be no
+  approval that leaves the ledger over 20.
+- **Coordinator confirmation text** (required checkbox, saved with the decision): "I confirm
+  this ISA's grading for the week of {date} is reduced to {n} hours, so their total work this
+  week, including any other campus job, will not exceed 20 hours." Decline stays one tap.
+- **ISA copy after approval:** "Approved. Your grading this week is now {n} hours. Do not
+  grade more than {n} hours this week. If you do, tell your coordinator so your hours are
+  recorded and paid." This keeps grading done off the clock visible and paid instead of hidden.
+- **ISA request screen:** offer preset reasons ("No grading assigned this week", "Grading
+  moved to another week", "Other") with an optional short note. Under the note: "Do not include
+  health, immigration or other personal details." Run the same free-text checks as P-26.
+- **Ask about other jobs without asking about status:** add one line to the request, for
+  everyone: "Do you have another campus job this week?" with Yes / No. If the answer is yes, the
+  coordinator sees "Has another campus job, check total hours." Do not store any reason for
+  the answer, and never ask about visa status.
+- **Who can approve:** an organization setting for which role may decide over-20 requests,
+  default unit_admin, so a university can limit it to supervisors HR names.
+- **After the week:** the coordinator's over-20 list gets a "check actual hours" item after the
+  week ends for each approved request. The record should show whether the real timesheet
+  stayed at or under 20.
+- **Retention:** requests, reasons and decisions follow the row 12 legal hold and retention
+  rules.
+
+**Ask the lawyer and CSU HR:** (a) Is approval based on a lowered allocation enough under CSU
+policy, or must it wait for actual hours? (b) Which role may authorize hours? (c) Does the
+approval step need notice to UAW 4123 (row 4)?
+
+### P-26 No incident field; free-text warning and checks → row 13: **Medium → Low**
+
+**What it fixes.** Removing the incident-report field removes the seat-number problem (row 13),
+which was the main source of student PII. Integrity cases go to the university's own process.
+The warning and checks before saving cover what is left.
+
+**Residual risk.** Pattern checks can't catch everything (for example "the student in the red
+hoodie by the window"), so some student information may still be typed in. That is acceptable
+with these controls:
+
+- Apply the warning and checks to **every** free-text field: survey comments, notes on the exam
+  card, dispute notes, decision notes, over-20 reasons and admin notes.
+- Checks: 9-digit student-ID patterns (the RedID format and similar formats for each
+  organization), words like "seat" or "row" next to a number, and grade patterns. On a match,
+  show the warning and ask the user to edit. Never send or log the rejected text (no
+  analytics, no error reporting, no audit `before` values that contain it).
+- Give the unit admin a way to redact a saved comment, with an audit entry that records that a
+  redaction happened but not the text.
+- Update the spec's privacy rule to match P-26 (the Documentation team).
+
+**New risk levels:** row 5 is Medium, and drops to Low once the changes above are made and the
+lawyer and HR answer questions (a)–(c). Row 13 is Low. Neither one blocks under T-14 now. Row 4
+(labor relations) is still High and still controls the survey and score features.

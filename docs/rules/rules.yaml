@@ -2454,7 +2454,7 @@
   source: "docs/decisions/README.md#product-decisions"
   decision: P-26
   design: ["system-design-pack.md#privacy-and-operations-controls (R-SRV-032)"]
-  verify_by: [unit, e2e]
+  verify_by: [unit, e2e, integration]
   severity: critical
   status: designed
 - id: R-PRV-021
