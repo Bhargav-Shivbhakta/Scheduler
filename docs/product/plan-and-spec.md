@@ -140,7 +140,7 @@ All messages come from the platform. ISAs never email each other, which keeps co
 
 ## Hours ledger and the 20-hour rule
 
-Each ISA has a weekly ledger of allocated grading plus claimed proctoring against a 20-hour cap. Going over 20 is warned about, not blocked, because the platform cannot see the grading hours actually worked.
+Each ISA has a weekly ledger of allocated grading plus claimed proctoring against a 20-hour cap. A claim that would go over 20 hours becomes a request that the department coordinator approves after checking the ISA's actual timesheet, because the platform cannot see the grading hours actually worked.
 
 | Ledger line | Example | Source |
 | --- | --- | --- |
@@ -152,11 +152,11 @@ Each ISA has a weekly ledger of allocated grading plus claimed proctoring agains
 **Rules**
 
 1. Up to 20 hours: no message.
-2. Over 20 (allocated grading plus proctoring): a bold warning, for example "This may put you over 20 hours this week (14 grading allocated + 8 proctoring = 22). SDSU's limit is 20 hours per week. Only claim this if you won't actually work your full grading hours."
-3. To continue, the ISA ticks "I confirm my total hours this week will not exceed 20." The confirmation is saved with a timestamp.
+2. Over 20 (allocated grading plus proctoring): the claim is held as a request, and the ISA sees, for example: "This would bring you to 22 hours this week (14 grading allocated + 8 proctoring). The limit is 20. If you are not doing all your grading hours this week, tell your coordinator why and request approval."
+3. To continue, the ISA writes a short reason (for example "No grading this week") and sends the request. The slot is held for them until the coordinator decides. The department coordinator checks the ISA's actual timesheet and approves or declines; either way the ISA is notified, and the request, reason and decision are saved with timestamps. Unanswered requests expire 24 hours before the exam and the slot reopens.
 4. Hard limit: proctoring alone can never go over 20 hours in a week, because the platform knows those hours exactly.
 5. Every Monday morning, each ISA gets an email with their week, for example "14 grading allocated, 6 proctoring claimed."
-6. The admin sees a for-information list of ISAs whose allocated plus claimed hours go over 20. Nobody is blocked by it.
+6. The coordinator sees a list of pending over-20 requests and of ISAs whose allocated plus claimed hours go over 20.
 
 The platform never asks for or stores visa or immigration status. One rule applies to everyone.
 
@@ -189,7 +189,7 @@ Attendance is proved with a rotating code, both sides fill a survey after every 
 2. ISAs can dispute any rating, and the admin reviews it.
 3. A low score leads to coaching or training first, not automatic penalties.
 4. Professors cannot see other professors' ratings of an ISA.
-5. Incident reports use seat numbers, never student names. Real cheating cases go through SDSU's official academic integrity process.
+5. There is no incident-report field in release 1: a seat number with the exam, room and date could identify a student. Surveys link to the university's own academic integrity process instead, and free-text fields say "Do not enter student names, IDs, seat numbers or grades."
 6. HR and the department approve the surveys and score before launch.
 
 ## Notifications

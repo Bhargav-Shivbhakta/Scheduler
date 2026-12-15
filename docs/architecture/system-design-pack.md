@@ -138,7 +138,7 @@ In one transaction per event: if `lockedAt` is empty, set it, set status `locked
 
 1. Read: the slot, its private assignment, the event, both policies, the worker's booking record for the term, and the ledger for that week. No queries; every value is in those documents.
 2. Reject with a typed error if: slot not open (an expired hold counts as open); event not locked or already started; worker not an active member; offering in `enrolledOfferingIds`; time overlaps a `busyInterval` or another assignment; weekly or daily cap reached; proctoring minutes would pass `proctoringHardWeeklyMinutes`; `pendingSurveyCount` > 0.
-3. If allocated plus proctoring minutes would pass `softWeeklyMinutes`, the request must carry a confirmation for this slot and these minutes, else reject with `NEEDS_HOUR_CONFIRMATION`.
+3. If allocated plus proctoring minutes would pass `softWeeklyMinutes`, the slot is not assigned. The request must carry a reason, else it is rejected with `NEEDS_HOUR_REASON`. With a reason, the same transaction marks the slot held for this worker, writes an over-cap request (`overCapRequests/{id}`: slotPath, personId, projectedMinutes, reason, status pending, expiresAt = exam start − 24 h) and queues a notice to the unit admins (the department coordinators). Flow 10 decides it.
 4. Write: slot `assigned` (`version + 1`), private assignment, booking record (new assignment, counts), ledger minutes, the confirmation if any, audit entry, `slot.claimed` event, calendar-feed refresh message.
 
 When two workers claim the last slot at once, the server transactions lock the slot: one commits, the other retries, sees `assigned` and gets `SLOT_TAKEN` with similar slots. After 5 attempts with jittered back-off the caller gets `BUSY_RETRY`.
@@ -172,6 +172,13 @@ Only a worker with a pending survey, on a slot whose exam is within 72 hours, ca
 
 A busy block that overlaps a slot the worker already holds is saved with a warning, and the worker is asked to drop that slot or keep it.
 
+**10. Over-20 request**
+
+1. A unit admin (department coordinator) opens the request, checks the ISA's actual timesheet outside the platform, and approves or declines with an optional note (`overcap.decide`).
+2. Approve: one transaction re-runs every claim check except the soft limit, assigns the slot, records the decision with the approver and time, and notifies the ISA. Decline: the hold is released, the slot reopens and the ISA is notified.
+3. A request still pending at `expiresAt` is declined automatically by the Close out job, and the slot reopens.
+4. Requests, reasons and decisions are FERPA records: readable by the ISA and unit admins only, audited, never used in the Proctor Score.
+
 ## API contracts
 
 The browser calls HTTPS callable Cloud Functions only, protected by App Check. Each one takes full resource paths, checks organization, unit, role and (for host actions) ownership, validates its input against a schema, and returns a result or a typed error.
@@ -181,7 +188,7 @@ The browser calls HTTPS callable Cloud Functions only, protected by App Check. E
 | `events.create` | host of the offering | offeringPath, kind, startsAt, endsAt, locationIds\[\], inPerson, extraSlots | event (locked and open if short notice) |
 | `events.update` / `events.cancel` | host before lock; unit\_admin after | eventPath, patch or reason, version | event |
 | `slots.listOpen` | worker | range? | open slots with eligibility reason |
-| `slots.claim` | worker | slotPath, confirmation? (slotPath, projectedMinutes) | assignment |
+| `slots.claim` | worker | slotPath, overCapReason? | assignment |
 | `slots.drop` | assignee | slotPath | slot, late flag |
 | `slots.hold` | worker with a pending survey | slotPath | holdUntil |
 | `busy.add` / `busy.remove` | worker (own) | interval or pattern / id | busy block |
@@ -199,6 +206,7 @@ The browser calls HTTPS callable Cloud Functions only, protected by App Check. E
 | `units.create` / `admins.appoint` | org\_admin | name / unitPath, personId | unit / membership |
 | `reports.coverage` / `.forecast` / `.hours` / `.overCap` / `.noExams` | unit\_admin; org\_admin for whole org | path, range or termId | data, or export as a short-lived signed URL |
 | `org.export` / `org.delete` | org\_admin, with platform confirmation | — | export file / deletion job |
+| overcap.decide | unit\_admin (department coordinator) | requestId, approve or decline, note? | request with decision; assignment if approved |
 
 The calendar feed is a plain HTTPS endpoint, `/ics/{token}`; only a hash of the token is stored, and rotating it ends the old URL.
 
@@ -213,7 +221,7 @@ The calendar feed is a plain HTTPS endpoint, `/ics/{token}`; only a hash of the 
 | `EVENT_STARTED` | Exam has started; claims and drops are closed |
 | `SLOT_TAKEN` | Slot was claimed first; similar slots attached |
 | `NOT_ELIGIBLE` | With a reason: time conflict, enrolled in course, weekly cap, daily cap, survey pending |
-| `NEEDS_HOUR_CONFIRMATION` | Allocated plus claimed hours go over the soft limit; confirmation required for this claim |
+| `NEEDS_HOUR_REASON` | Allocated plus claimed hours go over the soft limit; send a reason to request coordinator approval |
 | `HOUR_CAP_HARD` | Proctoring alone would go over the hard limit |
 | `HOLD_NOT_ALLOWED` | No pending survey, exam not within 72 hours, or hold limit reached |
 | `CODE_INVALID` | Wrong or expired check-in code |
@@ -355,7 +363,7 @@ These controls cover rules from the rules catalog (`docs/rules/rules.yaml`) that
 | Rule | Control |
 | --- | --- |
 | R-HRS-018, R-PRV-004: no visa or immigration status | No field, form or import column for it exists. The Import engine rejects any column whose header matches visa, immigration, citizenship or residency terms, and shows why. |
-| R-SRV-032: no student names in incident reports | The incident form has a seat-number field and a short free-text note limited to 280 characters, with a visible rule "Use seat numbers, never names". Notes are scanned against the course offering's roster-free name list (instructor, ISAs) and common name patterns; a likely name blocks submission with a plain message. |
+| R-SRV-032: no student-identifying data in reports (decision P-26) | No incident-report field in release 1: a seat number with exam, room and date could identify a student. Surveys link to the university's academic integrity process. Every free-text field (survey comments, exam notes, over-20 reasons) shows "Do not enter student names, IDs, seat numbers or grades", is limited to 280 characters, and is checked for ID-like numbers and name patterns before saving. |
 | R-PRV-011: data only used to run the service | Written into the data agreement and the privacy policy. No analytics or AI service receives customer data; product analytics are aggregate counts per organization only. |
 | R-PRV-014: secrets never logged | A structured logger with an allow-list of fields; check-in codes, tokens, HMAC keys and calendar tokens are never passed to it; CI test scans log output from the test suite for code-like and token-like strings. |
 | R-IMP-018: idempotent re-import | Records are matched on natural keys (term + classNbr + section for offerings, emailLower for people, person + source + pattern for busy blocks). A re-import updates in place and reports added, changed and removed rows before commit. |

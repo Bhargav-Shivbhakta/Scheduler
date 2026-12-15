@@ -27,7 +27,7 @@ and integration into a larger platform.
 
 | Role | Who |
 | --- | --- |
-| CEO, product owner | Bhargav Uday Shivbhakta (SDSU MS CS student, CS 160 lecturer) |
+| CEO, product owner | Bhargav Uday Shivbhakta |
 | CTO / architect | Claude (Opus) |
 | Teams | AI agent teams — see `docs/process/teams-and-workflow.md` |
 
