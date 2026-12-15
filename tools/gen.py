@@ -22,8 +22,11 @@ w('TextField/preview.html',page('<!-- @dsCard group="Inputs" height=260 subtitle
  '</div></div>',js='''stage(h(S.TextField,{label:"Email",type:"email",placeholder:"you@sdsu.edu"}),h(S.TextField,{label:"Check-in code",inputMode:"numeric",autoComplete:"one-time-code",help:"Enter the 6 digits shown on the screen."}),h(S.TextField,{label:"Check-in code",defaultValue:"48291",error:"That code has 5 digits. Enter all 6."}))'''))
 w('StatusBadge/preview.html',page('<!-- @dsCard group="Status" height=96 subtitle="Every status carries a word and an icon" -->','StatusBadge',
  '<div class="sc-stage">'+''.join(badge(*b) for b in B)+'</div>',js='''h("div",{className:"sc-stage"},["open","assigned","checked-in","no-show","cancelled","locked"].map(function(k){return h(S.StatusBadge,{key:k,status:k})}))'''))
-card=lambda n,wh,r,left,extra='',st='': ('<article class="sc-card" aria-labelledby="%s"><div class="sc-card__head"><h3 class="sc-card__title" id="%s">%s</h3>%s</div><p class="sc-card__meta">%s</p><p class="sc-card__meta">%s &middot; <strong>%s</strong></p>%s</article>'%(
- n.lower().replace(' ','-'),n.lower().replace(' ','-'),n,st,wh,r,left,extra))
+cnt=[0]
+def card(n,wh,r,left,extra='',st=''):
+  cnt[0]+=1; nid='slotcard-%d'%cnt[0]
+  return ('<article class="sc-card" aria-labelledby="%s"><div class="sc-card__head"><h3 class="sc-card__title" id="%s">%s</h3>%s</div><p class="sc-card__meta">%s</p><p class="sc-card__meta">%s &middot; <strong>%s</strong></p>%s</article>'%(
+ nid,nid,n,st,wh,r,left,extra))
 claim=lambda n:'<button type="button" class="sc-btn sc-btn--primary sc-btn--block" aria-label="Claim a slot for %s">Claim slot</button>'%n
 w('SlotCard/preview.html',page('<!-- @dsCard group="Scheduling" height=420 subtitle="Open, last slot, full" -->','SlotCard',
  '<div class="sc-stage"><div class="sc-stack">'

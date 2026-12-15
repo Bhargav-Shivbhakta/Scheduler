@@ -75,7 +75,7 @@
     var code = String(p.code);
     var shown = code.slice(0, 3) + ' ' + code.slice(3);
     var expired = s <= 0;
-    var label = p.label || 'Check-in code for ' + p.isaName;
+    var label = p.label || (p.isaName ? 'Check-in code for ' + p.isaName : 'Check-in code');
     return h('section', { className: cx('sc-code', p.className), 'aria-label': label },
       h('p', { className: 'sc-code__label' }, label),
       h('p', { className: 'sc-code__digits', role: 'img', 'aria-label': code.split('').join(' ') }, shown),
