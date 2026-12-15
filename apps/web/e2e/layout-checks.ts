@@ -23,22 +23,27 @@ export const VIEWPORTS: readonly Viewport[] = [
   { name: 'tv 3840x2160', width: 3840, height: 2160 },
 ];
 
-/** Returns a description of every horizontal overflow or clipped-text problem on the page. */
+/** Returns a description of every overflow or clipped-text problem on the page. */
 export async function findLayoutProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const problems: string[] = [];
     const doc = document.documentElement;
-    if (doc.scrollWidth > window.innerWidth) {
-      problems.push(`page scrolls horizontally (${doc.scrollWidth} > ${window.innerWidth})`);
+    if (doc.scrollWidth > doc.clientWidth) {
+      problems.push(`page scrolls horizontally (${doc.scrollWidth} > ${doc.clientWidth})`);
     }
+    const clips = (v: string) => v === 'hidden' || v === 'clip';
     for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
       const hasText = Array.from(el.childNodes).some(
         (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== '',
       );
+      if (!hasText) continue;
       const style = getComputedStyle(el);
-      const clips = ['hidden', 'clip'].includes(style.overflowX);
-      if (hasText && clips && el.scrollWidth > el.clientWidth) {
-        problems.push(`text clipped in <${el.tagName.toLowerCase()}>`);
+      const name = el.tagName.toLowerCase();
+      if (clips(style.overflowX) && el.scrollWidth > el.clientWidth) {
+        problems.push(`text clipped horizontally in <${name}>`);
+      }
+      if (clips(style.overflowY) && el.scrollHeight > el.clientHeight) {
+        problems.push(`text clipped vertically in <${name}>`);
       }
     }
     return problems;

@@ -9,7 +9,8 @@ declare const self: { __WB_MANIFEST: Manifest; skipWaiting: () => Promise<void> 
 void self.skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
-precacheAndRoute([...self.__WB_MANIFEST, { url: '/offline.html', revision: 'v1' }]);
+// offline.html is in the injected manifest (public/ files match globPatterns).
+precacheAndRoute(self.__WB_MANIFEST);
 
 const pages = new NetworkFirst({ cacheName: 'pages', networkTimeoutSeconds: 4 });
 
@@ -18,7 +19,7 @@ registerRoute(
     try {
       return await pages.handle(options);
     } catch {
-      return (await matchPrecache('/offline.html')) ?? Response.error();
+      return (await matchPrecache('offline.html')) ?? Response.error();
     }
   }),
 );
