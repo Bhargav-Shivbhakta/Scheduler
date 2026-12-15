@@ -18,3 +18,4 @@ On the professor's phone only. The professor taps an ISA's name and the screen s
 - Do keep the bar linear and calm. No pulsing, no red flash. Under reduced motion it steps without a transition.
 - Don't keep a code on screen after it expires.
 - Don't reuse a code for another ISA.
+- Layout: the digits scale with the container (`100cqi / 5.4`, up to 48px) and never wrap; they fit at 240px.

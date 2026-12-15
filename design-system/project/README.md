@@ -29,7 +29,7 @@ There is no logo. Set the name "Scheduler" in plain type: `display` or `heading`
 
 **Radius and shadow.** `radius-sm` 4 for badges and checkboxes, `radius-md` 8 for buttons and fields, `radius-lg` 12 for cards and banners, `radius-full` only for progress bars. Cards rest on a `line` hairline and `shadow-sm`; `shadow-md` is for sheets, menus and the undo toast. No other shadows, no gradients, no glass, no coloured side borders on cards.
 
-**Layout.** Mobile-first: ISAs use phones. One job per screen. The primary action is one tap away and sits at the bottom within thumb reach, full width. One column under 640px; at most two columns above. Content max width 640px for ISA flows; admin tables can run wider. Touch targets are at least `size-touch` (44px). Screens open with a large title (`display` or `title`), use a bottom tab bar on mobile and sheets for secondary tasks. Generous whitespace is the design.
+**Layout.** Mobile-first: ISAs use phones. One job per screen. The primary action is one tap away and sits at the bottom within thumb reach, full width. One column under 640px; at most two columns above. Content max width 640px for ISA flows; admin tables can run wider. Touch targets are at least `size-touch` (44px); see Layout on every screen. Screens open with a large title (`display` or `title`), use a bottom tab bar on mobile and sheets for secondary tasks. Generous whitespace is the design.
 
 **Focus.** The focus ring is solid `focus-ring`, 2px wide after a 2px gap in the page colour, at least 3:1 on every surface. Never remove it.
 
@@ -65,6 +65,31 @@ Target WCAG 2.1 AA. Text 4.5:1, large text and controls 3:1, tap targets at leas
 ## Iconography
 
 No brand icons exist. As a substitute, use Lucide (https://lucide.dev, ISC licence), pinned to `lucide-static@0.469.0`: outline icons, 24px grid, 2px stroke, round caps and joins, `currentColor`. Draw them at 16px next to text and 20px in banners. The components inline the few they need (circle, user, check, x, ban, lock, triangle-alert). Pair every icon with a word; icons never stand alone except in the top bar. Do not use emoji or filled icons. Replace Lucide when the brand commissions its own set. SF Symbols are licensed only for apps on Apple platforms, so they never appear on the web; a future native iOS app may use them there only.
+
+## Layout on every screen
+
+The web app must work on every screen with no text overflow, no clipping and no horizontal scroll: flip phones (240 by 320), small and large phones, foldables (folded and unfolded, book-style and tri-fold), tablets in both orientations, laptops, monitors of 2560px and wider, 4K, and TVs. Design mobile-first and add room as it appears.
+
+**Breakpoints** (`bp-xs` 240, `bp-sm` 360, `bp-md` 600, `bp-lg` 900, `bp-xl` 1200, `bp-2xl` 1600, `bp-tv` 1920). Content widths: `content-reading` (68ch) for running text and `content-app` (1440px) for the app container. Media queries cannot read custom properties, so `bundle.css` repeats these numbers.
+
+**Components adapt to their container, not the viewport.** Wrap a screen in `.sc-page` (a named container `sc` with `content-app` max width, centred, and safe-area padding). Cards, banners, the code and the NavBar change with `@container sc (max-width: 359px)` and `(min-width: 640px)`. Use `.sc-grid` for lists: `repeat(auto-fit, minmax(min(100%, 16rem), 1fr))` reflows from one column to many with no breakpoints.
+
+**Fluid type with `clamp()`.** Classes `.sc-display` 28 to 40px, `.sc-title` 22 to 28px, `.sc-heading` 18 to 20px. `body` stays 16px, `body-small` 14px, `caption` 12px. Body is never below 14px and caption never below 12px. All sizes scale with the user's text settings and with `--sc-scale` on TV.
+
+**Layout per device class**
+- **Flip phone (320px and below):** one column; no glass blur (solid `surface-raised`); `size-touch` becomes 48px; full-width buttons; compact NavBar; nothing depends on hover.
+- **Phone:** one column, one job per screen, bottom tab bar (`GlassSurface as="nav"` with `.sc-tabbar`, which respects the home indicator).
+- **Foldable:** use `@media (horizontal-viewport-segments: 2)` to put list and detail on separate panes, and 3 segments for tri-folds, with `.sc-shell` sized by `env(viewport-segment-width N 0)` and a column gap equal to the hinge. Never place content across the hinge. `vertical-viewport-segments: 2` stacks panes for a horizontal fold. Unfolded is just a tablet.
+- **Tablet:** two panes in landscape (list and detail), one column in portrait.
+- **Laptop and desktop (900px and up):** sidebar plus content; three panes from 1200px.
+- **Large monitor (1600px and up):** content stays centred at `content-app`; lines never stretch past `content-reading`.
+- **TV (10-foot):** set `data-device="tv"` on the root, or it applies on 1920px+ screens without hover. Type and targets scale by `scale-tv` (1.5), `size-touch-tv` (56px) is the minimum target, overscan-safe margins are 5%, every control shows a 4px focus ring, focus order follows reading order so arrow keys and a D-pad work, and nothing needs hover or a pointer.
+
+**Text rules.** Set `overflow-wrap: anywhere` on user data (names, rooms, course codes); components already do. Put `min-width: 0` on flex and grid children. Never give a text container a fixed height. Truncate only with `.sc-truncate` and the full text in a `title` or accessible name. Numbers use tabular figures. The 6-digit check-in code scales with its container (`100cqi / 5.4`, up to 48px) and never wraps.
+
+**Safe areas and zoom.** Set `viewport-fit=cover` in the viewport meta so `env(safe-area-inset-*)` is available; the NavBar, `.sc-page` and `.sc-tabbar` use it for notches and home indicators. The layout supports 200% browser zoom and user font-size settings without overflow (WCAG 1.4.4) and reflows at 320 CSS px (WCAG 1.4.10).
+
+**Installable.** The web app is installable on iPhone and Android: serve a web app manifest (`display: standalone`, `theme_color` and `background_color` from `surface`), `apple-mobile-web-app-capable`, and `apple-touch-icon`. No brand icons exist yet, so the 192px, 512px and maskable icons are still to be designed.
 
 ## Glass
 

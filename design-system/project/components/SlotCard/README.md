@@ -18,3 +18,4 @@ In the ISA's list of open exams, one column on mobile. Claiming from a card is o
 - Do keep cards the same height within a list.
 - Don't add more actions to the card. Details belong on a separate screen reached from elsewhere.
 - Don't colour the whole card by status.
+- Layout: the card adapts to its container (compact padding and a stacked title and badge below 360px); long names, rooms and codes wrap and never overflow.

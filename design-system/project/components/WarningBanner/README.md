@@ -16,3 +16,4 @@ Only when a rule may be broken and the user is still allowed to proceed. If the 
 - Do keep the icon and the word "may" or "will" accurate.
 - Don't pre-check the box.
 - Don't use it for success or tips.
+- Layout: text and the checkbox label wrap at any width; the checkbox row is at least `size-touch` tall.

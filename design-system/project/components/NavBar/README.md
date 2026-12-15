@@ -15,3 +15,4 @@ At the top of each screen, pinned (`position: sticky; top: 0`) so content scroll
 - Do keep one action. A second action belongs in the screen body.
 - Don't put icons alone in the bar; the action is a word.
 - Don't use it as a hero. It stays 56px tall.
+- Layout: the title wraps and the action stays at least `size-touch`; the bar pads for the notch with `env(safe-area-inset-*)` and compacts at 320px and below.
