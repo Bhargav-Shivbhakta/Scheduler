@@ -20,10 +20,10 @@ c("accent-text","acctext","Accent-coloured text and links "+G+" and on `accent-s
 c("focus-ring","focus","Keyboard focus ring: a solid 2px line after a 2px gap in the page colour. At least 3:1 on `surface`, `surface-raised`, `surface-sunken`, `accent-soft`, `warning-soft` and `danger-soft`."),
 c("success","succ","Checked-in status: blue, taken from Okabe and Ito, so it stays apart from `danger` for red-green colour blindness. Text and icon "+G+" and on `success-soft`. Always paired with the word and a check icon."),
 c("success-soft","succsoft","Tint behind the Checked in badge. Text on it: `success`."),
-c("danger","dang","No-show and destructive status, error text, destructive button fill. Vermillion from Okabe and Ito, darkened. In the SDSU themes it shifts toward orange (#A85200 light, #FFA05A dark) so it never reads as the SDSU red: distance to the accent is CIE76 38 in `sdsu-light` and 46 in `sdsu-dark`, and the word and icon stay. Text "+G+" and on `danger-soft`. Always paired with a word and an icon."),
+c("danger","dang","No-show and destructive status, error text, destructive button fill. Vermillion from Okabe and Ito, darkened. In the SDSU themes it shifts toward orange (#A85200 light, #F77F3A dark) so it never reads as the SDSU red: distance to the accent is CIE76 38 in `sdsu-light` and 44 in `sdsu-dark`, and the word and icon stay. Text "+G+" and on `danger-soft`. Lightness (CIELAB L) sits 17 below `warning` in `sdsu-light` and 21 below it in `sdsu-dark`, so the two stay apart for deutan and protan users. Always paired with a word and an icon."),
 c("danger-soft","dangsoft","Tint behind the No-show badge and error messages. Text on it: `danger`."),
 c("on-danger","ondang","Text and icons on a `danger` fill (destructive button)."),
-c("warning","warn","Warning text and icon: the 20-hour banner. Dark amber in light, bright amber in dark. Text "+G+" and on `warning-soft`. Always paired with a word and an icon."),
+c("warning","warn","Warning text and icon: the 20-hour banner. Dark amber in light, bright amber in dark (darker and lighter again in the SDSU themes, to keep its lightness apart from `danger`). Text "+G+" and on `warning-soft`. Always paired with a word and an icon."),
 c("warning-soft","warnsoft","Background of the warning banner. Text on it: `warning`, `ink`."),
 ]
 t={"name":"Scheduler","version":1,
@@ -43,6 +43,6 @@ t={"name":"Scheduler","version":1,
 (4,"Icon-to-label gap, badge padding."),(8,"Tight stacks, gap between related controls."),(12,"Field padding, gap inside a card row."),(16,"Card padding on mobile, default gap between blocks."),(24,"Gap between cards and sections."),(32,"Screen margins on tablet and up, space around a primary action."),(48,"Between major regions."),(64,"Hero and empty-state breathing room.")],1)]},
 "radius":{"tokens":[{"name":"radius-sm","value":"4px","usage":"Badges, checkboxes."},{"name":"radius-md","value":"8px","usage":"Buttons, text fields."},{"name":"radius-lg","value":"12px","usage":"Cards, banners, sheets."},{"name":"radius-full","value":"999px","usage":"Progress bars and pills only."}]},
 "shadow":{"tokens":[
-{"name":"shadow-sm","value":{"light":"0 1px 2px rgba(26,25,23,0.06)","dark":"0 1px 2px rgba(0,0,0,0.4)"},"usage":"Resting cards. Pair with a `line` border."},
-{"name":"shadow-md","value":{"light":"0 8px 24px rgba(26,25,23,0.10)","dark":"0 8px 24px rgba(0,0,0,0.5)"},"usage":"Sheets, menus and the undo toast only."}]}}
+{"name":"shadow-sm","value":{"light":"0 1px 2px rgba(26,25,23,0.06)","dark":"0 1px 2px rgba(0,0,0,0.4)","sdsu-light":"0 1px 2px rgba(26,25,23,0.06)","sdsu-dark":"0 1px 2px rgba(0,0,0,0.4)"},"usage":"Resting cards. Pair with a `line` border."},
+{"name":"shadow-md","value":{"light":"0 8px 24px rgba(26,25,23,0.10)","dark":"0 8px 24px rgba(0,0,0,0.5)","sdsu-light":"0 8px 24px rgba(26,25,23,0.10)","sdsu-dark":"0 8px 24px rgba(0,0,0,0.5)"},"usage":"Sheets, menus and the undo toast only."}]}}
 json.dump(t,open('/home/claude/scheduler/project/tokens.json','w'),indent=1)

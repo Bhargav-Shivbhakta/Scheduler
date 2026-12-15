@@ -47,3 +47,12 @@ Minor findings: danger vs warning too close for deuteranopia/protanopia in sdsu-
 lightness); README wording ("every theme"; danger exception; SDSU themes also change ink and focus
 ring); shadow tokens missing SDSU theme values. **Verdict: approve after minor fixes** — fixes sent
 to the Design team, including the optional danger/warning lightness separation.
+
+## Round 4 — final colour check
+
+Fixes: sdsu-light danger #A85200 / warning #554000; sdsu-dark danger #F77F3A / warning #F5D878;
+README wording; SDSU shadow values. Verifier: contrast passes everywhere; danger vs warning now
+separated by lightness (sdsu-light L 45 vs 28, sdsu-dark L 66 vs 87) and distinct under simulated
+protan/deutan/tritan. Accepted minors: sdsu-dark danger vs accent close for tritanopia only (word +
+icon carry it); sdsu-light warning text is a dark brown close to ink, but the amber banner, border
+and triangle icon carry the meaning. **Verdict: Approve.** Waiting for CEO approval.

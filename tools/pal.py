@@ -7,8 +7,8 @@ P={
  accent='#5cc0a3',accenth='#78d0b6',onacc='#0a1d17',accsoft='#16302a',acctext='#74cdb2',focus='#f2efea',
  succ='#6cb4ea',succsoft='#112a3d',dang='#ff9460',dangsoft='#3b1f11',ondang='#2a0f00',warn='#e9bb52',warnsoft='#33270b')}
 
-P['sdsu-light']=dict(P['light'],ink='#2d2828',focus='#2d2828',accent='#a6192e',accenth='#861424',onacc='#ffffff',accsoft='#fbe8eb',acctext='#a6192e',dang='#a85200',dangsoft='#fdecd9')
-P['sdsu-dark']=dict(P['dark'],accent='#ff6f86',accenth='#ff8ea0',dang='#ffa05a',onacc='#2a0509',accsoft='#3a1219',acctext='#ff9cac')
+P['sdsu-light']=dict(P['light'],ink='#2d2828',focus='#2d2828',accent='#a6192e',accenth='#861424',onacc='#ffffff',accsoft='#fbe8eb',acctext='#a6192e',dang='#a85200',warn='#554000',dangsoft='#fdecd9')
+P['sdsu-dark']=dict(P['dark'],accent='#ff6f86',accenth='#ff8ea0',dang='#f77f3a',warn='#f5d878',onacc='#2a0509',accsoft='#3a1219',acctext='#ff9cac')
 def lum(h):
     h=h.lstrip('#');c=[int(h[i:i+2],16)/255 for i in(0,2,4)]
     c=[x/12.92 if x<=.03928 else((x+.055)/1.055)**2.4 for x in c];return .2126*c[0]+.7152*c[1]+.0722*c[2]
