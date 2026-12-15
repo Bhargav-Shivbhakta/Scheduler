@@ -13,7 +13,7 @@ describe('FirebaseAuthPort', () => {
           auth_time: 5,
           orgId: 'o1',
           pid: 'p1',
-          amr: ['mfa', 7],
+          mfa: true,
           platformOwner: true,
           firebase: { tenant: 't-1', sign_in_second_factor: 'totp' },
         });
@@ -31,7 +31,7 @@ describe('FirebaseAuthPort', () => {
       pid: 'p1',
       tenantId: 't-1',
       secondFactor: 'totp',
-      amr: ['mfa'],
+      mfa: true,
       platformOwner: true,
     });
     await port.revokeRefreshTokens('u');

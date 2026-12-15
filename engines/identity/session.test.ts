@@ -122,12 +122,18 @@ describe('resolveSession: multi-factor for admins', () => {
     ).toBe('MFA_REQUIRED');
   });
 
-  it('[R-SEC-006] the IdP amr value named by the organization counts as a second factor', async () => {
-    w.store.seed('orgs/orgA', { ...(await w.store.get<object>('orgs/orgA')), mfaAmrValue: 'mfa' });
-    w.auth.issue('amr', token({ secondFactor: undefined, amr: ['pwd', 'mfa'] }));
-    expect((await resolveSession('amr', w.deps)).units).toEqual({ u1: ['unit_admin'] });
-    w.auth.issue('amr2', token({ secondFactor: undefined, amr: ['pwd'] }));
-    expect((await resolveSession('amr2', w.deps)).mfaRequired).toBe(true);
+  it('[R-SEC-006] the mfa claim set at sign-in counts, with no amr on the token', async () => {
+    w.auth.issue('claim', token({ secondFactor: undefined, mfa: true }));
+    expect((await resolveSession('claim', w.deps)).units).toEqual({ u1: ['unit_admin'] });
+  });
+
+  it('[R-SEC-006] a token with neither a second factor nor the mfa claim is denied admin', async () => {
+    w.auth.issue('none', token({ secondFactor: undefined, mfa: false }));
+    w.auth.issue('amrOnly', token({ secondFactor: undefined, amr: ['mfa'] }));
+    for (const t of ['none', 'amrOnly']) {
+      const ctx = await resolveSession(t, w.deps);
+      expect(ctx).toMatchObject({ units: {}, mfaRequired: true });
+    }
   });
 
   it('[R-SEC-006] workers need no second factor', async () => {

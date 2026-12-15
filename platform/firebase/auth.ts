@@ -7,7 +7,7 @@ export interface VerifiedTokenRead {
   readonly pid?: unknown;
   readonly tenantId?: string;
   readonly secondFactor?: string;
-  readonly amr?: readonly string[];
+  readonly mfa?: boolean;
   readonly platformOwner?: boolean;
 }
 
@@ -17,9 +17,6 @@ export class FirebaseAuthPort {
 
   async verifyIdToken(idToken: string, checkRevoked: boolean): Promise<VerifiedTokenRead> {
     const t = await this.auth.verifyIdToken(idToken, checkRevoked);
-    const amr = Array.isArray(t.amr)
-      ? t.amr.filter((x): x is string => typeof x === 'string')
-      : undefined;
     return {
       uid: t.uid,
       authTime: t.auth_time,
@@ -27,7 +24,7 @@ export class FirebaseAuthPort {
       pid: t.pid,
       tenantId: t.firebase.tenant,
       secondFactor: t.firebase.sign_in_second_factor,
-      amr,
+      mfa: t.mfa === true,
       platformOwner: t.platformOwner === true,
     };
   }

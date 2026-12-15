@@ -31,8 +31,8 @@ export interface VerifiedToken {
   readonly tenantId?: string;
   /** Present when a second factor was used (`firebase.sign_in_second_factor`). */
   readonly secondFactor?: string;
-  /** Authentication methods the IdP asserted (`amr`). */
-  readonly amr?: readonly string[];
+  /** The `mfa: true` custom claim set at sign-in from the IdP's amr evidence. */
+  readonly mfa?: boolean;
   /** Custom claim set out of band on platform-owner accounts. */
   readonly platformOwner?: boolean;
 }
