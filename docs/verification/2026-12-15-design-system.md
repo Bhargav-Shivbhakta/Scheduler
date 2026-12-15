@@ -56,3 +56,17 @@ separated by lightness (sdsu-light L 45 vs 28, sdsu-dark L 66 vs 87) and distinc
 protan/deutan/tritan. Accepted minors: sdsu-dark danger vs accent close for tritanopia only (word +
 icon carry it); sdsu-light warning text is a dark brown close to ink, but the amber banner, border
 and triangle icon carry the meaning. **Verdict: Approve.** Waiting for CEO approval.
+
+## Round 5 — glass material and Apple-licensing rules (decisions P-23, P-24)
+
+Added: glass-fill (70%), glass-fill-strong (92%), glass-border, glass-shadow, blur and saturate
+tokens, size-touch 44 px; GlassSurface, NavBar, SlotCard glass variant; opaque fallbacks for no
+backdrop-filter, reduced transparency and increased contrast; system font stack (Apple devices
+render their own SF, others Geist); README Glass and Third-party IP sections.
+
+Verifier (static): text on strong glass passes over white, black, accent and status backdrops in
+all four themes (worst: ink 11.9, ink-muted 5.5, accent-text 6.3); regular glass fails for muted
+text, so the README forbids text on it. Fallbacks present; tokens valid; **no Apple IP issues**
+(no SF files or names, no SF Symbols, no Apple marks or material names). Minor: one preview puts a
+sentence on regular glass; README rounds 5.91/5.52 up; WarningBanner confirm row is 40 px, not 44.
+**Verdict: approve after minor fixes** — sent to the Design team.
