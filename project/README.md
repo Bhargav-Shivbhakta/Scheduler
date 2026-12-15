@@ -17,7 +17,7 @@ There is no logo. Set the name "Scheduler" in plain type: `display` or `heading`
 
 ## Visual foundations
 
-**Colour.** A warm neutral ground with near-black ink, and one accent: pine, `accent` (a deep green-teal; never blue, never purple, never a gradient). Surfaces are `surface` (page), `surface-raised` (cards) and `surface-sunken` (fields, tracks). Body text is `ink`; secondary text is `ink-muted`. Accent text is `accent-text`; text on an accent fill is `on-accent`, never literal white. Use `accent` once per view: the primary action. Light is the default theme. The consumer sets `data-theme="dark"` on the root element to switch to dark; the token names are the same.
+**Colour.** A warm neutral ground with near-black ink, and one accent: pine, `accent` (a deep green-teal; never blue, never purple, never a gradient). Surfaces are `surface` (page), `surface-raised` (cards) and `surface-sunken` (fields, tracks). Body text is `ink`; secondary text is `ink-muted`. Accent text is `accent-text`; text on an accent fill is `on-accent`, never literal white. Use `accent` once per view: the primary action. Light is the default theme. The consumer sets `data-theme="dark"` on the root element to switch to dark; the token names are the same (see University themes).
 
 **Status.** Status colours are taken from the Okabe and Ito colour-blind-safe set. Checked in is blue (`success`), not green; No-show is vermillion (`danger`); warnings are amber (`warning`). Blue and vermillion differ in hue on an axis colour-blind users can read. Every status also carries a word and an icon; never colour alone. Open uses the accent tint; Assigned, Cancelled and Locked are neutral and told apart by icon and edge style.
 
@@ -32,6 +32,16 @@ There is no logo. Set the name "Scheduler" in plain type: `display` or `heading`
 **Layout.** Mobile-first: ISAs use phones. One job per screen. The primary action is one tap away and sits at the bottom within thumb reach, full width. One column under 640px; at most two columns above. Content max width 640px for ISA flows; admin tables can run wider. Touch targets are at least 48px tall. Generous whitespace is the design.
 
 **Focus.** The focus ring is solid `focus-ring`, 2px wide after a 2px gap in the page colour, at least 3:1 on every surface. Never remove it.
+
+## University themes
+
+The product brand is neutral: warm greys, near-black ink and the pine accent. Each university gets its own theme, which changes only the brand-carrying tokens: `accent`, `accent-hover`, `on-accent`, `accent-soft`, `accent-text` (also the link colour) and the ink tint. Status colours, spacing, type, radii, shadows and layout never change per university. The one exception inside status: `danger` may shift hue so it never reads as the university's brand red.
+
+The consumer selects a theme by setting `data-theme` on the root element: `light` (product default), `dark`, `sdsu-light` or `sdsu-dark`. Components and tokens follow with no other change.
+
+SDSU, the first university theme, uses SDSU's published colours (brand.sdsu.edu): Dark Red #A6192E as `accent` and `accent-text` in `sdsu-light` (SDSU web guidance reserves it for links) and Charcoal #2D2828 as `ink`. Bright Red #D41736 and the teals are not used: one red, #A6192E, serves both fills and links, and Teal #00A39D is 3.1:1 on white, too low for text. `sdsu-dark` uses a lighter red tint of Dark Red, because the exact red does not reach 3:1 on dark surfaces. In both SDSU themes `danger` shifts toward orange so No-show never looks like the brand red; the word and icon remain.
+
+The SDSU logo is not included. University marks need the university's permission. Until it is approved, set the university name in plain type.
 
 ## States
 

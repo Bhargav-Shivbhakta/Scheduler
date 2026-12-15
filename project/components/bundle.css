@@ -1,6 +1,6 @@
 /* Scheduler components. All values come from tokens.css. */
 :root { color-scheme: light; }
-[data-theme="dark"] { color-scheme: dark; }
+[data-theme="dark"], [data-theme="sdsu-dark"] { color-scheme: dark; }
 body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 24px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
 .sc-stage { padding: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
 .sc-stack { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 360px; }

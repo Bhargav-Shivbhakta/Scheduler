@@ -1,7 +1,8 @@
 import json
 P=json.load(open('/home/claude/scheduler/tools/pal.json'))
 L,D=P['light'],P['dark']
-def c(n,k,u): return {"name":n,"value":{"light":L[k],"dark":D[k]},"usage":u}
+SL,SD=P['sdsu-light'],P['sdsu-dark']
+def c(n,k,u): return {"name":n,"value":{"light":L[k],"dark":D[k],"sdsu-light":SL[k],"sdsu-dark":SD[k]},"usage":u}
 G="on `surface`, `surface-raised` and `surface-sunken`"
 colors=[
 c("surface","surface","Page background in both themes. Grounds for every text token unless a note says otherwise."),
@@ -9,24 +10,24 @@ c("surface-raised","raised","Cards, slot cards, sheets and banners that sit on `
 c("surface-sunken","sunken","Text field fill, progress tracks, quiet grouped areas. Text on it: `ink`, `ink-muted`."),
 c("line","line","Hairline dividers and card edges. Decorative only; never the sole boundary of a control (use `line-strong`)."),
 c("line-strong","lines","Borders of text fields, checkboxes and secondary buttons, and meaningful icons. At least 3:1 "+G+" in both themes."),
-c("ink","ink","Primary text and headings "+G+" and on `accent-soft`, `warning-soft`. Near-black, never pure black."),
+c("ink","ink","Primary text and headings "+G+" and on `accent-soft`, `warning-soft`. Near-black, never pure black. In `sdsu-light` it is SDSU Charcoal #2D2828 exactly."),
 c("ink-muted","muted","Secondary text, labels, captions "+G+" and on `accent-soft`. At least 4.5:1 in both themes."),
-c("accent","accent","The one brand colour (pine). Fill for the primary button, countdown bar fill and selected states; text on it is `on-accent`. Not for body text; use `accent-text`."),
+c("accent","accent","The one brand colour (pine). Fill for the primary button, countdown bar fill and selected states; text on it is `on-accent`. Not for body text; use `accent-text`. `sdsu-light`: SDSU Dark Red #A6192E exactly. `sdsu-dark`: a lighter red tint (#FF6F86) of that red, because the exact red fails 3:1 on dark surfaces."),
 c("accent-hover","accenth","Primary button hover and pressed fill; text on it is `on-accent`."),
 c("on-accent","onacc","Text and icons on `accent` and `accent-hover` fills. White in light, deep green-black in dark; never literal white."),
 c("accent-soft","accsoft","Tint behind the Open badge and selected rows. Text on it: `accent-text`, `ink`, `ink-muted`."),
-c("accent-text","acctext","Accent-coloured text and links "+G+" and on `accent-soft`. At least 4.5:1 in both themes."),
+c("accent-text","acctext","Accent-coloured text and links "+G+" and on `accent-soft`. At least 4.5:1 in every theme. `sdsu-light`: #A6192E exactly, the colour SDSU web guidance reserves for links. `sdsu-dark`: the lighter tint #FF9CAC."),
 c("focus-ring","focus","Keyboard focus ring: a solid 2px line after a 2px gap in the page colour. At least 3:1 on `surface`, `surface-raised`, `surface-sunken`, `accent-soft`, `warning-soft` and `danger-soft`."),
 c("success","succ","Checked-in status: blue, taken from Okabe and Ito, so it stays apart from `danger` for red-green colour blindness. Text and icon "+G+" and on `success-soft`. Always paired with the word and a check icon."),
 c("success-soft","succsoft","Tint behind the Checked in badge. Text on it: `success`."),
-c("danger","dang","No-show and destructive status, error text, destructive button fill. Vermillion from Okabe and Ito, darkened. Text "+G+" and on `danger-soft`. Always paired with a word and an icon."),
+c("danger","dang","No-show and destructive status, error text, destructive button fill. Vermillion from Okabe and Ito, darkened. In the SDSU themes it shifts toward orange (#A85200 light, #FFA05A dark) so it never reads as the SDSU red: distance to the accent is CIE76 38 in `sdsu-light` and 46 in `sdsu-dark`, and the word and icon stay. Text "+G+" and on `danger-soft`. Always paired with a word and an icon."),
 c("danger-soft","dangsoft","Tint behind the No-show badge and error messages. Text on it: `danger`."),
 c("on-danger","ondang","Text and icons on a `danger` fill (destructive button)."),
 c("warning","warn","Warning text and icon: the 20-hour banner. Dark amber in light, bright amber in dark. Text "+G+" and on `warning-soft`. Always paired with a word and an icon."),
 c("warning-soft","warnsoft","Background of the warning banner. Text on it: `warning`, `ink`."),
 ]
 t={"name":"Scheduler","version":1,
-"color":{"themes":[{"id":"light","name":"Light"},{"id":"dark","name":"Dark"}],"tokens":colors},
+"color":{"themes":[{"id":"light","name":"Light"},{"id":"dark","name":"Dark"},{"id":"sdsu-light","name":"SDSU Light"},{"id":"sdsu-dark","name":"SDSU Dark"}],"tokens":colors},
 "type":{"fonts":[],
 "families":{"sans":"\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif","mono":"\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"},
 "groups":[{"name":"Text","family":"sans","styles":[

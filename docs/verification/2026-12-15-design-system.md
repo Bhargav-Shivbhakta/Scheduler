@@ -35,3 +35,15 @@ No new major issues. Two minor leftovers sent back: CheckInCode label fallback w
 is missing; comma ids in SlotCard's static fallback markup.
 
 **Verdict: Approve.** Waiting for CEO approval.
+
+## Round 3 — SDSU themes (decision P-22)
+
+Added themes `sdsu-light` (accent #A6192E, ink and focus ring #2D2828, exact SDSU values) and
+`sdsu-dark` (accent #FF6F86, accent text #FF9CAC, on-accent #2A0509: exact SDSU red fails 3:1 on
+dark grounds). Danger shifted toward orange (#A85200 / #FFA05A) so No-show doesn't read as brand red.
+
+Verifier: contrast passes in all four themes (text ≥ 4.5:1, non-text ≥ 3:1); tokens valid.
+Minor findings: danger vs warning too close for deuteranopia/protanopia in sdsu-dark (separate by
+lightness); README wording ("every theme"; danger exception; SDSU themes also change ink and focus
+ring); shadow tokens missing SDSU theme values. **Verdict: approve after minor fixes** — fixes sent
+to the Design team, including the optional danger/warning lightness separation.
