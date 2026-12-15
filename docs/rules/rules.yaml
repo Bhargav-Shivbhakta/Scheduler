@@ -61,6 +61,30 @@
 #   R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
 #   R-PERF-006: Every user action confirms within 1 second.
 #   R-PERF-007: Uptime during the semester is 99.9%.
+#   R-SRV-040: The survey flag can be switched on for an organization only after its labor relations confirmation is recorded
+#   R-SRV-041: With the survey flag off, no survey, survey reminder, score or feedback view is created, shown or sent for tha
+#   R-SRV-042: With the survey flag off, pendingSurveyCount stays zero and no survey ever blocks a claim.
+#   R-SRV-043: With the survey flag off, claiming, drops, check-in, no-show marking and the hours ledger work in full.
+#   R-SRV-044: Switching the survey flag on or off is audited, and turning it off clears the survey gate for every ISA of tha
+#   R-UX-024: Release 1 is a web app only: an installable PWA that works from the iPhone home screen and on Android.
+#   R-UX-025: An optional Android APK is a Trusted Web Activity wrapper of the same web app, with no separate app code.
+#   R-UX-026: Release 1 contains no native iOS or Android app code and no Apple Wallet passes.
+#   R-UX-027: No screen has horizontal scrolling at any supported viewport (240x320, 320-430 wide phones, foldables, tablets
+#   R-UX-028: No text is clipped or overflows its container at any supported viewport.
+#   R-UX-029: The 240x320 flip-phone viewport is supported for every screen.
+#   R-UX-030: Phone viewports from 320 to 430 CSS px wide are supported for every screen.
+#   R-UX-031: Foldable devices are supported folded and unfolded.
+#   R-UX-032: On dual-segment foldables, content never spans the hinge.
+#   R-UX-033: Tablets are supported in portrait and landscape.
+#   R-UX-034: Laptops and monitors up to 2560 px wide and 4K are supported, with content kept to a readable width.
+#   R-UX-035: The TV (10-foot) layout uses type scaled by 1.5, a visible focus indicator and full D-pad navigation.
+#   R-UX-036: The TV layout keeps a 5% overscan margin on every edge.
+#   R-UX-037: Safe-area insets (notches, rounded corners, home indicator) are respected on every screen.
+#   R-UX-038: The check-in code never wraps and fits within a 240 px wide viewport.
+#   R-UX-039: Text is truncated only when an accessible full name (accessible name or visible tooltip/expansion) is availabl
+#   R-A11Y-013: Every screen reflows at 320 CSS px width without horizontal scrolling or loss of content (WCAG 1.4.10).
+#   R-A11Y-014: Every screen works at 200% text zoom without clipped or overlapping content or loss of function (WCAG 1.4.4).
+#   R-PERF-014: The layout tests above run in CI on a device matrix covering every supported viewport class.
 
 - id: R-ACC-001
   rule: "Nobody can self-register; access requires the university's own sign-in plus an allowlist entry controlled by the department."
@@ -1785,6 +1809,54 @@
   verify_by: [unit, e2e]
   severity: major
   status: designed
+- id: R-SRV-039
+  rule: "The Proctor Score, the professor and ISA surveys and the survey gate are behind a per-organization feature flag that is off by default."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: ["system-design-pack.md#privacy-and-operations-controls (R-SEC-038 flags/current)"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: designed
+- id: R-SRV-040
+  rule: "The survey flag can be switched on for an organization only after its labor relations confirmation is recorded on the org record with a date and a reference; without both, enabling fails."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: []
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: specified
+- id: R-SRV-041
+  rule: "With the survey flag off, no survey, survey reminder, score or feedback view is created, shown or sent for that organization."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: []
+  verify_by: [unit, integration, e2e]
+  severity: critical
+  status: specified
+- id: R-SRV-042
+  rule: "With the survey flag off, pendingSurveyCount stays zero and no survey ever blocks a claim."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: []
+  verify_by: [unit, integration]
+  severity: critical
+  status: specified
+- id: R-SRV-043
+  rule: "With the survey flag off, claiming, drops, check-in, no-show marking and the hours ledger work in full."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: []
+  verify_by: [integration, e2e]
+  severity: critical
+  status: specified
+- id: R-SRV-044
+  rule: "Switching the survey flag on or off is audited, and turning it off clears the survey gate for every ISA of that organization."
+  source: "decisions/README.md#product-decisions"
+  decision: P-30
+  design: []
+  verify_by: [unit, integration]
+  severity: major
+  status: specified
 - id: R-NOT-001
   rule: "Notifications are sent by push and email, and email is always sent in addition to push."
   source: "plan-and-spec.md#notifications"
@@ -2569,6 +2641,22 @@
   verify_by: [a11y, e2e]
   severity: major
   status: specified
+- id: R-A11Y-013
+  rule: "Every screen reflows at 320 CSS px width without horizontal scrolling or loss of content (WCAG 1.4.10)."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [a11y, e2e]
+  severity: critical
+  status: specified
+- id: R-A11Y-014
+  rule: "Every screen works at 200% text zoom without clipped or overlapping content or loss of function (WCAG 1.4.4)."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [a11y, e2e]
+  severity: critical
+  status: specified
 - id: R-UX-001
   rule: "Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields."
   source: "plan-and-spec.md#design-rules"
@@ -2751,6 +2839,134 @@
   decision: P-24
   design: []
   verify_by: [a11y, e2e]
+  severity: major
+  status: specified
+- id: R-UX-024
+  rule: "Release 1 is a web app only: an installable PWA that works from the iPhone home screen and on Android."
+  source: "decisions/README.md#product-decisions"
+  decision: P-32
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-UX-025
+  rule: "An optional Android APK is a Trusted Web Activity wrapper of the same web app, with no separate app code."
+  source: "decisions/README.md#product-decisions"
+  decision: P-32
+  design: []
+  verify_by: [manual, lint]
+  severity: minor
+  status: specified
+- id: R-UX-026
+  rule: "Release 1 contains no native iOS or Android app code and no Apple Wallet passes."
+  source: "decisions/README.md#product-decisions"
+  decision: P-32
+  design: []
+  verify_by: [lint, manual]
+  severity: major
+  status: specified
+- id: R-UX-027
+  rule: "No screen has horizontal scrolling at any supported viewport (240x320, 320-430 wide phones, foldables, tablets, laptops, monitors to 2560+ and 4K, TV)."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e, a11y]
+  severity: critical
+  status: specified
+- id: R-UX-028
+  rule: "No text is clipped or overflows its container at any supported viewport."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e, a11y]
+  severity: critical
+  status: specified
+- id: R-UX-029
+  rule: "The 240x320 flip-phone viewport is supported for every screen."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-030
+  rule: "Phone viewports from 320 to 430 CSS px wide are supported for every screen."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-031
+  rule: "Foldable devices are supported folded and unfolded."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-032
+  rule: "On dual-segment foldables, content never spans the hinge."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e, manual]
+  severity: major
+  status: specified
+- id: R-UX-033
+  rule: "Tablets are supported in portrait and landscape."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-034
+  rule: "Laptops and monitors up to 2560 px wide and 4K are supported, with content kept to a readable width."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-035
+  rule: "The TV (10-foot) layout uses type scaled by 1.5, a visible focus indicator and full D-pad navigation."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e, a11y]
+  severity: major
+  status: specified
+- id: R-UX-036
+  rule: "The TV layout keeps a 5% overscan margin on every edge."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-037
+  rule: "Safe-area insets (notches, rounded corners, home indicator) are respected on every screen."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified
+- id: R-UX-038
+  rule: "The check-in code never wraps and fits within a 240 px wide viewport."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: critical
+  status: specified
+- id: R-UX-039
+  rule: "Text is truncated only when an accessible full name (accessible name or visible tooltip/expansion) is available."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e, a11y]
   severity: major
   status: specified
 - id: R-CODE-001
@@ -3209,3 +3425,11 @@
   verify_by: [unit]
   severity: minor
   status: designed
+- id: R-PERF-014
+  rule: "The layout tests above run in CI on a device matrix covering every supported viewport class."
+  source: "decisions/README.md#product-decisions"
+  decision: P-33
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: specified

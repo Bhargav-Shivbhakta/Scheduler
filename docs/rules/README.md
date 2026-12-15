@@ -59,7 +59,7 @@ Before each phase gate, a fresh-session Inspector agent (Opus for critical rules
 
 ## Summary counts
 
-Active rules only (392 in the file, 11 retired).
+Active rules only (417 in the file, 11 retired).
 
 | Area | Rules | Critical | Major | Minor |
 | --- | --- | --- | --- | --- |
@@ -72,16 +72,16 @@ Active rules only (392 in the file, 11 retired).
 | DRP | 12 | 4 | 8 | 0 |
 | HRS | 27 | 17 | 10 | 0 |
 | CHK | 18 | 14 | 3 | 1 |
-| SRV | 36 | 17 | 14 | 5 |
+| SRV | 42 | 22 | 15 | 5 |
 | NOT | 19 | 5 | 12 | 2 |
 | SEC | 45 | 35 | 10 | 0 |
 | PRV | 22 | 18 | 3 | 1 |
-| A11Y | 12 | 2 | 8 | 2 |
-| UX | 23 | 1 | 17 | 5 |
+| A11Y | 14 | 4 | 8 | 2 |
+| UX | 39 | 4 | 29 | 6 |
 | CODE | 28 | 8 | 13 | 7 |
 | DOC | 16 | 3 | 9 | 4 |
-| PERF | 13 | 2 | 9 | 2 |
-| **Total active** | **381** | **192** | **153** | **36** |
+| PERF | 14 | 2 | 10 | 2 |
+| **Total active** | **406** | **202** | **167** | **37** |
 
 ## Rules not yet covered by the design pack
 
@@ -95,6 +95,11 @@ These are `status: specified`: the spec or a decision requires them, but the des
 - R-SRV-019: Usability check: the median ISA survey completes in 30 seconds or less and the median professor survey in 60 seconds or less.
 - R-SRV-020: Survey questions are configuration, not hard-coded logic (questions are to be decided later).
 - R-SRV-035: Survey question text lives only in the proctoring pack, never in engines.
+- R-SRV-040: The survey flag can be switched on for an organization only after its labor relations confirmation is recorded on the org record with a date and a reference; without both, enabling fails.
+- R-SRV-041: With the survey flag off, no survey, survey reminder, score or feedback view is created, shown or sent for that organization.
+- R-SRV-042: With the survey flag off, pendingSurveyCount stays zero and no survey ever blocks a claim.
+- R-SRV-043: With the survey flag off, claiming, drops, check-in, no-show marking and the hours ledger work in full.
+- R-SRV-044: Switching the survey flag on or off is audited, and turning it off clears the survey gate for every ISA of that organization.
 - R-NOT-002: Every notification links directly to the single action it asks for.
 - R-NOT-011: Web push on iPhone requires the app added to the home screen, so email is always sent too.
 - R-NOT-014: There is no in-app inbox or chat in release 1.
@@ -108,6 +113,8 @@ These are `status: specified`: the spec or a decision requires them, but the des
 - R-A11Y-010: Glass surfaces fall back to opaque when prefers-reduced-transparency applies (reduced transparency), with text still meeting WCAG 2.1 AA.
 - R-A11Y-011: Glass surfaces fall back to opaque when prefers-contrast: more applies (increased contrast), with text still meeting WCAG 2.1 AA.
 - R-A11Y-012: Glass surfaces fall back to opaque when no backdrop-filter support applies (browsers without backdrop-filter), with text still meeting WCAG 2.1 AA.
+- R-A11Y-013: Every screen reflows at 320 CSS px width without horizontal scrolling or loss of content (WCAG 1.4.10).
+- R-A11Y-014: Every screen works at 200% text zoom without clipped or overlapping content or loss of function (WCAG 1.4.4).
 - R-UX-001: Posting an exam takes a professor under 2 minutes and requires changing at most 3 fields.
 - R-UX-002: Claiming a slot takes an ISA 1 tap from the notification.
 - R-UX-003: Semester setup for an admin is 3 uploads plus one review screen.
@@ -125,6 +132,22 @@ These are `status: specified`: the spec or a decision requires them, but the des
 - R-UX-016: Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in.
 - R-UX-017: Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are solid.
 - R-UX-023: All interactive targets are at least 44 px by 44 px.
+- R-UX-024: Release 1 is a web app only: an installable PWA that works from the iPhone home screen and on Android.
+- R-UX-025: An optional Android APK is a Trusted Web Activity wrapper of the same web app, with no separate app code.
+- R-UX-026: Release 1 contains no native iOS or Android app code and no Apple Wallet passes.
+- R-UX-027: No screen has horizontal scrolling at any supported viewport (240x320, 320-430 wide phones, foldables, tablets, laptops, monitors to 2560+ and 4K, TV).
+- R-UX-028: No text is clipped or overflows its container at any supported viewport.
+- R-UX-029: The 240x320 flip-phone viewport is supported for every screen.
+- R-UX-030: Phone viewports from 320 to 430 CSS px wide are supported for every screen.
+- R-UX-031: Foldable devices are supported folded and unfolded.
+- R-UX-032: On dual-segment foldables, content never spans the hinge.
+- R-UX-033: Tablets are supported in portrait and landscape.
+- R-UX-034: Laptops and monitors up to 2560 px wide and 4K are supported, with content kept to a readable width.
+- R-UX-035: The TV (10-foot) layout uses type scaled by 1.5, a visible focus indicator and full D-pad navigation.
+- R-UX-036: The TV layout keeps a 5% overscan margin on every edge.
+- R-UX-037: Safe-area insets (notches, rounded corners, home indicator) are respected on every screen.
+- R-UX-038: The check-in code never wraps and fits within a 240 px wide viewport.
+- R-UX-039: Text is truncated only when an accessible full name (accessible name or visible tooltip/expansion) is available.
 - R-CODE-015: Code is auto-formatted, has no unused code, and uses consistent names (lint check).
 - R-CODE-016: Shared types are defined once per engine.
 - R-CODE-018: Engines are built in dependency order and none starts until its dependencies pass verification.
@@ -147,3 +170,4 @@ These are `status: specified`: the spec or a decision requires them, but the des
 - R-PERF-005: The first screen loads in under 2 seconds on campus Wi-Fi.
 - R-PERF-006: Every user action confirms within 1 second.
 - R-PERF-007: Uptime during the semester is 99.9%.
+- R-PERF-014: The layout tests above run in CI on a device matrix covering every supported viewport class.
