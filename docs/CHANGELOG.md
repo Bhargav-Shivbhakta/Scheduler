@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-15
 
+- **T2-001 merged**: monorepo scaffold, CI (pinned Actions, gitleaks, audits, emulator rules tests, Playwright viewport/axe), custom lint checks, Rule Inspector; verified in 2 Opus rounds + CTO check.
 - T2-001 verifier fixes applied (service worker precache, Inspector checks a/d/e and manual evidence, lint-rules hardening, package-name import rules, CI hardening, dependency overrides); `docs/licenses.md` added (axe-core MPL-2.0 recorded as a test-only exception).
 - Decisions P-30 (score/surveys/gate off until labor relations clears), P-31 (production Firebase project), P-32 (web app only, installable on iPhone/Android, optional APK wrapper), P-33 (every screen size, no overflow; CI viewport matrix). Legal fixes for the over-20 flow (allocation lowered on approval, coordinator confirmation incl. other jobs, preset reasons).
 - **T2-001 built (branch `phase2/t2-001-scaffold`, awaiting fresh-session verification):** pnpm monorepo scaffold, ESLint structure/import rules, custom lint-rules checks, Rule Inspector with `docs/rules/report.md`, Vitest + coverage, Firestore deny-all rules test (CI-only), installable PWA shell with viewport/axe Playwright tests (CI-only), GitHub Actions CI and PR template. Dev-environment notes in `README.md`.

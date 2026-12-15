@@ -65,9 +65,9 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | ↳ System design pack | Done, verified, **approved by CEO 2026-12-15** (P-27) |
 | ↳ Threat model | Done (inside the design pack) |
 | ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified, **approved by CEO 2026-12-15** — see `docs/design/README.md` |
-| ↳ Repo + CI | T2-001 scaffold, CI and Rule Inspector built on branch `phase2/t2-001-scaffold`; waiting for fresh-session verification and CTO merge |
+| ↳ Repo + CI | **Done 2026-12-15**: monorepo, CI, custom checks, Rule Inspector merged (T2-001) |
 | ↳ First legal review | Not started (needs a human lawyer) |
-| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). Task T2-001 scaffold + CI + Rule Inspector first |
+| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold merged; next: Identity & tenancy, Calendar, Booking, Rules, Audit engines |
 | Phase 3 — Proctoring pack | Not started |
 | Phase 4 — SDSU pilot (CS + CY) | Not started |
 | Phase 5 — Commercial launch | Not started |
