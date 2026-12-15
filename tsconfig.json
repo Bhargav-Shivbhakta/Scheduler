@@ -10,7 +10,7 @@
     { "path": "./engines/rules" },
     { "path": "./engines/audit" },
     { "path": "./platform/firebase" },
-    { "path": "./platform/firebase/functions" },
+    { "path": "./apps/functions" },
     { "path": "./tools/rule-inspector" },
     { "path": "./tools/lint-rules" }
   ]

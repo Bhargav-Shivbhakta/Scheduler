@@ -63,3 +63,20 @@ describe('ESLint import zones', () => {
     expect(await ruleIds('apps/web/src/probe.ts', pack)).toEqual([]);
   });
 });
+
+describe('ESLint composition-root zones', () => {
+  it('[R-CODE-006] rejects a pack importing platform', async () => {
+    const code = "import c from '../../platform/firebase/vitest.rules.config';\nvoid c;\n";
+    expect(await ruleIds('packs/proctoring/probe.ts', code)).toContain(restricted);
+  });
+
+  it('[R-CODE-006] lets apps (composition roots) import engines, packs and platform', async () => {
+    const code = [
+      "import { describeEngine } from '../../../engines/booking';",
+      "import { PACK_ID } from '../../../packs/proctoring';",
+      "import c from '../../../platform/firebase/vitest.rules.config';",
+      'void [describeEngine, PACK_ID, c];',
+    ].join('\n');
+    expect(await ruleIds('apps/functions/src/probe.ts', code)).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 {
   "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "functions": [{ "source": "functions", "codebase": "default", "predeploy": [] }],
+  "functions": [{ "source": "../../apps/functions", "codebase": "default", "predeploy": [] }],
   "hosting": {
     "public": "../../apps/web/dist",
     "rewrites": [{ "source": "**", "destination": "/index.html" }]

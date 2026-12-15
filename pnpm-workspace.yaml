@@ -3,5 +3,4 @@ packages:
   - packs/*
   - engines/*
   - platform/*
-  - platform/firebase/functions
   - tools/*

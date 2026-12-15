@@ -9,7 +9,11 @@ const engines = readdirSync('engines', { withFileTypes: true })
   .filter((d) => d.isDirectory() && d.name !== 'node_modules')
   .map((d) => d.name);
 
-/** Dependency direction is packs -> engines -> platform; only engines/<x>/index.ts is public. */
+/**
+ * Apps (composition roots: apps/web, apps/functions) may import packs, engines and platform.
+ * Packs import engines only; engines import platform only; platform imports nothing of ours.
+ * Only engines/<x>/index.ts is public.
+ */
 const zones = [
   {
     target: './engines',
@@ -18,13 +22,13 @@ const zones = [
   },
   {
     target: './packs',
-    from: './apps',
-    message: 'Packs never import the app shell (R-CODE-006).',
+    from: ['./apps', './platform'],
+    message: 'Packs import engines only (R-CODE-006).',
   },
   {
     target: './platform',
     from: ['./engines', './packs', './apps'],
-    message: 'Dependency direction is packs -> engines -> platform (R-CODE-006).',
+    message: 'Platform imports nothing of ours; apps are the composition root (R-CODE-006).',
   },
   ...engines.map((name) => ({
     target: [
