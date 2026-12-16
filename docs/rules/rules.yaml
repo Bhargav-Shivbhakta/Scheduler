@@ -205,7 +205,7 @@
   design: ["events.update / events.cancel", "Calendar.updateEvent"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-001
   rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -365,7 +365,7 @@
   design: ["Calendar.createEvent", "Calendar.updateEvent", "Rules.lockTimeFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-002
   rule: "Each exam locks exactly 7 days (lockDays) before its start; lockAt = start minus 7 days."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -389,7 +389,7 @@
   design: ["Lock and open job", "lockedAt marker"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-005
   rule: "Re-running or overlapping the lock job never opens slots twice or sends digests twice."
   source: "system-design-pack.md#scheduled-jobs"
@@ -413,7 +413,7 @@
   design: ["Calendar.createEvent (no count limit)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-008
   rule: "A new exam pre-fills date, time, room and length from the class meeting, and all of them are editable."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -423,13 +423,13 @@
   severity: major
   status: designed
 - id: R-EXM-009
-  rule: "An exam posted less than 7 days before its start locks immediately, is marked shortNotice and opens its slots in the same transaction."
+  rule: "An exam posted 7 days or less before its start (lockAt <= now) locks immediately, is marked shortNotice and opens its slots in the same transaction."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
-  decision: P-14
+  decision: T-28
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-010
   rule: "A short-notice exam shows the note 'Short notice, staffing is not guaranteed.'"
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -445,7 +445,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-012
   rule: "A host can correct a short-notice exam for 15 minutes after posting, through the same change path as an admin change so bookings and ledgers stay correct."
   source: "system-design-pack.md#key-data-flows"
@@ -453,7 +453,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-013
   rule: "Posting an exam whose start time has already passed is rejected."
   source: "system-design-pack.md#key-data-flows"
@@ -469,7 +469,7 @@
   design: ["EVENT_LOCKED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-015
   rule: "When an admin moves or cancels a locked exam, all signed-up ISAs are notified and their hours are released or moved to the right week."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -517,7 +517,7 @@
   design: ["event.version", "VERSION_CONFLICT"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-021
   rule: "An event's slots are open only while the event is locked (and not changing or cancelled)."
   source: "system-design-pack.md#slot-lifecycle"
@@ -566,6 +566,86 @@
   verify_by: [unit, integration, lint]
   severity: critical
   status: designed
+- id: R-EXM-027
+  rule: "A host edit that moves an event inside its lock window locks the event and opens its slots in the same transaction, with the short-notice rules applied."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar updateEvent"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-028
+  rule: "Event cancellation reasons are fixed codes; free-text reasons are rejected."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-26
+  design: ["engines/calendar CANCEL_REASONS"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-EXM-029
+  rule: "An event has at most 10 rooms, at most 20 extra slots and a length of at most 24 hours, and a worker has at most 200 busy blocks; larger inputs are rejected."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar validate"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-EXM-030
+  rule: "After an event locks, an admin change cannot change its required slot count."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar admin change"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-EXM-031
+  rule: "Admin-change calls on an event that is not locked are rejected with EVENT_NOT_LOCKED."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar admin change"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-EXM-032
+  rule: "No host or admin can change or cancel an event once it has started; such calls are rejected with EVENT_STARTED."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar update, admin change"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-033
+  rule: "Every event change recomputes lockAt, shortNotice and alertsSent (marking only thresholds already passed for the new start), and a locked event stays locked when moved later."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar change"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-EXM-034
+  rule: "An event is short notice exactly when it locks at posting (lockAt <= now), and short-notice events create their slots already open in the posting transaction."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/rules lockTimeFor", "engines/calendar create, SlotPort.createSlots"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-035
+  rule: "An event's rooms must exist in the organization's locations, and host checks use the offering's current hostIds."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar create, update"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CLM-031
+  rule: "A one-off busy block is at most 14 days long and must end in the future."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar busy blocks"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -669,7 +749,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-014
   rule: "The Spring 2027 forecast (15 exams need 1 ISA, 21 need 2, 7 need 3) yields 78 slots per round."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -2618,6 +2698,22 @@
   design: ["engines/audit entry.ts, retention.ts"]
   verify_by: [unit]
   severity: critical
+  status: implemented
+- id: R-PRV-029
+  rule: "Audit entries and domain events about busy blocks record only the block's source and kind, never its times or pattern."
+  source: "docs/legal/reviews/2026-12-15-T2-005-calendar.md"
+  decision: T-27
+  design: ["engines/calendar busy blocks"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-PRV-030
+  rule: "A busy block has no reason or description field; input carrying one is rejected."
+  source: "docs/legal/reviews/2026-12-15-T2-005-calendar.md"
+  decision: T-27
+  design: ["engines/calendar validate"]
+  verify_by: [unit]
+  severity: major
   status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
