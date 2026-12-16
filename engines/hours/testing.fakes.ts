@@ -31,17 +31,17 @@ export class FakeStore {
   private writes: (() => void)[] = [];
   private creates: [string, object][] = [];
 
-  /**
-   * Stores a document. A membership gets `orgId` and `personId` from its path unless the test
-   * sets them, as the Identity engine writes them on every membership (T-32).
-   */
   seed(path: string, data: object): void {
+    this.docs.set(path, structuredClone(data));
+  }
+
+  /**
+   * Stores a membership as the Identity engine writes it, with `orgId` and `personId` taken from
+   * the path (T-32). Plain `seed` stores exactly what it is given, for tests of bad records.
+   */
+  seedMember(path: string, data: object): void {
     const m = /^orgs\/([^/]+)\/units\/[^/]+\/memberships\/([^/]+)$/.exec(path);
-    const plain = typeof data === 'object' && data !== null && !Array.isArray(data);
-    this.docs.set(
-      path,
-      structuredClone(m && plain ? { orgId: m[1], personId: m[2], ...data } : data),
-    );
+    this.seed(path, { orgId: m?.[1], personId: m?.[2], ...data });
   }
 
   at<T = Record<string, unknown>>(path: string): T | undefined {
@@ -70,7 +70,9 @@ export class FakeStore {
       listMemberships: (orgId, pid) => {
         const found = [...this.docs.entries()].filter(([p, d]) => {
           const m = d as { orgId?: unknown; personId?: unknown };
-          return p.split('/').at(-2) === 'memberships' && m.orgId === orgId && m.personId === pid;
+          const parts = p.split('/');
+          const here = parts.length === 6 && parts[1] === orgId && parts[4] === 'memberships';
+          return here && parts[5] === pid && m.orgId === orgId && m.personId === pid;
         });
         for (const [p] of found) this.readPaths.push(p);
         return Promise.resolve(
@@ -132,9 +134,9 @@ function seedOrg(store: FakeStore): void {
     active: true,
     defaultGradingMinutesPerWeek: min,
   });
-  store.seed(`${UNIT_PATH}/memberships/${PID}`, worker(600));
-  store.seed(`orgs/${ORG}/units/u2/memberships/${PID}`, worker(300));
-  store.seed(`${UNIT_PATH}/memberships/pa1`, { roles: ['unit_admin'], active: true });
+  store.seedMember(`${UNIT_PATH}/memberships/${PID}`, worker(600));
+  store.seedMember(`orgs/${ORG}/units/u2/memberships/${PID}`, worker(300));
+  store.seedMember(`${UNIT_PATH}/memberships/pa1`, { roles: ['unit_admin'], active: true });
 }
 
 export function makeWorld(): World {

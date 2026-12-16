@@ -25,7 +25,7 @@ const SNAP = [
   { unitId: 'u2', allocatedMinutes: 300 },
 ];
 const defaults = (w: World, u1: number) =>
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, {
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, {
     roles: ['worker'],
     active: true,
     defaultGradingMinutesPerWeek: u1,
@@ -84,7 +84,7 @@ it('[R-HRS-047] a move into a new week snapshots that week; removing work never 
 
 it('[R-HRS-047] the first write fails closed when a worker membership has no default', async () => {
   const w = makeWorld();
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
   const call = w.run((tx, deps) => addWork(tx, PERSON, slotOf(1), 'u1', START, 60, deps));
   await expect(call).rejects.toMatchObject({ code: 'MEMBERSHIP_INVALID' });
   expect(w.store.paths('orgs/orgA/people/pw1/ledgers')).toEqual([]);

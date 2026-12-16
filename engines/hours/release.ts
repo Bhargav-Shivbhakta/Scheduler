@@ -1,5 +1,5 @@
 import { effectiveAllocations, openWeek, sumOf } from './effective';
-import { findEntry, withAllocation, withoutEntry, withPriorRaised } from './ledger';
+import { findEntry, withAllocation, withoutEntry, withCarry } from './ledger';
 import { ledgerPathOf } from './paths';
 import type { HoursTx, WorkDeps } from './ports';
 import { writeAllocationTrail, writeNoticeTrail, writeSnapshotTrail } from './trail';
@@ -18,9 +18,10 @@ export interface Released {
  * slot, the allocation goes up by that approval's own reduction, never past what it was before
  * the approval, never past the soft limit across all units (other units plus the work that
  * remains), and never below where it is now (R-HRS-049). A unit admin's `setAllocation` for the
- * unit-week at or after the approval means nothing is restored. Approvals made after this one
- * on the same unit have their prior value raised by what was restored, so stacked approvals
- * give everything back in either release order.
+ * unit-week at or after the approval means nothing is restored. What the limit keeps from the
+ * restore is still owed (T-33): approvals made after this one have their prior value raised by
+ * the whole reduction, and the shortfall is added to the latest remaining approval on the unit,
+ * so the final allocation never depends on the order in which stacked approvals are released.
  */
 // @rule R-HRS-049
 export async function releaseSlot(
@@ -44,13 +45,20 @@ export async function releaseSlot(
     current,
     Math.min(current + approval.reducedByMinutes, approval.priorMinutes, room),
   );
-  if (to === current) return { doc: rest };
   const later = doc.entries
     .slice(doc.entries.indexOf(entry) + 1)
     .filter((e) => e.unitId === unit && e.approval !== undefined)
     .map((e) => e.slotPath);
+  const owedTo = rest.entries.filter((e) => e.unitId === unit && e.approval !== undefined).at(-1);
+  const carried = withCarry(rest, {
+    later,
+    by: approval.reducedByMinutes,
+    owedTo: owedTo?.slotPath,
+    owed: approval.reducedByMinutes - (to - current),
+  });
+  if (to === current) return { doc: carried };
   return {
-    doc: withAllocation(withPriorRaised(rest, later, to - current), unit, to),
+    doc: withAllocation(carried, unit, to),
     restored: { unitId: unit, from: current, to },
   };
 }

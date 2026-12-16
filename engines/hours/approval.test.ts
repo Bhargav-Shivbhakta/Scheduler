@@ -97,7 +97,7 @@ it('counts a stored allocation in another unit and lowers only this unit', async
 
 it('refuses when this unit allocation cannot cover the reduction and writes nothing', async () => {
   const w = withWork(400, 800);
-  w.store.seed('orgs/orgA/units/u1/memberships/pw1', {
+  w.store.seedMember('orgs/orgA/units/u1/memberships/pw1', {
     roles: ['worker'],
     active: true,
     defaultGradingMinutesPerWeek: 100,

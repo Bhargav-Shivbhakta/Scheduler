@@ -28,13 +28,13 @@ const unit = (w: World, ctx = admin, week = WEEK) =>
 
 async function busyWeek() {
   const w = makeWorld();
-  w.store.seed(`${UNIT_PATH}/memberships/pw2`, {
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw2`, {
     roles: ['worker'],
     active: true,
     defaultGradingMinutesPerWeek: 100,
   });
-  w.store.seed(`${UNIT_PATH}/memberships/pw3`, { roles: ['worker'], active: false });
-  w.store.seed(`${UNIT_PATH}/memberships/ph1`, { roles: ['host'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw3`, { roles: ['worker'], active: false });
+  w.store.seedMember(`${UNIT_PATH}/memberships/ph1`, { roles: ['host'], active: true });
   await w.run((_t, deps) =>
     setAllocation(otherUnitAdmin, PERSON, 'orgs/orgA/units/u2', WEEK, 150, 'correction', deps),
   );
@@ -179,7 +179,7 @@ it('returns no rows and logs nothing when the unit has no active workers', async
 it('[R-HRS-045] refuses a unit with more than 500 workers, and bad paths, weeks and callers', async () => {
   const w = makeWorld();
   for (let i = 0; i < 501; i++) {
-    w.store.seed(`${UNIT_PATH}/memberships/x${i}`, {
+    w.store.seedMember(`${UNIT_PATH}/memberships/x${i}`, {
       roles: ['worker'],
       active: true,
       defaultGradingMinutesPerWeek: 1,
@@ -195,6 +195,6 @@ it('[R-HRS-045] refuses a unit with more than 500 workers, and bad paths, weeks 
 
 it('fails closed when an active worker has no valid default', async () => {
   const w = makeWorld();
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
   expect(await codeOf(unit(w))).toBe('MEMBERSHIP_INVALID');
 });

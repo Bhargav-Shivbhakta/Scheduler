@@ -18,7 +18,7 @@ export async function effectiveAllocations(
   const out: Record<string, number> = { ...ledger.allocatedByUnit };
   for (const m of await tx.listMemberships(orgId, pid)) {
     if (Object.hasOwn(out, m.unitId)) continue;
-    const minutes = defaultOf(m.data);
+    const minutes = defaultOf(m.data, orgId, pid);
     if (isWorker(m.data)) out[m.unitId] = minutes;
   }
   return out;

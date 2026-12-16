@@ -27,9 +27,9 @@ it('refuses a person who is not an active worker of the unit', async () => {
     setAllocation(admin, 'orgs/orgA/people/nobody', UNIT_PATH, WEEK, 5, 'correction', deps),
   );
   expect(await codeOf(ghost)).toBe('NOT_A_MEMBER');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: false });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: false });
   expect(await codeOf(set(w))).toBe('NOT_A_MEMBER');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['host'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['host'], active: true });
   expect(await codeOf(set(w))).toBe('NOT_A_MEMBER');
 });
 
@@ -51,21 +51,21 @@ it('[R-HRS-045] fails closed on malformed paths, week keys and callers', async (
 it('[R-HRS-045] fails closed when the membership record has no valid default or shape', async () => {
   const w = makeWorld();
   const read = () => w.run((tx) => allocationFor(tx, PERSON, 'u1', WEEK));
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
   expect(await codeOf(read())).toBe('MEMBERSHIP_INVALID');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, {
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, {
     roles: ['worker'],
     active: true,
     defaultGradingMinutesPerWeek: -3,
   });
   expect(await codeOf(read())).toBe('MEMBERSHIP_INVALID');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: 'worker', active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: 'worker', active: true });
   expect(await codeOf(read())).toBe('MEMBERSHIP_INVALID');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { junk: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { junk: true });
   expect(await codeOf(read())).toBe('MEMBERSHIP_INVALID');
   w.store.docs.delete(`${UNIT_PATH}/memberships/pw1`);
   expect(await codeOf(read())).toBe('NOT_A_MEMBER');
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['host'], active: true });
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, { roles: ['host'], active: true });
   expect(await read()).toBe(0);
   expect(await codeOf(w.run((tx) => allocationFor(tx, PERSON, 'bad/unit', WEEK)))).toBe(
     'INVALID_INPUT',
@@ -150,7 +150,7 @@ it('writes nothing when the audit write fails (the transaction is all or nothing
 
 it('fails closed on a membership that is not an object and on prototype-like IDs', async () => {
   const w = makeWorld();
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, 'junk' as never);
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, 'junk' as never);
   expect(await codeOf(w.run((tx) => allocationFor(tx, PERSON, 'u1', WEEK)))).toBe(
     'MEMBERSHIP_INVALID',
   );

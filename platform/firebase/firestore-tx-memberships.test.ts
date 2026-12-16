@@ -16,6 +16,9 @@ const docs: Record<string, object> = {
   'orgs/o1/units/u3/memberships/p1': m('o1', 'p1', { n: 3 }),
   'orgs/o1/units/u1/memberships/p2': m('o1', 'p2'),
   'orgs/o2/units/u1/memberships/p1': m('o2', 'p1'),
+  // fields that claim p1 and o1, stored at someone else's path or under another organization
+  'orgs/o1/units/u1/memberships/p3': m('o1', 'p1'),
+  'orgs/o2/units/u2/memberships/p1': m('o1', 'p1'),
 };
 
 /** A collection-group query on `memberships` with equality filters, as the adapter builds it. */
@@ -43,7 +46,7 @@ function fake() {
       return Promise.resolve({
         docs: hits.map(([p, d]) => ({
           data: () => d,
-          ref: { parent: { parent: { id: p.split('/')[3] } } },
+          ref: { path: p, parent: { parent: { id: p.split('/')[3] } } },
         })),
       });
     },
@@ -52,16 +55,19 @@ function fake() {
   return { db: db as unknown as Firestore, tx: tx as unknown as Transaction, read };
 }
 
-it('[R-HRS-051] finds a person memberships by orgId and personId, with or without unit documents', async () => {
+it('[R-HRS-051] finds a person memberships by orgId and personId, ignoring documents at other paths', async () => {
   const { db, tx, read } = fake();
   const t = new FirestoreDocTx(db, tx);
   const found = await t.listMemberships('o1', 'p1');
   expect(found.map((x) => x.unitId).sort()).toEqual(['u1', 'u3']);
   expect(found.find((x) => x.unitId === 'u3')?.data).toMatchObject({ n: 3 });
+  // the query reads only documents that claim this person; two sit at other paths and are ignored
   expect(read.sort()).toEqual([
     'orgs/o1/units/u1/memberships/p1',
+    'orgs/o1/units/u1/memberships/p3',
     'orgs/o1/units/u3/memberships/p1',
-  ]); // nobody else's membership is read
+    'orgs/o2/units/u2/memberships/p1',
+  ]);
   expect(await t.listMemberships('o2', 'p1')).toHaveLength(1);
   expect(await t.listMemberships('o1', 'nobody')).toEqual([]);
 });

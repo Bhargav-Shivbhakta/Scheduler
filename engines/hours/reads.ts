@@ -5,6 +5,7 @@ import type { Ctx } from '../identity';
 import { requireCtx } from './allocation';
 import { effectiveAllocations, sumOf } from './effective';
 import { invalidInput } from './errors';
+import { requireMembershipIds } from './membership';
 import { readLedger } from './store';
 import { ledgerPathOf, parseUnitPath, requireWeekKey } from './paths';
 import type { HoursDeps, HoursListDeps, HoursListTx } from './ports';
@@ -63,7 +64,8 @@ export interface UnitHours {
   readonly rows: readonly UnitHoursRow[];
 }
 
-function workers(listed: readonly { id: string; data: unknown }[]) {
+function workers(orgId: string, listed: readonly { id: string; data: unknown }[]) {
+  for (const m of listed) requireMembershipIds(m.data, orgId, m.id);
   return listed.filter((m) => {
     const d = m.data as { active?: unknown; roles?: unknown };
     return d.active === true && Array.isArray(d.roles) && d.roles.includes('worker');
@@ -114,7 +116,7 @@ export async function readUnitHours(
   const { policy } = await loadOrgHours(deps.tx, ctx.orgId);
   const listed = await deps.tx.list<unknown>(`${unitPath}/memberships`, MAX_UNIT_MEMBERS + 1);
   if (listed.length > MAX_UNIT_MEMBERS) throw invalidInput('This unit has too many members.');
-  const members = workers(listed);
+  const members = workers(ctx.orgId, listed);
   const rows: UnitHoursRow[] = [];
   for (const m of members) {
     const ledger = await readLedger(deps.tx, ctx.orgId, m.id, week);

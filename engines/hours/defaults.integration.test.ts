@@ -19,7 +19,7 @@ import {
 
 const view = (w: World, week = WEEK) => w.run((tx) => ledgerView(tx, PERSON, week));
 const setDefault = (w: World, minutes?: number) =>
-  w.store.seed(`${UNIT_PATH}/memberships/pw1`, {
+  w.store.seedMember(`${UNIT_PATH}/memberships/pw1`, {
     roles: ['worker'],
     active: true,
     ...(minutes === undefined ? {} : { defaultGradingMinutesPerWeek: minutes }),
@@ -35,7 +35,7 @@ it('[R-HRS-046] hour limits count every unit default, a stored value, and fail c
   setDefault(w);
   expect(await codeOf(view(w, '2027-W11'))).toBe('MEMBERSHIP_INVALID');
   setDefault(w, 600);
-  w.store.seed('orgs/orgA/units/u2/memberships/pw1', { roles: ['worker'], active: false });
+  w.store.seedMember('orgs/orgA/units/u2/memberships/pw1', { roles: ['worker'], active: false });
   expect(await view(w, '2027-W11')).toEqual({ allocatedMinutes: 600, workMinutes: 0 });
 });
 

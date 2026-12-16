@@ -14,6 +14,14 @@ export interface MembershipRead {
   };
 }
 
+/** Whether `path` is `orgs/{orgId}/units/{u}/memberships/{pid}` for exactly this org and person. */
+function isMembershipPath(path: string, orgId: string, pid: string): boolean {
+  const p = path.split('/');
+  return (
+    p.length === 6 && p[1] === orgId && p[2] === 'units' && p[4] === 'memberships' && p[5] === pid
+  );
+}
+
 /** Audit entries, domain events and consumer marks are written only through the audit engine. */
 const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)(?:\/|$)/;
 const ODD_SLASHES = /^\/|\/$|\/\//;
@@ -90,7 +98,8 @@ export class FirestoreDocTx {
    * The person's membership document in every unit of the organization, found by one
    * collection-group query on `memberships` where `orgId` and `personId` match (both are written
    * on every membership by the Identity engine; composite index in `firestore.indexes.json`).
-   * It never lists unit documents, so a missing or deleted unit document cannot hide a
+   * A document counts only when its own path agrees: `orgs/{orgId}/units/{u}/memberships/{pid}`;
+   * one stored at another person's or organization's path is ignored. It never lists unit documents, so a missing or deleted unit document cannot hide a
    * membership (R-HRS-051), and it reads nobody else's memberships, so a claim transaction stays
    * small and does not conflict with unrelated membership changes.
    */
@@ -101,10 +110,12 @@ export class FirestoreDocTx {
       .where('orgId', '==', orgId)
       .where('personId', '==', pid);
     const snap = await this.tx.get(query);
-    return snap.docs.map((d) => ({
-      unitId: (d.ref.parent.parent as { id: string }).id,
-      data: fromFirestore<MembershipRead['data']>(d.data()),
-    }));
+    return snap.docs
+      .filter((d) => isMembershipPath(d.ref.path, orgId, pid))
+      .map((d) => ({
+        unitId: (d.ref.parent.parent as { id: string }).id,
+        data: fromFirestore<MembershipRead['data']>(d.data()),
+      }));
   }
 
   /** Applies the buffered writes; call once, after the last read. */

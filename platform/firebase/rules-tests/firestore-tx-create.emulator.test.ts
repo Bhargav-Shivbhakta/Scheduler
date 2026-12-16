@@ -85,6 +85,7 @@ describe('FirestoreDocTx.listMemberships (emulator)', () => {
     await db.doc(`orgs/${org}/units/u2/memberships/p1`).set(member(org, 'p1')); // no unit document
     await db.doc(`orgs/${org}/units/u2/memberships/p2`).set(member(org, 'p2')); // someone else
     await db.doc(`orgs/${org}x/units/u9/memberships/p1`).set(member(`${org}x`, 'p1')); // other org
+    await db.doc(`orgs/${org}/units/u2/memberships/p9`).set(member(org, 'p1')); // wrong path
     const { found, readIds } = await runInTransaction(db, async (tx) => {
       const rows = await tx.listMemberships(org, 'p1');
       return { found: rows, readIds: rows.map((r) => r.data.personId) };

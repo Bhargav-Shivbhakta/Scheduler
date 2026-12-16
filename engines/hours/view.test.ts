@@ -105,8 +105,8 @@ it('[R-HRS-045] fails closed on bad input and on a corrupt ledger', async () => 
 
 it('[R-HRS-051] memberships are found by organization and person, never another person or organization', async () => {
   const w = makeWorld(); // no unit document exists in this world: the memberships are still found
-  w.store.seed('orgs/orgA/units/u1/memberships/pw2', { roles: ['worker'], active: true });
-  w.store.seed('orgs/orgB/units/u1/memberships/pw1', { roles: ['worker'], active: true });
+  w.store.seedMember('orgs/orgA/units/u1/memberships/pw2', { roles: ['worker'], active: true });
+  w.store.seedMember('orgs/orgB/units/u1/memberships/pw1', { roles: ['worker'], active: true });
   expect(await view(w)).toEqual({ allocatedMinutes: 900, workMinutes: 0 });
   const read = w.store.readPaths.filter((p) => p.includes('/memberships/'));
   expect(read).not.toContain('orgs/orgA/units/u1/memberships/pw2');

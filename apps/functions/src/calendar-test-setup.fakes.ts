@@ -46,6 +46,8 @@ function addPerson(rt: CalendarMemoryRuntime, pid: string, roles: string[], toke
     updatedBy: 'seed',
   });
   rt.put(`${UNIT}/memberships/${pid}`, {
+    orgId: 'orgA',
+    personId: pid,
     roles,
     active: true,
     createdAt: iso(0),

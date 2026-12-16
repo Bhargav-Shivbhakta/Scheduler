@@ -17,7 +17,7 @@ async function twoPeople() {
       status: 'active',
       ...extra,
     });
-    w.store.seed(`${UNIT_PATH}/memberships/${pid}`, {
+    w.store.seedMember(`${UNIT_PATH}/memberships/${pid}`, {
       roles: ['worker'],
       active: true,
       defaultGradingMinutesPerWeek: 480,

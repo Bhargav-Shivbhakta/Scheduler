@@ -47,7 +47,7 @@ it('[R-HRS-047] an approval that opens the week snapshots it and audits the snap
 
 it('[R-HRS-047] [R-HRS-049] a lowering that opens the week records the snapshot and the slot', async () => {
   const w = makeWorld();
-  w.store.seed('orgs/orgA/units/u1/memberships/pw1', {
+  w.store.seedMember('orgs/orgA/units/u1/memberships/pw1', {
     roles: ['worker'],
     active: true,
     defaultGradingMinutesPerWeek: 1000,

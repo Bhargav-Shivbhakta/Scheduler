@@ -77,12 +77,12 @@ it('[R-HRS-036] the whole claim, drop, change and approval flow treats two peopl
   const w = makeWorld();
   const flows = [];
   for (const pid of ['pw1', 'pw4']) {
-    w.store.seed(`${UNIT_PATH}/memberships/${pid}`, {
+    w.store.seedMember(`${UNIT_PATH}/memberships/${pid}`, {
       roles: ['worker'],
       active: true,
       defaultGradingMinutesPerWeek: 600,
     });
-    w.store.seed(`orgs/orgA/units/u2/memberships/${pid}`, {
+    w.store.seedMember(`orgs/orgA/units/u2/memberships/${pid}`, {
       roles: ['worker'],
       active: true,
       defaultGradingMinutesPerWeek: 300,
