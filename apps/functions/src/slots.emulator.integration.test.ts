@@ -6,9 +6,11 @@ describe('claims racing in Firestore', () => {
   it('[R-PERF-004] 12 workers race for 4 slots: exactly 4 winners, no double assignment, ledgers match, event untouched', async () => {
     const workers = await seed(12, 4);
     const before = (await database().doc(EVENT_PATH).get()).data();
-    const result = await race(workers, 4);
+    const result = await race(workers);
     const out = await outcome(workers, 4);
     expect(result.winners).toBe(4);
+    console.info(`abort reasons ${JSON.stringify(result.byCode)}`);
+    expect(result.loserFinal.every((c) => c === 'SLOT_TAKEN')).toBe(true);
     expect(out.assignees).toHaveLength(4);
     expect(new Set(out.assignees).size).toBe(4);
     expect(out.bookedSlots).toBe(4);

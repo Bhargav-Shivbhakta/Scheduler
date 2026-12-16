@@ -1,7 +1,14 @@
 import { BookingError } from '@scheduler/engine-booking';
 import type { BookingRuntime } from '@scheduler/engine-booking';
 import { describe, expect, it } from 'vitest';
-import { bookingCallableCode, consumeDomainEvent, slotsClaim } from './booking-handlers';
+import {
+  bookingCallableCode,
+  consumeDomainEvent,
+  eventAssignments,
+  slotsClaim,
+  slotsClaimAny,
+  unitDrops,
+} from './booking-handlers';
 import type { BookingRuntimes } from './booking-handlers';
 
 /** A runtime whose transactions fail at once, naming the first document the engine reads. */
@@ -99,5 +106,25 @@ describe('slot callables', () => {
       await expect(slotsClaim('t', bad, rt as unknown as BookingRuntimes)).rejects.toThrow(
         'The request is not valid.',
       );
+  });
+
+  it('refuse a claimAny or admin-read request that is not exactly its one path field', async () => {
+    const rt = {
+      identity: { transact: () => Promise.resolve({}) },
+      booking: probe().runtime,
+    } as unknown as BookingRuntimes;
+    for (const bad of [
+      undefined,
+      {},
+      { eventPath: 5 },
+      { eventPath: 'a', x: 1 },
+      { slotPath: 'a' },
+    ]) {
+      await expect(slotsClaimAny('t', bad, rt)).rejects.toThrow('The request is not valid.');
+      await expect(eventAssignments('t', bad, rt)).rejects.toThrow('The request is not valid.');
+    }
+    await expect(unitDrops('t', { eventPath: 'a' }, rt)).rejects.toThrow(
+      'The request is not valid.',
+    );
   });
 });

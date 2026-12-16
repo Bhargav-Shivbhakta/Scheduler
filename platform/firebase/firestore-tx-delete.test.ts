@@ -97,3 +97,20 @@ describe('runInTransaction options and isContention', () => {
       expect(isContention(other)).toBe(false);
   });
 });
+
+describe('FirestoreDocTx set and create on one path', () => {
+  const path = 'orgs/o1/units/u1/events/e1/slots/s1';
+  it('refuses a create after a set, a set after a create, and a delete after a create', () => {
+    const { db, tx } = fake();
+    const a = new FirestoreDocTx(db, tx);
+    a.set(path, { n: 1 });
+    expect(() => a.create(path, { n: 2 })).toThrow('DOUBLE_WRITE');
+    const b = new FirestoreDocTx(db, tx);
+    b.create(path, { n: 1 });
+    expect(() => b.set(path, { n: 2 })).toThrow('DOUBLE_WRITE');
+    expect(() => b.delete(path)).toThrow('DOUBLE_WRITE');
+    const c = new FirestoreDocTx(db, tx);
+    c.delete(path);
+    expect(() => c.create(path, { n: 2 })).toThrow('DOUBLE_WRITE');
+  });
+});

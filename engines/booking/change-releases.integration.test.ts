@@ -82,6 +82,8 @@ describe('applyEventChange: releases (1/3)', () => {
     expect(out).toMatchObject({ reason: 'time_conflict', subjectIds: ['w1'] });
     expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
     expect(trailDocs(w.store).events.map((e) => e['type'])).toContain('slot.unassigned');
+    const ev = trailDocs(w.store).events.find((e) => e['type'] === 'slot.unassigned');
+    expect(ev?.['payload']).toMatchObject({ reason: 'time_conflict' });
   });
 });
 

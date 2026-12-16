@@ -693,7 +693,7 @@
   design: ["engines/booking claim, hold, release"]
   verify_by: [unit, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-053
   rule: "Unit admins read assignment and drop records only through audited functions; no client rule lets an admin read them directly."
   source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
@@ -701,7 +701,7 @@
   design: ["platform/firebase/firestore.rules", "engines/booking reads"]
   verify_by: [rules-test, unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-035
   rule: "Claim attempts are limited per person to 10 in any 10 seconds; further attempts return RATE_LIMITED."
   source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
@@ -709,7 +709,7 @@
   design: ["apps/functions slots.claim"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-036
   rule: "An admin change releases an assignee only for a time conflict or an hour limit, never for weekly or daily claim caps."
   source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
@@ -717,7 +717,7 @@
   design: ["engines/booking applyEventChange"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-037
   rule: "No host or admin can change or cancel an event once its check-in window has opened; an event change that meets a checked-in slot keeps it unchanged, alerts the unit admin, and still completes."
   source: "docs/verification/2026-12-16-T2-007-booking.md"
@@ -725,7 +725,7 @@
   design: ["engines/calendar change", "engines/booking applyEventChange"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-038
   rule: "Event-change processing is retried until complete: the consumer retries on failure and a sweeper re-runs any event changing for more than 2 minutes, without applying any assignment twice."
   source: "docs/verification/2026-12-16-T2-007-booking.md"
@@ -733,7 +733,7 @@
   design: ["apps/functions booking consumer, sweeper"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-036
   rule: "A claim for an event tries its open, unheld slots in a random order per request, moves on at once when a slot is taken or contended, and returns SLOT_TAKEN only after re-checking that no slot is open."
   source: "docs/verification/2026-12-16-T2-007-booking.md"
@@ -741,7 +741,7 @@
   design: ["engines/booking claimAny"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-037
   rule: "A single-slot claim checks the slot's state and hold before reading anything else, so a losing claim fails without holding the slot through a full read."
   source: "docs/verification/2026-12-16-T2-007-booking.md"
@@ -749,7 +749,7 @@
   design: ["engines/booking claimOnce"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"

@@ -87,6 +87,7 @@ export class FakeStore {
       delete: (path) => put(path, null),
       create: (path, data) => {
         if (buf.creates.has(path)) throw new Error('ALREADY_EXISTS: ' + path);
+        if (buf.writes.has(path)) throw new Error('DOUBLE_WRITE: ' + path);
         buf.creates.set(path, structuredClone(data));
       },
       list: <T>(col: string) => {
@@ -133,7 +134,7 @@ function bufferWrite(buf: Buffers, path: string, value: object | null): void {
     throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
   if (AUDIT_ONLY.test(path))
     throw new Error('PERMISSION_DENIED: write this only through the audit engine');
-  if (buf.writes.has(path)) throw new Error('DOUBLE_WRITE: ' + path);
+  if (buf.writes.has(path) || buf.creates.has(path)) throw new Error('DOUBLE_WRITE: ' + path);
   buf.writes.set(path, value === null ? null : structuredClone(value));
 }
 

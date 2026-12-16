@@ -8,6 +8,9 @@ import {
   bookingCallableCode,
   consumeDomainEvent,
   slotsClaim,
+  slotsClaimAny,
+  eventAssignments,
+  unitDrops,
   slotsDrop,
   slotsHold,
 } from './booking-handlers';
@@ -138,6 +141,15 @@ export const busy = {
 export const slots = {
   claim: onCall(options, (req) =>
     booking(() => slotsClaim(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+  claimAny: onCall(options, (req) =>
+    booking(() => slotsClaimAny(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+  assignments: onCall(options, (req) =>
+    booking(() => eventAssignments(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+  drops: onCall(options, (req) =>
+    booking(() => unitDrops(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
   drop: onCall(options, (req) =>
     booking(() => slotsDrop(req.auth?.rawToken, req.data, bookingRuntimes())),

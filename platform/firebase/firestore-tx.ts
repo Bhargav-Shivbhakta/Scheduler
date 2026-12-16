@@ -73,12 +73,20 @@ export class FirestoreDocTx {
     this.deletes.push(path);
   }
 
+  private isCreated(path: string): boolean {
+    return this.creates.some(([p]) => p === path);
+  }
+
   private guardWrite(path: string): void {
     if (ODD_SLASHES.test(path))
       throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
     if (AUDIT_ONLY.test(this.db.doc(path).path))
       throw new Error('PERMISSION_DENIED: write this only through the audit engine');
-    if (this.deletes.includes(path) || this.pending.some(([p]) => p === path))
+    if (
+      this.deletes.includes(path) ||
+      this.pending.some(([p]) => p === path) ||
+      this.isCreated(path)
+    )
       throw new Error('DOUBLE_WRITE: ' + path);
   }
 
@@ -89,7 +97,9 @@ export class FirestoreDocTx {
    */
   // @rule R-SEC-046
   create(path: string, data: object): void {
-    if (this.creates.some(([p]) => p === path)) throw new Error('ALREADY_EXISTS: ' + path);
+    if (this.isCreated(path)) throw new Error('ALREADY_EXISTS: ' + path);
+    if (this.deletes.includes(path) || this.pending.some(([p]) => p === path))
+      throw new Error('DOUBLE_WRITE: ' + path);
     this.creates.push([path, data]);
   }
 

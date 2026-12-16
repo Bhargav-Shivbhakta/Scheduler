@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
-import { claimSlot, isBookingError } from '@scheduler/engine-booking';
+import { claimAny, isBookingError } from '@scheduler/engine-booking';
 import type { BookingRuntime } from '@scheduler/engine-booking';
 import type { Ctx } from '@scheduler/engine-identity';
 import { realBookingRuntime } from './booking-wiring';
@@ -37,37 +37,49 @@ export interface RaceResult {
   readonly winners: number;
   readonly busy: number;
   readonly attempts: number;
+  /** How many attempts ended in each error code (or WON), as the caller saw it. */
+  readonly byCode: Record<string, number>;
+  /** The error code each loser ended with. */
+  readonly loserFinal: string[];
 }
 
-/** One worker tries each slot in turn until one is theirs or all are taken (as the app would). */
-async function worker(
-  pid: string,
-  slots: number,
-  rt: BookingRuntime,
-  tally: { busy: number; tries: number },
-) {
-  const first = Number(pid.slice(1)) % slots;
-  for (let round = 0; round < 3; round += 1) {
-    for (let i = 0; i < slots; i += 1) {
-      const n = ((first + i) % slots) + 1;
-      tally.tries += 1;
-      try {
-        await claimSlot(ctxOf(pid), slotPath(n), rt);
-        return true;
-      } catch (e) {
-        if (!isBookingError(e)) throw e;
-        if (e.code === 'BUSY_RETRY') tally.busy += 1;
-      }
+interface Tally {
+  attempts: number;
+  byCode: Record<string, number>;
+}
+
+/** One worker asks for any free slot; BUSY_RETRY is retried (as the app would), SLOT_TAKEN is final. */
+async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tally) {
+  let last = 'NONE';
+  for (let round = 0; round < 8; round += 1) {
+    tally.attempts += 1;
+    try {
+      await claimAny(ctxOf(pid), event, rt);
+      tally.byCode['WON'] = (tally.byCode['WON'] ?? 0) + 1;
+      return 'WON';
+    } catch (e) {
+      if (!isBookingError(e)) throw e;
+      last = e.code;
+      const key = e.reason === undefined ? e.code : `${e.code}/${e.reason}`;
+      tally.byCode[key] = (tally.byCode[key] ?? 0) + 1;
+      if (e.code !== 'BUSY_RETRY') return last;
+      await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
     }
   }
-  return false;
+  return last;
 }
 
-export async function race(workers: string[], slots: number): Promise<RaceResult> {
+export async function race(workers: string[]): Promise<RaceResult> {
   const rt = realBookingRuntime();
-  const tally = { busy: 0, tries: 0 };
-  const results = await Promise.all(workers.map((w) => worker(w, slots, rt, tally)));
-  return { winners: results.filter(Boolean).length, busy: tally.busy, attempts: tally.tries };
+  const tally: Tally = { attempts: 0, byCode: {} };
+  const results = await Promise.all(workers.map((w) => worker(w, EVENT_PATH, rt, tally)));
+  return {
+    winners: results.filter((r) => r === 'WON').length,
+    busy: tally.byCode['BUSY_RETRY'] ?? 0,
+    attempts: tally.attempts,
+    byCode: tally.byCode,
+    loserFinal: results.filter((r) => r !== 'WON'),
+  };
 }
 
 export interface Outcome {

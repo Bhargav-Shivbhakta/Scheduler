@@ -1,8 +1,11 @@
 import {
   applyEventChange,
   isBookingError,
+  claimAny,
   claimSlot,
   holdSlot,
+  readEventAssignments,
+  readUnitDrops,
   releaseAllForPerson,
   releaseSlot,
 } from '@scheduler/engine-booking';
@@ -49,17 +52,38 @@ function session(rawToken: unknown, rt: BookingRuntimes): Promise<Ctx> {
   return rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
 }
 
-function slotOf(data: unknown): string {
+/** The one string field a request must carry, and nothing else. */
+function onlyField(data: unknown, key: string): string {
   const ok = typeof data === 'object' && data !== null && !Array.isArray(data);
   const keys = ok ? Object.keys(data) : [];
-  const path = ok ? (data as Record<string, unknown>)['slotPath'] : undefined;
-  if (keys.length !== 1 || typeof path !== 'string') throw new Error('The request is not valid.');
-  return path;
+  const value = ok ? (data as Record<string, unknown>)[key] : undefined;
+  if (keys.length !== 1 || typeof value !== 'string') throw new Error('The request is not valid.');
+  return value;
+}
+const slotOf = (data: unknown): string => onlyField(data, 'slotPath');
+
+/** Callable `slots.claim`: one slot, only for the caller's own live hold (R-CLM-037). */
+export async function slotsClaim(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  return claimSlot(await session(rawToken, rt), slotOf(data), rt.booking, { ownHoldOnly: true });
 }
 
-/** Callable `slots.claim`. */
-export async function slotsClaim(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
-  return claimSlot(await session(rawToken, rt), slotOf(data), rt.booking);
+/** Callable `slots.claimAny`: the server picks a free slot of the event (R-CLM-036). */
+export async function slotsClaimAny(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  return claimAny(await session(rawToken, rt), onlyField(data, 'eventPath'), rt.booking);
+}
+
+/** Callable `events.assignments`: a unit admin's audited read (R-SEC-053). */
+export async function eventAssignments(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  const ctx = await session(rawToken, rt);
+  const path = onlyField(data, 'eventPath');
+  return rt.booking.transact((deps) => readEventAssignments(ctx, path, deps));
+}
+
+/** Callable `units.drops`: a unit admin's audited read (R-SEC-053). */
+export async function unitDrops(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  const ctx = await session(rawToken, rt);
+  const path = onlyField(data, 'unitPath');
+  return rt.booking.transact((deps) => readUnitDrops(ctx, path, deps));
 }
 
 /** Callable `slots.drop`. */
