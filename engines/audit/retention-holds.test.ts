@@ -36,6 +36,38 @@ describe('planPurge: legal holds and described categories', () => {
   });
 });
 
+describe('planPurge: subject holds and entries that name no subjects', () => {
+  const policy = { retentionDays: { audit: 30, records: 30 } };
+  const audit = (id: string, extra = {}) => ({
+    ...cand(id, ago(100), 'audit'),
+    categories: ['audit'],
+    ...extra,
+  });
+  const hold = [{ holdId: 'h1', subjectId: 'pw1' }];
+
+  it('[R-PRV-026] a subject hold also holds every audit entry that names no subjects', () => {
+    const items = [
+      audit('wide'),
+      audit('named', { subjectIds: ['pw1'] }),
+      audit('other', { subjectIds: ['pw2'] }),
+    ];
+    expect(plan(policy, items, NOW, [])).toEqual(['wide', 'named', 'other']);
+    expect(plan(policy, items, NOW, hold)).toEqual(['other']);
+  });
+
+  it('[R-PRV-026] the rule covers audit entries only, not other records without subjects', () => {
+    const items = [cand('plain', ago(100)), audit('wide')];
+    expect(plan(policy, items, NOW, hold)).toEqual(['plain']);
+  });
+
+  it('[R-PRV-026] a hold on a category and a subject still needs both to match', () => {
+    const both = [{ holdId: 'h2', category: 'records', subjectId: 'pw1' }];
+    expect(plan(policy, [audit('wide')], NOW, both)).toEqual(['wide']);
+    const audits = [{ holdId: 'h3', category: 'audit', subjectId: 'pw1' }];
+    expect(plan(policy, [audit('wide')], NOW, audits)).toEqual([]);
+  });
+});
+
 describe('planPurge: described categories', () => {
   it('[R-PRV-026] keeps an entry at least as long as the longest category it describes', () => {
     const entry = {

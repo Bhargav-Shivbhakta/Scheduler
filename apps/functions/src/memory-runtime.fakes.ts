@@ -3,7 +3,7 @@ import type { HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
 
 const clone = <T>(v: T): T => structuredClone(v);
-const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)\//;
+const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)(?:\/|$)/;
 const AT = '2026-01-05T10:00:00.000Z';
 
 /** In-memory Runtime for handler tests: one transaction applies its writes only if it succeeds. */
@@ -42,7 +42,11 @@ export class MemoryRuntime implements Runtime {
       auditTx: {
         get: <D>(path: string) =>
           Promise.resolve(docs.has(path) ? (clone(docs.get(path)) as D) : undefined),
-        create: (path, data) => void creates.push([path, clone(data)]),
+        create: (path, data) => {
+          // Like FirestoreDocTx.create: a second create of one path in a transaction throws.
+          if (creates.some(([p]) => p === path)) throw new Error('ALREADY_EXISTS');
+          creates.push([path, clone(data)]);
+        },
       },
       tx: docTx(docs, pending),
       auth: this.authPort(),

@@ -115,8 +115,12 @@ service cloud.firestore {
 
     // Consumers mark an event as processed here, create-only and server-only (R-SEC-050). No
     // client reads or writes a mark.
+    match /orgs/{o}/consumerMarks/{consumer} {
+      allow read, write: if false;
+    }
+
     // @rule R-SEC-050
-    match /orgs/{o}/consumerMarks/{id} {
+    match /orgs/{o}/consumerMarks/{consumer}/events/{eventId} {
       allow read, write: if false;
     }
   }

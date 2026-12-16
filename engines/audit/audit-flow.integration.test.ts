@@ -76,8 +76,20 @@ describe('retention with holds and described categories', () => {
   it('[R-PRV-026] keeps held records and keeps entries as long as the records they describe', () => {
     const at = (id: string) => `orgs/orgA/audit/${id}`;
     const items = [
-      { path: at('plain'), category: 'audit', createdAt: old, categories: ['audit'] },
-      { path: at('describes'), category: 'audit', createdAt: old, categories: ['ratings'] },
+      {
+        path: at('plain'),
+        category: 'audit',
+        createdAt: old,
+        categories: ['audit'],
+        subjectIds: ['pw2'],
+      },
+      {
+        path: at('describes'),
+        category: 'audit',
+        createdAt: old,
+        categories: ['ratings'],
+        subjectIds: ['pw2'],
+      },
       {
         path: at('held'),
         category: 'audit',
@@ -113,8 +125,10 @@ describe('categories and recipient kinds end to end', () => {
       'orgs/orgA/audit/x',
     ]);
   });
+});
 
-  it('[R-PRV-027] only a school official, the person themselves, or approved support is recorded', async () => {
+describe('categories and recipient kinds: kinds', () => {
+  it('[R-PRV-027] only a school official or the person themselves is recorded; contractors are refused for now', async () => {
     const h = makeHarness();
     const target = 'orgs/orgA/units/u1/events/e1';
     const external = disclosureOf({ recipientKind: 'external', basis: 'consent' });
@@ -129,7 +143,12 @@ describe('categories and recipient kinds end to end', () => {
       'INVALID_INPUT',
     );
     const grant = { ...noGrant, supportGrantId: 'grant1' };
-    expect(await codeOf(recordRead(h.tx, unitAdmin, target, grant, h.deps))).toBe('OK');
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, grant, h.deps))).toBe(
+      'NOT_SUPPORTED_YET',
+    );
+    const mine = disclosureOf({ recipient: 'someoneElse' });
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, mine, h.deps))).toBe('INVALID_INPUT');
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, disclosureOf(), h.deps))).toBe('OK');
     h.tx.commit();
     expect(h.tx.docs.size).toBe(1);
   });

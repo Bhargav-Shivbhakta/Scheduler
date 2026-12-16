@@ -49,4 +49,4 @@ export function requireFullPath(value: unknown, what: string): string {
 }
 
 export const consumerMarkPath = (orgId: string, consumer: string, eventId: string): string =>
-  `orgs/${orgId}/consumerMarks/${consumer}_${eventId}`;
+  `orgs/${orgId}/consumerMarks/${consumer}/events/${eventId}`;

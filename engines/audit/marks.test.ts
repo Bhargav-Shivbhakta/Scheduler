@@ -17,13 +17,26 @@ describe('markProcessed', () => {
     const before = structuredClone(h.tx.at('orgs/orgA/domainEvents/evt1'));
     await markProcessed(h.tx, 'orgA', 'notifier', 'evt1', h.deps);
     h.tx.commit();
-    expect(h.tx.at('orgs/orgA/consumerMarks/notifier_evt1')).toEqual({
+    expect(h.tx.at('orgs/orgA/consumerMarks/notifier/events/evt1')).toEqual({
       consumer: 'notifier',
       eventId: 'evt1',
       at: T0,
     });
     expect(h.tx.at('orgs/orgA/domainEvents/evt1')).toEqual(before);
     expect(h.tx.at('orgs/orgA/domainEvents/evt1')).not.toHaveProperty('processedBy');
+  });
+});
+
+describe('markProcessed: paths', () => {
+  it('[R-SEC-050] consumer a with event b_c and consumer a_b with event c do not collide', async () => {
+    const h = makeHarness();
+    for (const id of ['b_c', 'c']) await emit(h.tx, 'orgA', event, h.deps, id);
+    h.tx.commit();
+    await markProcessed(h.tx, 'orgA', 'a', 'b_c', h.deps);
+    await markProcessed(h.tx, 'orgA', 'a_b', 'c', h.deps);
+    h.tx.commit();
+    expect(h.tx.at('orgs/orgA/consumerMarks/a/events/b_c')).toMatchObject({ consumer: 'a' });
+    expect(h.tx.at('orgs/orgA/consumerMarks/a_b/events/c')).toMatchObject({ consumer: 'a_b' });
   });
 });
 
@@ -44,7 +57,7 @@ describe('markProcessed: bad input', () => {
     const h = await withEvent();
     await markProcessed(h.tx, 'orgA', 'notifier', 'evt1', h.deps);
     h.tx.commit();
-    h.tx.create('orgs/orgA/consumerMarks/notifier_evt1', { consumer: 'other' });
+    h.tx.create('orgs/orgA/consumerMarks/notifier/events/evt1', { consumer: 'other' });
     expect(() => h.tx.commit()).toThrow('ALREADY_EXISTS');
   });
 

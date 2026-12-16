@@ -13,7 +13,8 @@ export interface MembershipRead {
 }
 
 /** Audit entries, domain events and consumer marks are written only through the audit engine. */
-const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)\//;
+const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)(?:\/|$)/;
+const ODD_SLASHES = /^\/|\/$|\/\//;
 
 /** Firestore Timestamps become Dates at the top level, so the engines never see SDK types. */
 export function fromFirestore<T>(data: unknown): T {
@@ -46,7 +47,9 @@ export class FirestoreDocTx {
 
   // @rule R-SEC-049
   set(path: string, data: object): void {
-    if (AUDIT_ONLY.test(path))
+    if (ODD_SLASHES.test(path))
+      throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
+    if (AUDIT_ONLY.test(this.db.doc(path).path))
       throw new Error('PERMISSION_DENIED: write this only through the audit engine');
     this.pending.push([path, data]);
   }

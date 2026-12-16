@@ -1,4 +1,4 @@
-import { invalidInput } from './errors';
+import { invalidInput, notSupportedYet } from './errors';
 import { isId, requireId } from './paths';
 import { copyOwn } from './sanitize';
 
@@ -69,7 +69,10 @@ function oneOf<T extends string>(list: readonly T[], value: unknown, what: strin
   return value as T;
 }
 
-/** The kind decides the basis, the grant and who the subjects may be (R-PRV-027). */
+/**
+ * The kind decides the basis, the grant and who the subjects may be (R-PRV-027). A well-formed
+ * contractor disclosure is still refused until the support-access grant check (R-SEC-040) exists.
+ */
 function checkKind(d: Disclosure): void {
   const grant = d.supportGrantId !== undefined;
   if (BASIS_FOR_KIND[d.recipientKind] !== d.basis)
@@ -78,6 +81,8 @@ function checkKind(d: Disclosure): void {
     throw invalidInput('Only contractor access carries a support grant, and it needs one.');
   if (d.recipientKind === 'self' && d.subjectIds.some((s) => s !== d.recipient))
     throw invalidInput('A person may view only their own records.');
+  if (d.recipientKind === 'contractor')
+    throw notSupportedYet('Contractor access is not available until support access is built.');
 }
 
 /** Validates a disclosure (fail closed): every field required, enums only, no other fields. */

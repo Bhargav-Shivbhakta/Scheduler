@@ -30,7 +30,10 @@ export async function writeRead(
   deps: ReadDeps,
 ): Promise<string> {
   const caller = cleanCtx(ctx);
-  const entry = { actorId: caller.pid, action: 'read' as const, target, disclosure };
+  const clean = cleanDisclosure(disclosure);
+  if (clean.recipient !== caller.pid)
+    throw invalidInput('The recipient must be the person who reads.');
+  const entry = { actorId: caller.pid, action: 'read' as const, target, disclosure: clean };
   return record(tx, caller.orgId, entry, { ...deps, allowField: denyAllFields });
 }
 

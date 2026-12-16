@@ -35,7 +35,7 @@ export interface PurgeCandidate {
 
 /**
  * A legal hold. It holds every record of its `category` (the record's own or one it describes),
- * of its `subjectId`, or, when both are given, only records matching both. A hold with neither
+ * of its `subjectId` (plus every audit entry that names no subjects), or, when both are given, only records matching both. A hold with neither
  * is refused.
  */
 export interface LegalHold {
@@ -87,12 +87,22 @@ function cleanHold(raw: unknown): LegalHold {
   return h as unknown as LegalHold;
 }
 
+/**
+ * A subject hold covers records that list the subject, and every audit entry that lists no
+ * subjects at all (unit- or import-wide entries), because those may concern the subject.
+ */
+function namesOrMayName(c: CleanCandidate, subjectId: string): boolean {
+  return (
+    c.subjectIds.includes(subjectId) || (c.category === AUDIT_CATEGORY && c.subjectIds.length === 0)
+  );
+}
+
 function isHeld(c: CleanCandidate, holds: readonly LegalHold[]): boolean {
   const cats = [c.category, ...c.categories];
   return holds.some(
     (h) =>
       (h.category === undefined || cats.includes(h.category)) &&
-      (h.subjectId === undefined || c.subjectIds.includes(h.subjectId)),
+      (h.subjectId === undefined || namesOrMayName(c, h.subjectId)),
   );
 }
 

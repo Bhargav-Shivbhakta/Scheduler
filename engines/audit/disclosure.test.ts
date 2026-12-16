@@ -18,7 +18,9 @@ const self = { recipientKind: 'self', basis: 'own_record', recipient: 'pw1', sub
 
 async function tryRead(extra: Record<string, unknown>): Promise<string> {
   const h = makeHarness();
-  return codeOf(recordRead(h.tx, unitAdmin, target, disclosureOf(extra), h.deps));
+  const pid = (extra.recipient as string | undefined) ?? 'pu1';
+  const ctx = { ...unitAdmin, pid };
+  return codeOf(recordRead(h.tx, ctx, target, disclosureOf(extra), h.deps));
 }
 
 describe('recipient kinds and bases', () => {
@@ -39,10 +41,9 @@ describe('recipient kinds and bases', () => {
     }
   });
 
-  it('[R-PRV-027] accepts each kind with its own basis', async () => {
+  it('[R-PRV-027] accepts school official and self with their own basis', async () => {
     expect(await tryRead({})).toBe('OK');
     expect(await tryRead(self)).toBe('OK');
-    expect(await tryRead(contractor)).toBe('OK');
   });
 });
 
@@ -77,11 +78,12 @@ describe('recipient kinds: subjects and storage', () => {
     expect(await tryRead({ ...self, subjectIds: ['pw2'] })).toBe('INVALID_INPUT');
   });
 
-  it('stores the support grant on a contractor entry', async () => {
+  it('[R-PRV-027] refuses a well-formed contractor disclosure until support access exists', async () => {
     const h = makeHarness();
-    await recordRead(h.tx, unitAdmin, target, disclosureOf(contractor), h.deps);
+    const run = recordRead(h.tx, unitAdmin, target, disclosureOf(contractor), h.deps);
+    expect(await codeOf(run)).toBe('NOT_SUPPORTED_YET');
     h.tx.commit();
-    expect(h.tx.at('orgs/orgA/audit/id001')).toMatchObject({ supportGrantId: 'grant1' });
+    expect(h.tx.docs.size).toBe(0);
   });
 
   it('every purpose code is a fixed value', () => {

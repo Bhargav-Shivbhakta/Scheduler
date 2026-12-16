@@ -37,7 +37,7 @@ beforeAll(async () => {
         payload: {},
         at: base.at,
       });
-      await setDoc(doc(db, `orgs/${o}/consumerMarks/c1_ev1`), {
+      await setDoc(doc(db, `orgs/${o}/consumerMarks/c1/events/ev1`), {
         consumer: 'c1',
         eventId: 'ev1',
         at: base.at,
@@ -119,11 +119,14 @@ describe('domain events: server only', () => {
 describe('consumer marks: server only', () => {
   it('[R-SEC-050] no client reads, creates, edits or deletes a mark, not even an admin', async () => {
     for (const db of [unitAdmin(), orgAdmin(), as('o1', 'p1', { u1: 4 })]) {
-      await assertFails(getDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1')));
+      await assertFails(getDoc(doc(db, 'orgs/o1/consumerMarks/c1/events/ev1')));
       await assertFails(getDocs(collection(db, 'orgs/o1/consumerMarks')));
-      await assertFails(setDoc(doc(db, 'orgs/o1/consumerMarks/c2_ev1'), { consumer: 'c2' }));
-      await assertFails(updateDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1'), { at: 'x' }));
-      await assertFails(deleteDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1')));
+      await assertFails(getDocs(collection(db, 'orgs/o1/consumerMarks/c1/events')));
+      await assertFails(getDoc(doc(db, 'orgs/o1/consumerMarks/c1')));
+      await assertFails(setDoc(doc(db, 'orgs/o1/consumerMarks/c1'), { x: 1 }));
+      await assertFails(setDoc(doc(db, 'orgs/o1/consumerMarks/c2/events/ev1'), { consumer: 'c2' }));
+      await assertFails(updateDoc(doc(db, 'orgs/o1/consumerMarks/c1/events/ev1'), { at: 'x' }));
+      await assertFails(deleteDoc(doc(db, 'orgs/o1/consumerMarks/c1/events/ev1')));
     }
   });
 

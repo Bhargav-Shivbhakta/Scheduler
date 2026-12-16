@@ -92,6 +92,23 @@ describe('identity handlers: platform owner', () => {
   });
 });
 
+describe('the in-memory transaction matches the real adapter', () => {
+  it('refuses two creates of the same path in one transaction', async () => {
+    const twice = rt.transact(async (deps) => {
+      deps.auditTx.create('orgs/orgA/audit/dup', { a: 1 });
+      deps.auditTx.create('orgs/orgA/audit/dup', { a: 2 });
+    });
+    expect(await failure(twice)).toBe('UNTYPED');
+    expect(rt.docs.has('orgs/orgA/audit/dup')).toBe(false);
+  });
+
+  it('[R-SEC-049] refuses set() on audit paths, including a leading slash', async () => {
+    const run = (p: string) => rt.transact(async (deps) => deps.tx.set(p, { a: 1 }));
+    expect(await failure(run('orgs/orgA/audit/x'))).toBe('UNTYPED');
+    expect(await failure(run('orgs/orgA/consumerMarks/c/events/e'))).toBe('UNTYPED');
+  });
+});
+
 describe('retries never overwrite', () => {
   it('[R-SEC-049] [R-SEC-046] a callable retried with the same IDs fails and changes nothing', async () => {
     await unitsCreate('tA', { name: 'Physics' }, rt);

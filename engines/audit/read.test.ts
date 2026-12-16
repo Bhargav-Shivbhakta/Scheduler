@@ -43,6 +43,27 @@ describe('recordRead', () => {
   });
 });
 
+describe('recordRead: the recipient is the reader', () => {
+  it.each([
+    ['school_official', {}],
+    ['self', { recipientKind: 'self', basis: 'own_record', recipient: 'pw1', subjectIds: ['pw1'] }],
+  ])('[R-PRV-025] refuses a %s recipient who is not the person reading', async (_kind, extra) => {
+    const h = makeHarness();
+    const other = { ...unitAdmin, pid: 'someoneElse' };
+    const d = disclosureOf(extra);
+    expect(await codeOf(recordRead(h.tx, other, target, d, h.deps))).toBe('INVALID_INPUT');
+    h.tx.commit();
+    expect(h.tx.docs.size).toBe(0);
+  });
+
+  it('[R-PRV-025] accepts the reader as recipient and logs them as the actor', async () => {
+    const h = makeHarness();
+    await recordRead(h.tx, unitAdmin, target, disclosureOf(), h.deps);
+    h.tx.commit();
+    expect(h.tx.at('orgs/orgA/audit/id001')).toMatchObject({ actorId: 'pu1', recipient: 'pu1' });
+  });
+});
+
 describe('recordRead: fixed values only', () => {
   const cases: [string, Record<string, unknown>][] = [
     ['no subjects', { subjectIds: [] }],
