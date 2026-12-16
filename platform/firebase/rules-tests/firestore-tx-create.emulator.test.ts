@@ -58,7 +58,7 @@ describe('FirestoreDocTx.list (emulator)', () => {
     await db.doc(`${col}/b`).set({ n: 2 });
     await db.doc(`${col}/b/sub/x`).set({ n: 3 });
     const seen = await runInTransaction(db, async (tx) => {
-      const before = await tx.list<{ n: number }>(col);
+      const before = await tx.list<{ n: number }>(col, 10);
       tx.set(`${col}/c`, { n: 4 });
       return before;
     });
@@ -67,5 +67,21 @@ describe('FirestoreDocTx.list (emulator)', () => {
       ['b', 2],
     ]);
     expect((await db.doc(`${col}/c`).get()).data()).toEqual({ n: 4 });
+  });
+});
+
+describe('FirestoreDocTx.listMemberships (emulator)', () => {
+  it('[R-HRS-051] counts a membership whose unit document is missing, in this organization only', async () => {
+    const org = `lm${Date.now()}`;
+    const member = { roles: ['worker'], active: true, defaultGradingMinutesPerWeek: 300 };
+    await db.doc(`orgs/${org}/units/u1`).set({ name: 'has a unit document' });
+    await db.doc(`orgs/${org}/units/u1/memberships/p1`).set(member);
+    await db.doc(`orgs/${org}/units/u2/memberships/p1`).set(member); // no unit document
+    await db.doc(`orgs/${org}/units/u2/memberships/p2`).set(member); // someone else
+    await db.doc(`orgs/${org}x/units/u9/memberships/p1`).set(member); // another organization
+    const found = await runInTransaction(db, (tx) => tx.listMemberships(org, 'p1'));
+    expect(found.map((m) => m.unitId).sort()).toEqual(['u1', 'u2']);
+    expect(found[0]?.data).toMatchObject({ defaultGradingMinutesPerWeek: 300 });
+    expect(await runInTransaction(db, (tx) => tx.listMemberships(org, 'nobody'))).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { FieldPath, type Firestore, type Transaction } from 'firebase-admin/firestore';
 
 /** Plain shape of one membership read (platform stays free of engine types). */
 export interface MembershipRead {
@@ -66,13 +66,15 @@ export class FirestoreDocTx {
   }
 
   /**
-   * Every document directly inside a collection, with its ID. A read, so it sees committed data
-   * only; buffered writes stay buffered until `flush`.
+   * Up to `limit` documents directly inside a collection, with their IDs. A read, so it sees
+   * committed data only; buffered writes stay buffered until `flush`. The limit is required so a
+   * caller can never read an unbounded collection.
    */
-  async list<T>(collectionPath: string): Promise<{ id: string; data: T }[]> {
+  async list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]> {
     if (ODD_SLASHES.test(collectionPath))
       throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
-    const snap = await this.tx.get(this.db.collection(collectionPath));
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('INVALID_LIMIT: 1 or more');
+    const snap = await this.tx.get(this.db.collection(collectionPath).limit(limit));
     return snap.docs.map((d) => ({ id: d.id, data: fromFirestore<T>(d.data()) }));
   }
 
@@ -82,22 +84,29 @@ export class FirestoreDocTx {
     return found ? { id: found.id, data: fromFirestore<T>(found.data()) } : undefined;
   }
 
-  /** Reads the person's membership document in every unit of the organization (no index needed). */
+  /**
+   * The person's membership document in every unit of the organization, found by one
+   * collection-group query on `memberships` bounded to this organization's paths, never by
+   * listing unit documents: a unit document that is missing or deleted cannot hide a membership
+   * (R-HRS-051). Document IDs here are 1 to 64 characters of `A-Za-z0-9_-`, so the bounds
+   * below hold every membership of the organization; the person is then picked by ID.
+   */
+  // @rule R-HRS-051
   async listMemberships(orgId: string, pid: string): Promise<MembershipRead[]> {
-    const units = await this.tx.get(this.db.collection(`orgs/${orgId}/units`).select());
-    if (units.empty) return [];
-    const refs = units.docs.map((u) => u.ref.collection('memberships').doc(pid));
-    const snaps = await this.tx.getAll(...refs);
-    return snaps.flatMap((s) =>
-      s.exists
-        ? [
-            {
-              unitId: s.ref.parent.parent?.id ?? '',
-              data: fromFirestore<MembershipRead['data']>(s.data()),
-            },
-          ]
-        : [],
-    );
+    const base = `orgs/${orgId}/units`;
+    const low = `${base}/-/memberships/-`;
+    const high = `${base}/${'z'.repeat(64)}/memberships/${'z'.repeat(64)}`;
+    const query = this.db
+      .collectionGroup('memberships')
+      .where(FieldPath.documentId(), '>=', low)
+      .where(FieldPath.documentId(), '<=', high);
+    const snap = await this.tx.get(query);
+    return snap.docs
+      .filter((d) => d.id === pid && d.ref.path.startsWith(`${base}/`))
+      .map((d) => ({
+        unitId: (d.ref.parent.parent as { id: string }).id,
+        data: fromFirestore<MembershipRead['data']>(d.data()),
+      }));
   }
 
   /** Applies the buffered writes; call once, after the last read. */
