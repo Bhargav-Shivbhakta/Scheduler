@@ -1296,13 +1296,29 @@
   severity: critical
   status: implemented
 - id: R-HRS-049
-  rule: "An over-20 approval records the slot, the reduction and the allocation version; releasing or moving that slot out of the week adds back only the reduction, capped by the soft limit across all units, and restores nothing if the allocation changed after the approval."
+  rule: "An over-20 approval records the slot and its reduction; releasing or moving that slot out of the week adds back only that reduction, capped by the prior value and by the soft limit across all units, and restores nothing if a unit admin changed that allocation after the approval."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
   decision: T-31
   design: ["engines/hours lowerAllocationForApproval, restoreApprovalAllocation"]
   verify_by: [unit, integration]
   severity: critical
   status: implemented
+- id: R-HRS-050
+  rule: "An over-20 approval lowers only the slot's own unit allocation; if that is not enough to stay within the soft limit the approval is refused with ALLOCATION_TOO_LOW."
+  source: "docs/verification/2026-12-15-T2-006-hours.md"
+  decision: T-31
+  design: ["engines/hours lowerAllocationForApproval"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-051
+  rule: "The memberships counted for the 20-hour total are found for the person across the whole organization independently of unit documents, so a missing or deleted unit document can never drop a default from the total."
+  source: "docs/verification/2026-12-15-T2-006-hours.md"
+  decision: T-31
+  design: ["platform/firebase listMemberships"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
