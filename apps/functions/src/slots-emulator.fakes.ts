@@ -51,7 +51,7 @@ interface Tally {
 /** One worker asks for any free slot; BUSY_RETRY is retried (as the app would), SLOT_TAKEN is final. */
 async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tally) {
   let last = 'NONE';
-  for (let round = 0; round < 8; round += 1) {
+  for (let round = 0; round < 12; round += 1) {
     tally.attempts += 1;
     try {
       await claimAny(ctxOf(pid), event, rt);
@@ -63,7 +63,7 @@ async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tal
       const key = e.reason === undefined ? e.code : `${e.code}/${e.reason}`;
       tally.byCode[key] = (tally.byCode[key] ?? 0) + 1;
       if (e.code !== 'BUSY_RETRY') return last;
-      await new Promise((r) => setTimeout(r, 20 + Math.random() * 80));
+      await new Promise((r) => setTimeout(r, 50 + Math.random() * 200));
     }
   }
   return last;

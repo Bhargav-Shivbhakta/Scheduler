@@ -14,7 +14,7 @@ interface Candidate {
 }
 
 /**
- * The slots worth trying, from one read-only snapshot: open slots nobody else holds, the caller's
+ * The slots worth trying, from one plain-read snapshot: open slots nobody else holds, the caller's
  * own live hold, and any slot the caller already has in this event (claiming it again returns the
  * existing assignment). Taken and foreign-held slots are left out.
  */

@@ -46,7 +46,7 @@ export interface TxScope {
  */
 export interface BookingRuntime {
   transact<T>(fn: (scope: TxScope) => Promise<T>): Promise<T>;
-  /** A read-only snapshot read (T-37): outside any read-write transaction, never contended. */
+  /** A snapshot read (T-37): plain reads outside any transaction, no locks, hints only. */
   snapshot<T>(fn: (reader: SnapshotReader) => Promise<T>): Promise<T>;
   isContention(error: unknown): boolean;
   sleep(ms: number): Promise<void>;
