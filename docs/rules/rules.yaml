@@ -606,6 +606,46 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-EXM-032
+  rule: "No host or admin can change or cancel an event once it has started; such calls are rejected with EVENT_STARTED."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar update, admin change"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-033
+  rule: "Every event change recomputes lockAt, shortNotice and alertsSent (marking only thresholds already passed for the new start), and a locked event stays locked when moved later."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar change"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-034
+  rule: "An event is short notice exactly when it locks at posting (lockAt <= now), and short-notice events create their slots already open in the posting transaction."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/rules lockTimeFor", "engines/calendar create, SlotPort.createSlots"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-035
+  rule: "An event's rooms must exist in the organization's locations, and host checks use the offering's current hostIds."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar create, update"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-CLM-031
+  rule: "A one-off busy block is at most 14 days long and must end in the future."
+  source: "docs/verification/2026-12-15-T2-005-calendar.md"
+  decision: T-28
+  design: ["engines/calendar busy blocks"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
