@@ -2537,7 +2537,7 @@
   design: ["engines/audit validate"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-024
   rule: "Listing the audit log writes a read-audit entry for the caller in the same transaction."
   source: "docs/tasks/T2-004-audit-engine.md"
@@ -2545,7 +2545,7 @@
   design: ["engines/audit list"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-SEC-046
   rule: "Audit and domain-event writes are create-only: a write to an existing document ID fails with ALREADY_EXISTS and never overwrites it."
   source: "docs/tasks/T2-004-audit-engine.md"
@@ -2553,7 +2553,7 @@
   design: ["platform/firebase FirestoreDocTx.create", "engines/audit record, emit"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"

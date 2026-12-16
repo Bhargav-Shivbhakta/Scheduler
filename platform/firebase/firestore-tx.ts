@@ -50,6 +50,7 @@ export class FirestoreDocTx {
    * `create`), so audit entries and events can never be overwritten. A second create of the
    * same path in one transaction throws at once.
    */
+  // @rule R-SEC-046
   create(path: string, data: object): void {
     if (this.creates.some(([p]) => p === path)) throw new Error('ALREADY_EXISTS: ' + path);
     this.creates.push([path, data]);

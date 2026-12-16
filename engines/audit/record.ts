@@ -8,6 +8,7 @@ import type { AuditTx, RecordDeps, WriteDeps } from './ports';
  * Picks the document ID: the caller's deterministic ID (retries are then harmless, R-CODE-023;
  * a repeat is refused) or one from the injected `newId`.
  */
+// @rule R-SEC-046
 async function createOnce(
   tx: AuditTx,
   path: (id: string) => string,
@@ -29,6 +30,7 @@ async function createOnce(
  * caller's allow-list and the built-in deny-list. Returns the entry's ID.
  */
 // @rule R-SEC-031
+// @rule R-SEC-046
 export async function record(
   tx: AuditTx,
   orgId: string,
@@ -46,6 +48,7 @@ export async function record(
  * Writes one domain event to `orgs/{o}/domainEvents/{id}` inside the caller's transaction,
  * create-only. Pass a deterministic `id` when a retry must not write the event twice.
  */
+// @rule R-SEC-046
 export async function emit(
   tx: AuditTx,
   orgId: string,

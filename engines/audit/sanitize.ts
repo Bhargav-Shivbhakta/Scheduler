@@ -75,6 +75,7 @@ function copyObject(
  * part of the path, e.g. `roles`, `address.city`) must pass `allow`, and no key may be in the
  * deny-list. Anything else throws INVALID_INPUT.
  */
+// @rule R-PRV-023
 export function cleanSnapshot(
   value: unknown,
   what: string,

@@ -20,7 +20,7 @@ afterAll(async () => {
 const path = (id: string) => `orgs/o1/audit/${id}-${Date.now()}`;
 
 describe('FirestoreDocTx.create (emulator)', () => {
-  it('writes a new document and refuses to overwrite it in a later transaction', async () => {
+  it('[R-SEC-046] writes a new document and refuses to overwrite it in a later transaction', async () => {
     const p = path('first');
     await runInTransaction(db, async (tx) => tx.create(p, { action: 'a.b', n: 1 }));
     expect((await db.doc(p).get()).data()).toEqual({ action: 'a.b', n: 1 });
@@ -28,7 +28,7 @@ describe('FirestoreDocTx.create (emulator)', () => {
     expect((await db.doc(p).get()).data()).toEqual({ action: 'a.b', n: 1 });
   });
 
-  it('refuses two creates of one path inside one transaction and writes nothing', async () => {
+  it('[R-SEC-046] refuses two creates of one path inside one transaction and writes nothing', async () => {
     const p = path('twice');
     await expect(
       runInTransaction(db, async (tx) => {

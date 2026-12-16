@@ -25,7 +25,7 @@ describe('record: deny-list', () => {
   const more = ['studentId', 'grade'];
 
   it.each([...keys, ...more])(
-    'never records a %s field, at any depth or in any letter case',
+    '[R-PRV-023] never records a %s field, at any depth or in any letter case',
     async (key) => {
       const { run } = recordSetup();
       for (const k of [key, key.toUpperCase(), `${key.slice(0, 1)}_${key.slice(1)}`]) {
@@ -36,7 +36,7 @@ describe('record: deny-list', () => {
     },
   );
 
-  it('does not refuse keys that merely contain a denied word', async () => {
+  it('[R-PRV-023] does not refuse keys that merely contain a denied word', async () => {
     const { run } = recordSetup();
     const after = { postalCode: '1', tokenCount: 2, gradeLevel: 3 };
     expect(await codeOf(run(entryOf({ after })))).toBe('OK');

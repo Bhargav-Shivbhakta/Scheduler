@@ -13,7 +13,7 @@ describe('emit', () => {
     expect(h.tx.at('orgs/orgA/domainEvents/id001')).toEqual({ ...event, processedBy: [] });
   });
 
-  it('uses the deterministic ID when given and refuses a repeat so a retry never writes twice', async () => {
+  it('[R-SEC-046] uses the deterministic ID when given and refuses a repeat so a retry never writes twice', async () => {
     const h = makeHarness();
     const deps = { newId: h.deps.newId };
     await emit(h.tx, 'orgA', event, deps, 'evt-1');
@@ -23,7 +23,7 @@ describe('emit', () => {
     expect(h.tx.docs.size).toBe(1);
   });
 
-  it('never carries a deny-listed key in its payload', async () => {
+  it('[R-PRV-023] never carries a deny-listed key in its payload', async () => {
     const h = makeHarness();
     const bad = { ...event, payload: { who: { checkInCode: 'x', token: 'y' } } };
     expect(await codeOf(emit(h.tx, 'orgA', bad, h.deps))).toBe('INVALID_INPUT');

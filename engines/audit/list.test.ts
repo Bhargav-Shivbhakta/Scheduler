@@ -62,7 +62,7 @@ describe('list: who may not call', () => {
 });
 
 describe('list: read logging', () => {
-  it('logs the list call itself as a read, in the same transaction', async () => {
+  it('[R-PRV-024] logs the list call itself as a read, in the same transaction', async () => {
     const h = makeHarness([rec('a1')]);
     await list(orgAdmin, {}, h.deps);
     await list(unitAdmin, { unitId: 'u1' }, h.deps);
@@ -81,7 +81,7 @@ describe('list: read logging', () => {
     });
   });
 
-  it('returns no entries when the read log cannot be written', async () => {
+  it('[R-PRV-024] returns no entries when the read log cannot be written', async () => {
     const h = makeHarness([rec('a1')]);
     const deps: ListDeps = { ...h.deps, newId: () => 'bad/id' };
     expect(await codeOf(list(orgAdmin, {}, deps))).toBe('INVALID_INPUT');

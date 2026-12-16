@@ -106,6 +106,7 @@ function checkPage(page: AuditPage, query: AuditQuery): AuditPage {
  * itself logged as a read in the same transaction (`deps.tx`); if that fails, no entries come back.
  */
 // @rule R-SEC-031
+// @rule R-PRV-024
 export async function list(ctx: Ctx, filter: AuditFilter, deps: ListDeps): Promise<AuditPage> {
   const orgId = requireId(ctx?.orgId, 'organization');
   const query = cleanFilter(filter);
