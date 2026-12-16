@@ -1238,7 +1238,7 @@
   design: ["engines/hours addWork, removeWork, moveWork"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-043
   rule: "Every grading-allocation change is made only by the unit admin of that unit, uses a fixed reason code, and writes an audit entry with the before and after minutes."
   source: "docs/tasks/T2-006-hours-ledger-engine.md"
@@ -1246,7 +1246,7 @@
   design: ["engines/hours setAllocation"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-044
   rule: "Every read of hours writes a structured disclosure record, and a unit admin's read shows only that unit's allocation plus a total-across-units flag, never other units' breakdowns."
   source: "docs/tasks/T2-006-hours-ledger-engine.md"
@@ -1254,7 +1254,7 @@
   design: ["engines/hours readOwnWeek, readUnitHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-045
   rule: "Every Hours engine operation rejects malformed input (non-integer or negative minutes, non-finite instants, paths outside the caller's org, missing time zone or default allocation) with a typed error and writes nothing."
   source: "docs/tasks/T2-006-hours-ledger-engine.md"
@@ -1262,13 +1262,45 @@
   design: ["engines/hours validate"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-051
   rule: "Ledger documents are unreadable and unwritable by every client, including their owner; hours are read only through audited functions."
   source: "docs/tasks/T2-006-hours-ledger-engine.md"
   decision: T-29
   design: ["platform/firebase/firestore.rules ledgers"]
   verify_by: [rules-test]
+  severity: critical
+  status: implemented
+- id: R-HRS-046
+  rule: "The allocated minutes used for hour limits include, for every active unit membership, the week's stored allocation or else that membership's default; a missing default fails closed."
+  source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
+  decision: T-30
+  design: ["engines/hours ledgerView"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-047
+  rule: "The first write to a week's ledger snapshots every active unit's allocation, so later default changes never alter past weeks."
+  source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
+  decision: T-30
+  design: ["engines/hours"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-048
+  rule: "An allocation change is refused if allocated minutes across all units plus work minutes would exceed the soft limit, and a change to a past week is allowed only with reason correction."
+  source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
+  decision: T-30
+  design: ["engines/hours setAllocation"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-049
+  rule: "An over-20 approval records the slot with the lowered allocation, and releasing or moving that slot out of the week restores the prior allocation in the same transaction."
+  source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
+  decision: T-30
+  design: ["engines/hours lowerAllocationForApproval, restoreApprovalAllocation"]
+  verify_by: [unit, integration]
   severity: critical
   status: designed
 - id: R-HRS-001
