@@ -1,8 +1,4 @@
-import {
-  assertFails,
-  assertSucceeds,
-  type RulesTestEnvironment,
-} from '@firebase/rules-unit-testing';
+import { assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
   collection,
   deleteDoc,
@@ -30,11 +26,6 @@ beforeAll(async () => {
         ...base,
         target: `orgs/${o}/units/u1/events/e1`,
         unitId: 'u1',
-      });
-      await setDoc(doc(db, `orgs/${o}/audit/a2`), {
-        ...base,
-        target: `orgs/${o}/units/u2/events/e2`,
-        unitId: 'u2',
       });
       await setDoc(doc(db, `orgs/${o}/audit/a3`), {
         ...base,
@@ -68,41 +59,34 @@ const as = (
 const unitAdmin = (o = 'o1') => as(o, 'p2', { u1: 1 });
 const orgAdmin = (o = 'o1') => as(o, 'p9', {}, true);
 const entry = (o: string, id: string) => `orgs/${o}/audit/${id}`;
-const forUnit = (db: ReturnType<typeof unitAdmin>, o: string, u: string) =>
-  query(collection(db, `orgs/${o}/audit`), where('unitId', '==', u), orderBy('at', 'desc'));
+const everyone = () => [
+  unitAdmin(),
+  as('o1', 'p2'),
+  orgAdmin(),
+  as('o1', 'p1', { u1: 4 }),
+  as('o1', 'p1', { u1: 2 }),
+  as('o1', 'p9', {}, true, {}),
+  orgAdmin('o2'),
+  env.unauthenticatedContext().firestore(),
+];
 
-describe('audit log: who reads', () => {
-  it('[R-SEC-031] a unit admin reads and lists the entries of their own unit', async () => {
-    await assertSucceeds(getDoc(doc(unitAdmin(), entry('o1', 'a1'))));
-    await assertSucceeds(getDocs(forUnit(unitAdmin(), 'o1', 'u1')));
+describe('audit log: no client reads it', () => {
+  it('[R-SEC-048] the org admin and the unit admin cannot read or list it directly', async () => {
+    for (const db of [unitAdmin(), as('o1', 'p2'), orgAdmin()]) {
+      await assertFails(getDoc(doc(db, entry('o1', 'a1'))));
+      await assertFails(getDoc(doc(db, entry('o1', 'a3'))));
+      await assertFails(getDocs(collection(db, 'orgs/o1/audit')));
+      const own = query(
+        collection(db, 'orgs/o1/audit'),
+        where('unitId', '==', 'u1'),
+        orderBy('at', 'desc'),
+      );
+      await assertFails(getDocs(own));
+    }
   });
 
-  it('[R-SEC-031] a unit admin whose role is only on the membership document reads their unit', async () => {
-    await assertSucceeds(getDoc(doc(as('o1', 'p2'), entry('o1', 'a1'))));
-  });
-
-  it('[R-SEC-031] a unit admin cannot read another unit, org-level entries or an unfiltered list', async () => {
-    const db = unitAdmin();
-    await assertFails(getDoc(doc(db, entry('o1', 'a2'))));
-    await assertFails(getDoc(doc(db, entry('o1', 'a3'))));
-    await assertFails(getDocs(forUnit(db, 'o1', 'u2')));
-    await assertFails(getDocs(collection(db, 'orgs/o1/audit')));
-  });
-
-  it('[R-SEC-031] the org admin reads every entry and lists the whole log', async () => {
-    const db = orgAdmin();
-    for (const id of ['a1', 'a2', 'a3']) await assertSucceeds(getDoc(doc(db, entry('o1', id))));
-    await assertSucceeds(getDocs(collection(db, 'orgs/o1/audit')));
-  });
-
-  it('[R-SEC-031] nobody else reads: worker, host, no second factor, other org, signed out', async () => {
-    await assertFails(getDoc(doc(as('o1', 'p1', { u1: 4 }), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(as('o1', 'p1', { u1: 2 }), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }, false, {}), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(as('o1', 'p9', {}, true, {}), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(orgAdmin('o2'), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(unitAdmin('o2'), entry('o1', 'a1'))));
-    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), entry('o1', 'a1'))));
+  it('[R-SEC-048] no other caller reads it either: worker, host, no second factor, other org, signed out', async () => {
+    for (const db of everyone()) await assertFails(getDoc(doc(db, entry('o1', 'a1'))));
   });
 });
 
@@ -118,7 +102,7 @@ describe('audit log: nobody writes', () => {
 });
 
 describe('domain events: server only', () => {
-  it('[R-SEC-031] no client reads or writes a domain event, not even an admin', async () => {
+  it('no client reads or writes a domain event, not even an admin', async () => {
     for (const db of [unitAdmin(), orgAdmin(), as('o1', 'p1', { u1: 4 })]) {
       await assertFails(getDoc(doc(db, 'orgs/o1/domainEvents/ev1')));
       await assertFails(getDocs(collection(db, 'orgs/o1/domainEvents')));

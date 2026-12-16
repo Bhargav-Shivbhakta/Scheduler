@@ -6,11 +6,13 @@ export type { AuditEntry, DomainEvent } from './entry';
 export { emit, record } from './record';
 export { recordRead, withAuditedRead } from './read';
 export type { ReadCtx } from './read';
-export { list, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './list';
-export type { AuditFilter } from './list';
+export { list, unwrapList, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './list';
+export type { AuditFilter, ListResult } from './list';
+export { DISCLOSURE_BASES, DISCLOSURE_PURPOSES, RECIPIENT_KINDS } from './disclosure';
+export type { Disclosure, DisclosureBasis, DisclosurePurpose, RecipientKind } from './disclosure';
 export { planPurge } from './retention';
-export type { PurgeCandidate, RetentionPolicy } from './retention';
-export { DENIED_KEYS } from './sanitize';
+export type { LegalHold, PurgeCandidate, RetentionPolicy } from './retention';
+export { DENIED_STEMS } from './sanitize';
 export type {
   AuditPage,
   AuditQuery,
@@ -21,5 +23,4 @@ export type {
   ListDeps,
   ReadDeps,
   RecordDeps,
-  WriteDeps,
 } from './ports';

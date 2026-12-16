@@ -1,4 +1,5 @@
 import { invalidInput } from './errors';
+import { cleanIdList, MAX_CATEGORIES, MAX_SUBJECTS } from './disclosure';
 import { isId, requireInstant } from './paths';
 
 const DAY_MS = 86_400_000;
@@ -13,11 +14,29 @@ export interface RetentionPolicy {
   readonly retentionDays?: Readonly<Record<string, number>>;
 }
 
-/** A stored record the retention job might delete. `createdAt` is an ISO-8601 UTC string. */
+/**
+ * A stored record the retention job might delete. `createdAt` is an ISO-8601 UTC string.
+ * `categories` are the retention categories of the records it DESCRIBES, copied from the
+ * `categories` an audit or disclosure entry declares when it is written (T-23); `subjectIds`
+ * are the people it concerns.
+ */
 export interface PurgeCandidate {
   readonly id: string;
   readonly category: string;
   readonly createdAt: string;
+  readonly categories?: readonly string[];
+  readonly subjectIds?: readonly string[];
+}
+
+/**
+ * A legal hold. It holds every record of its `category` (the record's own or one it describes),
+ * of its `subjectId`, or, when both are given, only records matching both. A hold with neither
+ * is refused.
+ */
+export interface LegalHold {
+  readonly holdId: string;
+  readonly category?: string;
+  readonly subjectId?: string;
 }
 
 function cleanSchedule(policy: unknown): ReadonlyMap<string, number> {
@@ -35,36 +54,77 @@ function cleanSchedule(policy: unknown): ReadonlyMap<string, number> {
   return out;
 }
 
-function cleanCandidate(raw: unknown): PurgeCandidate {
+type CleanCandidate = Required<PurgeCandidate>;
+
+function cleanCandidate(raw: unknown): CleanCandidate {
   const c = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   if (!isId(c.id) || !isId(c.category)) throw invalidInput('A record to check is not valid.');
-  return { id: c.id, category: c.category, createdAt: requireInstant(c.createdAt, 'record time') };
+  return {
+    id: c.id,
+    category: c.category,
+    createdAt: requireInstant(c.createdAt, 'record time'),
+    categories: cleanOptionalIds(c.categories, 'categories', MAX_CATEGORIES),
+    subjectIds: cleanOptionalIds(c.subjectIds, 'subjects', MAX_SUBJECTS),
+  };
+}
+
+function cleanOptionalIds(raw: unknown, what: string, max: number): readonly string[] {
+  return raw === undefined ? [] : cleanIdList(raw, what, 0, max);
+}
+
+function cleanHold(raw: unknown): LegalHold {
+  const h = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const none = h.category === undefined && h.subjectId === undefined;
+  const bad = (v: unknown) => v !== undefined && !isId(v);
+  if (!isId(h.holdId) || none || bad(h.category) || bad(h.subjectId))
+    throw invalidInput('A legal hold is not valid.');
+  return h as unknown as LegalHold;
+}
+
+function isHeld(c: CleanCandidate, holds: readonly LegalHold[]): boolean {
+  const cats = [c.category, ...c.categories];
+  return holds.some(
+    (h) =>
+      (h.category === undefined || cats.includes(h.category)) &&
+      (h.subjectId === undefined || c.subjectIds.includes(h.subjectId)),
+  );
+}
+
+/** The longest period among the record's own category and the categories it describes. */
+function keepDays(c: CleanCandidate, schedule: ReadonlyMap<string, number>): number | undefined {
+  const periods = [c.category, ...c.categories].map((x) => schedule.get(x));
+  return periods.includes(undefined) ? undefined : Math.max(...(periods as number[]));
 }
 
 /**
- * Pure. Returns the IDs of records strictly older than their category's retention days at `now`.
- * Nothing is returned for a missing schedule or category (R-PRV-010), and no record younger than
- * (or exactly as old as) its schedule is ever returned (R-PRV-018). Invalid input throws, so a
- * bad call can never purge anything. Deleting is a later task.
+ * Pure. Returns the IDs of records strictly older than their keep period at `now`.
+ * - The keep period is the longest period among the record's own category and the categories it
+ *   describes (R-PRV-026); if any of them has no schedule the record is kept (R-PRV-010).
+ * - A record under a legal hold is never selected (R-PRV-026).
+ * - No record younger than (or exactly as old as) its period is selected (R-PRV-018).
+ * Invalid input throws, so a bad call can never purge anything. Deleting is a later task.
  */
 // @rule R-PRV-010
 // @rule R-PRV-018
+// @rule R-PRV-026
 export function planPurge(
   orgPolicy: RetentionPolicy,
   now: Date,
   candidates: readonly PurgeCandidate[],
+  holds: readonly LegalHold[],
 ): string[] {
   if (!(now instanceof Date) || Number.isNaN(now.getTime()))
     throw invalidInput('The current time is not valid.');
   if (!Array.isArray(candidates) || candidates.length > MAX_CANDIDATES)
     throw invalidInput('The records to check are not valid.');
+  if (!Array.isArray(holds)) throw invalidInput('The legal holds are not valid.');
   const schedule = cleanSchedule(orgPolicy);
-  const clean = candidates.map(cleanCandidate);
+  const held = holds.map(cleanHold);
   const due = new Set<string>();
-  for (const c of clean) {
-    const days = schedule.get(c.category);
-    if (days !== undefined && now.getTime() - Date.parse(c.createdAt) > days * DAY_MS)
-      due.add(c.id);
+  for (const c of candidates.map(cleanCandidate)) {
+    const days = keepDays(c, schedule);
+    const old = days !== undefined && now.getTime() - Date.parse(c.createdAt) > days * DAY_MS;
+    if (old && !isHeld(c, held)) due.add(c.id);
   }
   return [...due];
 }

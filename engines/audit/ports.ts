@@ -24,6 +24,10 @@ export interface AuditRecord {
   readonly after?: Readonly<Record<string, unknown>>;
   readonly at: string;
   readonly reason?: string;
+  /** Person IDs the entry concerns (or, for a read, whose records were read). */
+  readonly subjectIds?: readonly string[];
+  /** Retention categories of the records the entry describes. */
+  readonly categories?: readonly string[];
 }
 
 /**
@@ -53,18 +57,17 @@ export interface AuditReader {
 /** Caller-supplied check: true only for fields that may appear in `before` or `after`. */
 export type FieldAllowList = (fieldPath: string) => boolean;
 
-/** Dependencies of the functions that only write. */
-export interface WriteDeps {
+/** Dependencies of `record` and `emit`. `now` is the only source of timestamps (R-SEC-047). */
+export interface RecordDeps {
   readonly newId: () => string;
-}
-
-/** `record` also needs the allow-list for the fields of `before` and `after`. */
-export interface RecordDeps extends WriteDeps {
+  readonly now: () => Date;
+  /** Allow-list for `before`, `after` and event payload fields. */
   readonly allowField: FieldAllowList;
 }
 
 /** Dependencies of the functions that log a read. */
-export interface ReadDeps extends WriteDeps {
+export interface ReadDeps {
+  readonly newId: () => string;
   readonly now: () => Date;
 }
 

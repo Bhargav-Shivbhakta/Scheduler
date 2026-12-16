@@ -1,8 +1,13 @@
-import { cleanEntry, cleanEvent } from './entry';
+import { cleanEntry, cleanEvent, serverInstant } from './entry';
 import type { AuditEntry, DomainEvent } from './entry';
 import { alreadyExists, invalidInput } from './errors';
 import { auditPath, eventPath, requireId } from './paths';
-import type { AuditTx, RecordDeps, WriteDeps } from './ports';
+import type { AuditTx, RecordDeps } from './ports';
+
+function requireAllowList(deps: RecordDeps) {
+  if (typeof deps.allowField !== 'function') throw invalidInput('A field allow-list is required.');
+  return deps.allowField;
+}
 
 /**
  * Picks the document ID: the caller's deterministic ID (retries are then harmless, R-CODE-023;
@@ -12,7 +17,7 @@ import type { AuditTx, RecordDeps, WriteDeps } from './ports';
 async function createOnce(
   tx: AuditTx,
   path: (id: string) => string,
-  deps: WriteDeps,
+  deps: Pick<RecordDeps, 'newId'>,
   data: object,
   givenId: string | undefined,
 ): Promise<string> {
@@ -31,6 +36,7 @@ async function createOnce(
  */
 // @rule R-SEC-031
 // @rule R-SEC-046
+// @rule R-SEC-047
 export async function record(
   tx: AuditTx,
   orgId: string,
@@ -39,8 +45,8 @@ export async function record(
   id?: string,
 ): Promise<string> {
   const org = requireId(orgId, 'organization');
-  if (typeof deps.allowField !== 'function') throw invalidInput('A field allow-list is required.');
-  const data = cleanEntry(org, entry, deps.allowField);
+  const allow = requireAllowList(deps);
+  const data = cleanEntry(org, entry, allow, serverInstant(deps.now));
   return createOnce(tx, (i) => auditPath(org, i), deps, data, id);
 }
 
@@ -49,14 +55,15 @@ export async function record(
  * create-only. Pass a deterministic `id` when a retry must not write the event twice.
  */
 // @rule R-SEC-046
+// @rule R-SEC-047
 export async function emit(
   tx: AuditTx,
   orgId: string,
   event: DomainEvent,
-  deps: WriteDeps,
+  deps: RecordDeps,
   id?: string,
 ): Promise<string> {
   const org = requireId(orgId, 'organization');
-  const data = cleanEvent(event);
+  const data = cleanEvent(event, requireAllowList(deps), serverInstant(deps.now));
   return createOnce(tx, (i) => eventPath(org, i), deps, { ...data, processedBy: [] }, id);
 }

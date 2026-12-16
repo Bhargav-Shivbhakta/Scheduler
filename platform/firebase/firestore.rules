@@ -54,11 +54,6 @@ service cloud.firestore {
         || isUnitAdminByDocument(o, u));
     }
 
-    // The organization admin: the `oa` claim, with the same multi-factor and session checks.
-    function isOrgAdmin(o) {
-      return inOrg(o) && hasMfa() && request.auth.token.get('oa', false) == true;
-    }
-
     // The organization record is server-only (R-SEC-045); members read only its public profile.
     // @rule R-SEC-045
     match /orgs/{o} {
@@ -104,16 +99,15 @@ service cloud.firestore {
     }
 
     // ---- Audit ----------------------------------------------------------------------------
-    // Audit entries carry `unitId` (null for organization-level targets). Readable by the unit
-    // admin of that unit and by the organization admin; no client ever writes, so an entry can
-    // never be edited or deleted from a browser (R-SEC-031). The audit engine creates entries
-    // from Cloud Functions only, create-only. Domain events are server-only: no client reads or
-    // writes them (R-SEC-018).
+    // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
+    // only through the audit engine's `list` function, which checks their role, logs the call and
+    // records which people's entries it returned. Entries are created by Cloud Functions only,
+    // create-only, so they can never be edited or deleted from a browser (R-SEC-031). Domain
+    // events are server-only too (R-SEC-018).
+    // @rule R-SEC-048
     // @rule R-SEC-031
     match /orgs/{o}/audit/{id} {
-      allow read: if isOrgAdmin(o)
-        || (resource.data.get('unitId', null) != null && isUnitAdmin(o, resource.data.get('unitId', null)));
-      allow write: if false;
+      allow read, write: if false;
     }
 
     match /orgs/{o}/domainEvents/{id} {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { record } from './index';
-import { allowAll, codeOf, entryOf, makeHarness, recordSetup } from './testing.fakes';
+import { allowAll, codeOf, disclosureOf, entryOf, makeHarness, recordSetup } from './testing.fakes';
 
 class Odd {
   value = 1;
@@ -36,13 +36,22 @@ const badEntries: [string, unknown][] = [
 ];
 
 const badTimesAndReasons: [string, unknown][] = [
-  ['time without milliseconds', e({ at: '2026-01-05T10:00:00Z' })],
-  ['time with an offset', e({ at: '2026-01-05T10:00:00.000+01:00' })],
-  ['impossible date', e({ at: '2026-02-30T10:00:00.000Z' })],
-  ['time not a string', e({ at: Date.now() })],
+  ['a caller-supplied time', e({ at: '2026-01-05T10:00:00.000Z' })],
   ['empty reason', e({ reason: '' })],
   ['long reason', e({ reason: 'r'.repeat(501) })],
   ['reason not a string', e({ reason: 7 })],
+  ['empty subject list', e({ subjectIds: [] })],
+  ['too many subjects', e({ subjectIds: Array.from({ length: 11 }, (_, n) => `p${n}`) })],
+  ['bad subject', e({ subjectIds: ['a/b'] })],
+  ['categories not a list', e({ categories: 'ratings' })],
+  ['read without a disclosure', e({ action: 'read' })],
+  ['disclosure on a change entry', e({ disclosure: disclosureOf() })],
+  ['read with a reason', e({ action: 'read', disclosure: disclosureOf(), reason: 'x' })],
+  ['read with a before', e({ action: 'read', disclosure: disclosureOf(), before: {} })],
+  [
+    'read with subjects outside the disclosure',
+    e({ action: 'read', disclosure: disclosureOf(), subjectIds: ['p1'] }),
+  ],
 ];
 
 const badValues: [string, unknown][] = [
@@ -83,11 +92,13 @@ describe('record: fail-closed input checks', () => {
 describe('record: bad dependencies', () => {
   it('rejects a bad organization, a missing allow-list or ID generator, and a bad generated ID', async () => {
     const h = makeHarness();
-    const deps = { newId: h.deps.newId, allowField: allowAll };
+    const deps = { newId: h.deps.newId, now: h.deps.now, allowField: allowAll };
     const go = (org: unknown, d: object) => record(h.tx, org as string, e(), d as typeof deps);
     expect(await codeOf(go('a/b', deps))).toBe('INVALID_INPUT');
     expect(await codeOf(go('orgA', { newId: h.deps.newId }))).toBe('INVALID_INPUT');
     expect(await codeOf(go('orgA', { allowField: allowAll }))).toBe('INVALID_INPUT');
+    const noId = { now: h.deps.now, allowField: allowAll };
+    expect(await codeOf(go('orgA', noId))).toBe('INVALID_INPUT');
     expect(await codeOf(go('orgA', { ...deps, newId: () => 'bad/id' }))).toBe('INVALID_INPUT');
     expect(await codeOf(go('orgA', { ...deps, newId: () => 5 }))).toBe('INVALID_INPUT');
     expect(await codeOf(record(h.tx, 'orgA', e(), deps, 'a/b'))).toBe('INVALID_INPUT');

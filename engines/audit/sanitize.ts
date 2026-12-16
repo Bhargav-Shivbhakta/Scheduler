@@ -2,20 +2,26 @@ import { invalidInput } from './errors';
 import type { FieldAllowList } from './ports';
 
 /**
- * Keys that never appear in an audit entry or an event, at any depth (R-PRV-014 spirit). Matched
- * case-insensitively with `_` and `-` ignored, so `Employee_ID` is caught as `employeeid`.
+ * Stems that never appear in any key of an audit entry or an event, at any depth (T-22). A key
+ * is normalised (lower case, `_` and `-` removed) and refused when it CONTAINS a stem, so
+ * `checkInCode`, `accessToken`, `grades` and `visaStatus` are caught as well as `code`.
  */
-export const DENIED_KEYS: ReadonlySet<string> = new Set([
+export const DENIED_STEMS: readonly string[] = [
   'code',
   'token',
   'secret',
   'hmac',
   'password',
   'employeeid',
-  'studentname',
-  'studentid',
+  'student',
   'grade',
-]);
+  'visa',
+  'immigration',
+  'disability',
+  'accommodation',
+  'medical',
+  'diagnosis',
+];
 
 /** Allow-list for entries that carry no `before` or `after` at all (read logs). */
 export const denyAllFields: FieldAllowList = () => false;
@@ -37,7 +43,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function checkKey(key: string, path: string, walk: Walk): void {
-  if (DENIED_KEYS.has(key.toLowerCase().replace(/[_-]/g, '')))
+  const normal = key.toLowerCase().replace(/[_-]/g, '');
+  if (DENIED_STEMS.some((stem) => normal.includes(stem)))
     throw invalidInput(`The ${walk.what} has a field that is never recorded.`);
   if (key === '__proto__' || walk.allow(path) !== true)
     throw invalidInput(`The ${walk.what} has a field that is not allowed.`);

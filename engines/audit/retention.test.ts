@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planPurge, type PurgeCandidate, type RetentionPolicy } from './index';
+import { planPurge, type LegalHold, type PurgeCandidate, type RetentionPolicy } from './index';
 
 const NOW = new Date('2026-06-01T00:00:00.000Z');
 const DAY = 86_400_000;
@@ -10,8 +10,13 @@ const cand = (id: string, createdAt: string, category = 'audit'): PurgeCandidate
   category,
   createdAt,
 });
-const plan = (policy: unknown, items: unknown, now: unknown = NOW) =>
-  planPurge(policy as RetentionPolicy, now as Date, items as PurgeCandidate[]);
+const plan = (policy: unknown, items: unknown, now: unknown = NOW, holds: unknown = []) =>
+  planPurge(
+    policy as RetentionPolicy,
+    now as Date,
+    items as PurgeCandidate[],
+    holds as LegalHold[],
+  );
 const throwsInvalid = (fn: () => unknown) => {
   try {
     fn();
@@ -114,5 +119,71 @@ describe('planPurge: fail closed', () => {
     expect(throwsInvalid(() => plan(ok, [], new Date('nope')))).toBe('INVALID_INPUT');
     const huge = { length: 100_001 };
     expect(throwsInvalid(() => plan(ok, Object.assign([], huge)))).toBe('INVALID_INPUT');
+  });
+});
+
+const holdPolicy = { retentionDays: { audit: 30, ratings: 400 } };
+const oldDate = ago(100);
+const holdItems = [
+  { id: 'a1', category: 'audit', createdAt: oldDate, subjectIds: ['pw1'], categories: ['ratings'] },
+  { id: 'a2', category: 'audit', createdAt: oldDate, subjectIds: ['pw2'] },
+  { id: 'r1', category: 'ratings', createdAt: ago(500), subjectIds: ['pw1'] },
+];
+
+describe('planPurge: legal holds and described categories', () => {
+  it('[R-PRV-026] never selects a record under a hold by category or by subject', () => {
+    expect(plan(holdPolicy, holdItems, NOW, [])).toEqual(['a2', 'r1']);
+    expect(plan(holdPolicy, holdItems, NOW, [{ holdId: 'h1', category: 'ratings' }])).toEqual([
+      'a2',
+    ]);
+    expect(plan(holdPolicy, holdItems, NOW, [{ holdId: 'h2', subjectId: 'pw2' }])).toEqual(['r1']);
+    expect(plan(holdPolicy, holdItems, NOW, [{ holdId: 'h3', subjectId: 'pw1' }])).toEqual(['a2']);
+    expect(plan(holdPolicy, holdItems, NOW, [{ holdId: 'h4', category: 'audit' }])).toEqual(['r1']);
+  });
+
+  it('[R-PRV-026] a hold with a category and a subject holds only records matching both', () => {
+    const hold = { holdId: 'h5', category: 'audit', subjectId: 'pw2' };
+    expect(plan(holdPolicy, holdItems, NOW, [hold])).toEqual(['r1']);
+    const other = { holdId: 'h6', category: 'ratings', subjectId: 'pw2' };
+    expect(plan(holdPolicy, holdItems, NOW, [other])).toEqual(['a2', 'r1']);
+  });
+});
+
+describe('planPurge: described categories', () => {
+  it('[R-PRV-026] keeps an entry at least as long as the longest category it describes', () => {
+    const entry = { id: 'e', category: 'audit', createdAt: ago(100), categories: ['ratings'] };
+    expect(plan(holdPolicy, [entry])).toEqual([]);
+    expect(plan(holdPolicy, [{ ...entry, createdAt: ago(401) }])).toEqual(['e']);
+    const longer = { retentionDays: { audit: 500, ratings: 40 } };
+    expect(plan(longer, [{ ...entry, createdAt: ago(450) }])).toEqual([]);
+    expect(plan(longer, [{ ...entry, createdAt: ago(501) }])).toEqual(['e']);
+  });
+
+  it('[R-PRV-026] keeps an entry when a category it describes has no schedule', () => {
+    const entry = { id: 'e', category: 'audit', createdAt: ago(5000), categories: ['responses'] };
+    expect(plan(holdPolicy, [entry])).toEqual([]);
+  });
+});
+
+describe('planPurge: bad holds and records', () => {
+  it.each([
+    ['holds not a list', 'x'],
+    ['a hold that is not an object', [null]],
+    ['a hold without an ID', [{ category: 'audit' }]],
+    ['a hold with neither category nor subject', [{ holdId: 'h' }]],
+    ['a hold with a bad category', [{ holdId: 'h', category: 'a/b' }]],
+    ['a hold with a bad subject', [{ holdId: 'h', subjectId: 'a/b' }]],
+  ])('rejects %s and selects nothing', (_name, holds) => {
+    expect(throwsInvalid(() => plan(holdPolicy, holdItems, NOW, holds))).toBe('INVALID_INPUT');
+  });
+
+  it.each([
+    ['categories not a list', { categories: 'ratings' }],
+    ['a bad described category', { categories: ['a/b'] }],
+    ['subjects not a list', { subjectIds: 'pw1' }],
+    ['a bad subject', { subjectIds: [5] }],
+  ])('rejects a record with %s', (_name, extra) => {
+    const bad = [{ id: 'x', category: 'audit', createdAt: oldDate, ...extra }];
+    expect(throwsInvalid(() => plan(holdPolicy, bad))).toBe('INVALID_INPUT');
   });
 });

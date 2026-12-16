@@ -1,7 +1,16 @@
 import type { Ctx } from '../identity';
+import type { Disclosure } from './disclosure';
 import type { AuditEntry } from './entry';
 import { record } from './record';
-import type { AuditPage, AuditQuery, AuditReader, AuditRecord, AuditTx, ListDeps } from './ports';
+import type {
+  AuditPage,
+  AuditQuery,
+  AuditReader,
+  AuditRecord,
+  AuditTx,
+  ListDeps,
+  RecordDeps,
+} from './ports';
 
 export const T0 = '2026-01-05T10:00:00.000Z';
 
@@ -66,16 +75,17 @@ export class FakeReader implements AuditReader {
 export interface Harness {
   readonly tx: FakeTx;
   readonly reader: FakeReader;
-  readonly deps: ListDeps;
+  readonly deps: ListDeps & RecordDeps;
 }
 
 export function makeHarness(records: AuditRecord[] = []): Harness {
   const tx = new FakeTx();
   const reader = new FakeReader(records);
   let n = 0;
-  const deps: ListDeps = {
+  const deps: ListDeps & RecordDeps = {
     tx,
     reader,
+    allowField: () => true,
     newId: () => `id${String(++n).padStart(3, '0')}`,
     now: () => new Date(T0),
   };
@@ -121,7 +131,6 @@ export function entryOf(extra: Record<string, unknown> = {}): AuditEntry {
     actorId: 'pu1',
     action: 'slot.claimed',
     target: 'orgs/orgA/units/u1/events/e1',
-    at: T0,
     ...extra,
   } as AuditEntry;
 }
@@ -129,7 +138,20 @@ export function entryOf(extra: Record<string, unknown> = {}): AuditEntry {
 /** A harness plus a `run` that records an entry (any shape) for organization `orgA`. */
 export function recordSetup(allowField: (path: string) => boolean = allowAll) {
   const h = makeHarness();
-  const deps = { newId: h.deps.newId, allowField };
+  const deps = { newId: h.deps.newId, now: h.deps.now, allowField };
   const run = (entry: unknown, id?: string) => record(h.tx, 'orgA', entry as AuditEntry, deps, id);
   return { h, run, deps };
+}
+
+/** A valid disclosure; `extra` overrides fields (tests pass bad values on purpose). */
+export function disclosureOf(extra: Record<string, unknown> = {}): Disclosure {
+  return {
+    subjectIds: ['pw1'],
+    recipient: 'pu1',
+    recipientKind: 'school_official',
+    basis: 'school_official_duty',
+    purpose: 'review',
+    categories: ['ratings'],
+    ...extra,
+  } as Disclosure;
 }

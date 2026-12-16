@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { emit, record } from './index';
-import { T0, codeOf, entryOf, makeHarness } from './testing.fakes';
+import { codeOf, entryOf, makeHarness } from './testing.fakes';
 
-const event = { type: 'slot.claimed', payload: { slotId: 's1' }, at: T0 };
+const event = { type: 'slot.claimed', payload: { slotId: 's1' } };
 
 describe('create-only writes across a retried operation', () => {
   it('[R-SEC-046] a retry with the same IDs fails with ALREADY_EXISTS and leaves both documents unchanged', async () => {
     const h = makeHarness();
-    const deps = { newId: h.deps.newId, allowField: () => true };
+    const deps = h.deps;
     await record(h.tx, 'orgA', entryOf(), deps, 'op-1');
     await emit(h.tx, 'orgA', event, deps, 'op-1');
     h.tx.commit();
@@ -24,11 +24,10 @@ describe('create-only writes across a retried operation', () => {
 describe('deny-list across entries and events', () => {
   it('[R-PRV-023] a denied key stops the entry and the event, and nothing reaches the store', async () => {
     const h = makeHarness();
-    const deps = { newId: h.deps.newId, allowField: () => true };
-    const bad = entryOf({ after: { Student_Id: 'x' } });
-    expect(await codeOf(record(h.tx, 'orgA', bad, deps))).toBe('INVALID_INPUT');
-    const evt = { ...event, payload: { nested: [{ 'check-in-code': 1, EMPLOYEE_ID: 2 }] } };
-    expect(await codeOf(emit(h.tx, 'orgA', evt, deps))).toBe('INVALID_INPUT');
+    const bad = entryOf({ after: { Student_Id: 'x', accessToken: 'y' } });
+    expect(await codeOf(record(h.tx, 'orgA', bad, h.deps))).toBe('INVALID_INPUT');
+    const evt = { ...event, payload: { nested: [{ visaStatus: 1, checkInCode: 2 }] } };
+    expect(await codeOf(emit(h.tx, 'orgA', evt, h.deps))).toBe('INVALID_INPUT');
     h.tx.commit();
     expect(h.tx.docs.size).toBe(0);
   });

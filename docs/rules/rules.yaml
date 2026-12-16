@@ -2561,7 +2561,7 @@
   design: ["engines/audit recordRead, list"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-026
   rule: "The retention planner never selects a record under a legal hold, and keeps audit and disclosure entries at least as long as the longest retention period of the records they describe."
   source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
@@ -2569,7 +2569,7 @@
   design: ["engines/audit planPurge"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-047
   rule: "Audit and domain-event timestamps come only from the server clock; a caller-supplied time is rejected."
   source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
@@ -2577,7 +2577,7 @@
   design: ["engines/audit record, emit, recordRead"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-048
   rule: "No client can read the audit collection directly; admins read it only through the logged list function, and a refused list attempt writes its own audit entry."
   source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
@@ -2585,7 +2585,7 @@
   design: ["platform/firebase/firestore.rules", "engines/audit list"]
   verify_by: [rules-test, unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"

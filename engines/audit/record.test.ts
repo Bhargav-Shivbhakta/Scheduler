@@ -11,6 +11,7 @@ describe('record', () => {
     expect(h.tx.at('orgs/orgA/audit/id001')).toEqual({
       ...entryOf(extra),
       unitId: 'u1',
+      at: T0,
     });
   });
 

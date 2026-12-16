@@ -21,14 +21,14 @@ describe('record: allow-list', () => {
 });
 
 describe('record: deny-list', () => {
-  const keys = ['code', 'token', 'secret', 'hmac', 'password', 'employeeId', 'studentName'];
-  const more = ['studentId', 'grade'];
+  const stems = ['code', 'token', 'secret', 'hmac', 'password', 'employeeId', 'student', 'grade'];
+  const more = ['visa', 'immigration', 'disability', 'accommodation', 'medical', 'diagnosis'];
 
-  it.each([...keys, ...more])(
-    '[R-PRV-023] never records a %s field, at any depth or in any letter case',
+  it.each([...stems, ...more])(
+    '[R-PRV-023] never records a key holding %s, at any depth or in any letter case',
     async (key) => {
       const { run } = recordSetup();
-      for (const k of [key, key.toUpperCase(), `${key.slice(0, 1)}_${key.slice(1)}`]) {
+      for (const k of [key, key.toUpperCase(), `x_${key.slice(0, 1)}-${key.slice(1)}_y`]) {
         expect(await codeOf(run(entryOf({ after: { [k]: 'x' } })))).toBe('INVALID_INPUT');
         const deep = { before: { a: [{ b: { [k]: 1 } }] } };
         expect(await codeOf(run(entryOf(deep)))).toBe('INVALID_INPUT');
@@ -36,9 +36,17 @@ describe('record: deny-list', () => {
     },
   );
 
-  it('[R-PRV-023] does not refuse keys that merely contain a denied word', async () => {
+  it.each(['checkInCode', 'accessToken', 'grades', 'visaStatus', 'accommodationNote'])(
+    '[R-PRV-023] refuses the legal probe key %s',
+    async (key) => {
+      const { run } = recordSetup();
+      expect(await codeOf(run(entryOf({ after: { [key]: 'x' } })))).toBe('INVALID_INPUT');
+    },
+  );
+
+  it('[R-PRV-023] accepts keys with no denied stem', async () => {
     const { run } = recordSetup();
-    const after = { postalCode: '1', tokenCount: 2, gradeLevel: 3 };
+    const after = { state: 'open', minutes: 30, slotId: 's1', owner_id: 'p1' };
     expect(await codeOf(run(entryOf({ after })))).toBe('OK');
   });
 });
