@@ -1,14 +1,9 @@
 import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
 import { decideOverCap } from '../rules';
-import {
-  allocationIn,
-  requireCtx,
-  requireSameOrg,
-  requireUnitIds,
-  requireWorkerMember,
-  totalAllocated,
-} from './allocation';
+import { requireCtx, requireSameOrg } from './allocation';
+import { effectiveAllocations, openWeek, sumOf, type OpenedWeek } from './effective';
+import { allocationIn, requireWorkerMember } from './membership';
 import { invalidInput, viaRules } from './errors';
 import { requireInstantMs, requireSlotIn, requireWorkMinutes } from './input';
 import { findEntry, withAllocation, withEntry } from './ledger';
@@ -16,7 +11,7 @@ import { ledgerPathOf, parsePersonPath, parseUnitPath } from './paths';
 import type { HoursTx, TrailDeps } from './ports';
 import { loadOrgHours, weekKeyOf, type OrgHours } from './settings';
 import { readLedger, writeLedger } from './store';
-import { writeAllocationTrail } from './trail';
+import { writeAllocationTrail, writeSnapshotTrail } from './trail';
 import { APPROVAL_REASON, type LedgerDoc } from './types';
 
 export interface ApprovalInput {
@@ -26,8 +21,6 @@ export interface ApprovalInput {
   readonly minutes: number;
   /** When the request expires (epoch ms); an approval at or after it is refused. */
   readonly requestExpiresAt: number;
-  /** Every unit where the worker holds an active membership (their allocations all count). */
-  readonly unitIds: readonly string[];
 }
 
 export type ApprovalRefusal = 'HOUR_CAP_HARD' | 'REQUEST_EXPIRED' | 'ALLOCATION_TOO_LOW';
@@ -51,7 +44,6 @@ interface Parsed {
   readonly startsAt: number;
   readonly minutes: number;
   readonly expires: number;
-  readonly unitIds: readonly string[];
 }
 
 /** Checks the caller's role and every input before anything is read. */
@@ -62,8 +54,6 @@ function parseApproval(ctx: Ctx, personPath: string, unitPath: string, i: Approv
   const { unitId } = parseUnitPath(unitPath);
   requireRole(ctx, unitPath, 'unit_admin');
   requireSameOrg(ctx, orgId);
-  const unitIds = requireUnitIds(i.unitIds);
-  if (!unitIds.includes(unitId)) throw invalidInput('The unit list must include this unit.');
   return {
     orgId,
     pid,
@@ -72,7 +62,6 @@ function parseApproval(ctx: Ctx, personPath: string, unitPath: string, i: Approv
     startsAt: requireInstantMs(i.startsAt, 'start time'),
     minutes: requireWorkMinutes(i.minutes),
     expires: requireInstantMs(i.requestExpiresAt, 'expiry'),
-    unitIds,
   };
 }
 
@@ -93,35 +82,49 @@ function decide(p: Parsed, s: OrgHours, ledger: LedgerDoc, allocated: number, no
 
 interface Applied {
   readonly weekKey: string;
-  readonly ledger: LedgerDoc;
+  readonly opened: OpenedWeek;
   readonly current: number;
   readonly reducedBy: number;
 }
 
-/** Writes the slot's work and, when needed, the lowered allocation: one write, one trail. */
+/**
+ * Writes the slot's work and, when needed, the lowered allocation: one write, one trail. The
+ * entry records the allocation it replaced (`priorMinutes`) so releasing the slot can restore it
+ * (R-HRS-049); the audit entry names the slot.
+ */
 async function apply(tx: HoursTx, ctx: Ctx, p: Parsed, a: Applied, deps: TrailDeps) {
   const lowered = a.current - a.reducedBy;
   const entry = { slotPath: p.slotPath, unitId: p.unitId, minutes: p.minutes };
-  const next = withEntry(a.ledger, entry);
-  writeLedger(
-    tx,
-    p.orgId,
-    p.pid,
-    a.weekKey,
-    a.reducedBy > 0 ? withAllocation(next, p.unitId, lowered) : next,
+  const withSlot = withEntry(
+    a.opened.doc,
+    a.reducedBy > 0 ? { ...entry, priorMinutes: a.current } : entry,
   );
+  const doc = a.reducedBy > 0 ? withAllocation(withSlot, p.unitId, lowered) : withSlot;
+  writeLedger(tx, p.orgId, p.pid, a.weekKey, doc);
+  const target = ledgerPathOf(p.orgId, p.pid, a.weekKey);
+  if (a.reducedBy === 0 && a.opened.snapshot)
+    return writeSnapshotTrail(deps, {
+      actorId: ctx.pid,
+      orgId: p.orgId,
+      personId: p.pid,
+      target,
+      weekKey: a.weekKey,
+      snapshot: a.opened.snapshot,
+    });
   if (a.reducedBy === 0) return;
   await writeAllocationTrail(deps, {
     actorId: ctx.pid,
     action: 'ledger.allocationLowered',
     orgId: p.orgId,
     personId: p.pid,
-    target: ledgerPathOf(p.orgId, p.pid, a.weekKey),
+    target,
     unitId: p.unitId,
     weekKey: a.weekKey,
     allocatedMinutes: lowered,
     previousMinutes: a.current,
     reason: APPROVAL_REASON,
+    slotPath: p.slotPath,
+    ...(a.opened.snapshot === undefined ? {} : { snapshot: a.opened.snapshot }),
   });
 }
 
@@ -129,10 +132,12 @@ async function apply(tx: HoursTx, ctx: Ctx, p: Parsed, a: Applied, deps: TrailDe
  * Flow 10: an approval lowers this unit's allocation for the week so that allocated plus work
  * (the slot included) stays within the soft limit, using Rules `decideOverCap`, and adds the
  * slot's work in the SAME write (two writes to one ledger in one transaction would replace each
- * other). It never raises an allocation. It refuses (returns `ok: false`) when the request has
+ * other). The slot is recorded with the allocation it replaced (`priorMinutes`) and named in the
+ * audit entry (R-HRS-049). It never raises an allocation. It refuses (returns `ok: false`) when the request has
  * expired, when work alone passes the hard limit, or when this unit's allocation is too small to
  * cover the reduction: other units' allocations are not this admin's to change.
  */
+// @rule R-HRS-043, R-HRS-045, R-HRS-047, R-HRS-049
 export async function lowerAllocationForApproval(
   tx: HoursTx,
   ctx: Ctx,
@@ -146,14 +151,16 @@ export async function lowerAllocationForApproval(
   const settings = await loadOrgHours(tx, p.orgId);
   const weekKey = weekKeyOf(settings, p.startsAt);
   const ledger = await readLedger(tx, p.orgId, p.pid, weekKey);
-  const current = await allocationIn(tx, p.orgId, p.pid, p.unitId, ledger);
+  const opened = await openWeek(tx, p.orgId, p.pid, ledger);
+  const all = await effectiveAllocations(tx, p.orgId, p.pid, opened.doc);
+  const current = await allocationIn(tx, p.orgId, p.pid, p.unitId, opened.doc);
   if (findEntry(ledger, p.slotPath) !== undefined)
     return { ok: true, weekKey, changed: false, allocatedMinutes: current, reducedByMinutes: 0 };
-  const total = await totalAllocated(tx, p.orgId, p.pid, ledger, p.unitIds);
+  const total = sumOf(all);
   const d = decide(p, settings, ledger, total, deps.now());
   if (!d.ok) return d;
   if (d.reducedByMinutes > current) return { ok: false, reason: 'ALLOCATION_TOO_LOW' };
-  await apply(tx, ctx, p, { weekKey, ledger, current, reducedBy: d.reducedByMinutes }, deps);
+  await apply(tx, ctx, p, { weekKey, opened, current, reducedBy: d.reducedByMinutes }, deps);
   const allocatedMinutes = current - d.reducedByMinutes;
   return {
     ok: true,

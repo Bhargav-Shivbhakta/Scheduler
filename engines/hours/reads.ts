@@ -2,11 +2,12 @@ import { recordRead, withAuditedRead } from '../audit';
 import type { Disclosure } from '../audit';
 import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
-import { defaultOf, requireCtx } from './allocation';
+import { requireCtx } from './allocation';
+import { effectiveAllocations, sumOf } from './effective';
 import { invalidInput } from './errors';
 import { readLedger } from './store';
 import { ledgerPathOf, parseUnitPath, requireWeekKey } from './paths';
-import type { HoursDeps, HoursListDeps } from './ports';
+import type { HoursDeps, HoursListDeps, HoursListTx } from './ports';
 import { loadOrgHours } from './settings';
 import { HOURS_CATEGORY, MAX_UNIT_MEMBERS, type LedgerDoc } from './types';
 
@@ -20,6 +21,7 @@ export interface OwnWeek extends LedgerDoc {
  * disclosure (purpose `inspection`, category `hours`) in the same transaction, and the data is
  * returned only after the log entry was accepted.
  */
+// @rule R-HRS-044, R-HRS-045
 export async function readOwnWeek(ctx: Ctx, weekKey: string, deps: HoursDeps): Promise<OwnWeek> {
   requireCtx(ctx);
   const week = requireWeekKey(weekKey);
@@ -67,29 +69,21 @@ function workers(listed: readonly { id: string; data: unknown }[]) {
   });
 }
 
-function rowFor(
-  personId: string,
-  membership: unknown,
-  unitId: string,
+async function rowFor(
+  tx: HoursListTx,
+  p: { orgId: string; personId: string; unitId: string; soft: number },
   ledger: LedgerDoc,
-  soft: number,
-): UnitHoursRow {
-  const set = Object.hasOwn(ledger.allocatedByUnit, unitId)
-    ? ledger.allocatedByUnit[unitId]
-    : undefined;
-  const allocatedMinutes = set ?? defaultOf(membership);
-  const others = Object.entries(ledger.allocatedByUnit)
-    .filter(([id]) => id !== unitId)
-    .reduce((sum, [, minutes]) => sum + minutes, 0);
+): Promise<UnitHoursRow> {
+  const all = await effectiveAllocations(tx, p.orgId, p.personId, ledger);
+  const allocatedMinutes = all[p.unitId] as number;
   return {
-    personId,
+    personId: p.personId,
     allocatedMinutes,
-    allocationSource: set === undefined ? 'default' : 'set',
+    allocationSource: Object.hasOwn(ledger.allocatedByUnit, p.unitId) ? 'set' : 'default',
     workMinutes: ledger.entries
-      .filter((e) => e.unitId === unitId)
+      .filter((e) => e.unitId === p.unitId)
       .reduce((sum, e) => sum + e.minutes, 0),
-    // Other units' defaults are not known here, so only their stored allocations count.
-    overSoftLimitAcrossUnits: allocatedMinutes + others + ledger.workMinutes > soft,
+    overSoftLimitAcrossUnits: sumOf(all) + ledger.workMinutes > p.soft,
   };
 }
 
@@ -100,6 +94,7 @@ function rowFor(
  * disclosure (purpose `review`, category `hours`) naming every person returned; a unit with no
  * active workers returns no rows and logs nothing, because no person's hours were read.
  */
+// @rule R-HRS-044, R-HRS-045
 export async function readUnitHours(
   ctx: Ctx,
   unitPath: string,
@@ -116,7 +111,8 @@ export async function readUnitHours(
   const rows: UnitHoursRow[] = [];
   for (const m of members) {
     const ledger = await readLedger(deps.tx, ctx.orgId, m.id, week);
-    rows.push(rowFor(m.id, m.data, unitId, ledger, policy.softWeeklyMinutes));
+    const soft = policy.softWeeklyMinutes;
+    rows.push(await rowFor(deps.tx, { orgId: ctx.orgId, personId: m.id, unitId, soft }, ledger));
   }
   if (rows.length > 0) {
     const disclosure: Disclosure = {

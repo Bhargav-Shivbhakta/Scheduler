@@ -33,7 +33,7 @@ it('refuses a person who is not an active worker of the unit', async () => {
   expect(await codeOf(set(w))).toBe('NOT_A_MEMBER');
 });
 
-it('fails closed on malformed paths, week keys and callers', async () => {
+it('[R-HRS-045] fails closed on malformed paths, week keys and callers', async () => {
   const w = makeWorld();
   const call = (person: string, unit: string, week: string, ctx = admin) =>
     codeOf(w.run((_t, deps) => setAllocation(ctx, person, unit, week, 5, 'correction', deps)));
@@ -48,7 +48,7 @@ it('fails closed on malformed paths, week keys and callers', async () => {
   expect(await call(PERSON, UNIT_PATH, WEEK, { ...admin, pid: '../x' })).toBe('INVALID_INPUT');
 });
 
-it('fails closed when the membership record has no valid default or shape', async () => {
+it('[R-HRS-045] fails closed when the membership record has no valid default or shape', async () => {
   const w = makeWorld();
   const read = () => w.run((tx) => allocationFor(tx, PERSON, 'u1', WEEK));
   w.store.seed(`${UNIT_PATH}/memberships/pw1`, { roles: ['worker'], active: true });
@@ -74,7 +74,7 @@ it('fails closed when the membership record has no valid default or shape', asyn
 
 it('keeps the work entries and the other units when it changes one allocation', async () => {
   const w = makeWorld();
-  await w.run((tx) => addWork(tx, PERSON, slotOf(1), 'u1', START, 120));
+  await w.run((tx, deps) => addWork(tx, PERSON, slotOf(1), 'u1', START, 120, deps));
   await set(w, 480);
   await w.run((_t, deps) =>
     setAllocation(
@@ -96,7 +96,7 @@ it('keeps the work entries and the other units when it changes one allocation', 
   });
 });
 
-it('records before and after values, the reason code and one event', async () => {
+it('[R-HRS-043] records before and after values, the reason code and one event', async () => {
   const w = makeWorld();
   await set(w, 480);
   await set(w, 300, 'workload_change');
@@ -163,12 +163,12 @@ it('fails closed on a membership that is not an object and on prototype-like IDs
     setAllocation(admin, PERSON, 'orgs/orgA/units/__proto__', WEEK, 5, 'correction', deps),
   );
   expect(await codeOf(unit)).toBe('INVALID_INPUT');
-  const slot = w.run((tx) =>
-    addWork(tx, PERSON, 'orgs/__proto__/units/u1/events/e1/slots/s1', 'u1', START, 5),
+  const slot = w.run((tx, deps) =>
+    addWork(tx, PERSON, 'orgs/__proto__/units/u1/events/e1/slots/s1', 'u1', START, 5, deps),
   );
   expect(await codeOf(slot)).toBe('INVALID_INPUT');
-  const slotUnit = w.run((tx) =>
-    addWork(tx, PERSON, 'orgs/orgA/units/__proto__/events/e1/slots/s1', 'u1', START, 5),
+  const slotUnit = w.run((tx, deps) =>
+    addWork(tx, PERSON, 'orgs/orgA/units/__proto__/events/e1/slots/s1', 'u1', START, 5, deps),
   );
   expect(await codeOf(slotUnit)).toBe('INVALID_INPUT');
 });

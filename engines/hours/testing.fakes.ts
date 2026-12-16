@@ -1,5 +1,5 @@
 import type { Ctx } from '../identity';
-import type { HoursDeps, HoursListDeps, HoursListTx } from './ports';
+import type { HoursDeps, HoursListDeps, HoursListTx, WorkDeps } from './ports';
 import type { AuditTx } from '../audit';
 
 /** Wed 2027-03-10 18:00 UTC = 10:00 PST, in ISO week 2027-W10 (Mon 8 to Sun 14 March). */
@@ -56,6 +56,14 @@ export class FakeStore {
         const copy = structuredClone(data);
         this.writes.push(() => void this.docs.set(path, copy));
       },
+      listMemberships: (orgId, pid) =>
+        Promise.resolve(
+          [...this.docs.entries()]
+            .filter(
+              ([p]) => p.startsWith(`orgs/${orgId}/units/`) && p.endsWith(`/memberships/${pid}`),
+            )
+            .map(([p, d]) => ({ unitId: p.split('/')[3] as string, data: structuredClone(d) })),
+        ),
       list: <T>(col: string) =>
         Promise.resolve(
           [...this.docs.entries()]
@@ -88,7 +96,9 @@ export interface World {
   readonly store: FakeStore;
   clock: number;
   /** Runs one transaction with a fresh tx; commits on success, discards writes on failure. */
-  run<T>(fn: (tx: HoursListTx, deps: HoursListDeps & HoursDeps) => Promise<T>): Promise<T>;
+  run<T>(
+    fn: (tx: HoursListTx, deps: HoursListDeps & HoursDeps & WorkDeps) => Promise<T>,
+  ): Promise<T>;
 }
 
 /** Org A: time zone, hour policy, one unit admin, one worker with defaults in two units. */
@@ -122,6 +132,7 @@ export function makeWorld(): World {
       const deps = {
         tx,
         auditTx: tx,
+        actorId: 'pa1',
         now: () => new Date(world.clock),
         newId: () => `id${String(++n).padStart(3, '0')}`,
       };

@@ -10,6 +10,7 @@ import {
 
 const DOC_KEYS = ['allocatedByUnit', 'workMinutes', 'entries', 'version'];
 const ENTRY_KEYS = ['slotPath', 'unitId', 'minutes'];
+const ENTRY_KEYS_PRIOR = [...ENTRY_KEYS, 'priorMinutes'];
 
 function plain(value: unknown, keys: readonly string[], what: string): Record<string, unknown> {
   const ok =
@@ -43,7 +44,8 @@ function parseAllocations(raw: unknown): Record<string, number> {
 }
 
 function parseEntry(raw: unknown, orgId: string): LedgerEntry {
-  const e = plain(raw, ENTRY_KEYS, 'ledger entry');
+  const hasPrior = typeof raw === 'object' && raw !== null && Object.hasOwn(raw, 'priorMinutes');
+  const e = plain(raw, hasPrior ? ENTRY_KEYS_PRIOR : ENTRY_KEYS, 'ledger entry');
   const slot = typeof e['slotPath'] === 'string' ? e['slotPath'] : '';
   const unitId = e['unitId'];
   let ref: { orgId: string; unitId: string } | undefined;
@@ -56,7 +58,13 @@ function parseEntry(raw: unknown, orgId: string): LedgerEntry {
     throw ledgerInvalid('A ledger entry does not match its slot path.');
   const minutes = whole(e['minutes'], 1, 'entry minutes');
   if (minutes > MAX_ENTRY_MINUTES) throw ledgerInvalid('An entry is too long.');
-  return { slotPath: slot, unitId: ref.unitId, minutes };
+  if (!hasPrior) return { slotPath: slot, unitId: ref.unitId, minutes };
+  return {
+    slotPath: slot,
+    unitId: ref.unitId,
+    minutes,
+    priorMinutes: whole(e['priorMinutes'], 0, 'prior minutes'),
+  };
 }
 
 /**

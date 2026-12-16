@@ -10,17 +10,17 @@ Only `index.ts` is public; nothing else in this folder may be imported from outs
 
 | Function | Who | What |
 | --- | --- | --- |
-| `addWork(tx, personPath, slotPath, unitId, startsAt, minutes)` | Booking (claim, approval) | Adds one slot's work to the ledger of the week the slot starts in. Idempotent by `slotPath`: same unit and minutes changes nothing (`changed: false`); the same slot with other values throws `LEDGER_CONFLICT`. Does not check hour limits (Rules does that in Booking). |
-| `removeWork(tx, personPath, slotPath, startsAt)` | Booking (drop, cancel) | Removes it; an absent slot (or week with no document) changes and writes nothing. |
-| `moveWork(tx, personPath, slotPath, oldStartsAt, newStartsAt, newMinutes)` | Booking (admin change, flow 8) | Moves the entry to the week of `newStartsAt` with `newMinutes`; both weeks are written in the same transaction (one write when the week stays). A retry that finds it already moved changes nothing; an entry found nowhere throws `WORK_NOT_FOUND` so hours are never lost. |
-| `setAllocation(ctx, personPath, unitPath, weekKey, minutes, reason, deps)` | unit admin of that unit | Whole minutes from 0 to the organization's soft limit; `reason` is one of `ALLOCATION_REASONS` (`planned_grading`, `workload_change`, `correction`), never free text. The worker must be an active worker of the unit. Audited with before and after and emits `ledger.allocationChanged`. |
+| `addWork(tx, personPath, slotPath, unitId, startsAt, minutes, deps)` | Booking (claim, approval) | Adds one slot's work to the ledger of the week the slot starts in. Idempotent by `slotPath`: same unit and minutes changes nothing (`changed: false`); the same slot with other values throws `LEDGER_CONFLICT`. The first write to a week snapshots every active unit's allocation (R-HRS-047) and audits it (`deps.actorId` acts). Does not check hour limits (Rules does that in Booking). |
+| `removeWork(tx, personPath, slotPath, startsAt, deps)` / `restoreApprovalAllocation(...)` | Booking (drop, cancel, release) | Removes it; an absent slot (or a week with no document) changes and writes nothing. If an approval lowered the allocation for this slot, the allocation goes back to its prior value, capped at the soft limit, in the same write and is audited (R-HRS-049). `restoreApprovalAllocation` is the flow 10 name for the same function: Booking calls one of them, once. |
+| `moveWork(tx, personPath, slotPath, oldStartsAt, newStartsAt, newMinutes, deps)` | Booking (admin change, flow 8) | Moves the entry to the week of `newStartsAt` with `newMinutes`; both weeks are written in the same transaction (one write when the week stays). Leaving a week restores an approval-lowered allocation; a week opened by the move is snapshotted. A retry that finds it already moved changes nothing; an entry found nowhere throws `WORK_NOT_FOUND`. |
+| `setAllocation(ctx, personPath, unitPath, weekKey, minutes, reason, deps)` | unit admin of that unit | Whole minutes; `reason` is one of `ALLOCATION_REASONS` (`planned_grading`, `workload_change`, `correction`). Refused with `HOUR_CAP_SOFT` when allocated (all units) plus work would pass the soft limit, and with `WEEK_IN_PAST` for a past week unless the reason is `correction` (R-HRS-048). The worker must be an active worker of the unit. Audited with before and after (and the snapshot when it opens the week); emits `ledger.allocationChanged`. |
 | `allocationFor(tx, personPath, unitId, weekKey)` | any engine | The stored allocation, else the membership's `defaultGradingMinutesPerWeek` (R-HRS-011). An explicit 0 is not "unset". |
-| `lowerAllocationForApproval(tx, ctx, personPath, unitPath, input, deps)` | unit admin, from Booking's approval (flow 10) | Uses Rules `decideOverCap` to lower this unit's allocation so allocated plus work (the slot included) fits the soft limit, AND adds the slot's work in the same write. Never raises. Returns `{ ok: false, reason }` for `REQUEST_EXPIRED`, `HOUR_CAP_HARD` or `ALLOCATION_TOO_LOW` (this unit's allocation cannot cover the reduction). A slot already in the ledger (retry) returns `changed: false`. |
-| `ledgerView(tx, personPath, weekKey, unitIds)` | Booking | `{ allocatedMinutes, workMinutes }` across ALL units, the `WeekLedger` shape Rules `checkEligibility` takes. |
+| `lowerAllocationForApproval(tx, ctx, personPath, unitPath, input, deps)` | unit admin, from Booking's approval (flow 10) | Uses Rules `decideOverCap` to lower this unit's allocation so allocated plus work (the slot included) fits the soft limit, AND adds the slot's work in the same write, recording the slot with the allocation it replaced (`priorMinutes`) and naming the slot in the audit entry (R-HRS-049). Never raises. Returns `{ ok: false, reason }` for `REQUEST_EXPIRED`, `HOUR_CAP_HARD` or `ALLOCATION_TOO_LOW`. A slot already in the ledger (retry) returns `changed: false`. |
+| `ledgerView(tx, personPath, weekKey)` | Booking | `{ allocatedMinutes, workMinutes }`, the `WeekLedger` shape Rules `checkEligibility` takes. Allocated minutes are summed over every active unit membership the engine loads itself (`tx.listMemberships`): the week's stored allocation, else the membership default; a missing default fails closed (R-HRS-046). |
 | `readOwnWeek(ctx, weekKey, deps)` | the worker | Their own full week. Logged as a `self` disclosure (purpose `inspection`, category `hours`). |
 | `readUnitHours(ctx, unitPath, weekKey, deps)` | unit admin | Active workers of the unit: this unit's allocation (`set` or `default`) and this unit's work minutes, plus one `overSoftLimitAcrossUnits` flag. Never another unit's breakdown. Logged as a `school_official` disclosure (purpose `review`) naming every person returned; at most 500 workers. |
 
-Ports (`ports.ts`): `HoursTx` = `get` and buffered `set`; `HoursListTx` adds `list` (only `readUnitHours` needs it); `deps` = `{ tx, auditTx, now, newId }` (`TrailDeps` without `tx` for `lowerAllocationForApproval`).
+Ports (`ports.ts`): `HoursTx` = `get`, buffered `set` and `listMemberships(orgId, pid)` (the platform adapter has it); `HoursListTx` adds `list` (only `readUnitHours` needs it); `deps` = `{ tx, auditTx, now, newId }`; work writes take `WorkDeps` = `{ auditTx, now, newId, actorId }`; `lowerAllocationForApproval` takes `TrailDeps`.
 
 ## Data owned and read
 
@@ -42,7 +42,7 @@ Read (never written): `orgs/{o}` (`hourCeilingMinutes`, optional, platform ceili
 
 ## Rule status
 
-Implemented here, with tagged unit and integration tests: R-HRS-011, R-HRS-036, R-HRS-041.
+Implemented here, with tagged tests of every `verify_by` kind: R-HRS-011, R-HRS-036, R-HRS-041, R-HRS-042 (idempotent work, LEDGER_CONFLICT, moves), R-HRS-043 (allocation changes), R-HRS-044 (audited reads, unit-only view), R-HRS-045 (fail-closed input), R-HRS-046 (default allocations count), R-HRS-047 (first-write snapshot), R-HRS-048 (soft-limit and past-week refusals), R-HRS-049 (approval restore) and R-SEC-051 (ledgers closed to clients; rules test, CI-only).
 
 Left `designed`, with reasons:
 
@@ -57,11 +57,10 @@ Left `designed`, with reasons:
 
 ## Known gaps for Booking (T2-007) and later
 
-- `ledgerView` and `lowerAllocationForApproval` take `unitIds`: every unit where the worker holds an active membership. The engine cannot verify the list is complete (units with a stored allocation are always counted, but a unit with only a default would be missed). Booking must pass all of them (read from the membership documents when the claims map is dropped).
-- Identity does not write `defaultGradingMinutesPerWeek` on memberships yet. Until it does, `allocationFor`, `ledgerView` and `readUnitHours` fail closed with `MEMBERSHIP_INVALID` for any active worker without it.
-- `readUnitHours` flags the all-units total using stored allocations of other units only (their defaults are not known to it), so it can under-report; it is informational (R-HRS-035 stays with Reporting).
+- Decision T-30 applies: allocated minutes count every active unit's stored allocation or else its membership default (R-HRS-046), and the first write to a week snapshots them (R-HRS-047), so a later default change never alters a written week.
+- `defaultGradingMinutesPerWeek` is required on an active worker membership; there is no hard-coded default. It is set at roster import from a unit-policy value the unit admin must enter (Import task). Until it is set, `ledgerView`, `allocationFor`, `readUnitHours`, the first write to a week and `setAllocation` fail closed with `MEMBERSHIP_INVALID`, so claims in that unit are refused.
 - `addWork` cannot see the same slot in another week; use `moveWork` for an admin change.
-- The platform `FirestoreDocTx` needs a `list` method for `readUnitHours` (same follow-up as Calendar T-26).
-- The org hour policy is read with engine field names (`hardWorkWeeklyMinutes`, T-17); the design pack's pack-side storage name for the hard limit needs the mapping decided where the policy is written.
+- Stored field names are the general engine names (T-29): `hardWorkWeeklyMinutes`, `workMinutes`, `allocatedByUnit`, `entries`.
+- `FirestoreDocTx.list` now exists in `platform/firebase` (unit test and emulator test); `apps/functions` wiring is Booking's.
 
-Source: `docs/architecture/system-design-pack.md` (Firestore data model, flows 4, 5, 8 and 10, security rules), `docs/tasks/T2-006-hours-ledger-engine.md`, decisions P-07, P-25, T-17, T-19 to T-25, T-27.
+Source: `docs/architecture/system-design-pack.md` (Firestore data model, flows 4, 5, 8 and 10, security rules), `docs/tasks/T2-006-hours-ledger-engine.md`, decisions P-07, P-25, T-17, T-19 to T-25, T-27, T-29.

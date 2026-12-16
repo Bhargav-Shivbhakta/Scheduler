@@ -84,7 +84,7 @@ it('addWork refuses to build on a ledger whose sum is wrong and leaves it untouc
   const w = makeWorld();
   const corrupt = ledgerDoc({ workMinutes: 30, entries: [entry(1)] });
   w.store.seed(ledgerAt(), corrupt);
-  const call = w.run((tx) => addWork(tx, PERSON, slotOf(2), 'u1', START, 60));
+  const call = w.run((tx, deps) => addWork(tx, PERSON, slotOf(2), 'u1', START, 60, deps));
   expect(await codeOf(call)).toBe('LEDGER_INVALID');
   expect(w.store.at(ledgerAt())).toEqual(corrupt);
 });

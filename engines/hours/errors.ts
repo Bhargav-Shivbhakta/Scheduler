@@ -5,7 +5,9 @@ export type HoursErrorCode =
   | 'WORK_NOT_FOUND'
   | 'NOT_A_MEMBER'
   | 'MEMBERSHIP_INVALID'
-  | 'SAME_TRANSACTION';
+  | 'SAME_TRANSACTION'
+  | 'HOUR_CAP_SOFT'
+  | 'WEEK_IN_PAST';
 
 /** Typed error; the message is a plain sentence and never contains record contents. */
 export class HoursError extends Error {

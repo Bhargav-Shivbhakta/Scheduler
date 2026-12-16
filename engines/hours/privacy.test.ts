@@ -31,16 +31,16 @@ it('[R-HRS-036] gives identical results for two people and reads no personal att
   const person = (pid: string) => `orgs/orgA/people/${pid}`;
   const results = [];
   for (const pid of ['alice', 'bob']) {
-    await w.run((tx) => addWork(tx, person(pid), slotOf(1), 'u1', START, 120));
+    await w.run((tx, deps) => addWork(tx, person(pid), slotOf(1), 'u1', START, 120, deps));
     await w.run((_t, deps) =>
       setAllocation(admin, person(pid), UNIT_PATH, WEEK, 300, 'correction', deps),
     );
-    await w.run((tx) => moveWork(tx, person(pid), slotOf(1), START, START + DAY, 150));
-    const view = await w.run((tx) => ledgerView(tx, person(pid), WEEK, ['u1']));
+    await w.run((tx, deps) => moveWork(tx, person(pid), slotOf(1), START, START + DAY, 150, deps));
+    const view = await w.run((tx) => ledgerView(tx, person(pid), WEEK));
     const own = await w.run((_t, deps) =>
       readOwnWeek({ orgId: 'orgA', pid, oa: false, units: {} }, WEEK, deps),
     );
-    await w.run((tx) => removeWork(tx, person(pid), slotOf(1), START));
+    await w.run((tx, deps) => removeWork(tx, person(pid), slotOf(1), START, deps));
     results.push({ view, own, ledger: w.store.at(ledgerAt(pid)) });
   }
   expect(results[0]).toEqual(results[1]);

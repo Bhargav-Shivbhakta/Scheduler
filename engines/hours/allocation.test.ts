@@ -41,7 +41,7 @@ it('[R-HRS-011] falls back to the membership default when none is set, and 0 is 
   expect(await w.run((tx) => allocationFor(tx, PERSON, 'u1', '2027-W11'))).toBe(600);
 });
 
-it('[R-HRS-011] only the unit admin of that unit can set it', async () => {
+it('[R-HRS-043] [R-HRS-011] only the unit admin of that unit can set it', async () => {
   const w = makeWorld();
   expect(await codeOf(set(w, 480, 'planned_grading', worker))).toBe('NOT_AUTHORIZED');
   expect(await codeOf(set(w, 480, 'planned_grading', otherUnitAdmin))).toBe('NOT_AUTHORIZED');
@@ -55,11 +55,12 @@ it('[R-HRS-011] only the unit admin of that unit can set it', async () => {
   expect(auditDocs(w)).toEqual([]);
 });
 
-it('accepts whole minutes from 0 to the soft limit and refuses everything else', async () => {
+it('[R-HRS-045] accepts whole minutes from 0 to the soft limit and refuses everything else', async () => {
   const w = makeWorld();
   expect(await codeOf(set(w, 0))).toBe('OK');
-  expect(await codeOf(set(w, 1200))).toBe('OK');
-  for (const minutes of [1201, -1, 1.5, Number.NaN, Infinity, '60' as unknown as number]) {
+  expect(await codeOf(set(w, 900))).toBe('OK'); // u2's default of 300 also counts
+  expect(await codeOf(set(w, 901))).toBe('HOUR_CAP_SOFT');
+  for (const minutes of [-1, 1.5, Number.NaN, Infinity, '60' as unknown as number]) {
     expect(await codeOf(set(w, minutes))).toBe('INVALID_INPUT');
   }
 });
@@ -70,11 +71,11 @@ it('uses the soft limit of the organization, not a constant', async () => {
     softWeeklyMinutes: 600,
     hardWorkWeeklyMinutes: 500,
   });
-  expect(await codeOf(set(w, 601))).toBe('INVALID_INPUT');
-  expect(await codeOf(set(w, 600))).toBe('OK');
+  expect(await codeOf(set(w, 301))).toBe('HOUR_CAP_SOFT'); // u2 default 300 counts too
+  expect(await codeOf(set(w, 300))).toBe('OK');
 });
 
-it('accepts only the fixed reason codes, never free text', async () => {
+it('[R-HRS-043] accepts only the fixed reason codes, never free text', async () => {
   const w = makeWorld();
   for (const reason of ['planned_grading', 'workload_change', 'correction']) {
     expect(await codeOf(set(w, 100, reason))).toBe('OK');

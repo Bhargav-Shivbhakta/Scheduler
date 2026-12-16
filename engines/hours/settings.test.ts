@@ -4,9 +4,9 @@ import { addWork } from './work';
 import { PERSON, PID, START, codeOf, ledgerAt, makeWorld, slotOf } from './testing.fakes';
 
 const add = (w: ReturnType<typeof makeWorld>, n = 1, minutes = 120, at = START) =>
-  w.run((tx) => addWork(tx, PERSON, slotOf(n), 'u1', at, minutes));
+  w.run((tx, deps) => addWork(tx, PERSON, slotOf(n), 'u1', at, minutes, deps));
 
-it('throws when the organization has no time zone, an invalid one, no policy or no record', async () => {
+it('[R-HRS-045] throws when the organization has no time zone, an invalid one, no policy or no record', async () => {
   const cases: [string, object | undefined][] = [
     ['public/profile', { name: 'x' }],
     ['public/profile', { timezone: 'Mars/Base' }],

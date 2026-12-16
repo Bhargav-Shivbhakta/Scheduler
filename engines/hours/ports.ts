@@ -8,6 +8,14 @@ import type { AuditTx } from '../audit';
 export interface HoursTx {
   get<T>(path: string): Promise<T | undefined>;
   set(path: string, data: object): void;
+  /**
+   * The person's membership document in every unit of the organization (the platform adapter's
+   * `listMemberships`); `data` is the stored document, validated here.
+   */
+  listMemberships(
+    orgId: string,
+    pid: string,
+  ): Promise<readonly { readonly unitId: string; readonly data: unknown }[]>;
 }
 
 /** Adds the one collection listing the unit read needs. */
@@ -20,6 +28,11 @@ export interface TrailDeps {
   readonly auditTx: AuditTx;
   readonly now: () => Date;
   readonly newId: () => string;
+}
+
+/** `TrailDeps` plus who is acting, for work writes that may open a week's ledger. */
+export interface WorkDeps extends TrailDeps {
+  readonly actorId: string;
 }
 
 export interface HoursDeps extends TrailDeps {

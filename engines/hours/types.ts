@@ -3,6 +3,17 @@ export interface LedgerEntry {
   readonly slotPath: string;
   readonly unitId: string;
   readonly minutes: number;
+  /**
+   * Set when an over-limit approval lowered this unit's allocation for the slot: what the
+   * allocation was before. Releasing or moving the slot out of the week restores it (R-HRS-049).
+   */
+  readonly priorMinutes?: number;
+}
+
+/** One unit's allocation as snapshotted when a week's ledger is first written (R-HRS-047). */
+export interface SnapshotItem {
+  readonly unitId: string;
+  readonly allocatedMinutes: number;
 }
 
 /**
@@ -34,6 +45,8 @@ export const ALLOCATION_REASONS = ['planned_grading', 'workload_change', 'correc
 export type AllocationReason = (typeof ALLOCATION_REASONS)[number];
 /** Recorded when an approval lowers the allocation (flow 10). */
 export const APPROVAL_REASON = 'over_limit_approval';
+/** Recorded when releasing an approved slot restores the allocation (R-HRS-049). */
+export const RESTORE_REASON = 'approval_released';
 
 /** The retention category of every audit entry this engine writes. */
 export const HOURS_CATEGORY = 'hours';

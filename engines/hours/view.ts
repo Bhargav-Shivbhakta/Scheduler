@@ -1,28 +1,25 @@
 import type { WeekLedger } from '../rules';
-import { requireUnitIds, totalAllocated } from './allocation';
+import { effectiveAllocations, sumOf } from './effective';
 import { parsePersonPath, requireWeekKey } from './paths';
 import type { HoursTx } from './ports';
 import { readLedger } from './store';
 
 /**
- * The input shape Rules `checkEligibility` expects: allocated minutes across ALL units plus the
- * work minutes for the week (R-HRS-010 side: one ledger per person, every unit). `unitIds` must
- * list every unit where the person holds an active membership; a unit with a stored allocation
- * is always counted, and a unit with none uses the membership default (R-HRS-011). A missing
- * ledger means an empty week. Nothing here depends on any personal attribute (R-HRS-036).
+ * The input shape Rules `checkEligibility` expects. Allocated minutes are the sum over every
+ * active unit membership of the person: the week's stored allocation, else that membership's
+ * default; a missing default fails closed (R-HRS-046). The memberships are loaded here, never
+ * supplied by the caller. A missing ledger means an empty week. No personal attribute is read.
  */
-// @rule R-HRS-036
+// @rule R-HRS-036, R-HRS-045, R-HRS-046
 export async function ledgerView(
   tx: HoursTx,
   personPath: string,
   weekKey: string,
-  unitIds: readonly string[],
 ): Promise<WeekLedger> {
   const { orgId, pid } = parsePersonPath(personPath);
-  const units = requireUnitIds(unitIds);
   const ledger = await readLedger(tx, orgId, pid, requireWeekKey(weekKey));
   return {
-    allocatedMinutes: await totalAllocated(tx, orgId, pid, ledger, units),
+    allocatedMinutes: sumOf(await effectiveAllocations(tx, orgId, pid, ledger)),
     workMinutes: ledger.workMinutes,
   };
 }

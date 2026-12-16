@@ -35,22 +35,22 @@ async function busyWeek() {
   });
   w.store.seed(`${UNIT_PATH}/memberships/pw3`, { roles: ['worker'], active: false });
   w.store.seed(`${UNIT_PATH}/memberships/ph1`, { roles: ['host'], active: true });
-  await w.run((tx) => addWork(tx, PERSON, slotOf(1), 'u1', START, 120));
-  await w.run((tx) => addWork(tx, PERSON, slotOf(2, 'u2'), 'u2', START, 400));
   await w.run((_t, deps) =>
-    setAllocation(otherUnitAdmin, PERSON, 'orgs/orgA/units/u2', WEEK, 700, 'correction', deps),
+    setAllocation(otherUnitAdmin, PERSON, 'orgs/orgA/units/u2', WEEK, 150, 'correction', deps),
   );
+  await w.run((tx, deps) => addWork(tx, PERSON, slotOf(1), 'u1', START, 120, deps));
+  await w.run((tx, deps) => addWork(tx, PERSON, slotOf(2, 'u2'), 'u2', START, 400, deps));
   return w;
 }
 
-it('returns the whole own week and logs a self disclosure in the same transaction', async () => {
+it('[R-HRS-044] returns the whole own week and logs a self disclosure in the same transaction', async () => {
   const w = await busyWeek();
   const before = audits(w).length;
   const week = await own(w);
   expect(week).toMatchObject({
     weekKey: WEEK,
     workMinutes: 520,
-    allocatedByUnit: { u2: 700 },
+    allocatedByUnit: { u1: 600, u2: 150 },
     entries: [
       { slotPath: slotOf(1), unitId: 'u1', minutes: 120 },
       { slotPath: slotOf(2, 'u2'), unitId: 'u2', minutes: 400 },
@@ -84,7 +84,7 @@ it('shows a missing ledger as an empty week (version 0) and still logs the read'
   expect(audits(w)).toHaveLength(1);
 });
 
-it('returns nothing when the log entry cannot be written', async () => {
+it('[R-HRS-044] returns nothing when the log entry cannot be written', async () => {
   const w = await busyWeek();
   const before = audits(w).length;
   const call = w.run((_t, deps) => readOwnWeek(worker, WEEK, { ...deps, newId: () => 'bad/id' }));
@@ -96,7 +96,7 @@ it('returns nothing when the log entry cannot be written', async () => {
   expect(await codeOf(noClock)).toBe('INVALID_INPUT');
 });
 
-it('reads only the caller own ledger and fails closed on bad input', async () => {
+it('[R-HRS-045] reads only the caller own ledger and fails closed on bad input', async () => {
   const w = await busyWeek();
   await own(w, WEEK, { ...worker, pid: 'pw2' });
   expect(w.store.readPaths.filter((p) => p.includes('/ledgers/')).pop()).toBe(ledgerAt('pw2'));
@@ -107,16 +107,16 @@ it('reads only the caller own ledger and fails closed on bad input', async () =>
   expect(await codeOf(own(corrupt))).toBe('LEDGER_INVALID');
 });
 
-it('shows only this unit and one all-units flag, never another unit breakdown', async () => {
+it('[R-HRS-044] shows only this unit and one all-units flag, never another unit breakdown', async () => {
   const w = await busyWeek();
   const result = await unit(w);
   expect(result.rows).toEqual([
     {
       personId: 'pw1',
       allocatedMinutes: 600,
-      allocationSource: 'default',
+      allocationSource: 'set',
       workMinutes: 120,
-      overSoftLimitAcrossUnits: true, // 600 + 700 (u2, stored) + 520 work
+      overSoftLimitAcrossUnits: true, // 600 + 150 (u2) + 520 work > 1200
     },
     {
       personId: 'pw2',
@@ -128,7 +128,7 @@ it('shows only this unit and one all-units flag, never another unit breakdown', 
   ]);
   const text = JSON.stringify(result);
   expect(text).not.toContain('u2');
-  expect(text).not.toContain('700');
+  expect(text).not.toContain('150');
   expect(text).not.toContain('400');
   expect(text).not.toContain('slots');
 });
@@ -140,7 +140,7 @@ it('reports an explicit allocation of this unit as set', async () => {
   expect(row).toMatchObject({ allocatedMinutes: 0, allocationSource: 'set' });
 });
 
-it('logs one school-official disclosure naming every person returned', async () => {
+it('[R-HRS-044] logs one school-official disclosure naming every person returned', async () => {
   const w = await busyWeek();
   await unit(w);
   const log = audits(w).filter((a) => a['action'] === 'read' && a['actorId'] === 'pa1');
@@ -176,7 +176,7 @@ it('returns no rows and logs nothing when the unit has no active workers', async
   expect(audits(w)).toEqual([]);
 });
 
-it('refuses a unit with more than 500 workers, and bad paths, weeks and callers', async () => {
+it('[R-HRS-045] refuses a unit with more than 500 workers, and bad paths, weeks and callers', async () => {
   const w = makeWorld();
   for (let i = 0; i < 501; i++) {
     w.store.seed(`${UNIT_PATH}/memberships/x${i}`, {
