@@ -1,6 +1,27 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import type { BlockingFunction } from 'firebase-functions/v1';
+import type { FunctionsErrorCode } from 'firebase-functions/v2/https';
 import { beforeUserSignedIn } from 'firebase-functions/v2/identity';
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import {
+  bookingCallableCode,
+  consumeDomainEvent,
+  slotsClaim,
+  slotsDrop,
+  slotsHold,
+} from './booking-handlers';
+import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
+import {
+  LOCK_JOB_SCHEDULE,
+  busyAdd,
+  busyRemove,
+  calendarCallableCode,
+  eventsCancel,
+  eventsCreate,
+  eventsUpdate,
+  lockDueEvents,
+} from './calendar-handlers';
 import {
   adminsAppoint,
   callableCode,
@@ -69,3 +90,72 @@ export const beforeSignIn: BlockingFunction = beforeUserSignedIn(async (event) =
   const decision = await guard(() => signIn(toSignInEvent(raw), realRuntime()));
   return { sessionClaims: decision.claims };
 });
+
+/** Calendar and Booking callables report their own typed errors (appCode, and reason for Booking). */
+async function guardWith<T>(
+  map: (e: unknown) => {
+    code: FunctionsErrorCode;
+    message: string;
+    appCode?: string;
+    reason?: string;
+  },
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const { code, message, appCode, reason } = map(error);
+    throw new HttpsError(code, message, { appCode, reason });
+  }
+}
+const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
+const booking = <T>(work: () => Promise<T>) => guardWith(bookingCallableCode, work);
+const bookingRuntimes = () => ({ identity: realRuntime(), booking: realBookingRuntime() });
+
+export const events = {
+  create: onCall(options, (req) =>
+    calendar(() => eventsCreate(req.auth?.rawToken, req.data, realCalendarRuntime())),
+  ),
+  update: onCall(options, (req) =>
+    calendar(() => eventsUpdate(req.auth?.rawToken, req.data, realCalendarRuntime())),
+  ),
+  cancel: onCall(options, (req) =>
+    calendar(() => eventsCancel(req.auth?.rawToken, req.data, realCalendarRuntime())),
+  ),
+};
+
+export const busy = {
+  add: onCall(options, (req) =>
+    calendar(() => busyAdd(req.auth?.rawToken, req.data, realCalendarRuntime())),
+  ),
+  remove: onCall(options, (req) =>
+    calendar(() => busyRemove(req.auth?.rawToken, req.data, realCalendarRuntime())),
+  ),
+};
+
+export const slots = {
+  claim: onCall(options, (req) =>
+    booking(() => slotsClaim(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+  drop: onCall(options, (req) =>
+    booking(() => slotsDrop(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+  hold: onCall(options, (req) =>
+    booking(() => slotsHold(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
+};
+
+/** Locks due events and opens their slots every 5 minutes (R-EXM-004). */
+export const lockEvents = onSchedule(LOCK_JOB_SCHEDULE, async () => {
+  await lockDueEvents(realCalendarRuntime());
+});
+
+/** The Booking consumer: event changes and cancellations, and people leaving a unit. */
+export const bookingConsumer = onDocumentCreated(
+  'orgs/{orgId}/domainEvents/{id}',
+  async (event) => {
+    const doc = event.data?.data();
+    if (doc === undefined) return;
+    await consumeDomainEvent(event.params.orgId, event.params.id, doc, realBookingRuntime());
+  },
+);

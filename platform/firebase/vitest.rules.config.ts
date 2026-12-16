@@ -4,7 +4,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   root: new URL('../..', import.meta.url).pathname,
   test: {
-    include: ['platform/firebase/rules-tests/**/*.test.ts'],
+    include: [
+      'platform/firebase/rules-tests/**/*.test.ts',
+      'apps/functions/src/**/*.emulator.*.test.ts',
+    ],
     reporters: ['default', 'json'],
     outputFile: { json: 'reports/vitest-rules.json' },
   },

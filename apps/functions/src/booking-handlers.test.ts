@@ -1,0 +1,93 @@
+import { BookingError } from '@scheduler/engine-booking';
+import type { BookingRuntime } from '@scheduler/engine-booking';
+import { describe, expect, it } from 'vitest';
+import { bookingCallableCode, consumeDomainEvent, slotsClaim } from './booking-handlers';
+import type { BookingRuntimes } from './booking-handlers';
+
+/** A runtime whose transactions fail at once, naming the first document the engine reads. */
+function probe() {
+  const calls: string[] = [];
+  const runtime: BookingRuntime = {
+    transact: (fn) =>
+      fn({
+        tx: {
+          get: (path: string) => {
+            calls.push(path);
+            return Promise.reject(new Error('stop'));
+          },
+          list: (path: string) => {
+            calls.push(path);
+            return Promise.reject(new Error('stop'));
+          },
+        } as never,
+        auditTx: undefined as never,
+        now: () => new Date(0),
+        newId: () => 'x',
+      }),
+    isContention: () => false,
+    sleep: () => Promise.resolve(),
+    random: () => 0.5,
+  };
+  return { runtime, calls };
+}
+
+describe('bookingCallableCode', () => {
+  it('maps typed refusals to callable codes and keeps the reason', () => {
+    const out = bookingCallableCode(new BookingError('SLOT_TAKEN', 'taken.', 'HOLD_BY_OTHER'));
+    expect(out).toMatchObject({
+      code: 'already-exists',
+      appCode: 'SLOT_TAKEN',
+      reason: 'HOLD_BY_OTHER',
+    });
+    expect(bookingCallableCode(new BookingError('BUSY_RETRY', 'busy.')).code).toBe('aborted');
+  });
+
+  it('never shows a stored-record failure or an unknown error to the caller', () => {
+    const bad = bookingCallableCode(
+      new BookingError('RECORD_INVALID', 'The stored slot record is not valid.'),
+    );
+    expect(bad).toMatchObject({ code: 'internal', message: 'Something went wrong. Try again.' });
+    expect(bookingCallableCode(new Error('secret detail'))).toMatchObject({ code: 'internal' });
+  });
+});
+
+describe('consumeDomainEvent', () => {
+  it('routes event changes and cancellations to the change consumer', async () => {
+    for (const type of ['event.changed', 'event.cancelling']) {
+      const { runtime, calls } = probe();
+      const path = 'orgs/o1/units/u1/events/e1';
+      await expect(
+        consumeDomainEvent('o1', 'd1', { type, payload: { path, version: 3 } }, runtime),
+      ).rejects.toThrow();
+      expect(calls[0]).toContain(path);
+    }
+  });
+
+  it('routes a person leaving a unit to the roster release and ignores everything else', async () => {
+    const { runtime, calls } = probe();
+    const payload = { personId: 'p1', unitId: 'u1', active: false };
+    await expect(
+      consumeDomainEvent('o1', 'd2', { type: 'membership.changed', payload }, runtime),
+    ).rejects.toThrow();
+    expect(calls[0]).toContain('orgs/o1/people/p1');
+    const quiet = probe();
+    for (const doc of [
+      { type: 'membership.changed', payload: { ...payload, active: true } },
+      { type: 'person.added', payload: {} },
+      { type: 'membership.changed' },
+      {},
+    ])
+      expect(await consumeDomainEvent('o1', 'd3', doc, quiet.runtime)).toBe('ignored');
+    expect(quiet.calls).toEqual([]);
+  });
+});
+
+describe('slot callables', () => {
+  it('refuse a request that is not exactly one slot path, before touching anything', async () => {
+    const rt = { identity: { transact: () => Promise.resolve({}) }, booking: probe().runtime };
+    for (const bad of [undefined, {}, { slotPath: 5 }, { slotPath: 'a', extra: 1 }, []])
+      await expect(slotsClaim('t', bad, rt as unknown as BookingRuntimes)).rejects.toThrow(
+        'The request is not valid.',
+      );
+  });
+});

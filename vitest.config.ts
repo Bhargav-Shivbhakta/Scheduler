@@ -3,7 +3,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['{apps,packs,engines,platform,tools}/**/*.test.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'platform/firebase/rules-tests/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'platform/firebase/rules-tests/**',
+      '**/*.emulator.*.test.ts',
+    ],
     coverage: {
       provider: 'v8',
       include: ['engines/**/*.ts'],
