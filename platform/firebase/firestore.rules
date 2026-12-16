@@ -97,5 +97,31 @@ service cloud.firestore {
       allow read: if isSelf(o, p) || isUnitAdmin(o, u);
       allow write: if false;
     }
+
+    // ---- Audit ----------------------------------------------------------------------------
+    // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
+    // only through the audit engine's `list` function, which checks their role, logs the call and
+    // records which people's entries it returned. Entries are created by Cloud Functions only,
+    // create-only, so they can never be edited or deleted from a browser (R-SEC-046). Domain
+    // events are server-only too (R-SEC-018).
+    // @rule R-SEC-048
+    match /orgs/{o}/audit/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/domainEvents/{id} {
+      allow read, write: if false;
+    }
+
+    // Consumers mark an event as processed here, create-only and server-only (R-SEC-050). No
+    // client reads or writes a mark.
+    match /orgs/{o}/consumerMarks/{consumer} {
+      allow read, write: if false;
+    }
+
+    // @rule R-SEC-050
+    match /orgs/{o}/consumerMarks/{consumer}/events/{eventId} {
+      allow read, write: if false;
+    }
   }
 }

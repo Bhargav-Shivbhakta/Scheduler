@@ -58,6 +58,9 @@ importers:
 
   apps/functions:
     dependencies:
+      '@scheduler/engine-audit':
+        specifier: workspace:*
+        version: link:../../engines/audit
       '@scheduler/engine-identity':
         specifier: workspace:*
         version: link:../../engines/identity

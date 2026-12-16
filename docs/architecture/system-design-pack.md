@@ -66,7 +66,7 @@ Every record lives under its organization. Records about a person's whole week (
 | `orgs/{o}/units/{u}/disputes/{id}` | Dispute of a rating | responseId, personId, note, status, resolution | Feedback engine |
 | `orgs/{o}/units/{u}/imports/{id}` | Import job | kind, status, issues\[\], fileRef | Import engine |
 | `orgs/{o}/outbox/{id}` | Message to send; ID is deterministic, e.g. `{eventId}_{threshold}_{recipient}` | channel, recipientId, template, data, sendAfter, status, leaseUntil | Notifications engine |
-| `orgs/{o}/domainEvents/{id}` | Engine events, written inside the same transaction as the change | type, payload, at, processedBy\[\] | All engines |
+| `orgs/{o}/domainEvents/{id}` | Engine events, written inside the same transaction as the change | type, payload, at (immutable; consumers mark processing in `consumerMarks/{consumer}/events/{eventId}`, T-24/T-25) | All engines |
 | `orgs/{o}/audit/{id}` | Audit entry, written inside the same transaction | actorId, action, target, before, after, at | Audit engine (append-only) |
 | `orgs/{o}/rateLimits/{p}_{action}` | Attempt counters | count, windowStart | Functions |
 
@@ -98,7 +98,7 @@ Each engine exposes a small set of functions in its `index.ts` and emits events;
 | Import | `startImport(ctx, kind, file)`, `listIssues(importId)`, `applyFix(ctx, importId, fix)`, `commitImport(ctx, importId)` | `import.committed` |
 | Reporting | `coverage`, `forecast`, `hoursExport`, `overCapList`, `coursesWithoutExams` (each takes ctx and a unit or org path) | — |
 | Billing | `planFor(orgId)`, `recordUsage(orgId, metric, n)` | `billing.limitReached` |
-| Audit and retention | `record(tx, entry)`, `recordRead(ctx, target)`, `list(ctx, filter)`, `exportOrg(ctx)`, `deleteOrg(ctx)`, `purgeExpired(orgId)` | — |
+| Audit and retention | `record(tx, orgId, entry, deps)`, `emit(tx, orgId, event, deps, id?)`, `recordRead(tx, ctx, disclosure, deps)`, `list(ctx, filter, deps)` (see T-21, T-22, T-24), `exportOrg(ctx)`, `deleteOrg(ctx)`, `purgeExpired(orgId)` | — |
 
 - `ctx` is built on the server from the verified ID token and the person's membership documents, which are the source of truth. Claims on the token are only a fast path for security rules.
 - Every function takes full resource paths. It loads the record, checks that the path's organization and unit match `ctx`, then checks the role. Host actions also check that the caller is one of the event's `hostIds`.
@@ -272,7 +272,8 @@ The browser can read a narrow set of records and write none; every write goes th
 | `surveys` | Rater (`raterId == pid`); unit\_admin | None |
 | `responses` | Rater; unit\_admin | None |
 | `feedback/{p}` | `pid == p`; unit\_admin | None |
-| `imports`, `audit` | unit\_admin of that unit; org\_admin | None |
+| `imports` | unit\_admin of that unit; org\_admin | None |
+| `audit` | None (admins read only through the logged `audit.list` function, T-22) | None |
 
 - The default rule denies everything. Every rule checks the path's `orgId` against the token, and needs only the document being read, so list queries work.
 - Workers see their own ratings and comments per exam in `feedback`, without the rater's ID. Raw responses stay with the rater and the admin.

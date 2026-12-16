@@ -13,6 +13,7 @@ export default defineConfig({
       thresholds: {
         'engines/**': { lines: 90, functions: 90, branches: 90, statements: 90 },
         'engines/rules/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
+        'engines/audit/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
       },
     },
   },

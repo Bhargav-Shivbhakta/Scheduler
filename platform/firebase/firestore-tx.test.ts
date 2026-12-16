@@ -5,12 +5,15 @@ import { FirestoreDocTx, fromFirestore, runInTransaction } from './firestore-tx'
 type Target = { path: string; kind?: string; field?: string; value?: string };
 type Docs = Record<string, object>;
 
-const makeRef = (path: string) => ({
-  path,
-  id: path.split('/').pop(),
-  collection: (name: string) => ({ doc: (id: string) => makeRef(`${path}/${name}/${id}`) }),
-  parent: { parent: { id: path.split('/')[3] } },
-});
+const makeRef = (raw: string) => {
+  const path = raw.split('/').filter(Boolean).join('/');
+  return {
+    path,
+    id: path.split('/').pop(),
+    collection: (name: string) => ({ doc: (id: string) => makeRef(`${path}/${name}/${id}`) }),
+    parent: { parent: { id: path.split('/')[3] } },
+  };
+};
 
 function runQuery(docs: Docs, target: Target) {
   const depth = target.path.split('/').length + 1;
@@ -44,6 +47,7 @@ function fake(docs: Docs) {
         refs.map((r) => ({ exists: docs[r.path] !== undefined, data: () => docs[r.path], ref: r })),
       ),
     set: (r: { path: string }, data: object) => writes.push([r.path, data]),
+    create: (r: { path: string }, data: object) => writes.push([`create ${r.path}`, data]),
   };
   const db = {
     doc: makeRef,
@@ -102,6 +106,79 @@ describe('FirestoreDocTx', () => {
     });
     expect(out).toBe('done');
     expect(f.writes).toEqual([['orgs/o1/b', { y: 2 }]]);
+  });
+});
+
+describe('FirestoreDocTx.set: refused paths', () => {
+  it.each([
+    'orgs/o1/audit/a1',
+    'orgs/o1/domainEvents/e1',
+    'orgs/o1/consumerMarks/c/events/e1',
+    'orgs/o1/consumerMarks/c',
+    'orgs/o1/audit/a1/x/y',
+  ])('[R-SEC-049] refuses to set %s and buffers nothing', (path) => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    expect(() => t.set(path, { a: 1 })).toThrow(/audit engine/);
+    t.flush();
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    '/orgs/o/audit/x',
+    '/orgs/o/domainEvents/e',
+    'orgs/o/audit/x/',
+    'orgs//o/audit/x',
+    'orgs/o//audit/x',
+    '/orgs/o1/people/p1',
+    'orgs/o1/people/p1/',
+  ])('[R-SEC-049] refuses the oddly written path %s and buffers nothing', (path) => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    expect(() => t.set(path, { a: 1 })).toThrow(/INVALID_PATH/);
+    t.flush();
+    expect(writes).toEqual([]);
+  });
+});
+
+describe('FirestoreDocTx.set: normalized paths', () => {
+  it('[R-SEC-049] tests the path the SDK would use, not only the text it was given', () => {
+    const { db, tx } = fake(docs);
+    const odd = { ...db, doc: () => ({ path: 'orgs/o1/audit/x' }) } as unknown as typeof db;
+    const t = new FirestoreDocTx(odd, tx);
+    expect(() => t.set('orgs/o1/aliased/x', { a: 1 })).toThrow(/audit engine/);
+  });
+
+  it('[R-SEC-049] still sets every other path, including look-alikes', () => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    for (const p of [
+      'orgs/o1/people/p1',
+      'orgs/o1/units/u1/audit/x',
+      'orgs/o1/auditLog/a1',
+      'audit/a1',
+    ])
+      t.set(p, { a: 1 });
+    t.flush();
+    expect(writes).toHaveLength(4);
+  });
+});
+
+describe('FirestoreDocTx.create', () => {
+  it('[R-SEC-046] buffers a create until flush and refuses a second create of the same path', () => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    t.create('orgs/o1/audit/a1', { x: 1 });
+    expect(writes).toEqual([]);
+    expect(() => t.create('orgs/o1/audit/a1', { x: 2 })).toThrow(/ALREADY_EXISTS/);
+    t.create('orgs/o1/audit/a2', { x: 3 });
+    t.flush();
+    expect(writes).toEqual([
+      ['create orgs/o1/audit/a1', { x: 1 }],
+      ['create orgs/o1/audit/a2', { x: 3 }],
+    ]);
+    t.flush();
+    expect(writes).toHaveLength(2);
   });
 });
 

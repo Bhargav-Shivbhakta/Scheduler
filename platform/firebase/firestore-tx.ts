@@ -12,6 +12,10 @@ export interface MembershipRead {
   };
 }
 
+/** Audit entries, domain events and consumer marks are written only through the audit engine. */
+const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)(?:\/|$)/;
+const ODD_SLASHES = /^\/|\/$|\/\//;
+
 /** Firestore Timestamps become Dates at the top level, so the engines never see SDK types. */
 export function fromFirestore<T>(data: unknown): T {
   const out: Record<string, unknown> = {};
@@ -29,6 +33,7 @@ export function fromFirestore<T>(data: unknown): T {
  */
 export class FirestoreDocTx {
   private readonly pending: [string, object][] = [];
+  private readonly creates: [string, object][] = [];
 
   constructor(
     private readonly db: Firestore,
@@ -40,8 +45,24 @@ export class FirestoreDocTx {
     return snap.exists ? fromFirestore<T>(snap.data()) : undefined;
   }
 
+  // @rule R-SEC-049
   set(path: string, data: object): void {
+    if (ODD_SLASHES.test(path))
+      throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
+    if (AUDIT_ONLY.test(this.db.doc(path).path))
+      throw new Error('PERMISSION_DENIED: write this only through the audit engine');
     this.pending.push([path, data]);
+  }
+
+  /**
+   * Buffered write of a NEW document: the commit fails if it already exists (Firestore
+   * `create`), so audit entries and events can never be overwritten. A second create of the
+   * same path in one transaction throws at once.
+   */
+  // @rule R-SEC-046
+  create(path: string, data: object): void {
+    if (this.creates.some(([p]) => p === path)) throw new Error('ALREADY_EXISTS: ' + path);
+    this.creates.push([path, data]);
   }
 
   async findOne<T>(collectionPath: string, field: string, value: string) {
@@ -72,6 +93,8 @@ export class FirestoreDocTx {
   flush(): void {
     for (const [path, data] of this.pending) this.tx.set(this.db.doc(path), data);
     this.pending.length = 0;
+    for (const [path, data] of this.creates) this.tx.create(this.db.doc(path), data);
+    this.creates.length = 0;
   }
 }
 

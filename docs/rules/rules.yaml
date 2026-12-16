@@ -2341,11 +2341,12 @@
 - id: R-SEC-031
   rule: "The audit log is append-only and readable only by the unit admin of that unit and the org admin."
   source: "system-design-pack.md#security-rules-model"
-  decision: null
+  decision: T-24
   design: ["rules: audit"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-SEC-046, R-SEC-048
 - id: R-SEC-032
   rule: "Check-in code guessing is infeasible: 6 digits with 5 attempts per minute per person."
   source: "system-design-pack.md#threat-model"
@@ -2530,6 +2531,94 @@
   verify_by: [unit, integration]
   severity: critical
   status: designed
+- id: R-PRV-023
+  rule: "Audit entries and domain event payloads are rejected if any normalized key (lower-cased, '_' and '-' removed) contains a deny-list term: code, token, secret, hmac, password, employeeid, student, grade, visa, immigration, disability, accommodation, medical, diagnosis."
+  source: "docs/tasks/T2-004-audit-engine.md"
+  decision: T-21
+  design: ["engines/audit validate"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-PRV-024
+  rule: "Listing the audit log writes a read-audit entry for the caller in the same transaction."
+  source: "docs/tasks/T2-004-audit-engine.md"
+  decision: T-21
+  design: ["engines/audit list"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-SEC-046
+  rule: "Audit and domain-event writes are create-only: a write to an existing document ID fails with ALREADY_EXISTS and never overwrites it."
+  source: "docs/tasks/T2-004-audit-engine.md"
+  decision: T-21
+  design: ["platform/firebase FirestoreDocTx.create", "engines/audit record, emit"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-PRV-025
+  rule: "Every read-audit entry is a structured disclosure record with subjectIds, recipient (always the acting person), recipientKind (school_official, self or contractor), basis and purpose from fixed enums; listing the audit log records the subject IDs of the entries returned."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-22
+  design: ["engines/audit recordRead, list"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-PRV-026
+  rule: "The retention planner never selects a record under a legal hold, a subject hold also holds every audit entry in the org that names no subjects, and audit and disclosure entries are kept at least as long as the longest retention period of the records they describe."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-23
+  design: ["engines/audit planPurge"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-SEC-047
+  rule: "Audit and domain-event timestamps come only from the server clock; a caller-supplied time is rejected."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-22
+  design: ["engines/audit record, emit, recordRead"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-SEC-048
+  rule: "No client can read the audit collection directly; admins read it only through the logged list function, and a refused list attempt writes its own audit entry."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-22
+  design: ["platform/firebase/firestore.rules", "engines/audit list"]
+  verify_by: [rules-test, unit]
+  severity: critical
+  status: implemented
+- id: R-SEC-049
+  rule: "No code writes an audit entry or domain event except through the Audit engine's record or emit; the platform transaction adapter refuses set() on audit and domainEvents paths."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["platform/firebase FirestoreDocTx.set", "apps/functions identity handlers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-SEC-050
+  rule: "Domain events are never updated after creation; consumers record processing in create-only documents at consumerMarks/{consumer}/events/{eventId}."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["orgs/{o}/consumerMarks/{consumer}_{eventId}"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: implemented
+- id: R-PRV-027
+  rule: "Release 1 records no external disclosures: a read-audit entry's recipientKind is school_official, self or contractor, its basis must be one allowed for that kind, and contractor entries are refused until the support-access grant check (R-SEC-040) is built."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["engines/audit disclosure.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-PRV-028
+  rule: "Every change audit entry declares at least one retention category, and the retention planner keeps any audit entry that declares none."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["engines/audit entry.ts, retention.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"
@@ -2537,7 +2626,7 @@
   design: ["retention schedule field (value open)"]
   verify_by: [manual]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-PRV-011
   rule: "Data is used only to run the service and never sold or used for ads or AI training."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2601,7 +2690,7 @@
   design: ["Retention job", "Audit.purgeExpired"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-019
   rule: "Expired export files are deleted by the daily retention job."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
