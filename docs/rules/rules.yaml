@@ -2345,7 +2345,8 @@
   design: ["rules: audit"]
   verify_by: [rules-test]
   severity: critical
-  status: implemented
+  status: retired
+  superseded_by: R-SEC-046, R-SEC-048
 - id: R-SEC-032
   rule: "Check-in code guessing is infeasible: 6 digits with 5 attempts per minute per person."
   source: "system-design-pack.md#threat-model"
@@ -2586,6 +2587,38 @@
   verify_by: [rules-test, unit]
   severity: critical
   status: implemented
+- id: R-SEC-049
+  rule: "No code writes an audit entry or domain event except through the Audit engine's record or emit; the platform transaction adapter refuses set() on audit and domainEvents paths."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["platform/firebase FirestoreDocTx.set", "apps/functions identity handlers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-SEC-050
+  rule: "Domain events are never updated after creation; consumers record processing in create-only consumerMarks documents."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["orgs/{o}/consumerMarks/{consumer}_{eventId}"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-PRV-027
+  rule: "Release 1 records no external disclosures: a read-audit entry's recipientKind is school_official, self or contractor, its basis must be one allowed for that kind, and contractor access requires an approved support-access grant."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["engines/audit disclosure.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-PRV-028
+  rule: "Every change audit entry declares at least one retention category, and the retention planner keeps any entry that declares none."
+  source: "docs/verification/2026-12-15-T2-004-audit.md"
+  decision: T-24
+  design: ["engines/audit entry.ts, retention.ts"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"
