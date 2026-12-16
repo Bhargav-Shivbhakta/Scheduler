@@ -423,9 +423,9 @@
   severity: major
   status: designed
 - id: R-EXM-009
-  rule: "An exam posted less than 7 days before its start locks immediately, is marked shortNotice and opens its slots in the same transaction."
+  rule: "An exam posted 7 days or less before its start (lockAt <= now) locks immediately, is marked shortNotice and opens its slots in the same transaction."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
-  decision: P-14
+  decision: T-28
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
   verify_by: [unit, integration]
   severity: critical
