@@ -9,7 +9,9 @@ describe('claims racing in Firestore', () => {
     const result = await race(workers);
     const out = await outcome(workers, 4);
     expect(result.winners).toBe(4);
-    console.info(`abort reasons ${JSON.stringify(result.byCode)}`);
+    console.info(
+      `abort reasons ${JSON.stringify(result.byCode)} tx failures ${JSON.stringify(result.txFailures)}`,
+    );
     expect(result.loserFinal.every((c) => c === 'SLOT_TAKEN')).toBe(true);
     expect(out.assignees).toHaveLength(4);
     expect(new Set(out.assignees).size).toBe(4);

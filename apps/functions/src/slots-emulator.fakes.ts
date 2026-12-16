@@ -41,11 +41,34 @@ export interface RaceResult {
   readonly byCode: Record<string, number>;
   /** The error code each loser ended with. */
   readonly loserFinal: string[];
+  readonly txFailures: Record<string, { count: number; totalMs: number }>;
 }
 
 interface Tally {
   attempts: number;
   byCode: Record<string, number>;
+  /** Why transactions failed inside the engine: error code or name, with how long each took. */
+  txFailures: Record<string, { count: number; totalMs: number }>;
+}
+
+/** The real runtime, with every failed transaction counted by its error (diagnostics only). */
+function observed(rt: BookingRuntime, tally: Tally): BookingRuntime {
+  return {
+    ...rt,
+    async transact(fn) {
+      const t0 = Date.now();
+      try {
+        return await rt.transact(fn);
+      } catch (e) {
+        const x = e as { code?: unknown; name?: string; reason?: string };
+        const key = `${String(x.code ?? x.name)}${x.reason ? '/' + x.reason : ''}`;
+        const row = (tally.txFailures[key] ??= { count: 0, totalMs: 0 });
+        row.count += 1;
+        row.totalMs += Date.now() - t0;
+        throw e;
+      }
+    },
+  };
 }
 
 /** One worker asks for any free slot; BUSY_RETRY is retried (as the app would), SLOT_TAKEN is final. */
@@ -70,8 +93,8 @@ async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tal
 }
 
 export async function race(workers: string[]): Promise<RaceResult> {
-  const rt = realBookingRuntime();
-  const tally: Tally = { attempts: 0, byCode: {} };
+  const tally: Tally = { attempts: 0, byCode: {}, txFailures: {} };
+  const rt = observed(realBookingRuntime(), tally);
   const results = await Promise.all(workers.map((w) => worker(w, EVENT_PATH, rt, tally)));
   return {
     winners: results.filter((r) => r === 'WON').length,
@@ -79,6 +102,7 @@ export async function race(workers: string[]): Promise<RaceResult> {
     attempts: tally.attempts,
     byCode: tally.byCode,
     loserFinal: results.filter((r) => r !== 'WON'),
+    txFailures: tally.txFailures,
   };
 }
 
