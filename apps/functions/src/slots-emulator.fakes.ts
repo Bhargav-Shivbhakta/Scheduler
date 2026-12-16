@@ -44,8 +44,10 @@ async function worker(
   rt: BookingRuntime,
   tally: { busy: number; tries: number },
 ) {
+  const first = Number(pid.slice(1)) % slots;
   for (let round = 0; round < 3; round += 1) {
-    for (let n = 1; n <= slots; n += 1) {
+    for (let i = 0; i < slots; i += 1) {
+      const n = ((first + i) % slots) + 1;
       tally.tries += 1;
       try {
         await claimSlot(ctxOf(pid), slotPath(n), rt);

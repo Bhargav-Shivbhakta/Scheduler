@@ -39,7 +39,7 @@ Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R
 
 Stay `designed`, and why:
 - R-CLM-021, R-CLM-022, R-HRS-034: the unit and integration tests exist, but the rule also lists a load test (one worker, many concurrent claims across events); not written yet.
-- R-PERF-003: the 300-worker race exists (`apps/functions/src/slots.emulator.load.test.ts`) but the BUSY_RETRY rate under 1% is only printed, to be measured on a real project.
+- R-PERF-003: only a scaled-down race (60 workers, 10 slots) runs in `apps/functions/src/slots.emulator.load.test.ts` (300 workers is too slow for the emulator); the BUSY_RETRY rate is printed, not asserted, to be measured on a real project.
 - R-CLM-015: "no queries in a claim" conflicts with T-32 (Hours `ledgerView` uses a collection-group memberships query); needs a decision.
 - R-CLM-002, R-CLM-017, R-SRV-011: need a rules test or end-to-end screens (listing open slots).
 - R-EXM-022, R-EXM-026: verified by a lint check that belongs to `tools/lint-rules`.

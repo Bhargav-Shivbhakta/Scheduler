@@ -7,7 +7,7 @@ import { runInTransaction } from '../firestore-tx';
 // proves the adapter's own buffered delete and bounded list.
 let app: App;
 let db: Firestore;
-const base = `orgs/o1/deltest${Date.now()}`;
+const base = `orgs/o1/deltest/run${Date.now()}`;
 
 beforeAll(() => {
   app = initializeApp({ projectId: 'demo-scheduler' }, 'delete-test');

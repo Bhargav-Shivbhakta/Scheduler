@@ -64,7 +64,7 @@ describe('private assignment', () => {
   it('[R-SEC-020] another worker, a host of no such event, another unit or organization do not', async () => {
     await assertFails(getDoc(doc(as('o1', 'p5', { u1: 4 }), priv)));
     await assertFails(getDoc(doc(as('o1', 'p6', { u1: 2 }), priv)));
-    await assertFails(getDoc(doc(as('o1', 'p2', { u2: 1 }, true), priv)));
+    await assertFails(getDoc(doc(as('o1', 'p5', { u2: 1 }, true), priv)));
     await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }), priv)));
     await assertFails(getDoc(doc(as('o2', 'p1', { u1: 4 }), priv)));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), priv)));
