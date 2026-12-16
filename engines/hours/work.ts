@@ -25,6 +25,7 @@ export interface MoveResult {
  * LEDGER_CONFLICT instead of hiding the difference. It does not check hour limits (Rules does,
  * in Booking) and cannot see the same slot in another week (use `moveWork` to move one).
  */
+// @rule R-HRS-036, R-HRS-041
 export async function addWork(
   tx: HoursTx,
   personPath: string,

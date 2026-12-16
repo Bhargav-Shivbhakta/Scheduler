@@ -11,6 +11,7 @@ import { readLedger } from './store';
  * is always counted, and a unit with none uses the membership default (R-HRS-011). A missing
  * ledger means an empty week. Nothing here depends on any personal attribute (R-HRS-036).
  */
+// @rule R-HRS-036
 export async function ledgerView(
   tx: HoursTx,
   personPath: string,

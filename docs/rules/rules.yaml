@@ -1206,7 +1206,7 @@
   design: ["orgs/{o}/people/{p}/ledgers/{weekKey}", "engines/rules weekKeyFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-028
   rule: "Eligibility input is rejected when the slot's start and end differ from its event's start and end."
   source: "docs/tasks/T2-003-rules-engine.md"
@@ -1325,7 +1325,7 @@
   design: ["Hours.setAllocation", "ledger.setAllocation"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-HRS-012
   rule: "Ledger remaining time equals appointment cap minus allocated minus proctoring minutes."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1527,7 +1527,7 @@
   design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-001
   rule: "From 30 minutes before the exam start until the exam ends, the professor's exam page lists the assigned ISAs for check-in."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
