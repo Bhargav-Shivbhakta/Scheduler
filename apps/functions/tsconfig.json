@@ -5,6 +5,7 @@
   "exclude": ["dist", "node_modules"],
   "references": [
     { "path": "../../engines/audit" },
+    { "path": "../../engines/calendar" },
     { "path": "../../engines/identity" },
     { "path": "../../platform/firebase" }
   ]

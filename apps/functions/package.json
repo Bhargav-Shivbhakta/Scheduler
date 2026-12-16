@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@scheduler/engine-audit": "workspace:*",
+    "@scheduler/engine-calendar": "workspace:*",
     "@scheduler/engine-identity": "workspace:*",
     "@scheduler/platform-firebase": "workspace:*",
     "firebase-admin": "13.10.0",
