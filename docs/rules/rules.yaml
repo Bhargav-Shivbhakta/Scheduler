@@ -381,7 +381,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-004
   rule: "The lock-and-open job runs every 5 minutes and, in one transaction per event, locks the event and opens its slots only if lockedAt is empty."
   source: "system-design-pack.md#scheduled-jobs"
@@ -501,7 +501,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-019
   rule: "Cancelling an exam releases every assignment, reduces ledgers, cancels queued reminders, pushes and emails assignees and emails the host."
   source: "system-design-pack.md#key-data-flows"
@@ -557,7 +557,7 @@
   design: ["Slot lifecycle diagram"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-026
   rule: "Only the Booking engine writes a slot's state."
   source: "system-design-pack.md#slot-lifecycle"
@@ -701,7 +701,7 @@
   design: ["Rules.requiredSlots"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-STF-008
   rule: "An exam split across rooms gets at least 1 ISA per room: requiredSlots = max(tier, rooms) + extra."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -725,7 +725,7 @@
   design: ["events/{e}/slots/{s}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-011
   rule: "An ISA slot's credit equals exam length plus 15 minutes before and 15 after, rounded up to a multiple of 30 minutes."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -878,7 +878,7 @@
   design: ["Booking.claimSlot"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-014
   rule: "A claim runs inside one Firestore transaction that checks caps, conflicts, lock, survey gate and hours and writes slot, assignment, booking record, ledger, audit, event and calendar message together."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -902,7 +902,7 @@
   design: ["SLOT_TAKEN", "transaction retry"]
   verify_by: [integration, load, unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-017
   rule: "An ISA who loses a claim race is shown similar open slots straight away (attached to SLOT_TAKEN)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -918,7 +918,7 @@
   design: ["BUSY_RETRY"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-019
   rule: "Claiming a slot the ISA already holds returns that assignment (idempotent) instead of an error."
   source: "system-design-pack.md#api-contracts"
@@ -926,7 +926,7 @@
   design: ["claim idempotency"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-020
   rule: "A claim moves the slot to assigned, increments the slot version and records claimedAt."
   source: "system-design-pack.md#key-data-flows"
@@ -934,7 +934,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 4)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-021
   rule: "Concurrent claims by one person across departments and weeks never exceed the weekly cap, daily cap or hour limits."
   source: "system-design-pack.md#threat-model"
@@ -958,7 +958,7 @@
   design: ["system-design-pack.md#key-data-flows (end note)", "Calendar.setBusyBlock"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-024
   rule: "Claim is available one tap from the notification link and requires no typed input from the ISA."
   source: "plan-and-spec.md#design-rules"
@@ -1078,7 +1078,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 5)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-DRP-005
   rule: "A drop less than 24 hours (lateDropHours) before the exam start is recorded as a late drop."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1086,7 +1086,7 @@
   design: ["drops.late", "policy.lateDropHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-DRP-006
   rule: "A drop at exactly 24 hours or more before start is not a late drop."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1126,7 +1126,7 @@
   design: ["units/{u}/drops"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-DRP-011
   rule: "Dropping a slot the ISA no longer holds returns the current state, not an error."
   source: "system-design-pack.md#api-contracts"
@@ -1134,7 +1134,7 @@
   design: ["drop idempotency"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-DRP-012
   rule: "A drop asks for confirmation once, states what will happen, and can be undone for 10 seconds where possible."
   source: "plan-and-spec.md#design-rules"
@@ -1454,7 +1454,7 @@
   design: ["ledger invariants"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-017
   rule: "Hours export per unit is available to the unit admin as a short-lived signed URL and the read is audited."
   source: "plan-and-spec.md#roles-and-access"
@@ -1871,7 +1871,7 @@
   design: ["slot.holdUntil"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-015
   rule: "A hold never lifts the survey gate: submitting the survey runs the full claim checks, and the claim completes only if they all pass."
   source: "system-design-pack.md#threat-model"
@@ -2425,7 +2425,7 @@
   design: ["rules: slots/private/assignment"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-021
   rule: "A person's own subtree (booking, ledgers, busyBlocks, enrollments) is readable only by that person; admins see hours only via reporting functions filtered to their unit."
   source: "system-design-pack.md#security-rules-model"
@@ -3714,7 +3714,7 @@
   design: ["Load tests; slot-per-document"]
   verify_by: [load, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-PERF-005
   rule: "The first screen loads in under 2 seconds on campus Wi-Fi."
   source: "plan-and-spec.md#tech-architecture"

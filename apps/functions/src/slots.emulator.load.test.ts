@@ -4,7 +4,7 @@ import { EVENT_PATH, database, outcome, race, seed } from './slots-emulator.fake
 // Full load shape: 300 workers for one exam's last 40 slots (emulator only). The BUSY_RETRY rate
 // is printed, not asserted: R-PERF-003 stays designed until it is measured on a real project.
 describe('300 workers racing for one exam', () => {
-  it('[R-PERF-004] every slot gets exactly one worker and no counter on the event is written', async () => {
+  it('[R-CLM-016] [R-PERF-004] every slot gets exactly one worker and no counter on the event is written', async () => {
     const workers = await seed(300, 40);
     const before = (await database().doc(EVENT_PATH).get()).data();
     const result = await race(workers, 40);

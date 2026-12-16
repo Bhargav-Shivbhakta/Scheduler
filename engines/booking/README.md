@@ -2,30 +2,54 @@
 
 ## Purpose
 
-Booking: owns slots and claims; the per-person booking record is the single serialisation point for every claim, release and hold.
+Booking owns slots and claims. The per-person booking record is the single serialisation point for every claim, drop and hold: every transaction reads and writes it, so two racing claims by one person conflict and one retries. It uses Identity for roles, Rules for every decision (eligibility, caps, conflicts, drops, holds), Hours for the ledger, Audit for entries, events and consumer marks, and Calendar's ports. General words only (worker, host, event, slot).
 
 ## Public interface
 
-Only `index.ts` is public; nothing else in this folder may be imported from outside the engine.
-Design pack functions (not yet implemented; this scaffold exposes only `describeEngine`):
-`openSlots(eventPath)`, `claimSlot(ctx, slotPath, confirmation?)`, `releaseSlot(ctx, slotPath)`, `holdSlot(ctx, slotPath)`, `applyEventChange(eventPath)`, `releaseAllForPerson(personId, unitPath)`, `listOpenSlots(ctx)`.
+Only `index.ts` is public. Every input is validated; a refusal throws `BookingError` with a code (`INVALID_INPUT`, `SLOT_TAKEN`, `NOT_ELIGIBLE` with `.reason` from Rules, `HOUR_CAP_HARD`, `NEEDS_OVER_CAP_REQUEST`, `EVENT_NOT_LOCKED`, `EVENT_STARTED`, `EVENT_CHANGING`, `HOLD_NOT_ALLOWED`, `SLOT_STATE`, `BOOKING_RECORD_MISSING`, `RECORD_INVALID`, `BUSY_RETRY`). Transactions come from the caller as a `BookingRuntime` (`transact`, `isContention`, `sleep`, `random`); `transact` must run ONE attempt, because Booking retries itself.
+
+| Function | What |
+| --- | --- |
+| `claimSlot(ctx, slotPath, runtime)` | One transaction: slot to `assigned` (version +1, `claimedAt`), private assignment, booking record, ledger (via Hours), audit entry and `slot.claimed`. Idempotent for the holder. Retries contention 5 times with jittered back-off, then `BUSY_RETRY`. |
+| `releaseSlot(ctx, slotPath, runtime)` | The assignee drops: slot to `open`, assignment cleared, booking and ledger reduced, a `drops` record (late flag), `slot.released`. Dropping a slot you do not hold returns its state. |
+| `holdSlot(ctx, slotPath, runtime)` | A 2-minute hold (`slot.held`), only where Rules `checkHold` allows. |
+| `applyEventChange(eventPath, version, deps)` | Consumer of `event.changed` / `event.cancelling`: per slot, keeps, moves or releases assignees (`slot.moved`, `slot.unassigned`), then Calendar `completeChange` and `markProcessed`. `deps` is the runtime plus `domainEventId`. |
+| `releaseAllForPerson(personPath, unitPath, runtime)` | Roster removal: releases future slots of the person in the unit. |
+| `createSlotPort(clock)` / `createBookingPort(clock)` | Calendar's `SlotPort` (`createSlots`, `openSlots`, `copyEventToSlots`) and `BookingPort` (`replaceOwnBusy`, `heldSlotsOverlapping`). |
+| `canTransition`, `requireTransition`, `TRANSITIONS` | The slot lifecycle table (7 states). |
 
 ## Events emitted
 
-`slot.opened`, `slot.claimed`, `slot.released`, `slot.unfilled`
+`slot.claimed`, `slot.released`, `slot.held`, `slot.unassigned`, `slot.moved`. Category `bookings`; the allow-list is `allowBookingField` (IDs, states, minutes, reason codes; no busy data).
 
 ## Data owned
 
-`orgs/{o}/people/{p}/booking/{termId}`, `.../slots/{s}`, `.../slots/{s}/private/assignment`, `orgs/{o}/units/{u}/drops/{id}`
+`orgs/{o}/units/{u}/events/{e}/slots/{s}`, `.../slots/{s}/private/assignment`, `orgs/{o}/people/{p}/booking/{termId}`, `orgs/{o}/units/{u}/drops/{id}`. Writes the ledger only through Hours. Reads the organization, profile (time zone), policies, offering, event and memberships.
 
 ## Invariants
 
-- Every function takes full resource paths, checks that the path's organization and unit match `ctx`, then checks the role.
-- Every function returns a result or a typed error, never an untyped exception.
-- Functions that change state write their audit entry, domain events and outbox messages in the same transaction (`tx`).
-- Other engines read this engine's data only through its public interface or its domain events.
-- Durations are whole minutes and times are UTC.
-- Dependency direction: apps (composition roots such as `apps/functions`) wire engines to `platform/` adapters; engines import `platform/` only; `platform/` imports nothing of ours.
-- No engine imports a pack or the app shell; only general words (organization, unit, event, slot, worker, host) appear here.
+- No transaction reads its own writes (writes are buffered); every attempt re-reads everything.
+- A slot is `assigned` only with an assignee; a person never holds two overlapping slots; ledger minutes equal the sum of the person's assignments.
+- No counter on the event document is written by a claim (R-PERF-004).
+- Missing or malformed stored records fail closed; no time zone or limit is defaulted.
 
-Source: `docs/architecture/system-design-pack.md` (Engine interfaces, Firestore data model).
+## Rule status
+
+Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004.
+
+Stay `designed`, and why:
+- R-CLM-021, R-CLM-022, R-HRS-034: the unit and integration tests exist, but the rule also lists a load test (one worker, many concurrent claims across events); not written yet.
+- R-PERF-003: the 300-worker race exists (`apps/functions/src/slots.emulator.load.test.ts`) but the BUSY_RETRY rate under 1% is only printed, to be measured on a real project.
+- R-CLM-015: "no queries in a claim" conflicts with T-32 (Hours `ledgerView` uses a collection-group memberships query); needs a decision.
+- R-CLM-002, R-CLM-017, R-SRV-011: need a rules test or end-to-end screens (listing open slots).
+- R-EXM-022, R-EXM-026: verified by a lint check that belongs to `tools/lint-rules`.
+- R-EXM-005, R-EXM-015, R-EXM-019, R-ACC-011, R-CLM-001, R-CLM-008, R-CLM-014, R-DRP-003, R-DRP-007..009: need Notifications, Attendance or Feedback.
+- R-HRS-019: over-20 requests, task T2-008.
+
+## Known gaps
+
+- Slots in `checked_in` cannot be dropped or cancelled through the table (`SLOT_STATE`) and roster removal skips them; Attendance will decide.
+- Import must create each person's booking record (`BOOKING_RECORD_MISSING` otherwise).
+- `replaceOwnBusy` writes into every term's record because the port has no term.
+- `heldSlotsOverlapping` reuses Rules `checkEligibility` as an overlap probe (Rules exports no overlap helper).
+- Emulator tests (`*.emulator.*.test.ts`, rules tests) run in CI only; the emulator could not be downloaded in the build sandbox.

@@ -2,6 +2,10 @@
 
 Newest first. One line per change; link the file that holds the detail.
 
+## 2026-12-16
+
+- **T2-007 built (branch `phase2/t2-007-booking`, awaiting fresh-session Opus verification and Legal review):** Booking engine (`engines/booking`: `claimSlot` with 5 jittered retries then `BUSY_RETRY`, `releaseSlot`, `holdSlot`, `applyEventChange`, `releaseAllForPerson`, Calendar's `SlotPort` and `BookingPort`, slot lifecycle table), 100% coverage threshold; platform: buffered guarded `delete`, bounded `listAll`, `isContention`, `maxAttempts`, due-for-lock query and index; Firestore rules and rules tests for slots, private assignment and drops; `apps/functions` registers the Calendar handlers (events, busy, 5-minute lock job) and the Booking callables (`slots.claim/drop/hold`) and consumer; emulator race tests (CI only). 19 rules `implemented`; the rest and reasons in `engines/booking/README.md`.
+
 ## 2026-12-15
 
 - **T2-006 Hours ledger engine merged** (PR #5): one weekly ledger per person across all units; defaults of every active unit count toward the 20-hour total (missing default fails closed); first write snapshots the week; allocation changes are unit-admin only, fixed reason codes, audited, refused over the soft limit (corrections flagged); over-20 approvals lower the slot's unit allocation and are restored exactly on release in any order; audited, least-access hours reads; ledgers closed to clients; memberships looked up by person (Identity now writes `orgId`/`personId`). 910 tests, 100% coverage, 3 Opus rounds, 3 legal passes (`docs/verification/2026-12-15-T2-006-hours.md`). Decisions T-29..T-33; rules R-HRS-042..051, R-SEC-051.
