@@ -40,6 +40,7 @@ describe('planPurge: subject holds and entries that name no subjects', () => {
   const policy = { retentionDays: { audit: 30, records: 30 } };
   const audit = (id: string, extra = {}) => ({
     ...cand(id, ago(100), 'audit'),
+    path: `orgs/o1/audit/${id}`,
     categories: ['audit'],
     ...extra,
   });
@@ -55,10 +56,22 @@ describe('planPurge: subject holds and entries that name no subjects', () => {
     expect(plan(policy, items, NOW, hold)).toEqual(['other']);
   });
 
-  it('[R-PRV-026] the rule covers audit entries only, not other records without subjects', () => {
-    const items = [cand('plain', ago(100)), audit('wide')];
-    expect(plan(policy, items, NOW, hold)).toEqual(['plain']);
+  it('[R-PRV-026] the rule covers records stored in the audit collection only, by path', () => {
+    const elsewhere = { ...cand('plain', ago(100), 'audit'), categories: ['audit'] };
+    const items = [cand('plain2', ago(100)), elsewhere, audit('wide')];
+    expect(plan(policy, items, NOW, hold)).toEqual(['plain2', 'plain']);
   });
+
+  it.each(['identity', 'organization'])(
+    '[R-PRV-026] a subject hold also holds an audit-path entry of category %s that names no subjects',
+    (category) => {
+      const p = { retentionDays: { audit: 30, identity: 30, organization: 30 } };
+      const entry = audit('wide', { category, categories: [category] });
+      expect(plan(p, [entry], NOW, [])).toEqual(['wide']);
+      expect(plan(p, [entry], NOW, hold)).toEqual([]);
+      expect(plan(p, [{ ...entry, subjectIds: ['pw2'] }], NOW, hold)).toEqual(['wide']);
+    },
+  );
 
   it('[R-PRV-026] a hold on a category and a subject still needs both to match', () => {
     const both = [{ holdId: 'h2', category: 'records', subjectId: 'pw1' }];
@@ -119,10 +132,28 @@ describe('planPurge: bad holds and records', () => {
 
 describe('planPurge: audit entries that declare no category', () => {
   const policy = { retentionDays: { audit: 30, slots: 30 } };
-  const audit = (id: string, extra = {}) => ({ ...cand(id, ago(100), 'audit'), ...extra });
+  const audit = (id: string, extra = {}) => ({
+    ...cand(id, ago(100), 'audit'),
+    path: `orgs/o1/audit/${id}`,
+    ...extra,
+  });
 
   it('[R-PRV-028] keeps an audit entry that declares no categories, however old', () => {
     expect(plan(policy, [audit('a'), audit('b', { categories: [] })])).toEqual([]);
+  });
+
+  it.each(['audit', 'identity', 'organization', 'slots'])(
+    '[R-PRV-028] keeps an audit-path entry of category %s that declares no categories',
+    (category) => {
+      const p = { retentionDays: { audit: 30, identity: 30, organization: 30, slots: 30 } };
+      expect(plan(p, [audit('a', { category })])).toEqual([]);
+      expect(plan(p, [audit('a', { category, categories: [category] })])).toEqual(['a']);
+    },
+  );
+
+  it('[R-PRV-028] a record outside the audit collection that declares none is not an audit entry', () => {
+    const outside = cand('x', ago(100), 'audit');
+    expect(plan(policy, [outside])).toEqual(['x']);
   });
 
   it('[R-PRV-028] selects an audit entry that declares its categories once they are old enough', () => {

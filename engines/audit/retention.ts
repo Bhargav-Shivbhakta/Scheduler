@@ -5,6 +5,7 @@ import { copyOwn } from './sanitize';
 
 /** The retention category of the audit log itself (and of disclosure entries). */
 export const AUDIT_CATEGORY = 'audit';
+const AUDIT_PATH = /^orgs\/[^/]+\/audit\/[^/]+$/;
 const DAY_MS = 86_400_000;
 export const MAX_RETENTION_DAYS = 36_500;
 export const MAX_CANDIDATES = 100_000;
@@ -21,7 +22,7 @@ export interface RetentionPolicy {
  * A stored record the retention job might delete. `createdAt` is an ISO-8601 UTC string.
  * `categories` are the retention categories of the records it DESCRIBES, copied from the
  * `categories` an audit or disclosure entry declares when it is written (T-23); `subjectIds`
- * are the people it concerns. An entry of the `audit` category that declares no `categories`
+ * are the people it concerns. An entry stored at `orgs/{o}/audit/{id}` (whatever its category) that declares no `categories`
  * is always kept (R-PRV-028).
  */
 export interface PurgeCandidate {
@@ -91,10 +92,13 @@ function cleanHold(raw: unknown): LegalHold {
  * A subject hold covers records that list the subject, and every audit entry that lists no
  * subjects at all (unit- or import-wide entries), because those may concern the subject.
  */
+/** An audit entry is known by where it is stored, whatever category it carries (T-25). */
+function isAuditEntry(c: CleanCandidate): boolean {
+  return AUDIT_PATH.test(c.path);
+}
+
 function namesOrMayName(c: CleanCandidate, subjectId: string): boolean {
-  return (
-    c.subjectIds.includes(subjectId) || (c.category === AUDIT_CATEGORY && c.subjectIds.length === 0)
-  );
+  return c.subjectIds.includes(subjectId) || (isAuditEntry(c) && c.subjectIds.length === 0);
 }
 
 function isHeld(c: CleanCandidate, holds: readonly LegalHold[]): boolean {
@@ -114,7 +118,7 @@ function keepDays(c: CleanCandidate, schedule: ReadonlyMap<string, number>): num
 
 /** An audit entry that declares no categories is kept: it says what it describes only by them. */
 function declaresNone(c: CleanCandidate): boolean {
-  return c.category === AUDIT_CATEGORY && c.categories.length === 0;
+  return isAuditEntry(c) && c.categories.length === 0;
 }
 
 function dueOnes(
