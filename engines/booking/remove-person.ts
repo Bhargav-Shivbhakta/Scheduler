@@ -25,6 +25,7 @@ async function futureSlots(scope: TxScope, orgId: string, pid: string, unitId: s
   ];
 }
 
+// @rule R-CLM-034, R-DRP-013
 async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promise<boolean> {
   const env = await loadEnv(scope.tx, slotPath);
   const now = nowMs(scope.now);

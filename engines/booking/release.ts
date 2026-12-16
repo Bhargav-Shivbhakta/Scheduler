@@ -172,7 +172,7 @@ async function dropOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Slo
  * slot you do not hold returns its current state and changes nothing, so a worker can never
  * drop someone else's slot.
  */
-// @rule R-DRP-001, R-DRP-002, R-DRP-005, R-DRP-010, R-DRP-011
+// @rule R-DRP-001, R-DRP-002, R-DRP-005, R-DRP-010, R-DRP-011, R-CLM-034
 export function releaseSlot(
   ctx: unknown,
   slotPath: string,

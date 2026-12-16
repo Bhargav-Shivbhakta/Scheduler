@@ -124,7 +124,7 @@ describe('releaseSlot (3/3)', () => {
     expect(drops(w)).toEqual([]);
   });
 
-  it('refuses a caller outside the unit, and a checked-in slot cannot be dropped', async () => {
+  it('[R-CLM-034] refuses a caller outside the unit, and a checked-in slot cannot be dropped', async () => {
     const w = await claimed();
     expect(await codeOf(releaseSlot(ctxOf('w1', 'worker', 'o2'), slotPath(1), w.runtime))).toBe(
       'NOT_AUTHORIZED',

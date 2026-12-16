@@ -65,7 +65,7 @@ function refreshed(old: SlotDoc, v: SlotTemplate, state: NewSlotState, at: strin
  * slots already taken (SLOT_STATE). Existing slots are read from committed data only, so the
  * call never depends on its own transaction's writes.
  */
-// @rule R-STF-010
+// @rule R-STF-010, R-STF-017
 async function createSlots(
   tx: CalendarTx,
   eventPath: string,

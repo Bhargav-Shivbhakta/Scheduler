@@ -103,7 +103,7 @@ describe('SlotPort.createSlots (2/4)', () => {
 });
 
 describe('SlotPort.createSlots (3/4)', () => {
-  it('never goes below the slots already taken, and never reopens a taken slot', async () => {
+  it('[R-STF-017] never goes below the slots already taken, and never reopens a taken slot', async () => {
     const w = makeWorld(['w1'], 2);
     await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
     expect(

@@ -11,7 +11,7 @@ import { iso, nowMs } from './validate';
 const SYSTEM = 'system';
 
 /** Cancel: every held slot is released and every slot ends `cancelled`; it is never a drop. */
-// @rule R-EXM-018
+// @rule R-EXM-018, R-DRP-013
 export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome> {
   if (env.slot.state === 'cancelled') return 'skipped';
   const now = nowMs(scope.now);

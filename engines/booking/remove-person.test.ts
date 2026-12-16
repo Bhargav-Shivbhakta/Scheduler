@@ -33,7 +33,7 @@ async function twoSlots() {
 }
 
 describe('releaseAllForPerson (1/2)', () => {
-  it('frees every future slot the person holds in the unit, in one transaction per slot', async () => {
+  it('[R-DRP-013] frees every future slot the person holds in the unit, in one transaction per slot', async () => {
     const w = await twoSlots();
     const before = w.attempts;
     expect(await run(w)).toEqual({ released: 2, skipped: 0 });
@@ -76,7 +76,7 @@ describe('releaseAllForPerson (1/2)', () => {
 });
 
 describe('releaseAllForPerson (2/2)', () => {
-  it('skips a slot that someone else now holds, and one already checked in', async () => {
+  it('[R-CLM-034] skips a slot that someone else now holds, and one already checked in', async () => {
     const w = await twoSlots();
     w.store.seed(assignmentOf(1), {
       assigneeId: 'w2',
@@ -97,7 +97,7 @@ describe('releaseAllForPerson (2/2)', () => {
     expect(w.store.at(slotPath(1, 'e2'))).toMatchObject({ state: 'checked_in' });
   });
 
-  it('validates its paths and refuses a unit of another organization', async () => {
+  it('[R-CLM-033] validates its paths and refuses a unit of another organization', async () => {
     const w = makeWorld(['w1']);
     expect(await codeOf(run(w, 'orgs/o1/people'))).toBe('INVALID_INPUT');
     expect(await codeOf(run(w, personOf('w1'), 'orgs/o1/units'))).toBe('INVALID_INPUT');

@@ -116,7 +116,7 @@ describe('applyEventChange: a moved event (2/2)', () => {
     expect(ledger(w, 'w1', '2027-W11')?.workMinutes).toBe(90);
   });
 
-  it('records the notice given and never counts an admin change as a drop or a late drop', async () => {
+  it('[R-DRP-013] records the notice given and never counts an admin change as a drop or a late drop', async () => {
     const { w, version, eventId } = await moved(7 * DAY);
     await apply(w, version, eventId());
     const move = trailDocs(w.store).audit.find((a) => a['action'] === 'slot.moved');

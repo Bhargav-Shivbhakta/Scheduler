@@ -12,6 +12,7 @@ export function checkCtx(raw: unknown): Ctx {
 }
 
 /** The path's organization and unit must be the caller's, and the caller must hold the role. */
+// @rule R-CLM-033
 export function requireUnitRole(ctx: Ctx, unitPath: string, role: UnitRole): void {
   requireRole(ctx, unitPath, role);
 }

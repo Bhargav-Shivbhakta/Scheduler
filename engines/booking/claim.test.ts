@@ -90,7 +90,7 @@ describe('claimSlot (2/5)', () => {
 });
 
 describe('claimSlot (3/5)', () => {
-  it('refuses another organization, another unit and a caller without the role', async () => {
+  it('[R-CLM-033] refuses another organization, another unit and a caller without the role', async () => {
     const w = makeWorld();
     expect(await codeOf(claimSlot(ctxOf('w1', 'worker', 'o2'), slotPath(1), w.runtime))).toBe(
       'NOT_AUTHORIZED',
@@ -121,7 +121,7 @@ describe('claimSlot (3/5)', () => {
     );
   });
 
-  it('refuses a claim when the booking record is missing (Import creates it)', async () => {
+  it('[R-CLM-032] refuses a claim when the booking record is missing (Import creates it)', async () => {
     const w = makeWorld(['w1']);
     w.store.docs.delete(bookingOf('w1'));
     expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('BOOKING_RECORD_MISSING');

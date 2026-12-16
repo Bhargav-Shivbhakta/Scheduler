@@ -55,7 +55,7 @@ const cancel = async (w: World) => {
 };
 
 describe('applyEventChange: a cancelled event (1/2)', () => {
-  it('[R-EXM-018] releases every assignment, reduces the ledgers and cancels every slot, with no drops', async () => {
+  it('[R-DRP-013] [R-EXM-018] releases every assignment, reduces the ledgers and cancels every slot, with no drops', async () => {
     const w = await held();
     w.store.seed(slotPath(3), slotDoc({ state: 'closed' }));
     const { version, id } = await cancel(w);

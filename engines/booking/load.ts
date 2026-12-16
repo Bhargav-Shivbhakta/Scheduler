@@ -167,6 +167,7 @@ export async function bookingPathFor(tx: BookingTx, env: Env, pid: string): Prom
 }
 
 /** Membership and booking record. A missing record is refused: Import creates it. */
+// @rule R-CLM-032
 export async function loadBooking(tx: BookingTx, env: Env, pid: string): Promise<BookingState> {
   const m = asRecord(await tx.get<unknown>(membershipPathOf(env.ref.orgId, env.ref.unitId, pid)));
   const roles = m?.['roles'];

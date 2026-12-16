@@ -653,7 +653,7 @@
   design: ["engines/booking"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-033
   rule: "Every Booking operation refuses slot, event or person paths outside the caller's organization or unit."
   source: "docs/tasks/T2-007-booking-engine.md"
@@ -661,7 +661,7 @@
   design: ["engines/booking validate"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-034
   rule: "A slot in state checked_in cannot be dropped or cancelled, and roster removal skips checked-in slots."
   source: "docs/tasks/T2-007-booking-engine.md"
@@ -669,7 +669,7 @@
   design: ["engines/booking lifecycle"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-STF-017
   rule: "Changing an event's slot count never removes or reduces slots that are already assigned."
   source: "docs/tasks/T2-007-booking-engine.md"
@@ -677,7 +677,7 @@
   design: ["engines/booking createSlots"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-DRP-013
   rule: "A release caused by an admin change, cancellation or roster removal is never recorded as a drop or a late drop."
   source: "docs/legal/reviews/2026-12-15-T2-005-calendar.md"
@@ -685,7 +685,7 @@
   design: ["engines/booking applyEventChange, releaseAllForPerson"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
