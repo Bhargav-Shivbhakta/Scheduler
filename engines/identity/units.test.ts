@@ -48,6 +48,8 @@ describe('appointAdmin', () => {
     expect(await w.store.get('orgs/orgA/units/u2/memberships/pw1')).toMatchObject({
       roles: ['unit_admin'],
       active: true,
+      orgId: 'orgA',
+      personId: 'pw1', // [R-HRS-051]
     });
     expect(out.events[0]).toMatchObject({ type: 'membership.changed' });
     expect(out.audit[0]).toMatchObject({ action: 'admin.appoint' });
@@ -56,6 +58,8 @@ describe('appointAdmin', () => {
     await w.run((d) => appointAdmin(oa, 'orgs/orgA/units/u1', 'pw1', d));
     expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({
       roles: ['worker', 'unit_admin'],
+      orgId: 'orgA',
+      personId: 'pw1', // [R-HRS-051]
     });
     const again = await w.run((d) => appointAdmin(oa, 'orgs/orgA/units/u1', 'pw1', d));
     expect(again.events).toEqual([]);

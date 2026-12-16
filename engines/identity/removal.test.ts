@@ -29,6 +29,8 @@ describe('releaseOnRemoval', () => {
     expect(out.audit[0]).toMatchObject({ action: 'roster.remove', actorId: 'pu1' });
     expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({
       active: false,
+      orgId: 'orgA',
+      personId: 'pw1', // [R-HRS-051] closing a membership keeps the lookup fields
     });
     expect(await w.store.get('orgs/orgA/people/pw1')).toMatchObject({
       status: 'removed',

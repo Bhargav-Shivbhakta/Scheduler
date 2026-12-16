@@ -44,10 +44,10 @@ Every record lives under its organization. Records about a person's whole week (
 | --- | --- | --- | --- |
 | `orgs/{o}` | Organization (server only) | slug, ssoTenantId, ssoProviderId, ssoSubjectAttribute, plan, status, agreementSignedAt, hecvatRef, sessionPolicy | Platform owner |
 | `orgs/{o}/public/profile` | What members may see | name, timezone | Platform owner |
-| `orgs/{o}/policy/current` | Organization policy | softWeeklyMinutes (1200), proctoringHardWeeklyMinutes (1200), retention schedule | Org admin |
+| `orgs/{o}/policy/current` | Organization policy | softWeeklyMinutes (1200), hardWorkWeeklyMinutes (1200), workweekStartDay (1), hour ceiling (T-20), retention schedule | Org admin |
 | `orgs/{o}/people/{p}` | Person (`p` = the `pid` claim) | emailLower, displayName, samlSubject, authUid, orgAdmin, status, tokensValidAfter (Timestamp), lastActiveAt, notificationPrefs, calendarTokenHash; plus \`emailIndex/{emailLower}\` to keep people unique | Identity engine |
 | `orgs/{o}/people/{p}/booking/{termId}` | Per-person booking record, the serialisation point for every claim | assignments\[\] (slotPath, unitId, eventId, startsAt, endsAt, minutes), busyIntervals\[\], enrolledOfferingIds\[\], pendingSurveyCount, activeHold, holdsToday | Booking engine only |
-| `orgs/{o}/people/{p}/ledgers/{weekKey}` | Hours for one week, all departments | allocatedByUnit {unitId: minutes}, proctoringMinutes, confirmations\[\] (slotPath, projectedMinutes, at) | Hours ledger engine |
+| `orgs/{o}/people/{p}/ledgers/{weekKey}` | Hours for one week, all departments | allocatedByUnit {unitId: minutes}, workMinutes, entries\[\] (slotPath, unitId, minutes), version (T-29) | Hours ledger engine |
 | `orgs/{o}/people/{p}/busyBlocks/{id}` | Own classes and blocked times | source (roster, self), pattern or startsAt/endsAt | Import engine, worker via function |
 | `orgs/{o}/people/{p}/enrollments/{offeringId}` | Courses the ISA is enrolled in (FERPA data) | offeringId, termId | Import engine |
 | `orgs/{o}/units/{u}` | Unit | name, status | Org admin |
@@ -137,7 +137,7 @@ In one transaction per event: if `lockedAt` is empty, set it, set status `locked
 **4. Claim a slot** (one transaction)
 
 1. Read: the slot, its private assignment, the event, both policies, the worker's booking record for the term, and the ledger for that week. No queries; every value is in those documents.
-2. Reject with a typed error if: slot not open (an expired hold counts as open); event not locked or already started; worker not an active member; offering in `enrolledOfferingIds`; time overlaps a `busyInterval` or another assignment; weekly or daily cap reached; proctoring minutes would pass `proctoringHardWeeklyMinutes`; `pendingSurveyCount` > 0.
+2. Reject with a typed error if: slot not open (an expired hold counts as open); event not locked or already started; worker not an active member; offering in `enrolledOfferingIds`; time overlaps a `busyInterval` or another assignment; weekly or daily cap reached; proctoring minutes would pass `hardWorkWeeklyMinutes`; `pendingSurveyCount` > 0.
 3. If allocated plus proctoring minutes would pass `softWeeklyMinutes`, the slot is not assigned. The request must carry a reason, else it is rejected with `NEEDS_HOUR_REASON`. With a reason, the same transaction marks the slot held for this worker, writes an over-cap request (`overCapRequests/{id}`: slotPath, personId, projectedMinutes, reason, status pending, expiresAt = exam start − 24 h) and queues a notice to the unit admins (the department coordinators). Flow 10 decides it.
 4. Write: slot `assigned` (`version + 1`), private assignment, booking record (new assignment, counts), ledger minutes, the confirmation if any, audit entry, `slot.claimed` event, calendar-feed refresh message.
 

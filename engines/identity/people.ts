@@ -84,6 +84,7 @@ async function ensurePerson(
 export async function ensureRole(
   deps: IdentityDeps,
   path: string,
+  who: { orgId: string; pid: string },
   role: UnitRole,
   actor: string,
 ): Promise<boolean> {
@@ -93,6 +94,8 @@ export async function ensureRole(
   const roles = [...new Set([...(current?.active ? current.roles : []), role])];
   deps.tx.set(path, {
     ...current,
+    orgId: who.orgId,
+    personId: who.pid,
     roles,
     active: true,
     createdAt: current?.createdAt ?? at,
@@ -120,7 +123,7 @@ export async function grantRole(
   for (const row of rows) {
     const { pid, isNew } = await ensurePerson(deps, path.orgId, row, ctx.pid);
     const mPath = membershipPath(path.orgId, path.unitId, pid);
-    const roleChanged = await ensureRole(deps, mPath, role, ctx.pid);
+    const roleChanged = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
     const where = { orgId: path.orgId, unitId: path.unitId, personId: pid };
     if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));
     if (roleChanged)

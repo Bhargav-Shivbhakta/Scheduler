@@ -44,6 +44,9 @@ export interface PersonDoc {
 
 /** `orgs/{o}/units/{u}/memberships/{p}`. */
 export interface MembershipDoc {
+  /** Organization and person IDs, so a person's memberships are found without unit documents. */
+  readonly orgId: string;
+  readonly personId: string;
   readonly roles: readonly UnitRole[];
   readonly active: boolean;
   readonly createdAt: string;

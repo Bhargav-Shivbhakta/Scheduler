@@ -4,12 +4,22 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 export interface MembershipRead {
   readonly unitId: string;
   readonly data: {
+    readonly orgId: string;
+    readonly personId: string;
     readonly roles: ('unit_admin' | 'host' | 'worker')[];
     readonly active: boolean;
     readonly createdAt: string;
     readonly updatedAt: string;
     readonly updatedBy: string;
   };
+}
+
+/** Whether `path` is `orgs/{orgId}/units/{u}/memberships/{pid}` for exactly this org and person. */
+function isMembershipPath(path: string, orgId: string, pid: string): boolean {
+  const p = path.split('/');
+  return (
+    p.length === 6 && p[1] === orgId && p[2] === 'units' && p[4] === 'memberships' && p[5] === pid
+  );
 }
 
 /** Audit entries, domain events and consumer marks are written only through the audit engine. */
@@ -65,28 +75,47 @@ export class FirestoreDocTx {
     this.creates.push([path, data]);
   }
 
+  /**
+   * Up to `limit` documents directly inside a collection, with their IDs. A read, so it sees
+   * committed data only; buffered writes stay buffered until `flush`. The limit is required so a
+   * caller can never read an unbounded collection.
+   */
+  async list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]> {
+    if (ODD_SLASHES.test(collectionPath))
+      throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
+    if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('INVALID_LIMIT: 1 or more');
+    const snap = await this.tx.get(this.db.collection(collectionPath).limit(limit));
+    return snap.docs.map((d) => ({ id: d.id, data: fromFirestore<T>(d.data()) }));
+  }
+
   async findOne<T>(collectionPath: string, field: string, value: string) {
     const query = this.db.collection(collectionPath).where(field, '==', value).limit(1);
     const found = (await this.tx.get(query)).docs[0];
     return found ? { id: found.id, data: fromFirestore<T>(found.data()) } : undefined;
   }
 
-  /** Reads the person's membership document in every unit of the organization (no index needed). */
+  /**
+   * The person's membership document in every unit of the organization, found by one
+   * collection-group query on `memberships` where `orgId` and `personId` match (both are written
+   * on every membership by the Identity engine; composite index in `firestore.indexes.json`).
+   * A document counts only when its own path agrees: `orgs/{orgId}/units/{u}/memberships/{pid}`;
+   * one stored at another person's or organization's path is ignored. It never lists unit documents, so a missing or deleted unit document cannot hide a
+   * membership (R-HRS-051), and it reads nobody else's memberships, so a claim transaction stays
+   * small and does not conflict with unrelated membership changes.
+   */
+  // @rule R-HRS-051
   async listMemberships(orgId: string, pid: string): Promise<MembershipRead[]> {
-    const units = await this.tx.get(this.db.collection(`orgs/${orgId}/units`).select());
-    if (units.empty) return [];
-    const refs = units.docs.map((u) => u.ref.collection('memberships').doc(pid));
-    const snaps = await this.tx.getAll(...refs);
-    return snaps.flatMap((s) =>
-      s.exists
-        ? [
-            {
-              unitId: s.ref.parent.parent?.id ?? '',
-              data: fromFirestore<MembershipRead['data']>(s.data()),
-            },
-          ]
-        : [],
-    );
+    const query = this.db
+      .collectionGroup('memberships')
+      .where('orgId', '==', orgId)
+      .where('personId', '==', pid);
+    const snap = await this.tx.get(query);
+    return snap.docs
+      .filter((d) => isMembershipPath(d.ref.path, orgId, pid))
+      .map((d) => ({
+        unitId: (d.ref.parent.parent as { id: string }).id,
+        data: fromFirestore<MembershipRead['data']>(d.data()),
+      }));
   }
 
   /** Applies the buffered writes; call once, after the last read. */

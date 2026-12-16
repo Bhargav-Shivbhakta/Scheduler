@@ -23,6 +23,8 @@ async function closeMembership(
   const at = deps.now().toISOString();
   deps.tx.set(membershipPath(orgId, unitId, pid), {
     ...current,
+    orgId,
+    personId: pid,
     active: false,
     updatedAt: at,
     updatedBy: ctx.pid,

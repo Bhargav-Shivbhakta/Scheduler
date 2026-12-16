@@ -26,19 +26,11 @@ function runQuery(docs: Docs, target: Target) {
   return { docs: hit ? [{ id: hit[0].split('/').pop(), data: () => hit[1] }] : [] };
 }
 
-function listUnits(docs: Docs, target: Target) {
-  const org = target.path.split('/')[1] as string;
-  const re = new RegExp(`^orgs/${org}/units/[^/]+$`);
-  const list = Object.keys(docs).filter((p) => re.test(p));
-  return { empty: list.length === 0, docs: list.map((p) => ({ ref: makeRef(p) })) };
-}
-
 /** Minimal Firestore fake: documents by path; the transaction records writes. */
 function fake(docs: Docs) {
   const writes: [string, object][] = [];
   const tx = {
     get: (t: Target) => {
-      if (t.kind === 'units') return Promise.resolve(listUnits(docs, t));
       if (t.kind === 'query') return Promise.resolve(runQuery(docs, t));
       return Promise.resolve({ exists: docs[t.path] !== undefined, data: () => docs[t.path] });
     },
@@ -52,7 +44,6 @@ function fake(docs: Docs) {
   const db = {
     doc: makeRef,
     collection: (path: string) => ({
-      select: () => ({ path, kind: 'units' }),
       where: (field: string, _op: string, value: string) => ({
         limit: () => ({ path, field, value, kind: 'query' }),
       }),
@@ -80,15 +71,6 @@ describe('FirestoreDocTx', () => {
       data: { emailLower: 'a@a.test' },
     });
     expect(await t.findOne('orgs/o1/people', 'emailLower', 'none')).toBeUndefined();
-  });
-
-  it('lists a person memberships across the units of one organization only', async () => {
-    const { db, tx } = fake(docs);
-    const t = new FirestoreDocTx(db, tx);
-    expect(await t.listMemberships('o1', 'p1')).toEqual([
-      { unitId: 'u1', data: { roles: ['worker'], active: true } },
-    ]);
-    expect(await t.listMemberships('o2', 'p1')).toEqual([]);
   });
 
   it('buffers writes until flush and runInTransaction flushes after the reads', async () => {

@@ -171,5 +171,11 @@ export function person(w: World, org: string, pid: string, email: string, extra 
 }
 
 export function member(w: World, org: string, unit: string, pid: string, roles: string[]): void {
-  w.store.seed(`orgs/${org}/units/${unit}/memberships/${pid}`, { roles, active: true, ...stamp });
+  w.store.seed(`orgs/${org}/units/${unit}/memberships/${pid}`, {
+    orgId: org,
+    personId: pid,
+    roles,
+    active: true,
+    ...stamp,
+  });
 }

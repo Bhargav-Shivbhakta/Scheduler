@@ -85,11 +85,16 @@ function docTx(docs: Map<string, object>, pending: [string, object][]): HandlerD
       }
       return Promise.resolve(undefined);
     },
+    // Like the platform adapter (T-32): a membership is found by its orgId and personId fields,
+    // and counted only when its path agrees with them.
     listMemberships: (org, pid) => {
-      const re = new RegExp(`^orgs/${org}/units/([^/]+)/memberships/${pid}$`);
       const out = [...docs].flatMap(([p, d]) => {
-        const m = re.exec(p);
-        return m ? [{ unitId: m[1] as string, data: clone(d) as never }] : [];
+        const parts = p.split('/');
+        const f = d as { orgId?: unknown; personId?: unknown };
+        const here =
+          parts.length === 6 && parts[1] === org && parts[4] === 'memberships' && parts[5] === pid;
+        const ok = here && f.orgId === org && f.personId === pid;
+        return ok ? [{ unitId: parts[3] as string, data: clone(d) as never }] : [];
       });
       return Promise.resolve(out);
     },
@@ -167,7 +172,13 @@ export function seedRuntime(rt: MemoryRuntime): void {
   seedPerson(rt, 'orgA', 'adminA', 'admin@a.test', true);
   seedPerson(rt, 'orgA', 'workerA', 'worker@a.test', false);
   seedPerson(rt, 'orgB', 'adminB', 'admin@b.test', true);
-  rt.put('orgs/orgA/units/u1/memberships/workerA', { roles: ['worker'], active: true, ...stamp });
+  rt.put('orgs/orgA/units/u1/memberships/workerA', {
+    orgId: 'orgA',
+    personId: 'workerA',
+    roles: ['worker'],
+    active: true,
+    ...stamp,
+  });
   rt.put('system/platformOwners', { uids: ['owner'] });
   seedTokens(rt);
 }
