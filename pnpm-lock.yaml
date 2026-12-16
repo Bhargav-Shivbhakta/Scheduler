@@ -132,6 +132,8 @@ importers:
 
   engines/calendar: {}
 
+  engines/hours: {}
+
   engines/identity: {}
 
   engines/rules: {}
