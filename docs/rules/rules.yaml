@@ -1288,17 +1288,17 @@
   severity: critical
   status: implemented
 - id: R-HRS-048
-  rule: "An allocation change is refused if allocated minutes across all units plus work minutes would exceed the soft limit, and a change to a past week is allowed only with reason correction."
+  rule: "An allocation decrease is always allowed; an increase that would put allocated minutes across all units plus work minutes over the soft limit is refused, except a correction, which is flagged and reported to the coordinator; a change to a past week is allowed only with reason correction."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
-  decision: T-30
+  decision: T-31
   design: ["engines/hours setAllocation"]
   verify_by: [unit]
   severity: critical
   status: implemented
 - id: R-HRS-049
-  rule: "An over-20 approval records the slot with the lowered allocation, and releasing or moving that slot out of the week restores the prior allocation in the same transaction."
+  rule: "An over-20 approval records the slot, the reduction and the allocation version; releasing or moving that slot out of the week adds back only the reduction, capped by the soft limit across all units, and restores nothing if the allocation changed after the approval."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
-  decision: T-30
+  decision: T-31
   design: ["engines/hours lowerAllocationForApproval, restoreApprovalAllocation"]
   verify_by: [unit, integration]
   severity: critical
