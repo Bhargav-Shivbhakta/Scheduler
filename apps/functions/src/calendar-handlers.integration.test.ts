@@ -3,101 +3,20 @@ import {
   LOCK_JOB_SCHEDULE,
   busyAdd,
   busyRemove,
-  calendarCallableCode,
   eventsCancel,
   eventsCreate,
   eventsUpdate,
   lockDueEvents,
 } from './calendar-handlers';
-import { CalendarMemoryRuntime } from './calendar-runtime.fakes';
-import { seedRuntime } from './memory-runtime.fakes';
+import type { CalendarMemoryRuntime } from './calendar-runtime.fakes';
 
-const POLICY = {
-  tiers: [
-    { maxHeadcount: 30, slots: 1 },
-    { maxHeadcount: 70, slots: 2 },
-    { maxHeadcount: null, slots: 3 },
-  ],
-  weeklyClaimCap: 3,
-  dailyShiftCap: 1,
-  lockDays: 7,
-  alertHours: [72, 48, 24],
-  bufferMinutes: 15,
-  roundToMinutes: 30,
-  lateDropHours: 24,
-};
-const AT = Date.parse('2026-01-05T10:00:00.000Z');
-const AUTH_TIME = AT / 1000 - 60;
-const UNIT = 'orgs/orgA/units/u1';
-const OFFERING = `${UNIT}/offerings/off1`;
-const iso = (days: number) => new Date(AT + days * 86_400_000).toISOString();
-const input = (days: number) => ({
-  offeringPath: OFFERING,
-  kind: 'midterm',
-  startsAt: iso(days),
-  endsAt: new Date(AT + days * 86_400_000 + 3_600_000).toISOString(),
-  locationIds: ['room1'],
-  inPerson: true,
-  extraSlots: 0,
-});
+import { makeRuntime, code, AT, UNIT, iso, input } from './calendar-test-setup.fakes';
 
 let rt: CalendarMemoryRuntime;
-function addPerson(pid: string, roles: string[], token: string) {
-  rt.put(`orgs/orgA/people/${pid}`, {
-    emailLower: `${pid}@a.test`,
-    displayName: pid,
-    samlSubject: null,
-    authUid: `uid-${pid}`,
-    status: 'active',
-    orgAdmin: false,
-    tokensValidAfter: new Date('2026-01-01T00:00:00Z'),
-    lastActiveAt: new Date(AT - 60_000),
-    createdAt: iso(0),
-    updatedAt: iso(0),
-    updatedBy: 'seed',
-  });
-  rt.put(`${UNIT}/memberships/${pid}`, {
-    roles,
-    active: true,
-    createdAt: iso(0),
-    updatedAt: iso(0),
-    updatedBy: 'seed',
-  });
-  rt.tokens.set(token, {
-    uid: `uid-${pid}`,
-    authTime: AUTH_TIME,
-    orgId: 'orgA',
-    pid,
-    tenantId: 'tenant-a',
-    secondFactor: 'totp',
-  });
-}
-
 beforeEach(() => {
-  rt = new CalendarMemoryRuntime();
-  seedRuntime(rt);
-  addPerson('hostA', ['host'], 'tH');
-  addPerson('uadminA', ['unit_admin'], 'tU');
-  addPerson('bothA', ['host', 'unit_admin'], 'tB');
-  rt.put('orgs/orgA/locations/room1', { name: 'r' });
-  rt.put('orgs/orgA/public/profile', { name: 'A', timezone: 'America/Los_Angeles' });
-  rt.put(`${UNIT}/policies/current`, POLICY);
-  rt.put(OFFERING, {
-    hostIds: ['hostA', 'bothA'],
-    pattern: [],
-    locationId: 'room1',
-    enrollment: 40,
-  });
+  rt = makeRuntime();
 });
 
-const code = async (p: Promise<unknown>) => {
-  try {
-    await p;
-  } catch (e) {
-    return calendarCallableCode(e).code;
-  }
-  return 'ok';
-};
 const eventPaths = () => [...rt.docs.keys()].filter((k) => k.includes('/events/'));
 
 it('[R-EXM-001] a host posts, edits and cancels; audit entries are written with the change', async () => {
@@ -193,4 +112,16 @@ it('the callable picks the path from the lock state: an admin who hosts edits an
   expect(
     await code(eventsUpdate('tU', { eventPath: path, patch: { kind: 'x' }, version: 3 }, rt)),
   ).toBe('failed-precondition');
+});
+
+it('a malformed event path returns a typed invalid-argument error before anything is read', async () => {
+  const bad = ['orgs/orgA/units/u1/events', 'orgs/orgA/units/u1/events/../x', 5, null];
+  for (const eventPath of bad) {
+    expect(
+      await code(eventsUpdate('tU', { eventPath, patch: { kind: 'x' }, version: 1 }, rt)),
+    ).toBe('invalid-argument');
+    expect(await code(eventsCancel('tU', { eventPath, reason: 'other', version: 1 }, rt))).toBe(
+      'invalid-argument',
+    );
+  }
 });

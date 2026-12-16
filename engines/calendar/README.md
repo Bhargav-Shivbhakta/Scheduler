@@ -43,7 +43,7 @@ interface EventQueryPort { dueForLock(nowIso, limit): Promise<{ path }[]> }  // 
 ```
 
 - `SlotTemplate` = `{ unitId, eventId, offeringId, startsAt, endsAt, locationIds, creditMinutes }`; `EventCopy` = `{ startsAt, endsAt, hostIds, locationIds, creditMinutes, version }`.
-- `createSlots(n, view, state)` means "the event has exactly `n` slots (`s1..sn`) afterwards", each new one created `closed` or `open` (grow or shrink before the lock; `n = 0` on cancel; `view.previousCount` tells the adapter how many existed). Short-notice posts and host edits that move an event into the lock window create the slots already `open`; `openSlots` is called only by `lockDue`.
+- `createSlots(n, view, state)` means "after the call the event has exactly `n` slots (`s1..sn`), all in `state`" (`closed` or `open`), including existing closed slots s1..sK, which become `open` on a move into the lock window (grow or shrink before the lock; `n = 0` on cancel; `view.previousCount` tells the adapter how many existed). Short-notice posts and host edits that move an event into the lock window create the slots already `open`; `openSlots` is called only by `lockDue`.
 - **No port method may read the event or the slots written in the same transaction** (the platform buffers writes, so the read would not see them). Everything a method needs is passed in: counts, slot IDs, the template. `FakeSlots` stores slot documents in the fake store, buffers writes, and fails when a slot is missing, so a violation fails a test (T-28).
 - `heldSlotsOverlapping` takes the whole block (not a single interval) because a weekly pattern has no single interval; Booking applies buffers (T-18) and the time zone. Calendar refuses returned paths outside the caller's organization.
 

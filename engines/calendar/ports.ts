@@ -47,7 +47,11 @@ export type NewSlotState = 'closed' | 'open';
  * buffers writes, so such a read would not see them). Everything a method needs is passed in.
  */
 export interface SlotPort {
-  /** Makes the event's slots exactly `n` (s1..sn), each new one created in `state` (T-28). */
+  /**
+   * After the call the event has exactly `n` slots (s1..sn), all in `state` (T-28). This includes
+   * existing closed slots s1..sK, which become `open` on a move into the lock window; slots
+   * beyond `n` are removed.
+   */
   createSlots(
     tx: CalendarTx,
     eventPath: string,

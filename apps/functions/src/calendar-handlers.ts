@@ -6,6 +6,7 @@ import {
   createEvent,
   isCalendarError,
   isLocked,
+  parseEventPath,
   listDueForLock,
   lockDue,
   removeBusyBlock,
@@ -76,8 +77,9 @@ const isAdminOf = (ctx: Ctx, path: unknown): boolean =>
  * the event itself, not from the caller's roles alone.
  */
 async function useAdminPath(ctx: Ctx, path: unknown, d: CalendarHandlerDeps): Promise<boolean> {
+  parseEventPath(path); // validates before anything is read; throws INVALID_INPUT
   if (!isAdminOf(ctx, path)) return false;
-  const event = await d.tx.get<EventDoc>(String(path));
+  const event = await d.tx.get<EventDoc>(path as string);
   return event !== undefined && isLocked(event, d.now());
 }
 
