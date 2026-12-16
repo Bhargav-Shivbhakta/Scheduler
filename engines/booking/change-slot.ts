@@ -17,6 +17,9 @@ import { iso, nowMs } from './validate';
 
 const SYSTEM = 'system';
 
+/** Claim caps limit new claims only; an admin recheck turns them off (T-37, R-EXM-039). */
+const NO_CLAIM_CAPS = { weeklyClaimCap: 1_000_000, dailyShiftCap: 1_000_000 } as const;
+
 /**
  * Why the worker no longer fits, as a fixed reason code, or null when they still do. The weekly
  * and daily claim caps limit new claims only: a move never releases for them (T-35).
@@ -34,6 +37,7 @@ function lostBecause(v: Eligibility): ReleaseReason | null {
  * not yet theirs, and when it stays in the same ledger week its old minutes leave the week's work.
  * Surveys never matter here (they only block new claims).
  */
+// @rule R-EXM-039
 function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eligibility {
   const { timeZone, orgPolicy } = env;
   const sameWeek =
@@ -51,7 +55,8 @@ function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eli
     assignment: { ...env.assignment, holdBy: null },
     event: { ...env.event, status: 'locked' },
   };
-  return checkEligibility(eligibilityInput(open, person, { now, surveyGate: false }));
+  const input = eligibilityInput(open, person, { now, surveyGate: false });
+  return checkEligibility({ ...input, unitPolicy: { ...input.unitPolicy, ...NO_CLAIM_CAPS } });
 }
 
 function movedBooking(p: BookingState, env: Env, booked: BookedSlot, version: number) {

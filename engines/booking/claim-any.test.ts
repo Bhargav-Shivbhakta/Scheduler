@@ -75,7 +75,7 @@ describe('claimAny and holds', () => {
 describe('claimAny and contention', () => {
   it('[R-CLM-036] moves on at once when a slot is contended, with no waiting', async () => {
     const w = makeWorld(['w1'], 2);
-    w.contendAttempts.add(3);
+    w.contendAttempts.add(2);
     const r = await claimAny(w1, EVENT_PATH, w.runtime);
     expect(r.state).toBe('assigned');
     expect(w.sleeps).toEqual([]);
@@ -83,7 +83,7 @@ describe('claimAny and contention', () => {
 
   it('[R-CLM-036] contention on every slot ends in BUSY_RETRY, not SLOT_TAKEN', async () => {
     const w = makeWorld(['w1'], 2);
-    for (const n of [3, 4, 6, 7]) w.contendAttempts.add(n);
+    for (const n of [2, 3, 4, 5]) w.contendAttempts.add(n);
     expect(await codeOf(claimAny(w1, EVENT_PATH, w.runtime))).toBe('BUSY_RETRY');
     expect(w.sleeps).toEqual([]);
   });
@@ -110,5 +110,16 @@ describe('claimAny and refusals about the worker', () => {
     w.store.seed(bookingOf('w1'), emptyBooking({ busyIntervals: busy }));
     const e = await errorOf(claimAny(w1, EVENT_PATH, w.runtime));
     expect(e).toMatchObject({ code: 'NOT_ELIGIBLE', reason: 'TIME_CONFLICT' });
+  });
+});
+
+describe('claimAny (R-CLM-038)', () => {
+  it('[R-CLM-038] answers SLOT_TAKEN for a full event and hands a holder their own slot back', async () => {
+    const w = makeWorld(['w1', 'w2'], 1);
+    await claimSlot(w2, slotPath(1), w.runtime);
+    expect(await codeOf(claimAny(w1, EVENT_PATH, w.runtime))).toBe('SLOT_TAKEN');
+    const again = await claimAny(w2, EVENT_PATH, w.runtime);
+    expect(again.slotPath).toBe(slotPath(1));
+    expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2' });
   });
 });

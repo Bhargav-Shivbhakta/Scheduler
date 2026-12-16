@@ -12,8 +12,8 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 | --- | --- |
 | `claimSlot(ctx, slotPath, runtime)` | One transaction: slot to `assigned` (version +1, `claimedAt`), private assignment, booking record, ledger (via Hours), audit entry and `slot.claimed`. Idempotent for the holder. Retries contention 5 times with jittered back-off, then `BUSY_RETRY`. |
 | `claimSlot(..., {ownHoldOnly: true})` | What `slots.claim` calls: a single slot is claimed only for the caller's own live hold (`NOT_ELIGIBLE` / `NO_OWN_HOLD` otherwise); a slot already taken answers `SLOT_TAKEN` before any other read. Counts against the claim rate limit (10 attempts per 10 s per person, then `RATE_LIMITED`; counter at `people/{p}/claimRate/current`). |
-| `claimAny(ctx, eventPath, runtime)` | `slots.claimAny`: the server lists open slots (own hold first, then shuffled), tries each once; a lost slot moves on, contention on every candidate ends in `BUSY_RETRY`, nothing left ends in `SLOT_TAKEN` (R-CLM-036). |
-| `readEventAssignments`, `readUnitDrops` | The only way a unit admin reads assignments and drops (rules deny direct reads, R-SEC-053); each read writes a disclosure entry. |
+| `claimAny(ctx, eventPath, runtime)` | `slots.claimAny`: the server lists open slots through `runtime.snapshot` (read-only, no locks; the platform runs it as a `readOnly` transaction); a worker who already holds a slot in the event gets it back (R-CLM-038); the server lists open slots (own hold first, then shuffled), tries each once; a lost slot moves on, contention on every candidate ends in `BUSY_RETRY`, nothing left ends in `SLOT_TAKEN` (R-CLM-036). |
+| `readEventAssignments`, `readUnitDrops`, `unwrapRead` | The only way a unit admin reads assignments and drops (rules deny direct reads, R-SEC-053); each read writes a disclosure entry, and a refused read writes `read.denied` and returns `{ok:false}` (the caller commits, then `unwrapRead` throws). Drops are read one page at a time for one term (`{termId, afterId?, limit<=200}`). |
 | `releaseSlot(ctx, slotPath, runtime)` | The assignee drops: slot to `open`, assignment cleared, booking and ledger reduced, a `drops` record (late flag), `slot.released`. Dropping a slot you do not hold returns its state. |
 | `holdSlot(ctx, slotPath, runtime)` | A 2-minute hold (`slot.held`), only where Rules `checkHold` allows. |
 | `applyEventChange(eventPath, version, deps)` | Consumer of `event.changed` / `event.cancelling`: per slot, keeps, moves or releases assignees (`slot.moved`, `slot.unassigned`), then Calendar `completeChange` and `markProcessed`. `deps` is the runtime plus `domainEventId`. |
@@ -33,6 +33,7 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 
 - Public slot documents never name a worker: every write sets `updatedBy: 'system'` (R-SEC-052); the assignee is only in `private/assignment`.
 - From `startsAt - checkInWindow` Calendar refuses host and admin changes (R-EXM-037); if one still arrives, `applyEventChange` keeps `checked_in` slots and emits `booking.changeKeptCheckedIn`. Events stuck in `changing` over 2 minutes are retried by a 5-minute sweeper (R-EXM-038); the consumer trigger also has `retry: true`.
+- An admin recheck turns claim caps off, so both hour limits always run (R-EXM-039).
 - A move releases only for a time conflict or the hour limit, never for the weekly or daily cap (R-EXM-036). Host checks read the offering's current `hostIds`; hosts cannot claim or hold their own event.
 - Term overlap validation belongs to Import, not Booking.
 
@@ -43,7 +44,7 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 
 ## Rule status
 
-Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038.
+Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038, and (round 3) R-EXM-039, R-CLM-038.
 
 Stay `designed`, and why:
 - R-CLM-021, R-CLM-022, R-HRS-034: the unit and integration tests exist, but the rule also lists a load test (one worker, many concurrent claims across events); not written yet.

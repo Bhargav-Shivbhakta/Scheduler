@@ -757,7 +757,7 @@
   design: ["engines/booking applyEventChange"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CLM-038
   rule: "A claim for an event in which the worker already holds a slot returns that assignment, and a claim for a full event returns SLOT_TAKEN, never BUSY_RETRY."
   source: "docs/verification/2026-12-16-T2-007-booking.md"
@@ -765,7 +765,7 @@
   design: ["engines/booking claimAny"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"

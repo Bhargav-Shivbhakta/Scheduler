@@ -7,10 +7,27 @@ import type { CalendarTx } from '../calendar';
  * transaction. `listMemberships` is the collection-group lookup the Hours engine needs (T-32).
  */
 export interface BookingTx extends CalendarTx {
+  /** One bounded page of a collection ordered by ID, optionally filtered by one field. */
+  listPage<T>(
+    collectionPath: string,
+    options: {
+      readonly where?: { readonly field: string; readonly equals: string };
+      readonly afterId?: string;
+      readonly limit: number;
+    },
+  ): Promise<readonly { readonly id: string; readonly data: T }[]>;
   listMemberships(
     orgId: string,
     pid: string,
   ): Promise<readonly { readonly unitId: string; readonly data: unknown }[]>;
+}
+
+/** Read-only access to one consistent snapshot: no write methods exist, and no locks are taken. */
+export interface SnapshotReader {
+  get<T>(path: string): Promise<T | undefined>;
+  listAll<T>(collectionPath: string): Promise<{ id: string; data: T }[]>;
+  /** The server clock, for deciding whether a hold is still live. */
+  now(): Date;
 }
 
 /** What one transaction attempt gets. A retry gets a NEW scope, so everything is read again. */
@@ -29,6 +46,8 @@ export interface TxScope {
  */
 export interface BookingRuntime {
   transact<T>(fn: (scope: TxScope) => Promise<T>): Promise<T>;
+  /** A read-only snapshot read (T-37): outside any read-write transaction, never contended. */
+  snapshot<T>(fn: (reader: SnapshotReader) => Promise<T>): Promise<T>;
   isContention(error: unknown): boolean;
   sleep(ms: number): Promise<void>;
   /** A number in [0, 1), for the jitter. */

@@ -1,4 +1,6 @@
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { pageQuery } from './page-query';
+import type { PageOptions } from './page-query';
 
 /** Plain shape of one membership read (platform stays free of engine types). */
 export interface MembershipRead {
@@ -104,9 +106,8 @@ export class FirestoreDocTx {
   }
 
   /**
-   * Up to `limit` documents directly inside a collection, with their IDs. A read, so it sees
-   * committed data only; buffered writes stay buffered until `flush`. The limit is required so a
-   * caller can never read an unbounded collection.
+   * Up to `limit` documents directly inside a collection, with their IDs. A read: committed data
+   * only. The limit is required so a caller can never read an unbounded collection.
    */
   async list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]> {
     if (ODD_SLASHES.test(collectionPath))
@@ -124,6 +125,12 @@ export class FirestoreDocTx {
     const found = await this.list<T>(collectionPath, MAX_LIST_ALL + 1);
     if (found.length > MAX_LIST_ALL) throw new Error('TOO_MANY_DOCUMENTS: ' + collectionPath);
     return found;
+  }
+
+  /** One bounded, ordered page (see `pageQuery`); committed data only. */
+  async listPage<T>(collectionPath: string, o: PageOptions): Promise<{ id: string; data: T }[]> {
+    const snap = await this.tx.get(pageQuery(this.db, collectionPath, o));
+    return snap.docs.map((d) => ({ id: d.id, data: fromFirestore<T>(d.data()) }));
   }
 
   async findOne<T>(collectionPath: string, field: string, value: string) {

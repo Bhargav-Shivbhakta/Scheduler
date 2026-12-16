@@ -73,6 +73,7 @@ export interface DropDoc {
   readonly slotId: string;
   readonly personId: string;
   readonly unitId: string;
+  readonly termId: string;
   readonly at: string;
   readonly late: boolean;
 }

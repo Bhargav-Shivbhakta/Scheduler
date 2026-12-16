@@ -31,6 +31,12 @@ function probe() {
         now: () => new Date(0),
         newId: () => 'x',
       }),
+    snapshot: (fn) =>
+      fn({
+        get: () => Promise.resolve(undefined),
+        listAll: () => Promise.resolve([]),
+        now: () => new Date(0),
+      }),
     isContention: () => false,
     sleep: () => Promise.resolve(),
     random: () => 0.5,
@@ -96,6 +102,30 @@ describe('consumeDomainEvent', () => {
     ])
       expect(await consumeDomainEvent('o1', 'd3', doc, quiet.runtime)).toBe('ignored');
     expect(quiet.calls).toEqual([]);
+  });
+});
+
+describe('membership.changed as Identity emits it (T-37)', () => {
+  const base = { orgId: 'o1', unitId: 'u1', personId: 'p1', role: 'unit_admin', active: true };
+
+  it('releases when the full roles list no longer has worker, and keeps slots when it does', async () => {
+    const lost = probe();
+    const payload = { ...base, roles: ['host', 'unit_admin'] };
+    await expect(
+      consumeDomainEvent('o1', 'd5', { type: 'membership.changed', payload }, lost.runtime),
+    ).rejects.toThrow();
+    expect(lost.calls[0]).toContain('orgs/o1/people/p1');
+    const kept = probe();
+    const still = { ...base, roles: ['worker', 'unit_admin'] };
+    expect(
+      await consumeDomainEvent(
+        'o1',
+        'd6',
+        { type: 'membership.changed', payload: still },
+        kept.runtime,
+      ),
+    ).toBe('ignored');
+    expect(kept.calls).toEqual([]);
   });
 });
 

@@ -61,7 +61,15 @@ describe('releaseSlot (1/3)', () => {
     w.clock = START - 23 * 3_600_000;
     await releaseSlot(w1, slotPath(1), w.runtime);
     expect(drops(w)).toEqual([
-      { eventId: 'e1', slotId: 's1', personId: 'w1', unitId: 'u1', at: iso(w.clock), late: true },
+      {
+        eventId: 'e1',
+        slotId: 's1',
+        personId: 'w1',
+        unitId: 'u1',
+        termId: 't1',
+        at: iso(w.clock),
+        late: true,
+      },
     ]);
   });
 });
@@ -71,7 +79,15 @@ describe('releaseSlot (2/3)', () => {
     const w = await claimed();
     await releaseSlot(w1, slotPath(1), w.runtime);
     expect(drops(w)).toEqual([
-      { eventId: 'e1', slotId: 's1', personId: 'w1', unitId: 'u1', at: iso(NOW), late: false },
+      {
+        eventId: 'e1',
+        slotId: 's1',
+        personId: 'w1',
+        unitId: 'u1',
+        termId: 't1',
+        at: iso(NOW),
+        late: false,
+      },
     ]);
   });
 

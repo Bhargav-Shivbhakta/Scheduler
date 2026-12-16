@@ -22,6 +22,12 @@ function runtime(reads: string[]): BookingRuntime {
         now: () => NOW,
         newId: () => 'x',
       }),
+    snapshot: (fn) =>
+      fn({
+        get: () => Promise.resolve(undefined),
+        listAll: () => Promise.resolve([]),
+        now: () => new Date(0),
+      }),
     isContention: () => false,
     sleep: () => Promise.resolve(),
     random: () => 0.5,
@@ -35,8 +41,20 @@ describe('sweepStuckChanges', () => {
       domainEventFor: (path) => Promise.resolve(path.endsWith('e3') ? undefined : 'd1'),
     };
     const reads: string[] = [];
-    const out = await sweepStuckChanges(source, runtime(reads), NOW);
-    expect(out).toEqual({ retried: 0, failed: 2, missing: 1 });
+    const logged: [string, unknown][] = [];
+    const out = await sweepStuckChanges(
+      source,
+      runtime(reads),
+      NOW,
+      (m, d) => void logged.push([m, d]),
+    );
+    expect(out).toEqual({ retried: 0, failed: 2, missing: 1, skipped: 0 });
+    expect(logged.map(([m]) => m)).toEqual([
+      'sweeper: retry failed',
+      'sweeper: no domain event for a changing event',
+      'sweeper: retry failed',
+    ]);
+    expect(JSON.stringify(logged)).not.toContain('stop');
     expect(reads.map((p) => p.split('/').pop())).toEqual(['e2', 'e4']);
   });
 
@@ -49,6 +67,21 @@ describe('sweepStuckChanges', () => {
       retried: 0,
       failed: 0,
       missing: 0,
+      skipped: 0,
     });
+  });
+
+  it('[R-EXM-038] an event with no changingSince is skipped and logged, and the rest still run', async () => {
+    const bad = { ...row(5, 9), changingSince: undefined } as unknown as ChangingRow;
+    const source: SweepSource = {
+      changing: () => Promise.resolve([bad, row(6, 9)]),
+      domainEventFor: () => Promise.resolve('d1'),
+    };
+    const logged: string[] = [];
+    const reads: string[] = [];
+    const out = await sweepStuckChanges(source, runtime(reads), NOW, (m) => void logged.push(m));
+    expect(out).toEqual({ retried: 0, failed: 1, missing: 0, skipped: 1 });
+    expect(logged[0]).toBe('sweeper: changing event has no start time');
+    expect(reads.map((p) => p.split('/').pop())).toEqual(['e6']);
   });
 });

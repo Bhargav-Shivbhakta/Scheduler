@@ -6,7 +6,7 @@ describe('claimAny racing', () => {
   it('[R-CLM-036] a worker who loses a slot to a rival in the same instant gets another slot at once', async () => {
     const w = makeWorld(['w1', 'w2'], 2);
     const rt1 = { ...w.runtime, random: () => 0 };
-    w.interfereSkip = 2;
+    w.interfereSkip = 1;
     w.interfere = async () =>
       void (await claimAny(ctxOf('w2'), EVENT_PATH, { ...w.runtime, random: () => 0 }));
     const mine = await claimAny(ctxOf('w1'), EVENT_PATH, rt1);

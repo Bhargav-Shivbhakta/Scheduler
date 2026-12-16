@@ -73,6 +73,7 @@ export function makeWorld(workers: string[] = ['w1', 'w2'], slots = 2): World {
       commit();
       return result;
     },
+    snapshot: (fn) => fn({ ...store.reader(), now: () => new Date(world.clock) }),
     isContention: (e) => e instanceof ContentionError,
     sleep: (ms) => Promise.resolve(void world.sleeps.push(ms)),
     random: () => 0.5,

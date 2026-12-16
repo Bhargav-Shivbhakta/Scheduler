@@ -4,9 +4,8 @@ import { parseAssignment, parseSlot } from './docs';
 import { BookingError, invalidInput, isBookingError } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
 import { assignmentPathOf, parseEventPath, slotsOf, unitPathOf } from './paths';
-import type { BookingRuntime, TxScope } from './ports';
+import type { BookingRuntime, SnapshotReader } from './ports';
 import { takeClaimAttempt } from './rate-limit';
-import { withRetry } from './retry';
 import { nowMs } from './validate';
 
 interface Candidate {
@@ -14,21 +13,25 @@ interface Candidate {
   readonly mine: boolean;
 }
 
-/** Open slots nobody else holds, found by listing the event's slots (outside the claim itself). */
-async function listCandidates(scope: TxScope, eventPath: string, pid: string) {
-  const now = nowMs(scope.now);
+/**
+ * The slots worth trying, from one read-only snapshot: open slots nobody else holds, the caller's
+ * own live hold, and any slot the caller already has in this event (claiming it again returns the
+ * existing assignment). Taken and foreign-held slots are left out.
+ */
+async function listCandidates(r: SnapshotReader, eventPath: string, pid: string, now: number) {
   const found: Candidate[] = [];
-  for (const row of await scope.tx.list<unknown>(slotsOf(eventPath))) {
+  for (const row of await r.listAll<unknown>(slotsOf(eventPath))) {
     const slot = parseSlot(row.data);
-    if (slot.state !== 'open') continue;
     const path = `${slotsOf(eventPath)}/${row.id}`;
     const live = slot.holdUntil !== null && Date.parse(slot.holdUntil) > now;
-    if (!live) {
+    const open = slot.state === 'open';
+    if (open && !live) {
       found.push({ path, mine: false });
       continue;
     }
-    const a = parseAssignment(await scope.tx.get<unknown>(assignmentPathOf(path)));
-    if (a.holdBy === pid) found.push({ path, mine: true });
+    if (!open && slot.state !== 'assigned' && slot.state !== 'checked_in') continue;
+    const a = parseAssignment(await r.get<unknown>(assignmentPathOf(path)));
+    if (a.holdBy === pid || a.assigneeId === pid) found.push({ path, mine: true });
   }
   return found;
 }
@@ -76,9 +79,11 @@ export async function claimAny(
   requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
   await takeClaimAttempt(who, runtime);
   const lost = new Set<string>();
-  const contended = new Set<string>();
+  let contended = new Set<string>();
+  const list = () => runtime.snapshot((r) => listCandidates(r, eventPath, who.pid, nowMs(r.now)));
   for (let round = 0; round < 2; round += 1) {
-    const found = await withRetry(runtime, (s) => listCandidates(s, eventPath, who.pid));
+    const found = await list();
+    contended = stillOpen(contended, found);
     for (const c of ordered(
       found.filter((x) => !lost.has(x.path)),
       runtime.random,
@@ -91,6 +96,14 @@ export async function claimAny(
       } else contended.add(c.path);
     }
   }
-  if (contended.size > 0) throw new BookingError('BUSY_RETRY', 'Very high demand. Try again.');
+  // A last look: a contended slot that is gone by now no longer counts as busy (R-CLM-038).
+  if (contended.size > 0 && stillOpen(contended, await list()).size > 0)
+    throw new BookingError('BUSY_RETRY', 'Very high demand. Try again.');
   throw new BookingError('SLOT_TAKEN', 'Every spot in this event is taken.');
+}
+
+/** Only the contended slots that are still on the list of open candidates. */
+function stillOpen(contended: Set<string>, found: Candidate[]): Set<string> {
+  const open = new Set(found.map((c) => c.path));
+  return new Set([...contended].filter((p) => open.has(p)));
 }

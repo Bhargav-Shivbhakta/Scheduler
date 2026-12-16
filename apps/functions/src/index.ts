@@ -166,7 +166,7 @@ export const lockEvents = onSchedule(LOCK_JOB_SCHEDULE, async () => {
 
 /** The Booking consumer: event changes and cancellations, and people leaving a unit. */
 export const bookingConsumer = onDocumentCreated(
-  'orgs/{orgId}/domainEvents/{id}',
+  { document: 'orgs/{orgId}/domainEvents/{id}', retry: true },
   async (event) => {
     const doc = event.data?.data();
     if (doc === undefined) return;

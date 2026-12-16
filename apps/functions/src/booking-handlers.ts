@@ -6,6 +6,7 @@ import {
   holdSlot,
   readEventAssignments,
   readUnitDrops,
+  unwrapRead,
   releaseAllForPerson,
   releaseSlot,
 } from '@scheduler/engine-booking';
@@ -76,14 +77,26 @@ export async function slotsClaimAny(rawToken: unknown, data: unknown, rt: Bookin
 export async function eventAssignments(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
   const ctx = await session(rawToken, rt);
   const path = onlyField(data, 'eventPath');
-  return rt.booking.transact((deps) => readEventAssignments(ctx, path, deps));
+  return unwrapRead(await rt.booking.transact((deps) => readEventAssignments(ctx, path, deps)));
+}
+
+/** `{unitPath, termId, afterId?, limit?}` and nothing else. */
+function dropQueryOf(data: unknown) {
+  const r = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>;
+  const allowed = ['unitPath', 'termId', 'afterId', 'limit'];
+  if (Object.keys(r).some((k) => !allowed.includes(k)) || typeof r['unitPath'] !== 'string')
+    throw new Error('The request is not valid.');
+  const { unitPath, ...drops } = r;
+  return { unitPath, drops: drops as never };
 }
 
 /** Callable `units.drops`: a unit admin's audited read (R-SEC-053). */
 export async function unitDrops(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
   const ctx = await session(rawToken, rt);
-  const path = onlyField(data, 'unitPath');
-  return rt.booking.transact((deps) => readUnitDrops(ctx, path, deps));
+  const query = dropQueryOf(data);
+  return unwrapRead(
+    await rt.booking.transact((deps) => readUnitDrops(ctx, query.unitPath, query.drops, deps)),
+  );
 }
 
 /** Callable `slots.drop`. */

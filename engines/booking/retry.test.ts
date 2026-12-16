@@ -15,6 +15,7 @@ function runtime(
       const failure = failures.shift();
       return failure === undefined ? fn({} as TxScope) : Promise.reject(failure as Error);
     },
+    snapshot: <T>(fn: (r: never) => Promise<T>) => fn({} as never),
     isContention: (e: unknown) => e instanceof ContentionError,
     sleep: (ms: number) => Promise.resolve(void r.sleeps.push(ms)),
     random: () => random,

@@ -63,6 +63,21 @@ export class FakeStore {
     });
   }
 
+  /** A read-only snapshot of committed documents (no read set, nothing to conflict with). */
+  reader() {
+    return {
+      get: <T>(path: string) =>
+        Promise.resolve(structuredClone(this.docs.get(path)) as T | undefined),
+      listAll: <T>(col: string) =>
+        Promise.resolve(
+          this.children(col).map((p) => ({
+            id: p.slice(col.length + 1),
+            data: structuredClone(this.docs.get(p)) as T,
+          })),
+        ),
+    };
+  }
+
   /** A fresh transaction: a NEW object each time, with its own read set and write buffer. */
   begin(): { tx: Tx; commit: () => void } {
     const buf: Buffers = {
@@ -99,6 +114,26 @@ export class FakeStore {
             id: p.slice(col.length + 1),
             data: structuredClone(this.docs.get(p)) as T,
           })),
+        );
+      },
+      listPage: <T>(
+        col: string,
+        o: { where?: { field: string; equals: string }; afterId?: string; limit: number },
+      ) => {
+        if (!Number.isSafeInteger(o.limit) || o.limit < 1 || o.limit > 500)
+          throw new Error('INVALID_LIMIT: 1 to 500');
+        const rows = this.children(col)
+          .map((p) => ({ p, id: p.slice(col.length + 1) }))
+          .filter(({ id }) => o.afterId === undefined || id > o.afterId)
+          .filter(
+            ({ p }) =>
+              o.where === undefined ||
+              (this.docs.get(p) as Record<string, unknown>)[o.where.field] === o.where.equals,
+          )
+          .slice(0, o.limit);
+        rows.forEach(({ p }) => read(p));
+        return Promise.resolve(
+          rows.map(({ p, id }) => ({ id, data: structuredClone(this.docs.get(p)) as T })),
         );
       },
       listMemberships: (orgId, pid) => {

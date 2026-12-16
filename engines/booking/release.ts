@@ -89,6 +89,7 @@ function writeDrop(scope: TxScope, r: ReleaseRequest, at: string): void {
     slotId: r.env.ref.slotId,
     personId: r.person.pid,
     unitId: r.env.ref.unitId,
+    termId: r.env.offering.termId,
     at,
     late: r.late === true,
   };

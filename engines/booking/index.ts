@@ -26,8 +26,15 @@ export type {
   SlotDoc,
   SlotState,
 } from './types';
-export type { BookingRuntime, BookingTx, TxScope } from './ports';
-export { readEventAssignments, readUnitDrops } from './admin-reads';
-export type { AssignmentRow, DropRow, ReadDeps } from './admin-reads';
+export type { BookingRuntime, BookingTx, SnapshotReader, TxScope } from './ports';
+export { readEventAssignments, readUnitDrops, unwrapRead } from './admin-reads';
+export type {
+  AssignmentRow,
+  DropPage,
+  DropQuery,
+  DropRow,
+  ReadDeps,
+  ReadResult,
+} from './admin-reads';
 export { claimAny } from './claim-any';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';

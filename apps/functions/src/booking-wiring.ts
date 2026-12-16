@@ -11,6 +11,7 @@ import {
   createDueForLockQuery,
   isContention,
   runInTransaction,
+  runSnapshot,
 } from '@scheduler/platform-firebase';
 import type { CalendarHandlerDeps, CalendarRuntime } from './calendar-handlers';
 
@@ -29,6 +30,7 @@ export function engineTx(t: FirestoreDocTx): BookingTx & CalendarHandlerDeps['tx
     set: (path, data) => t.set(path, data),
     delete: (path) => t.delete(path),
     list: (path) => t.listAll(path),
+    listPage: (path, o) => t.listPage(path, o),
     findOne: (path, field, value) => t.findOne(path, field, value),
     listMemberships: (orgId, pid) => t.listMemberships(orgId, pid),
   } as BookingTx & CalendarHandlerDeps['tx'];
@@ -78,6 +80,7 @@ export function realBookingRuntime(): BookingRuntime {
         (raw) => fn({ tx: engineTx(raw), auditTx: raw, now: () => new Date(), newId }),
         { maxAttempts: 1 },
       ),
+    snapshot: (fn) => runSnapshot(db, fn),
     isContention,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     random: () => Math.random(),
