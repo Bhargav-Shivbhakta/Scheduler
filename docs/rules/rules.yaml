@@ -566,6 +566,46 @@
   verify_by: [unit, integration, lint]
   severity: critical
   status: designed
+- id: R-EXM-027
+  rule: "A host edit that moves an event inside its lock window locks the event and opens its slots in the same transaction, with the short-notice rules applied."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar updateEvent"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-EXM-028
+  rule: "Event cancellation reasons are fixed codes; free-text reasons are rejected."
+  source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
+  decision: T-26
+  design: ["engines/calendar CANCEL_REASONS"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-029
+  rule: "An event has at most 10 rooms, at most 20 extra slots and a length of at most 24 hours, and a worker has at most 200 busy blocks; larger inputs are rejected."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar validate"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-030
+  rule: "After an event locks, an admin change cannot change its required slot count."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar admin change"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-031
+  rule: "Admin-change calls on an event that is not locked are rejected with EVENT_NOT_LOCKED."
+  source: "docs/tasks/T2-005-calendar-engine.md"
+  decision: T-26
+  design: ["engines/calendar admin change"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
