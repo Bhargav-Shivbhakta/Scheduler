@@ -52,7 +52,7 @@ it('[R-STF-013] credit minutes follow a change of length', async () => {
   expect(event.creditMinutes).toBe(120);
   const next = await edit(w, path, { endsAt: isoOf(START + 180 * 60_000) }, 1);
   expect(next.event.creditMinutes).toBe(210);
-  expect(w.slots.named('createClosedSlots').at(-1)?.args[2]).toMatchObject({
+  expect(w.slots.named('createSlots').at(-1)?.args[2]).toMatchObject({
     creditMinutes: 210,
   });
 });
@@ -62,10 +62,12 @@ it('[R-EXM-001] the slot count grows and shrinks with extra slots and rooms', as
   const { path } = await posted(w);
   const up = await edit(w, path, { extraSlots: 2, kind: 'final', inPerson: false }, 1);
   expect(up.event).toMatchObject({ requiredSlots: 4, kind: 'final', inPerson: false });
-  expect(w.slots.named('createClosedSlots').at(-1)?.args[1]).toBe(4);
+  expect(w.slots.named('createSlots').at(-1)?.args[1]).toBe(4);
+  expect(w.store.paths(`${path}/slots/`)).toHaveLength(4);
   const down = await edit(w, path, { extraSlots: 0 }, 2);
   expect(down.event.requiredSlots).toBe(2);
-  expect(w.slots.named('createClosedSlots').at(-1)?.args[1]).toBe(2);
+  expect(w.slots.named('createSlots').at(-1)?.args[1]).toBe(2);
+  expect(w.store.paths(`${path}/slots/`)).toHaveLength(2);
   const rooms = await edit(w, path, { locationIds: ['a', 'b', 'c'] }, 3);
   expect(rooms.event.requiredSlots).toBe(3);
 });
@@ -82,7 +84,9 @@ it('[R-EXM-001] [R-EXM-027] a move into the lock window locks it in the same tra
     1,
   );
   expect(event).toMatchObject({ status: 'locked', shortNotice: true });
-  expect(w.slots.named('openSlots')).toHaveLength(1);
+  expect(w.slots.named('openSlots')).toHaveLength(0);
+  expect(w.slots.named('createSlots').at(-1)?.args[3]).toBe('open');
+  expect(w.store.at(`${path}/slots/s1`)).toMatchObject({ state: 'open' });
 });
 
 it('[R-EXM-001] a host cancels before the lock; slots are removed and the reason is recorded', async () => {
@@ -94,7 +98,8 @@ it('[R-EXM-001] a host cancels before the lock; slots are removed and the reason
     cancelReason: 'posted_in_error',
     version: 2,
   });
-  expect(w.slots.named('createClosedSlots').at(-1)?.args[1]).toBe(0);
+  expect(w.slots.named('createSlots').at(-1)?.args[1]).toBe(0);
+  expect(w.store.paths(`${path}/slots/`)).toHaveLength(0);
   expect(await codeOf(edit(w, path, { kind: 'final' }, 2))).toBe('INVALID_INPUT');
 });
 

@@ -1,11 +1,11 @@
 import { requireHostOf, requireRole } from '../identity';
 import type { Ctx } from '../identity';
 import type { UnitPolicy } from '../rules';
-import { checkVersion, requireReason, startChange } from './change';
-import { planEvent } from './derive';
+import { checkVersion, requireNotStarted, requireReason, startChange } from './change';
+import { passedThresholds, planEvent } from './derive';
 import { CalendarError, invalidInput } from './errors';
-import { changeTrail, lockedCopy, openAndRecord, syncSlots } from './lifecycle';
-import { loadEvent, loadUnitPolicy } from './load';
+import { changeTrail, lockedCopy, recordLock, syncSlots } from './lifecycle';
+import { loadEvent, loadOffering, loadUnitPolicy, requireRooms } from './load';
 import { parseEventPath, unitPathOf } from './paths';
 import { CHANGE_PATCH_KEYS, HOST_PATCH_KEYS, mergedTimes, parsePatch } from './patch';
 import type { EventPatch } from './patch';
@@ -45,7 +45,10 @@ async function gated(ctx: Ctx, path: string, version: number, deps: CalendarDeps
   const ref = parseEventPath(path);
   requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'host');
   const event = await loadEvent(deps.tx, path);
-  requireHostOf(ctx, { path, hostIds: event.hostIds });
+  const offeringPath = `orgs/${ref.orgId}/units/${ref.unitId}/offerings/${event.offeringId}`;
+  const offering = await loadOffering(deps.tx, offeringPath);
+  requireHostOf(ctx, { path: offeringPath, hostIds: offering.hostIds });
+  requireNotStarted(event, deps.now());
   const gate = hostGate(event, deps.now());
   checkVersion(event, version);
   const policy = await loadUnitPolicy(deps.tx, ref.orgId, event.unitId);
@@ -80,11 +83,12 @@ function editedEvent(
     creditMinutes: plan.creditMinutes,
     shortNotice: plan.shortNotice,
     lockAt: plan.lockAt,
+    alertsSent: passedThresholds(times.startsAt, w.now.getTime(), policy.alertHours),
     version: e.version + 1,
     updatedAt: w.now.toISOString(),
     updatedBy: w.pid,
   };
-  return { next, locksNow: plan.lockAtMs <= w.now.getTime() };
+  return { next, locksNow: plan.shortNotice };
 }
 
 /**
@@ -109,20 +113,30 @@ export async function updateEvent(
     return startChange(deps, eventPath, event, { patch, reason: null }, by);
   }
   const now = deps.now();
-  const { next, locksNow } = editedEvent(event, parsePatch(rawPatch, HOST_PATCH_KEYS), policy, {
+  const patch = parsePatch(rawPatch, HOST_PATCH_KEYS);
+  if (patch.locationIds)
+    await requireRooms(deps.tx, parseEventPath(eventPath).orgId, patch.locationIds);
+  const { next, locksNow } = editedEvent(event, patch, policy, {
     now,
     pid: ctx.pid,
   });
   const stored = locksNow ? lockedCopy(next, now, policy, false) : next;
   deps.tx.set(eventPath, stored);
-  await syncSlots(deps, eventPath, stored, stored.requiredSlots);
+  const state = locksNow ? 'open' : 'closed';
+  const slots = {
+    event: stored,
+    n: stored.requiredSlots,
+    previous: event.requiredSlots,
+    state,
+  } as const;
+  await syncSlots(deps, eventPath, slots);
   const ref = parseEventPath(eventPath);
   await writeTrail(
     deps,
     ref.orgId,
     changeTrail('event.updated', eventPath, ctx.pid, event, stored),
   );
-  if (locksNow) await openAndRecord(deps, eventPath, event, stored, ctx.pid);
+  if (locksNow) await recordLock(deps, eventPath, event, stored, ctx.pid);
   return { path: eventPath, event: stored };
 }
 
@@ -154,7 +168,12 @@ export async function cancelEvent(
     updatedBy: ctx.pid,
   };
   deps.tx.set(eventPath, next);
-  await syncSlots(deps, eventPath, next, 0);
+  await syncSlots(deps, eventPath, {
+    event: next,
+    n: 0,
+    previous: event.requiredSlots,
+    state: 'closed',
+  });
   const ref = parseEventPath(eventPath);
   const trail = changeTrail('event.cancelled', eventPath, ctx.pid, event, next, reason);
   await writeTrail(deps, ref.orgId, trail);

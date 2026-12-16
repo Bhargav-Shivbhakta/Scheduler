@@ -48,6 +48,17 @@ function cleanPattern(raw: unknown): BusyBlock {
   return { ...block };
 }
 
+const MAX_ONCE_MS = 14 * 86_400_000;
+
+/** A one-off block is at most 14 days long and must end in the future. */
+// @rule R-CLM-031
+function checkOnce(block: BusyBlock, nowMs: number): void {
+  if (block.kind !== 'once') return;
+  if (block.endsAt - block.startsAt > MAX_ONCE_MS)
+    throw invalidInput('A one-off blocked time can last at most 14 days.');
+  if (block.endsAt <= nowMs) throw invalidInput('A blocked time must end in the future.');
+}
+
 /** Slot paths must be inside the caller's organization; anything else is a Booking fault. */
 function checkedSlotPaths(orgId: string, paths: readonly string[]): string[] {
   const ok = Array.isArray(paths) && paths.every((p) => p.startsWith(`orgs/${orgId}/`));
@@ -71,6 +82,7 @@ export async function addBusyBlock(
   const input = exactKeys(rawInput, ['personPath', 'pattern'], 'request');
   const personPath = ownPersonPath(ctx, input['personPath']);
   const pattern = cleanPattern(input['pattern']);
+  checkOnce(pattern, deps.now().getTime());
   const zone = await loadTimeZone(deps.tx, ctx.orgId, deps.now());
   const existing = await allBlocks(deps, ctx.orgId, ctx.pid);
   if (existing.length >= MAX_BUSY_BLOCKS) throw invalidInput('There are too many blocked times.');

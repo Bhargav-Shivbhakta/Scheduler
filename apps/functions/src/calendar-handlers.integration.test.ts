@@ -78,9 +78,16 @@ beforeEach(() => {
   seedRuntime(rt);
   addPerson('hostA', ['host'], 'tH');
   addPerson('uadminA', ['unit_admin'], 'tU');
+  addPerson('bothA', ['host', 'unit_admin'], 'tB');
+  rt.put('orgs/orgA/locations/room1', { name: 'r' });
   rt.put('orgs/orgA/public/profile', { name: 'A', timezone: 'America/Los_Angeles' });
   rt.put(`${UNIT}/policies/current`, POLICY);
-  rt.put(OFFERING, { hostIds: ['hostA'], pattern: [], locationId: 'room1', enrollment: 40 });
+  rt.put(OFFERING, {
+    hostIds: ['hostA', 'bothA'],
+    pattern: [],
+    locationId: 'room1',
+    enrollment: 40,
+  });
 });
 
 const code = async (p: Promise<unknown>) => {
@@ -164,4 +171,26 @@ it('[R-EXM-004] runs every 5 minutes and locks each due event once; a repeat doe
   expect(rt.docs.get(path)).toMatchObject({ status: 'locked' });
   expect(await lockDueEvents(rt)).toEqual({ locked: 0, failed: 1 });
   expect(rt.ports.calls.filter((c) => c.startsWith('open:'))).toHaveLength(1);
+});
+
+it('the callable picks the path from the lock state: an admin who hosts edits an unlocked event', async () => {
+  const { path } = await eventsCreate('tB', input(20), rt);
+  const edited = await eventsUpdate(
+    'tB',
+    { eventPath: path, patch: { kind: 'final' }, version: 1 },
+    rt,
+  );
+  expect(edited.event).toMatchObject({ kind: 'final', status: 'scheduled' });
+  rt.put(path, { ...rt.docs.get(path), lockAt: iso(-1) });
+  rt.ports.due = [{ path }];
+  await lockDueEvents(rt);
+  const patch = {
+    startsAt: iso(21),
+    endsAt: new Date(AT + 21 * 86_400_000 + 3_600_000).toISOString(),
+  };
+  const moved = await eventsUpdate('tB', { eventPath: path, patch, version: 3 }, rt);
+  expect(moved.event.status).toBe('changing');
+  expect(
+    await code(eventsUpdate('tU', { eventPath: path, patch: { kind: 'x' }, version: 3 }, rt)),
+  ).toBe('failed-precondition');
 });

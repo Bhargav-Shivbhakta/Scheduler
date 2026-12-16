@@ -30,8 +30,8 @@ export function creditMinutesFor(
 }
 
 /**
- * When an event locks (start minus lockDays) and whether it is short notice (that moment has
- * already passed). Starts that are not in the future are rejected.
+ * When an event locks (start minus lockDays) and whether it is short notice (that moment is now or
+ * has already passed, lockAt <= now). Starts that are not in the future are rejected.
  */
 // @rule R-EXM-002, R-EXM-009, R-EXM-013
 export function lockTimeFor(
@@ -44,5 +44,5 @@ export function lockTimeFor(
   }
   if (startsAt <= now) throw invalidInput('This event starts in the past.');
   const lockAt = startsAt - policy.lockDays * MS_PER_DAY;
-  return { lockAt, shortNotice: lockAt < now };
+  return { lockAt, shortNotice: lockAt <= now };
 }

@@ -127,3 +127,14 @@ it('a block from the roster cannot be removed; a missing one and bad input are r
   expect(await codeOf(remove(w, 'r1', `orgs/${ORG}/people/pw2`))).toBe('NOT_AUTHORIZED');
   expect(blocks(w)).toHaveLength(1);
 });
+
+it('[R-CLM-031] a one-off block is at most 14 days long and must end in the future', async () => {
+  const w = makeWorld();
+  const day = 86_400_000;
+  const okLen = { kind: 'once', startsAt: START, endsAt: START + 14 * day };
+  expect(await codeOf(add(w, okLen))).toBe('OK');
+  expect(await codeOf(add(w, { ...okLen, endsAt: START + 14 * day + 1 }))).toBe('INVALID_INPUT');
+  const past = { kind: 'once', startsAt: w.clock - 3_600_000, endsAt: w.clock };
+  expect(await codeOf(add(w, past))).toBe('INVALID_INPUT');
+  expect(await codeOf(add(w, { ...past, endsAt: w.clock + 1 }))).toBe('OK');
+});

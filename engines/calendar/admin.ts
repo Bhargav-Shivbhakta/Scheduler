@@ -1,11 +1,17 @@
 import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
-import { checkVersion, requireLockedAndSettled, requireReason, startChange } from './change';
+import {
+  checkVersion,
+  requireLockedAndSettled,
+  requireNotStarted,
+  requireReason,
+  startChange,
+} from './change';
 import { CalendarError, invalidInput } from './errors';
 import { loadEvent, loadUnitPolicy } from './load';
 import { parseEventPath, unitPathOf } from './paths';
 import { CHANGE_PATCH_KEYS, parsePatch } from './patch';
-import type { CalendarDeps, CalendarTx, TrailDeps } from './ports';
+import type { CalendarDeps, CompleteDeps } from './ports';
 import { writeTrail } from './trail';
 import { EVENT_CATEGORY } from './trail';
 import { MS_PER_MINUTE, STUCK_MINUTES, type EventDoc, type EventResult } from './types';
@@ -15,6 +21,7 @@ async function loadForAdmin(ctx: Ctx, path: string, deps: CalendarDeps): Promise
   const ref = parseEventPath(path);
   requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'unit_admin');
   const event = await loadEvent(deps.tx, path);
+  requireNotStarted(event, deps.now());
   requireLockedAndSettled(event);
   return event;
 }
@@ -65,13 +72,12 @@ export async function adminCancelEvent(
  * change makes the call fail with VERSION_CONFLICT, so a late retry cannot undo it.
  */
 export async function completeChange(
-  tx: CalendarTx,
   eventPath: string,
   version: number,
-  deps: TrailDeps,
+  deps: CompleteDeps,
 ): Promise<EventResult> {
   const ref = parseEventPath(eventPath);
-  const event = await loadEvent(tx, eventPath);
+  const event = await loadEvent(deps.tx, eventPath);
   if (event.version !== requireVersion(version))
     throw new CalendarError('VERSION_CONFLICT', 'This event changed again. Reload it.');
   if (event.status !== 'changing') throw invalidInput('This event is not being changed.');
@@ -85,7 +91,7 @@ export async function completeChange(
     updatedAt: now,
     updatedBy: 'system',
   };
-  tx.set(eventPath, next);
+  deps.tx.set(eventPath, next);
   const type = event.cancelling ? 'event.cancelled' : 'event.updated';
   await writeTrail(deps, ref.orgId, {
     actorId: 'system',

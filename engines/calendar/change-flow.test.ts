@@ -76,21 +76,17 @@ it('[R-EXM-016] Booking completes a change: changing becomes locked, once, at th
   const w = makeWorld();
   const path = await locked(w);
   await change(w, path, shift);
-  const done = await run(w, () => completeChange(w.store.tx, path, 3, w.deps));
+  const done = await run(w, () => completeChange(path, 3, w.deps));
   expect(done.event).toMatchObject({ status: 'locked', changingSince: null, version: 4 });
-  expect(await codeOf(run(w, () => completeChange(w.store.tx, path, 3, w.deps)))).toBe(
-    'VERSION_CONFLICT',
-  );
-  expect(await codeOf(run(w, () => completeChange(w.store.tx, path, 4, w.deps)))).toBe(
-    'INVALID_INPUT',
-  );
+  expect(await codeOf(run(w, () => completeChange(path, 3, w.deps)))).toBe('VERSION_CONFLICT');
+  expect(await codeOf(run(w, () => completeChange(path, 4, w.deps)))).toBe('INVALID_INPUT');
 });
 
 it('a cancellation completes as cancelled', async () => {
   const w = makeWorld();
   const path = await locked(w);
   await run(w, () => adminCancelEvent(admin, path, 'other', 2, w.deps));
-  const done = await run(w, () => completeChange(w.store.tx, path, 3, w.deps));
+  const done = await run(w, () => completeChange(path, 3, w.deps));
   expect(done.event.status).toBe('cancelled');
 });
 

@@ -51,11 +51,11 @@ it('[R-EXM-001] [R-EXM-003] [R-EXM-004] [R-ACC-015] [R-EXM-016] [R-STF-013] [R-E
     'EVENT_CHANGING',
   );
 
-  const done = await run(w, () => completeChange(w.store.tx, path, 3, w.deps));
+  const done = await run(w, () => completeChange(path, 3, w.deps));
   expect(done.event).toMatchObject({ status: 'locked', version: 4 });
   const gone = await run(w, () => adminCancelEvent(admin, path, 'schedule_change', 4, w.deps));
   expect(gone.event).toMatchObject({ status: 'changing', cancelling: true });
-  await run(w, () => completeChange(w.store.tx, path, 5, w.deps));
+  await run(w, () => completeChange(path, 5, w.deps));
   expect(w.store.at<EventDoc>(path)).toMatchObject({ status: 'cancelled', version: 6 });
 
   const t = trail(w);
@@ -77,7 +77,7 @@ it('[R-EXM-009] [R-EXM-012] [R-EXM-014] short notice: locked at posting, host co
   const shift = { startsAt: isoOf(START + DAY), endsAt: isoOf(START + DAY + 75 * MIN) };
   const fixed = await run(w, () => updateEvent(host, path, shift, 1, w.deps));
   expect(fixed.event.status).toBe('changing');
-  await run(w, () => completeChange(w.store.tx, path, 2, w.deps));
+  await run(w, () => completeChange(path, 2, w.deps));
 
   w.clock += 20 * MIN;
   expect(await codeOf(run(w, () => updateEvent(host, path, shift, 3, w.deps)))).toBe(
@@ -96,7 +96,8 @@ it('[R-EXM-027] a host move into the lock window locks and opens slots in one tr
   const patch = { startsAt: isoOf(soon), endsAt: isoOf(soon + 3_600_000) };
   const { event } = await run(w, () => updateEvent(host, path, patch, 1, w.deps));
   expect(event).toMatchObject({ status: 'locked', shortNotice: true, alertsSent: [] });
-  expect(w.slots.named('openSlots')).toHaveLength(1);
+  expect(w.slots.named('openSlots')).toHaveLength(0);
+  expect(w.store.at(`${path}/slots/s1`)).toMatchObject({ state: 'open' });
   expect(trail(w).types).toContain('event.locked');
 });
 
@@ -150,4 +151,35 @@ it('[R-PRV-029] a worker adds a block over a held slot; the trail shows source a
   const text = docs.map((p) => JSON.stringify(w.store.at(p))).join('');
   expect(text).toContain('"kind":"once"');
   expect(text).not.toMatch(/startsAt|endsAt|pattern/);
+});
+
+it('[R-EXM-034] short-notice slots are created open in the posting transaction, never opened after', async () => {
+  const w = makeWorld();
+  w.clock = START - 7 * DAY;
+  const { path, event } = await run(w, () => createEvent(host, post(), w.deps));
+  expect(event.shortNotice).toBe(true);
+  expect(w.slots.named('createSlots')).toHaveLength(1);
+  expect(w.slots.named('createSlots')[0]?.args[3]).toBe('open');
+  expect(w.slots.named('openSlots')).toHaveLength(0);
+  const states = [1, 2].map((i) => w.store.at(`${path}/slots/s${i}`)?.['state']);
+  expect(states).toEqual(['open', 'open']);
+  w.slots.failOn = 'createSlots';
+  await expect(run(w, () => createEvent(host, post(), w.deps))).rejects.toThrow('slot port failed');
+});
+
+it('[R-EXM-032] no change or cancel reaches an event that has started, at any role', async () => {
+  const w = makeWorld();
+  const { path } = await run(w, () => createEvent(host, post(), w.deps));
+  w.clock = START - 7 * DAY;
+  await run(w, () => lockDue(path, w.deps));
+  w.clock = START + 3 * 3_600_000;
+  const shift = { startsAt: isoOf(START + DAY), endsAt: isoOf(START + DAY + 3_600_000) };
+  const codes = [
+    await codeOf(run(w, () => updateEvent(host, path, shift, 2, w.deps))),
+    await codeOf(run(w, () => cancelEvent(host, path, 'other', 2, w.deps))),
+    await codeOf(run(w, () => adminUpdateEvent(admin, path, shift, 2, w.deps))),
+    await codeOf(run(w, () => adminCancelEvent(admin, path, 'other', 2, w.deps))),
+  ];
+  expect(codes).toEqual(Array(4).fill('EVENT_STARTED'));
+  expect(w.store.at<EventDoc>(path)).toMatchObject({ status: 'locked', version: 2 });
 });

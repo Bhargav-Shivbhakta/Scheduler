@@ -9,8 +9,8 @@ export class RecordingPorts {
   held: string[] = [];
 
   readonly slots: SlotPort = {
-    createClosedSlots: (_tx, path, n) =>
-      Promise.resolve(void this.calls.push(`closed:${path}:${n}`)),
+    createSlots: (_tx, path, n, _view, state) =>
+      Promise.resolve(void this.calls.push(`${state}:${path}:${n}`)),
     openSlots: (_tx, path) => Promise.resolve(void this.calls.push(`open:${path}`)),
     copyEventToSlots: (_tx, path) => Promise.resolve(void this.calls.push(`copy:${path}`)),
   };

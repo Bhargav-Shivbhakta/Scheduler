@@ -381,7 +381,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-EXM-004
   rule: "The lock-and-open job runs every 5 minutes and, in one transaction per event, locks the event and opens its slots only if lockedAt is empty."
   source: "system-design-pack.md#scheduled-jobs"
@@ -613,7 +613,7 @@
   design: ["engines/calendar update, admin change"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-033
   rule: "Every event change recomputes lockAt, shortNotice and alertsSent (marking only thresholds already passed for the new start), and a locked event stays locked when moved later."
   source: "docs/verification/2026-12-15-T2-005-calendar.md"
@@ -621,7 +621,7 @@
   design: ["engines/calendar change"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-034
   rule: "An event is short notice exactly when it locks at posting (lockAt <= now), and short-notice events create their slots already open in the posting transaction."
   source: "docs/verification/2026-12-15-T2-005-calendar.md"
@@ -629,7 +629,7 @@
   design: ["engines/rules lockTimeFor", "engines/calendar create, SlotPort.createSlots"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-035
   rule: "An event's rooms must exist in the organization's locations, and host checks use the offering's current hostIds."
   source: "docs/verification/2026-12-15-T2-005-calendar.md"
@@ -637,7 +637,7 @@
   design: ["engines/calendar create, update"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-031
   rule: "A one-off busy block is at most 14 days long and must end in the future."
   source: "docs/verification/2026-12-15-T2-005-calendar.md"
@@ -645,7 +645,7 @@
   design: ["engines/calendar busy blocks"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -958,7 +958,7 @@
   design: ["system-design-pack.md#key-data-flows (end note)", "Calendar.setBusyBlock"]
   verify_by: [unit, integration]
   severity: major
-  status: implemented
+  status: designed
 - id: R-CLM-024
   rule: "Claim is available one tap from the notification link and requires no typed input from the ISA."
   source: "plan-and-spec.md#design-rules"

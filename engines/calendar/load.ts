@@ -64,3 +64,16 @@ export async function loadOffering(tx: CalendarTx, path: string): Promise<Offeri
   if (!ok) throw invalidInput('This offering record is not valid.');
   return raw as unknown as OfferingDoc;
 }
+
+/** Every room must exist in the organization's locations (`orgs/{o}/locations/{id}`). */
+// @rule R-EXM-035
+export async function requireRooms(
+  tx: CalendarTx,
+  orgId: string,
+  ids: readonly string[],
+): Promise<void> {
+  for (const id of ids) {
+    if ((await tx.get(`orgs/${orgId}/locations/${id}`)) === undefined)
+      throw invalidInput('A chosen room does not exist.');
+  }
+}

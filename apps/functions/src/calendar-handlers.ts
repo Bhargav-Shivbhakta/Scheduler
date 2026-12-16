@@ -5,6 +5,7 @@ import {
   cancelEvent,
   createEvent,
   isCalendarError,
+  isLocked,
   listDueForLock,
   lockDue,
   removeBusyBlock,
@@ -14,6 +15,7 @@ import type {
   BookingPort,
   CalendarDeps,
   CalendarTx,
+  EventDoc,
   EventQueryPort,
   SlotPort,
 } from '@scheduler/engine-calendar';
@@ -44,6 +46,7 @@ const CODES = {
   EVENT_LOCKED: 'failed-precondition',
   EVENT_CHANGING: 'failed-precondition',
   EVENT_NOT_LOCKED: 'failed-precondition',
+  EVENT_STARTED: 'failed-precondition',
 } as const;
 
 /** Maps an engine error to a callable error; `appCode` lets the app show the right screen. */
@@ -67,6 +70,17 @@ const unitIdOf = (path: unknown): string => String(path).split('/')[3] ?? '';
 const isAdminOf = (ctx: Ctx, path: unknown): boolean =>
   (ctx.units[unitIdOf(path)] ?? []).includes('unit_admin');
 
+/**
+ * The admin path serves locked events (to a unit admin); an unlocked event always takes the
+ * host path, so an admin who is also its host can edit it (T-28). The lock state is read from
+ * the event itself, not from the caller's roles alone.
+ */
+async function useAdminPath(ctx: Ctx, path: unknown, d: CalendarHandlerDeps): Promise<boolean> {
+  if (!isAdminOf(ctx, path)) return false;
+  const event = await d.tx.get<EventDoc>(String(path));
+  return event !== undefined && isLocked(event, d.now());
+}
+
 function call<T>(
   rt: CalendarRuntime,
   rawToken: unknown,
@@ -82,18 +96,18 @@ export function eventsCreate(rawToken: unknown, data: unknown, rt: CalendarRunti
 
 /** Callable `events.update`: the host before the lock; the unit admin after it. */
 export function eventsUpdate(rawToken: unknown, data: unknown, rt: CalendarRuntime) {
-  return call(rt, rawToken, (ctx, d) => {
+  return call(rt, rawToken, async (ctx, d) => {
     const i = asData(data, ['eventPath', 'patch', 'version']);
-    const change = isAdminOf(ctx, i['eventPath']) ? adminUpdateEvent : updateEvent;
+    const change = (await useAdminPath(ctx, i['eventPath'], d)) ? adminUpdateEvent : updateEvent;
     return change(ctx, i['eventPath'] as string, i['patch'], i['version'], d);
   });
 }
 
 /** Callable `events.cancel`: the host before the lock; the unit admin after it. */
 export function eventsCancel(rawToken: unknown, data: unknown, rt: CalendarRuntime) {
-  return call(rt, rawToken, (ctx, d) => {
+  return call(rt, rawToken, async (ctx, d) => {
     const i = asData(data, ['eventPath', 'reason', 'version']);
-    const change = isAdminOf(ctx, i['eventPath']) ? adminCancelEvent : cancelEvent;
+    const change = (await useAdminPath(ctx, i['eventPath'], d)) ? adminCancelEvent : cancelEvent;
     return change(ctx, i['eventPath'] as string, i['reason'], i['version'], d);
   });
 }

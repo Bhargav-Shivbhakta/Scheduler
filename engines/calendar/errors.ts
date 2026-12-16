@@ -1,5 +1,10 @@
 export type CalendarErrorCode =
-  'INVALID_INPUT' | 'VERSION_CONFLICT' | 'EVENT_LOCKED' | 'EVENT_CHANGING' | 'EVENT_NOT_LOCKED';
+  | 'INVALID_INPUT'
+  | 'VERSION_CONFLICT'
+  | 'EVENT_LOCKED'
+  | 'EVENT_CHANGING'
+  | 'EVENT_NOT_LOCKED'
+  | 'EVENT_STARTED';
 
 /** Typed error; the message is a plain sentence and never contains record contents. */
 export class CalendarError extends Error {

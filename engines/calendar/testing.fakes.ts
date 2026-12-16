@@ -7,6 +7,7 @@ import type {
   CalendarTx,
   EventCopy,
   EventQueryPort,
+  NewSlotState,
   SlotPort,
   SlotTemplate,
 } from './ports';
@@ -22,8 +23,22 @@ export const ORG = 'orgA';
 export const UNIT = 'u1';
 export const UNIT_PATH = `orgs/${ORG}/units/${UNIT}`;
 export const OFFERING = `${UNIT_PATH}/offerings/off1`;
+export const ROOMS = [
+  'room1',
+  'roomX',
+  'roomY',
+  'roomZ',
+  'a',
+  'b',
+  'c',
+  ...Array.from({ length: 12 }, (_, i) => `r${i}`),
+];
 export const isoOf = (ms: number): string => new Date(ms).toISOString();
 
+/**
+ * Slot port over the fake store: slot documents live at `{event}/slots/s{i}`. Reads see only
+ * committed documents and writes are buffered, as in the real adapter; a missing slot fails.
+ */
 export class FakeSlots implements SlotPort {
   readonly calls: { method: string; args: unknown[] }[] = [];
   failOn: string | null = null;
@@ -35,15 +50,41 @@ export class FakeSlots implements SlotPort {
       : Promise.resolve();
   }
 
-  createClosedSlots(_tx: CalendarTx, path: string, n: number, view: SlotTemplate) {
-    return this.note('createClosedSlots', path, n, view);
+  async createSlots(
+    tx: CalendarTx,
+    path: string,
+    n: number,
+    view: SlotTemplate,
+    state: NewSlotState,
+  ): Promise<void> {
+    await this.note('createSlots', path, n, view, state);
+    for (let i = 1; i <= n; i++) tx.set(`${path}/slots/s${i}`, { state, ...view });
+    for (let i = n + 1; i <= view.previousCount; i++) tx.delete(`${path}/slots/s${i}`);
   }
-  openSlots(_tx: CalendarTx, path: string) {
-    return this.note('openSlots', path);
+
+  async openSlots(tx: CalendarTx, path: string, ids: readonly string[]): Promise<void> {
+    await this.note('openSlots', path, ids);
+    for (const id of ids) {
+      const slot = await tx.get<object>(`${path}/slots/${id}`);
+      if (slot === undefined) throw new Error(`slot ${id} is missing`);
+      tx.set(`${path}/slots/${id}`, { ...slot, state: 'open' });
+    }
   }
-  copyEventToSlots(_tx: CalendarTx, path: string, view: EventCopy) {
-    return this.note('copyEventToSlots', path, view);
+
+  async copyEventToSlots(
+    tx: CalendarTx,
+    path: string,
+    ids: readonly string[],
+    view: EventCopy,
+  ): Promise<void> {
+    await this.note('copyEventToSlots', path, view, ids);
+    for (const id of ids) {
+      const slot = await tx.get<object>(`${path}/slots/${id}`);
+      if (slot === undefined) throw new Error(`slot ${id} is missing`);
+      tx.set(`${path}/slots/${id}`, { ...slot, ...view });
+    }
   }
+
   named(method: string) {
     return this.calls.filter((c) => c.method === method);
   }
@@ -101,6 +142,7 @@ export function makeWorld(): World {
   };
   store.seed(`orgs/${ORG}/public/profile`, { name: 'Org A', timezone: 'America/Los_Angeles' });
   store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 30 });
+  for (const id of ROOMS) store.seed(`orgs/${ORG}/locations/${id}`, { name: id });
   store.seed(OFFERING, {
     hostIds: ['ph1', 'ph2'],
     pattern: [{ isoWeekday: 3, startMinute: 600, endMinute: 675 }],

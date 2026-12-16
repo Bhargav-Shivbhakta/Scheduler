@@ -45,9 +45,10 @@ describe('lockTimeFor', () => {
   it('[R-EXM-002, R-EXM-009] posting more than 7 days ahead is not short notice', () => {
     expect(lockTimeFor(start, T0, P).shortNotice).toBe(false);
   });
-  it('[R-EXM-009] posting less than 7 days ahead is short notice, and exactly 7 days is not', () => {
+  it('[R-EXM-009] posting 7 days ahead or less is short notice (lockAt <= now), more than 7 days is not', () => {
     expect(lockTimeFor(T0 + 7 * MS_PER_DAY - 1, T0, P).shortNotice).toBe(true);
-    expect(lockTimeFor(T0 + 7 * MS_PER_DAY, T0, P).shortNotice).toBe(false);
+    expect(lockTimeFor(T0 + 7 * MS_PER_DAY, T0, P).shortNotice).toBe(true);
+    expect(lockTimeFor(T0 + 7 * MS_PER_DAY + 1, T0, P).shortNotice).toBe(false);
     expect(lockTimeFor(T0 + 1, T0, P).shortNotice).toBe(true);
   });
   it('[R-EXM-013] rejects a start that is not in the future', () => {
@@ -60,7 +61,7 @@ describe('lockTimeFor', () => {
       fc.property(fc.integer({ min: 1, max: 30 * MS_PER_DAY }), (ahead) => {
         const r = lockTimeFor(T0 + ahead, T0, P);
         expect(r.lockAt).toBe(T0 + ahead - 7 * MS_PER_DAY);
-        expect(r.shortNotice).toBe(r.lockAt < T0);
+        expect(r.shortNotice).toBe(r.lockAt <= T0);
       }),
     );
   });

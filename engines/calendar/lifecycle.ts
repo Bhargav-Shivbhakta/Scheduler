@@ -1,7 +1,7 @@
 import type { UnitPolicy } from '../rules';
 import { passedThresholds } from './derive';
 import { parseEventPath } from './paths';
-import type { CalendarDeps } from './ports';
+import type { CalendarDeps, NewSlotState } from './ports';
 import { writeTrail, EVENT_CATEGORY, snapshotOf } from './trail';
 import type { EventDoc } from './types';
 
@@ -20,9 +20,18 @@ export function lockedCopy(e: EventDoc, now: Date, policy: UnitPolicy, bump: boo
   };
 }
 
-/** Opens the event's slots and writes the lock's audit entry and event, all in `deps.tx`. */
-// @rule R-EXM-003
-export async function openAndRecord(
+/** Slot IDs of an event with `n` slots: s1..sn. */
+export function slotIdsFor(n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `s${i + 1}`);
+}
+
+/** True when the lock moment has come or the event is locked: the host may no longer edit. */
+export function isLocked(e: Pick<EventDoc, 'status' | 'lockedAt' | 'lockAt'>, now: Date): boolean {
+  return e.status !== 'scheduled' || e.lockedAt !== null || Date.parse(e.lockAt) <= now.getTime();
+}
+
+/** Writes the lock's audit entry and domain event (deterministic event ID, so a repeat fails). */
+export async function recordLock(
   deps: CalendarDeps,
   path: string,
   before: EventDoc,
@@ -30,7 +39,6 @@ export async function openAndRecord(
   actorId: string,
 ): Promise<void> {
   const ref = parseEventPath(path);
-  await deps.slots.openSlots(deps.tx, path);
   await writeTrail(deps, ref.orgId, {
     actorId,
     action: 'event.locked',
@@ -68,21 +76,27 @@ export function changeTrail(
   };
 }
 
-/** Makes the event's closed slots exactly `n`, with the event's current fields as their template. */
+/** Makes the event's slots exactly `n`, created in `state`, with the event's fields as template. */
 export async function syncSlots(
   deps: CalendarDeps,
   path: string,
-  event: EventDoc,
-  n: number,
+  w: { event: EventDoc; n: number; previous: number; state: NewSlotState },
 ): Promise<void> {
   const ref = parseEventPath(path);
-  await deps.slots.createClosedSlots(deps.tx, path, n, {
-    unitId: ref.unitId,
-    eventId: ref.eventId,
-    offeringId: event.offeringId,
-    startsAt: event.startsAt,
-    endsAt: event.endsAt,
-    locationIds: event.locationIds,
-    creditMinutes: event.creditMinutes,
-  });
+  await deps.slots.createSlots(
+    deps.tx,
+    path,
+    w.n,
+    {
+      unitId: ref.unitId,
+      eventId: ref.eventId,
+      offeringId: w.event.offeringId,
+      startsAt: w.event.startsAt,
+      endsAt: w.event.endsAt,
+      locationIds: w.event.locationIds,
+      creditMinutes: w.event.creditMinutes,
+      previousCount: w.previous,
+    },
+    w.state,
+  );
 }

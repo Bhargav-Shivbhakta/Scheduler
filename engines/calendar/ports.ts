@@ -22,6 +22,8 @@ export interface SlotTemplate {
   readonly endsAt: string;
   readonly locationIds: readonly string[];
   readonly creditMinutes: number;
+  /** How many slots the event had before this call (their IDs are s1..sK); surplus ones go. */
+  readonly previousCount: number;
 }
 
 /** The event fields copied onto each slot, kept equal to the event (design pack, conventions). */
@@ -34,23 +36,34 @@ export interface EventCopy {
   readonly version: number;
 }
 
+export type NewSlotState = 'closed' | 'open';
+
 /**
  * Slot side of the event lifecycle. Calendar never writes slot documents itself; the Booking
- * engine (T2-006) implements this and `apps/functions` wires it in. Every method runs inside
- * the caller's transaction.
+ * engine (T2-006) implements this and `apps/functions` wires it in. Every method runs inside the
+ * caller's transaction. Slot IDs are `s1..sN` (`slotIdsFor`).
+ *
+ * No method may read the event or the slots written in the same transaction (the platform
+ * buffers writes, so such a read would not see them). Everything a method needs is passed in.
  */
 export interface SlotPort {
-  /** Makes the event's closed slots exactly `n` (creates or removes closed ones; none are held yet). */
-  createClosedSlots(
+  /** Makes the event's slots exactly `n` (s1..sn), each new one created in `state` (T-28). */
+  createSlots(
     tx: CalendarTx,
     eventPath: string,
     n: number,
     view: SlotTemplate,
+    state: NewSlotState,
   ): Promise<void>;
-  /** Opens every closed slot of the event. */
-  openSlots(tx: CalendarTx, eventPath: string): Promise<void>;
-  /** Rewrites the copied event fields on every slot of the event. */
-  copyEventToSlots(tx: CalendarTx, eventPath: string, view: EventCopy): Promise<void>;
+  /** Opens the named committed closed slots; used only by the lock job. A missing slot fails. */
+  openSlots(tx: CalendarTx, eventPath: string, slotIds: readonly string[]): Promise<void>;
+  /** Rewrites the copied event fields on the named committed slots. A missing slot fails. */
+  copyEventToSlots(
+    tx: CalendarTx,
+    eventPath: string,
+    slotIds: readonly string[],
+    view: EventCopy,
+  ): Promise<void>;
 }
 
 /** Booking-record side of busy blocks and held slots (implemented by Booking, T2-006). */
@@ -78,8 +91,12 @@ export interface TrailDeps {
   readonly newId: () => string;
 }
 
-export interface CalendarDeps extends TrailDeps {
+/** What `completeChange` needs: one transaction for documents, the audit write port, clock and IDs. */
+export interface CompleteDeps extends TrailDeps {
   readonly tx: CalendarTx;
+}
+
+export interface CalendarDeps extends CompleteDeps {
   readonly slots: SlotPort;
   readonly bookings: BookingPort;
 }

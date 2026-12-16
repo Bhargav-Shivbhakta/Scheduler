@@ -1,5 +1,5 @@
 import { invalidInput } from './errors';
-import { lockedCopy, openAndRecord, SYSTEM_ACTOR } from './lifecycle';
+import { lockedCopy, recordLock, slotIdsFor, SYSTEM_ACTOR } from './lifecycle';
 import { loadEvent, loadUnitPolicy } from './load';
 import { parseEventPath } from './paths';
 import type { CalendarDeps, EventQueryPort } from './ports';
@@ -23,7 +23,8 @@ export async function lockDue(eventPath: string, deps: CalendarDeps): Promise<{ 
   const policy = await loadUnitPolicy(deps.tx, ref.orgId, event.unitId);
   const locked = lockedCopy(event, now, policy, true);
   deps.tx.set(eventPath, locked);
-  await openAndRecord(deps, eventPath, event, locked, SYSTEM_ACTOR);
+  await deps.slots.openSlots(deps.tx, eventPath, slotIdsFor(event.requiredSlots));
+  await recordLock(deps, eventPath, event, locked, SYSTEM_ACTOR);
   return { locked: true };
 }
 

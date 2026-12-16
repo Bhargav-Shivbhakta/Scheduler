@@ -117,3 +117,13 @@ it('refuses a path that is not an event, a bad time and a bad batch size', async
   for (const n of [0, 201, 1.5])
     expect(await codeOf(listDueForLock(port, now, n))).toBe('INVALID_INPUT');
 });
+
+it('[R-EXM-004] the lock job fails when a slot is missing, and the event stays unlocked', async () => {
+  const w = makeWorld();
+  const path = await scheduled(w);
+  w.store.docs.delete(`${path}/slots/s2`);
+  w.clock = START - 6 * DAY;
+  await expect(lock(w, path)).rejects.toThrow('slot s2 is missing');
+  expect(w.store.at<EventDoc>(path)).toMatchObject({ status: 'scheduled', lockedAt: null });
+  expect(w.slots.named('openSlots')[0]?.args[1]).toEqual(['s1', 's2']);
+});

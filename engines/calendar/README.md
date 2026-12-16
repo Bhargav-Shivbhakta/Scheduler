@@ -13,7 +13,7 @@ Only `index.ts` is public; nothing else in this folder may be imported from outs
 | `createEvent(ctx, input, deps)` | host of the offering | `input` = `{ offeringPath, kind, startsAt?, endsAt?, locationIds?, inPerson, extraSlots }`. Start and end come together or both default to the offering's next class meeting; the room defaults to the offering's room. Required slots, lock time, credit minutes and the short-notice flag come from Rules (unit policy and the organization's time zone are read in the transaction). Writes the event (`version` 1), makes the closed slots, and records `event.created`. If `lockAt <= now` the same transaction locks it, opens the slots and records `event.locked`; `alertsSent` is pre-marked for every threshold already passed. |
 | `updateEvent(ctx, path, patch, version, deps)` / `cancelEvent(ctx, path, reason, version, deps)` | host | Before the lock only. Everything calculated is recomputed and the slot count follows. After the lock: `EVENT_LOCKED`, except a short-notice event within 15 minutes of its lock, which goes through the change path below. A stale `version` is `VERSION_CONFLICT`. |
 | `adminUpdateEvent` / `adminCancelEvent` (same arguments) | unit admin | Locked events only (`EVENT_NOT_LOCKED` before the lock). One transaction updates the event and its slot copies, sets `changing`, bumps the version and records `event.changed` or `event.cancelling`. A change may move the start, end or rooms (same room count); staffing never changes after the lock. |
-| `completeChange(tx, path, version, deps)` | Booking, when it has rechecked every assignee | `changing` becomes `locked` (or `cancelled`); the `version` must be the one the change produced. |
+| `completeChange(path, version, deps)` (one `deps.tx`) | Booking, when it has rechecked every assignee | `changing` becomes `locked` (or `cancelled`); the `version` must be the one the change produced. |
 | `findStuckChanges(events, now)` | pure | Events `changing` for more than 10 minutes. |
 | `lockDue(path, deps)` / `listDueForLock(port, now, limit?)` | the lock job | Locks one due event exactly once (marker `lockedAt`, deterministic event ID `lk_{eventId}`) and opens its slots. |
 | `addBusyBlock(ctx, { personPath, pattern }, deps)` / `removeBusyBlock(ctx, { personPath, id }, deps)` | the worker, on their own path | Pattern per T-17 (`once` in epoch milliseconds, or `weekly`). `addBusyBlock` returns `{ id, path, warning }`; `warning` lists held slots the block overlaps (the block is saved anyway). Only `source: 'self'` blocks can be removed. |
@@ -31,9 +31,9 @@ interface CalendarTx {            // FirestoreDocTx needs `delete` and `list` ad
   list<T>(collectionPath): Promise<{ id: string; data: T }[]>;
 }
 interface SlotPort {
-  createClosedSlots(tx, eventPath, n, view: SlotTemplate): Promise<void>; // makes the closed slots exactly n
-  openSlots(tx, eventPath): Promise<void>;
-  copyEventToSlots(tx, eventPath, view: EventCopy): Promise<void>;
+  createSlots(tx, eventPath, n, view: SlotTemplate, state: 'closed' | 'open'): Promise<void>; // exactly n slots s1..sn
+  openSlots(tx, eventPath, slotIds): Promise<void>;        // lock job only; slots are committed
+  copyEventToSlots(tx, eventPath, slotIds, view: EventCopy): Promise<void>;
 }
 interface BookingPort {
   replaceOwnBusy(tx, personPath, patterns: BusyBlock[]): Promise<void>;       // all sources, T-17 shape
@@ -43,7 +43,8 @@ interface EventQueryPort { dueForLock(nowIso, limit): Promise<{ path }[]> }  // 
 ```
 
 - `SlotTemplate` = `{ unitId, eventId, offeringId, startsAt, endsAt, locationIds, creditMinutes }`; `EventCopy` = `{ startsAt, endsAt, hostIds, locationIds, creditMinutes, version }`.
-- `createClosedSlots(n)` means "the event has exactly `n` closed slots afterwards" (grow or shrink before the lock; `n = 0` on cancel). The spec's three methods have no "remove" call, so this is how shrinking works.
+- `createSlots(n, view, state)` means "the event has exactly `n` slots (`s1..sn`) afterwards", each new one created `closed` or `open` (grow or shrink before the lock; `n = 0` on cancel; `view.previousCount` tells the adapter how many existed). Short-notice posts and host edits that move an event into the lock window create the slots already `open`; `openSlots` is called only by `lockDue`.
+- **No port method may read the event or the slots written in the same transaction** (the platform buffers writes, so the read would not see them). Everything a method needs is passed in: counts, slot IDs, the template. `FakeSlots` stores slot documents in the fake store, buffers writes, and fails when a slot is missing, so a violation fails a test (T-28).
 - `heldSlotsOverlapping` takes the whole block (not a single interval) because a weekly pattern has no single interval; Booking applies buffers (T-18) and the time zone. Calendar refuses returned paths outside the caller's organization.
 
 ## Events emitted
@@ -64,10 +65,11 @@ interface EventQueryPort { dueForLock(nowIso, limit): Promise<{ path }[]> }  // 
 
 ## Rule status
 
-Implemented here, with tagged unit and integration tests: R-EXM-001, R-EXM-003, R-EXM-004, R-EXM-007, R-EXM-009, R-EXM-011, R-EXM-012, R-EXM-014, R-EXM-020, R-ACC-015, R-STF-013, R-CLM-023; R-EXM-016 (already `implemented` by Rules; the setting of `changing` is added here); R-SEC-021 (busyBlocks rules tests). The "against the port fakes" caveat applies to R-EXM-003, R-EXM-009 and R-CLM-023: Calendar's half is proven here, and Booking's tests (T2-006) must prove the real `openSlots` and `heldSlotsOverlapping`.
+Implemented here, with tagged unit and integration tests: R-EXM-001, R-EXM-004, R-EXM-007, R-EXM-009, R-EXM-011, R-EXM-012, R-EXM-014, R-EXM-020, R-ACC-015, R-STF-013, R-EXM-027 to R-EXM-035, R-CLM-031, R-PRV-029, R-PRV-030; R-EXM-016 (already `implemented` by Rules; the setting of `changing` is added here); R-SEC-021 (busyBlocks rules tests).
 
 Left `designed`, with reasons:
 
+- R-EXM-003 and R-CLM-023: they need the real Booking ports. Calendar's calls are proven against fakes; Booking's tests (T2-006) must prove the real `openSlots` (slots open when the event locks) and `heldSlotsOverlapping` (the warning).
 - R-EXM-005: the "never opens slots twice" half is proven here, but "never sends digests twice" needs Notifications.
 - R-EXM-008: `verify_by` needs an e2e test of the screen; `prefillFromOffering` is built and tested (tagged).
 - R-EXM-017: detection (`findStuckChanges`) is built and tagged; the alert to the unit admin and on-call is queued by a later task (Notifications).

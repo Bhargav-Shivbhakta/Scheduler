@@ -4,8 +4,8 @@ import type { UnitPolicy } from '../rules';
 import { planEvent } from './derive';
 import type { Plan } from './derive';
 import { invalidInput } from './errors';
-import { lockedCopy, openAndRecord, syncSlots } from './lifecycle';
-import { loadOffering, loadTimeZone, loadUnitPolicy } from './load';
+import { lockedCopy, recordLock, syncSlots } from './lifecycle';
+import { loadOffering, loadTimeZone, loadUnitPolicy, requireRooms } from './load';
 import { eventPathOf, parseEventPath, parseOfferingPath, unitPathOf } from './paths';
 import { prefillFromOffering } from './prefill';
 import type { CalendarDeps } from './ports';
@@ -149,6 +149,7 @@ export async function createEvent(
   const zone = await loadTimeZone(deps.tx, off.orgId, now);
   const policy = await loadUnitPolicy(deps.tx, off.orgId, off.unitId);
   const { times, locationIds } = resolveTimeAndRooms(input, offering, now.getTime(), zone);
+  await requireRooms(deps.tx, off.orgId, locationIds);
   const plan = planEvent(
     { headcount: offering.enrollment, roomCount: locationIds.length, extra: input.extra, ...times },
     policy,
@@ -166,7 +167,7 @@ export async function createEvent(
       pid: ctx.pid,
     },
   );
-  return store(ctx, deps, { path, base, policy, now, locksNow: plan.lockAtMs <= now.getTime() });
+  return store(ctx, deps, { path, base, policy, now, locksNow: plan.shortNotice });
 }
 
 async function store(
@@ -177,7 +178,8 @@ async function store(
   const ref = parseEventPath(w.path);
   const event = w.locksNow ? lockedCopy(w.base, w.now, w.policy, false) : w.base;
   deps.tx.set(w.path, event);
-  await syncSlots(deps, w.path, event, event.requiredSlots);
+  const state = w.locksNow ? 'open' : 'closed';
+  await syncSlots(deps, w.path, { event, n: event.requiredSlots, previous: 0, state });
   await writeTrail(deps, ref.orgId, {
     actorId: ctx.pid,
     action: 'event.created',
@@ -186,6 +188,6 @@ async function store(
     after: snapshotOf(w.base),
     event: { type: 'event.created', payload: { path: w.path, unitId: ref.unitId, version: 1 } },
   });
-  if (w.locksNow) await openAndRecord(deps, w.path, w.base, event, ctx.pid);
+  if (w.locksNow) await recordLock(deps, w.path, w.base, event, ctx.pid);
   return { path: w.path, event };
 }

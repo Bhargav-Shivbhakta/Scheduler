@@ -33,14 +33,19 @@ it('[R-EXM-001] a host posts an event more than 7 days ahead; it waits closed an
   });
   expect(event.lockAt).toBe(isoOf(START - 7 * DAY));
   expect(w.store.at<EventDoc>(path)?.requiredSlots).toBe(2);
-  expect(w.slots.named('createClosedSlots')[0]?.args[1]).toBe(2);
+  expect(w.slots.named('createSlots')[0]?.args[1]).toBe(2);
   expect(w.slots.named('openSlots')).toHaveLength(0);
+  expect(w.store.at(`${path}/slots/s1`)).toMatchObject({ state: 'closed' });
+  expect(w.store.at(`${path}/slots/s2`)).toMatchObject({ state: 'closed' });
+  expect(w.store.at(`${path}/slots/s3`)).toBeUndefined();
 });
 
 it('[R-EXM-007] any number of events per offering is allowed, including a fourth midterm', async () => {
   const w = makeWorld();
   for (let i = 0; i < 5; i++) await create(w, post({ kind: 'midterm' }));
-  expect(w.store.paths(`orgs/orgA/units/u1/events/`)).toHaveLength(5);
+  expect(
+    w.store.paths(`orgs/orgA/units/u1/events/`).filter((p) => !p.includes('/slots/')),
+  ).toHaveLength(5);
 });
 
 it('[R-EXM-009] [R-EXM-003] a short-notice post locks at once, opens its slots in the same transaction and says so', async () => {
@@ -49,7 +54,10 @@ it('[R-EXM-009] [R-EXM-003] a short-notice post locks at once, opens its slots i
   const { path, event } = await create(w, post());
   expect(event).toMatchObject({ status: 'locked', shortNotice: true, version: 1 });
   expect(event.lockedAt).toBe(isoOf(w.clock));
-  expect(w.slots.named('openSlots')).toHaveLength(1);
+  expect(w.slots.named('openSlots')).toHaveLength(0);
+  expect(w.slots.named('createSlots')[0]?.args[3]).toBe('open');
+  expect(w.store.at(`${path}/slots/s1`)).toMatchObject({ state: 'open' });
+  expect(w.store.at(`${path}/slots/s2`)).toMatchObject({ state: 'open' });
   const types = w.store.paths('orgs/orgA/domainEvents/').map((p) => w.store.at(p)?.['type']);
   expect(types.sort()).toEqual(['event.created', 'event.locked']);
   expect(w.store.at<EventDoc>(path)?.status).toBe('locked');
@@ -154,8 +162,21 @@ it('refuses a broken offering record and an empty head count', async () => {
 
 it('a failing slot port leaves nothing written', async () => {
   const w = makeWorld();
-  w.slots.failOn = 'createClosedSlots';
+  w.slots.failOn = 'createSlots';
   await expect(create(w, post())).rejects.toThrow('slot port failed');
   expect(w.store.paths('orgs/orgA/units/u1/events/')).toHaveLength(0);
   expect(w.store.paths('orgs/orgA/audit/')).toHaveLength(0);
+});
+
+it('[R-EXM-034] [R-EXM-009] at exactly lockAt == now the event is short notice, locked, slots open', async () => {
+  const w = makeWorld();
+  w.clock = START - 7 * DAY;
+  const { path, event } = await create(w, post());
+  expect(event).toMatchObject({ shortNotice: true, status: 'locked', lockAt: isoOf(w.clock) });
+  expect(w.store.at(`${path}/slots/s1`)).toMatchObject({ state: 'open' });
+  w.clock = START - 7 * DAY - 1;
+  expect((await create(w, post())).event).toMatchObject({
+    shortNotice: false,
+    status: 'scheduled',
+  });
 });

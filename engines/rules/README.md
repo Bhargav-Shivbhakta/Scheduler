@@ -12,7 +12,7 @@ Everything here is a pure function: no I/O, no clock (callers pass `now`), no Fi
 - Policy: `DEFAULT_UNIT_POLICY`, `DEFAULT_ORG_POLICY`, `validateUnitPolicy`, `updateUnitPolicy`, `validateOrgPolicy`, `updateOrgPolicy` (typed `RulesError` with code `INVALID_INPUT`).
 - `requiredSlots(headcount, roomCount, extraRequested, policy)`: max(tier, one per room) + extra.
 - `creditMinutesFor(startsAt, endsAt, policy)`: length + 2 x buffer, rounded up to `roundToMinutes`.
-- `lockTimeFor(startsAt, now, policy)`: `{ lockAt, shortNotice }`; a start in the past is rejected.
+- `lockTimeFor(startsAt, now, policy)`: `{ lockAt, shortNotice }` with `shortNotice = lockAt <= now` (T-28); a start in the past is rejected.
 - `validateBusyBlock(block)` (T-17 shape) and the time-zone helpers `zonedToUtc`, `isoWeekday`, `addDays` are exported for Calendar (T2-005); no logic changed.
 - `weekKeyFor(instant, timeZone)`: ISO week key `YYYY-Www` in the organization's time zone.
 - `checkEligibility(input)`: `{ ok: true, needsOverCapRequest }` or `{ ok: false, reason }` with reason one of EVENT_CHANGING, EVENT_NOT_LOCKED, EVENT_STARTED, SLOT_NOT_OPEN, HOLD_BY_OTHER, NOT_MEMBER, ENROLLED_IN_OFFERING, TIME_CONFLICT, WEEKLY_CAP, DAILY_CAP, HOUR_CAP_HARD, SURVEY_PENDING. `mode: 'approval'` re-runs every check except the soft hour limit. Busy times are `once` intervals or `weekly` patterns (ISO weekday, minutes after local midnight), expanded only for the event's own local date(s).

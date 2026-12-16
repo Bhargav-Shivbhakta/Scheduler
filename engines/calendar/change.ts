@@ -1,7 +1,9 @@
 import type { UnitPolicy } from '../rules';
-import { creditFor } from './derive';
-import { CalendarError, invalidInput } from './errors';
-import { changeTrail } from './lifecycle';
+import { lockTimeFor } from '../rules';
+import { creditFor, passedThresholds } from './derive';
+import { CalendarError, invalidInput, viaRules } from './errors';
+import { changeTrail, slotIdsFor } from './lifecycle';
+import { requireRooms } from './load';
 import { parseEventPath } from './paths';
 import { mergedTimes } from './patch';
 import type { EventPatch } from './patch';
@@ -45,19 +47,34 @@ export function requireLockedAndSettled(event: EventDoc): void {
     throw new CalendarError('EVENT_NOT_LOCKED', 'This event is not locked yet.');
 }
 
+/** No host or admin may change or cancel an event that has started (T-28). */
+// @rule R-EXM-032
+export function requireNotStarted(event: EventDoc, now: Date): void {
+  if (now.getTime() >= Date.parse(event.startsAt))
+    throw new CalendarError(
+      'EVENT_STARTED',
+      'This event has started and can no longer be changed.',
+    );
+}
+
 // @rule R-EXM-030
+// @rule R-EXM-033
 function patched(e: EventDoc, p: EventPatch, policy: UnitPolicy, now: Date): EventDoc {
   const t = mergedTimes(e, p);
   if (t.startsAt <= now.getTime()) throw invalidInput('An event cannot be moved into the past.');
   const locationIds = p.locationIds ?? e.locationIds;
   if (locationIds.length !== e.locationIds.length)
     throw invalidInput('The number of rooms cannot change after the lock.');
+  const lock = viaRules(() => lockTimeFor(t.startsAt, now.getTime(), policy));
   return {
     ...e,
     startsAt: iso(t.startsAt),
     endsAt: iso(t.endsAt),
     locationIds,
     creditMinutes: creditFor(t.startsAt, t.endsAt, policy),
+    lockAt: iso(lock.lockAt),
+    shortNotice: lock.shortNotice,
+    alertsSent: passedThresholds(t.startsAt, now.getTime(), policy.alertHours),
   };
 }
 
@@ -76,6 +93,8 @@ export async function startChange(
 ): Promise<EventResult> {
   const now = deps.now();
   const cancel = change.reason !== null;
+  const ref = parseEventPath(path);
+  if (change.patch?.locationIds) await requireRooms(deps.tx, ref.orgId, change.patch.locationIds);
   const moved = change.patch === null ? event : patched(event, change.patch, by.policy, now);
   const next: EventDoc = {
     ...moved,
@@ -88,7 +107,7 @@ export async function startChange(
     updatedBy: by.actorId,
   };
   deps.tx.set(path, next);
-  await deps.slots.copyEventToSlots(deps.tx, path, {
+  await deps.slots.copyEventToSlots(deps.tx, path, slotIdsFor(next.requiredSlots), {
     startsAt: next.startsAt,
     endsAt: next.endsAt,
     hostIds: next.hostIds,
@@ -98,6 +117,6 @@ export async function startChange(
   });
   const type = cancel ? 'event.cancelling' : 'event.changed';
   const trail = changeTrail(type, path, by.actorId, event, next, change.reason ?? undefined);
-  await writeTrail(deps, parseEventPath(path).orgId, trail);
+  await writeTrail(deps, ref.orgId, trail);
   return { path, event: next };
 }
