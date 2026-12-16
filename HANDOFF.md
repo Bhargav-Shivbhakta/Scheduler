@@ -67,7 +67,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified, **approved by CEO 2026-12-15** — see `docs/design/README.md` |
 | ↳ Repo + CI | **Done 2026-12-15**: monorepo, CI, custom checks, Rule Inspector merged (T2-001) |
 | ↳ First legal review | Not started (needs a human lawyer) |
-| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold, **T2-002 Identity & tenancy engine** (PR #1) and **T2-003 Rules engine** (PR #2, Opus 5 rounds, legal no High) merged. **T2-004 Audit engine** (PR #3, Opus 4 rounds, legal no High) merged. In progress: **T2-005 Calendar engine** (`docs/tasks/T2-005-calendar-engine.md`). Then Booking. Follow-ups from T2-003 are listed at the end of `docs/verification/2026-12-15-T2-003-rules.md` |
+| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold, **T2-002 Identity & tenancy engine** (PR #1) and **T2-003 Rules engine** (PR #2, Opus 5 rounds, legal no High) merged. **T2-004 Audit engine** (PR #3, Opus 4 rounds, legal no High) merged. **T2-005 Calendar engine** (PR #4, Opus 2 rounds, legal no High) merged. In progress: **T2-006 Hours ledger engine** (`docs/tasks/T2-006-hours-ledger-engine.md`). Then T2-007 Booking (claim, drop, hold, event changes; implements Calendar's SlotPort/BookingPort) and T2-008 over-20 requests. Follow-ups for Booking are listed in `docs/verification/2026-12-15-T2-005-calendar.md`. Follow-ups from T2-003 are listed at the end of `docs/verification/2026-12-15-T2-003-rules.md` |
 | Phase 3 — Proctoring pack | Not started |
 | Phase 4 — SDSU pilot (CS + CY) | Not started |
 | Phase 5 — Commercial launch | Not started |
@@ -86,6 +86,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] Talk to a lawyer about the founder conflict of interest and IP before any SDSU contract talks (CEO confirmed he will) [CEO]
 - [ ] Check with HR / labour relations about ISA duty changes, surveys and the Proctor Score [CEO]
 - [ ] Survey questions for professors and ISAs — deliberately deferred [CEO + CTO]
+- [ ] Lawyer (from T2-005 legal review): notice and pay when a shift is cancelled; FERPA status and retention of ISA busy blocks; whether admins should see blocked times at all [CEO]
 - [ ] Lawyer (from T2-004 legal review): contract clause for subpoenas or police requests served on the platform; export warning; support access in the university's annual FERPA notice; university confirms the legitimate-interest table [CEO]
 - [ ] Before go-live: write-once audit export, IAM delete restriction, Cloud Audit Logs; destruction record per purge run; support-access grants (R-SEC-040) [CTO]
 - [ ] Re-sync the live Design Pack doc with the repo copy (rows amended by T-22, T-24, T-25) [CTO]
