@@ -87,7 +87,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] Check with HR / labour relations about ISA duty changes, surveys and the Proctor Score [CEO]
 - [ ] Survey questions for professors and ISAs — deliberately deferred [CEO + CTO]
 - [ ] Hiring module (P-38): data-agreement addendum with SDSU before any resume is stored; find SDSU's ISA/TA hiring owner and written procedure; lawyer questions in `docs/legal/reviews/2026-12-16-hiring-module-prereview.md` [CEO]
-- [ ] CEO answers pending: professor removal (stricter option C+ in `docs/legal/reviews/2026-12-16-professor-removal-and-score-visibility.md`); founder recusal from SDSU's decision until the lawyer advises [CEO]
+- [ ] Lawyer: founder's position as an SDSU teaching associate (P-37): §1090, his own use of the platform as a worker, platform-owner access to worker records [CEO]
 - [ ] Lawyer (from T2-005 legal review): notice and pay when a shift is cancelled; FERPA status and retention of ISA busy blocks; whether admins should see blocked times at all [CEO]
 - [ ] Lawyer (from T2-004 legal review): contract clause for subpoenas or police requests served on the platform; export warning; support access in the university's annual FERPA notice; university confirms the legitimate-interest table [CEO]
 - [ ] Before go-live: write-once audit export, IAM delete restriction, Cloud Audit Logs; destruction record per purge run; support-access grants (R-SEC-040) [CTO]
