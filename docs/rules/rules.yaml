@@ -1231,6 +1231,46 @@
   verify_by: [unit]
   severity: critical
   status: implemented
+- id: R-HRS-042
+  rule: "Ledger work changes are idempotent per slot: adding a slot already present or removing one absent changes nothing, adding the same slot with different values fails with LEDGER_CONFLICT, and a move writes both weeks in one transaction."
+  source: "docs/tasks/T2-006-hours-ledger-engine.md"
+  decision: T-29
+  design: ["engines/hours addWork, removeWork, moveWork"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-043
+  rule: "Every grading-allocation change is made only by the unit admin of that unit, uses a fixed reason code, and writes an audit entry with the before and after minutes."
+  source: "docs/tasks/T2-006-hours-ledger-engine.md"
+  decision: T-29
+  design: ["engines/hours setAllocation"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-044
+  rule: "Every read of hours writes a structured disclosure record, and a unit admin's read shows only that unit's allocation plus a total-across-units flag, never other units' breakdowns."
+  source: "docs/tasks/T2-006-hours-ledger-engine.md"
+  decision: T-29
+  design: ["engines/hours readOwnWeek, readUnitHours"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-045
+  rule: "Every Hours engine operation rejects malformed input (non-integer or negative minutes, non-finite instants, paths outside the caller's org, missing time zone or default allocation) with a typed error and writes nothing."
+  source: "docs/tasks/T2-006-hours-ledger-engine.md"
+  decision: T-29
+  design: ["engines/hours validate"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-SEC-051
+  rule: "Ledger documents are unreadable and unwritable by every client, including their owner; hours are read only through audited functions."
+  source: "docs/tasks/T2-006-hours-ledger-engine.md"
+  decision: T-29
+  design: ["platform/firebase/firestore.rules ledgers"]
+  verify_by: [rules-test]
+  severity: critical
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
