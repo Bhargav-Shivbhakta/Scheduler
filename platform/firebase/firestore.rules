@@ -123,6 +123,30 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Slots: members of the unit read them (they are the list of open slots). Only Cloud Functions
+    // write, so a claim can never be forged from a browser (R-SEC-011). The private assignment
+    // (who holds the slot, who hosts it) is readable by the assignee, the event's hosts and the
+    // unit admin only (R-SEC-020).
+    match /orgs/{o}/units/{u}/events/{e}/slots/{s} {
+      allow read: if isUnitMember(o, u);
+      allow write: if false;
+    }
+
+    // @rule R-SEC-020
+    match /orgs/{o}/units/{u}/events/{e}/slots/{s}/private/assignment {
+      allow read: if inOrg(o) && (
+        resource.data.get('assigneeId', null) == request.auth.token.get('pid', '')
+        || request.auth.token.get('pid', '') in resource.data.get('hostIds', [])
+        || isUnitAdmin(o, u));
+      allow write: if false;
+    }
+
+    // Drop history: the person it is about and the unit admin (design pack, security rules model).
+    match /orgs/{o}/units/{u}/drops/{id} {
+      allow read: if isSelf(o, resource.data.get('personId', '')) || isUnitAdmin(o, u);
+      allow write: if false;
+    }
+
     // ---- Audit ----------------------------------------------------------------------------
     // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
     // only through the audit engine's `list` function, which checks their role, logs the call and
