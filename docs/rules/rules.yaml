@@ -205,7 +205,7 @@
   design: ["events.update / events.cancel", "Calendar.updateEvent"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-001
   rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -365,7 +365,7 @@
   design: ["Calendar.createEvent", "Calendar.updateEvent", "Rules.lockTimeFor"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-002
   rule: "Each exam locks exactly 7 days (lockDays) before its start; lockAt = start minus 7 days."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -381,7 +381,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-004
   rule: "The lock-and-open job runs every 5 minutes and, in one transaction per event, locks the event and opens its slots only if lockedAt is empty."
   source: "system-design-pack.md#scheduled-jobs"
@@ -389,7 +389,7 @@
   design: ["Lock and open job", "lockedAt marker"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-005
   rule: "Re-running or overlapping the lock job never opens slots twice or sends digests twice."
   source: "system-design-pack.md#scheduled-jobs"
@@ -413,7 +413,7 @@
   design: ["Calendar.createEvent (no count limit)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-008
   rule: "A new exam pre-fills date, time, room and length from the class meeting, and all of them are editable."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -429,7 +429,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)", "event.shortNotice"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-010
   rule: "A short-notice exam shows the note 'Short notice, staffing is not guaranteed.'"
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -445,7 +445,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-012
   rule: "A host can correct a short-notice exam for 15 minutes after posting, through the same change path as an admin change so bookings and ledgers stay correct."
   source: "system-design-pack.md#key-data-flows"
@@ -453,7 +453,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 2 step 3)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-013
   rule: "Posting an exam whose start time has already passed is rejected."
   source: "system-design-pack.md#key-data-flows"
@@ -469,7 +469,7 @@
   design: ["EVENT_LOCKED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-015
   rule: "When an admin moves or cancels a locked exam, all signed-up ISAs are notified and their hours are released or moved to the right week."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -517,7 +517,7 @@
   design: ["event.version", "VERSION_CONFLICT"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-EXM-021
   rule: "An event's slots are open only while the event is locked (and not changing or cancelled)."
   source: "system-design-pack.md#slot-lifecycle"
@@ -669,7 +669,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 8 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-STF-014
   rule: "The Spring 2027 forecast (15 exams need 1 ISA, 21 need 2, 7 need 3) yields 78 slots per round."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
@@ -878,7 +878,7 @@
   design: ["system-design-pack.md#key-data-flows (end note)", "Calendar.setBusyBlock"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-024
   rule: "Claim is available one tap from the notification link and requires no typed input from the ISA."
   source: "plan-and-spec.md#design-rules"
