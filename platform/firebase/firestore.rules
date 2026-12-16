@@ -98,6 +98,31 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---- Calendar ---------------------------------------------------------------------------
+    // A member of the unit: the token's role flags (any role) or, when the map is omitted or lacks
+    // the unit, an active membership document. A unit admin counts only with multi-factor proof.
+    function isUnitMemberByDocument(o, u) {
+      return request.auth.token.get('pid', '') != ''
+        && exists(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid))
+        && get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.active == true
+        && (get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.roles.hasAny(['host', 'worker'])
+            || (hasMfa() && 'unit_admin' in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/memberships/$(request.auth.token.pid)).data.roles));
+    }
+
+    function isUnitMember(o, u) {
+      return inOrg(o) && (
+        ('u' in request.auth.token && request.auth.token.u.get(u, 0) > 0)
+        || isUnitMemberByDocument(o, u));
+    }
+
+    // Events: members of the unit read them. Nobody writes from the browser, the host before the
+    // lock and the unit admin after it included; Cloud Functions do (R-ACC-015, R-SEC-011).
+    // @rule R-ACC-015
+    match /orgs/{o}/units/{u}/events/{e} {
+      allow read: if isUnitMember(o, u);
+      allow write: if false;
+    }
+
     // ---- Audit ----------------------------------------------------------------------------
     // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
     // only through the audit engine's `list` function, which checks their role, logs the call and
