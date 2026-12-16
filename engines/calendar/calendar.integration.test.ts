@@ -135,3 +135,19 @@ it('[R-CLM-023] a block over a held slot is saved with a warning, in one transac
   expect(trail(w).actions).toEqual(['busy.added']);
   expect(w.bookings.replaced).toHaveLength(1);
 });
+
+it('[R-PRV-029] a worker adds a block over a held slot; the trail shows source and kind only', async () => {
+  const w = makeWorld();
+  w.bookings.held = [`orgs/${ORG}/units/u1/events/e1/slots/s1`];
+  const personPath = `orgs/${ORG}/people/pw1`;
+  const block = { kind: 'once', startsAt: START, endsAt: START + 3_600_000 };
+  await run(w, () => addBusyBlock(worker, { personPath, pattern: block }, w.deps));
+  const docs = [
+    ...w.store.paths(`orgs/${ORG}/audit/`),
+    ...w.store.paths(`orgs/${ORG}/domainEvents/`),
+  ];
+  expect(docs).toHaveLength(2);
+  const text = docs.map((p) => JSON.stringify(w.store.at(p))).join('');
+  expect(text).toContain('"kind":"once"');
+  expect(text).not.toMatch(/startsAt|endsAt|pattern/);
+});

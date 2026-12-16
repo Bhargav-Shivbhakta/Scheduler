@@ -2666,7 +2666,7 @@
   design: ["engines/calendar busy blocks"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-030
   rule: "A busy block has no reason or description field; input carrying one is rejected."
   source: "docs/legal/reviews/2026-12-15-T2-005-calendar.md"
@@ -2674,7 +2674,7 @@
   design: ["engines/calendar validate"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"

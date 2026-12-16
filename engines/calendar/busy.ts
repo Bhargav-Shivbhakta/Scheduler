@@ -38,6 +38,7 @@ async function allBlocks(deps: CalendarDeps, orgId: string, pid: string) {
   return deps.tx.list<BusyDoc>(busyCollectionOf(orgId, pid));
 }
 
+// @rule R-PRV-030
 /** The validated pattern with only its known fields; an extra field is refused (fail closed). */
 function cleanPattern(raw: unknown): BusyBlock {
   const block = viaRules(() => validateBusyBlock(raw));
@@ -61,6 +62,7 @@ function checkedSlotPaths(orgId: string, paths: readonly string[]): string[] {
  */
 // @rule R-CLM-023
 // @rule R-EXM-029
+// @rule R-PRV-029
 export async function addBusyBlock(
   ctx: Ctx,
   rawInput: unknown,
@@ -92,7 +94,7 @@ export async function addBusyBlock(
     action: 'busy.added',
     target: path,
     category: BUSY_CATEGORY,
-    after: { source: 'self', pattern: { ...pattern } },
+    after: { source: 'self', kind: pattern.kind },
     subjectIds: [ctx.pid],
     event: { type: 'busy.added', payload: { blockId: id } },
   });
@@ -100,6 +102,7 @@ export async function addBusyBlock(
 }
 
 /** A worker removes one of their own blocked times; blocks from the roster stay (source `roster`). */
+// @rule R-PRV-029
 export async function removeBusyBlock(
   ctx: Ctx,
   rawInput: unknown,
@@ -121,7 +124,7 @@ export async function removeBusyBlock(
     action: 'busy.removed',
     target: path,
     category: BUSY_CATEGORY,
-    before: { source: 'self', pattern: { ...target.data.pattern } },
+    before: { source: 'self', kind: target.data.pattern.kind },
     subjectIds: [ctx.pid],
     event: { type: 'busy.removed', payload: { blockId: id } },
   });

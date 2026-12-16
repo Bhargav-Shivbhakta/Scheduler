@@ -27,15 +27,6 @@ const FIELDS: ReadonlySet<string> = new Set([
   'unitId',
   'blockId',
   'source',
-  'pattern',
-  'pattern.kind',
-  'pattern.startsAt',
-  'pattern.endsAt',
-  'pattern.isoWeekday',
-  'pattern.startMinute',
-  'pattern.endMinute',
-  'pattern.firstDate',
-  'pattern.lastDate',
 ]);
 export const allowCalendarField = (path: string): boolean => FIELDS.has(path);
 
