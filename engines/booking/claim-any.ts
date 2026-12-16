@@ -48,10 +48,10 @@ function ordered(list: Candidate[], random: () => number): Candidate[] {
 
 /**
  * Claimants who all arrive at the instant a slot opens are spread over this many milliseconds
- * before their first try, so they do not all lock the same few slots together. This happens once;
+ * before their first try (the emulator showed that claimants arriving together all hold a read lock on the same slot, none can commit, and every one aborts). This happens once;
  * moving from one slot to the next never waits (T-36).
  */
-export const START_SPREAD_MS = 100;
+export const START_SPREAD_MS = 1000;
 
 function unit(random: () => number): number {
   const r = random();
