@@ -67,7 +67,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 | ↳ Design system | Built (https://claude.ai/artifact/7LxDwTS9ePZia93TjetPKC); verified, **approved by CEO 2026-12-15** — see `docs/design/README.md` |
 | ↳ Repo + CI | **Done 2026-12-15**: monorepo, CI, custom checks, Rule Inspector merged (T2-001) |
 | ↳ First legal review | Not started (needs a human lawyer) |
-| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold and **T2-002 Identity & tenancy engine merged** (PR #1). Next: Rules, Calendar, Audit, Booking engines |
+| Phase 2 — Core engines | **Started 2026-12-15** (Phase 1 gate passed). T2-001 scaffold, **T2-002 Identity & tenancy engine** (PR #1) and **T2-003 Rules engine** (PR #2, Opus 5 rounds, legal no High) merged. In progress: **T2-004 Audit engine** (`docs/tasks/T2-004-audit-engine.md`). Then Calendar, Booking. Follow-ups from T2-003 are listed at the end of `docs/verification/2026-12-15-T2-003-rules.md` |
 | Phase 3 — Proctoring pack | Not started |
 | Phase 4 — SDSU pilot (CS + CY) | Not started |
 | Phase 5 — Commercial launch | Not started |
@@ -86,6 +86,8 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] Talk to a lawyer about the founder conflict of interest and IP before any SDSU contract talks (CEO confirmed he will) [CEO]
 - [ ] Check with HR / labour relations about ISA duty changes, surveys and the Proctor Score [CEO]
 - [ ] Survey questions for professors and ISAs — deliberately deferred [CEO + CTO]
+- [ ] Lawyer: trademark clearance for both app icon finalists, Keystone and Quarters (P-34); CEO picks one after [CEO]
+- [ ] HR / lawyer (from T2-003 legal review): which day CSU's workweek starts for the 20-hour limit; whether UAW 4123 needs notice of weekly/daily caps and late-drop records; what written instruction is needed to raise the 20-hour ceiling [CEO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
 
