@@ -48,13 +48,13 @@ const callers = {
 
 describe('weekly hours ledgers are closed to every client; only functions read and write them', () => {
   for (const [name, db] of Object.entries(callers)) {
-    it(`${name} cannot read a ledger document, list ledgers or query them across people`, async () => {
+    it(`[R-SEC-051] ${name} cannot read a ledger document, list ledgers or query them across people`, async () => {
       await assertFails(getDoc(doc(db(), LEDGER)));
       await assertFails(getDocs(collection(db(), 'orgs/o1/people/p1/ledgers')));
       await assertFails(getDocs(collectionGroup(db(), 'ledgers')));
     });
 
-    it(`${name} cannot create, replace, update or delete a ledger`, async () => {
+    it(`[R-SEC-051] ${name} cannot create, replace, update or delete a ledger`, async () => {
       await assertFails(setDoc(doc(db(), 'orgs/o1/people/p1/ledgers/2027-W11'), LEDGER_DOC));
       await assertFails(setDoc(doc(db(), LEDGER), { ...LEDGER_DOC, workMinutes: 0, entries: [] }));
       await assertFails(updateDoc(doc(db(), LEDGER), { workMinutes: 0 }));
@@ -62,7 +62,7 @@ describe('weekly hours ledgers are closed to every client; only functions read a
     });
   }
 
-  it('leaves the stored ledger untouched after every refused write', async () => {
+  it('[R-SEC-051] leaves the stored ledger untouched after every refused write', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await assertSucceeds(getDoc(doc(ctx.firestore(), LEDGER)));
     });

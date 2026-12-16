@@ -50,3 +50,22 @@ describe('FirestoreDocTx.create (emulator)', () => {
     expect((await db.doc(p).get()).exists).toBe(false);
   });
 });
+
+describe('FirestoreDocTx.list (emulator)', () => {
+  it('lists committed documents of one collection only, and writes stay buffered until commit', async () => {
+    const col = `orgs/o1/listcheck-${Date.now()}`;
+    await db.doc(`${col}/a`).set({ n: 1 });
+    await db.doc(`${col}/b`).set({ n: 2 });
+    await db.doc(`${col}/b/sub/x`).set({ n: 3 });
+    const seen = await runInTransaction(db, async (tx) => {
+      const before = await tx.list<{ n: number }>(col);
+      tx.set(`${col}/c`, { n: 4 });
+      return before;
+    });
+    expect(seen.map((d) => [d.id, d.data.n]).sort()).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ]);
+    expect((await db.doc(`${col}/c`).get()).data()).toEqual({ n: 4 });
+  });
+});

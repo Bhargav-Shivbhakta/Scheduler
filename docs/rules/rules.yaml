@@ -1278,7 +1278,7 @@
   design: ["engines/hours ledgerView"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-047
   rule: "The first write to a week's ledger snapshots every active unit's allocation, so later default changes never alter past weeks."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
@@ -1286,7 +1286,7 @@
   design: ["engines/hours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-048
   rule: "An allocation change is refused if allocated minutes across all units plus work minutes would exceed the soft limit, and a change to a past week is allowed only with reason correction."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
@@ -1294,7 +1294,7 @@
   design: ["engines/hours setAllocation"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-049
   rule: "An over-20 approval records the slot with the lowered allocation, and releasing or moving that slot out of the week restores the prior allocation in the same transaction."
   source: "docs/legal/reviews/2026-12-15-T2-006-hours.md"
@@ -1302,7 +1302,7 @@
   design: ["engines/hours lowerAllocationForApproval, restoreApprovalAllocation"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"

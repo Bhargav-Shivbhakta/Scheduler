@@ -65,6 +65,17 @@ export class FirestoreDocTx {
     this.creates.push([path, data]);
   }
 
+  /**
+   * Every document directly inside a collection, with its ID. A read, so it sees committed data
+   * only; buffered writes stay buffered until `flush`.
+   */
+  async list<T>(collectionPath: string): Promise<{ id: string; data: T }[]> {
+    if (ODD_SLASHES.test(collectionPath))
+      throw new Error('INVALID_PATH: no leading, trailing or doubled slash');
+    const snap = await this.tx.get(this.db.collection(collectionPath));
+    return snap.docs.map((d) => ({ id: d.id, data: fromFirestore<T>(d.data()) }));
+  }
+
   async findOne<T>(collectionPath: string, field: string, value: string) {
     const query = this.db.collection(collectionPath).where(field, '==', value).limit(1);
     const found = (await this.tx.get(query)).docs[0];
