@@ -686,6 +686,38 @@
   verify_by: [unit, integration]
   severity: critical
   status: implemented
+- id: R-SEC-052
+  rule: "Public slot documents never contain a worker's identity: every Booking write to a public slot records updatedBy as system."
+  source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
+  decision: T-35
+  design: ["engines/booking claim, hold, release"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-SEC-053
+  rule: "Unit admins read assignment and drop records only through audited functions; no client rule lets an admin read them directly."
+  source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
+  decision: T-35
+  design: ["platform/firebase/firestore.rules", "engines/booking reads"]
+  verify_by: [rules-test, unit]
+  severity: critical
+  status: designed
+- id: R-CLM-035
+  rule: "Claim attempts are limited per person to 10 in any 10 seconds; further attempts return RATE_LIMITED."
+  source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
+  decision: T-35
+  design: ["apps/functions slots.claim"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-EXM-036
+  rule: "An admin change releases an assignee only for a time conflict or an hour limit, never for weekly or daily claim caps."
+  source: "docs/legal/reviews/2026-12-16-T2-007-booking.md"
+  decision: T-35
+  design: ["engines/booking applyEventChange"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
