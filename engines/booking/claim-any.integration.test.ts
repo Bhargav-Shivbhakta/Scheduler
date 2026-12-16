@@ -15,6 +15,6 @@ describe('claimAny racing', () => {
     );
     expect(owners.sort()).toEqual(['w1', 'w2']);
     expect([slotPath(1), slotPath(2)]).toContain(mine.slotPath);
-    expect(w.sleeps).toEqual([]);
+    expect(w.sleeps).toEqual([0, 0]); // one start spread per claimant, never between slots
   });
 });

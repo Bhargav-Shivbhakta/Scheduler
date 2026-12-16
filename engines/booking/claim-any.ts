@@ -40,12 +40,23 @@ async function listCandidates(r: SnapshotReader, eventPath: string, pid: string,
 function ordered(list: Candidate[], random: () => number): Candidate[] {
   const rest = list.filter((c) => !c.mine);
   for (let i = rest.length - 1; i > 0; i -= 1) {
-    const r = random();
-    if (!(r >= 0 && r < 1)) throw invalidInput('The random number must be in [0, 1).');
-    const j = Math.floor(r * (i + 1));
+    const j = Math.floor(unit(random) * (i + 1));
     [rest[i], rest[j]] = [rest[j] as Candidate, rest[i] as Candidate];
   }
   return [...list.filter((c) => c.mine), ...rest];
+}
+
+/**
+ * Claimants who all arrive at the instant a slot opens are spread over this many milliseconds
+ * before their first try, so they do not all lock the same few slots together. This happens once;
+ * moving from one slot to the next never waits (T-36).
+ */
+export const START_SPREAD_MS = 100;
+
+function unit(random: () => number): number {
+  const r = random();
+  if (!(r >= 0 && r < 1)) throw invalidInput('The random number must be in [0, 1).');
+  return r;
 }
 
 type Attempt = { won: SlotResult } | { lost: boolean };
@@ -78,6 +89,7 @@ export async function claimAny(
   const ref = parseEventPath(eventPath);
   requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
   await takeClaimAttempt(who, runtime);
+  await runtime.sleep(Math.floor(unit(runtime.random) * START_SPREAD_MS));
   const lost = new Set<string>();
   let contended = new Set<string>();
   const list = () => runtime.snapshot((r) => listCandidates(r, eventPath, who.pid, nowMs(r.now)));

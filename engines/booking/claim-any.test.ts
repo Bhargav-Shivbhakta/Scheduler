@@ -78,14 +78,14 @@ describe('claimAny and contention', () => {
     w.contendAttempts.add(2);
     const r = await claimAny(w1, EVENT_PATH, w.runtime);
     expect(r.state).toBe('assigned');
-    expect(w.sleeps).toEqual([]);
+    expect(w.sleeps).toEqual([50]); // only the one start spread, never between slots
   });
 
   it('[R-CLM-036] contention on every slot ends in BUSY_RETRY, not SLOT_TAKEN', async () => {
     const w = makeWorld(['w1'], 2);
     for (const n of [2, 3, 4, 5]) w.contendAttempts.add(n);
     expect(await codeOf(claimAny(w1, EVENT_PATH, w.runtime))).toBe('BUSY_RETRY');
-    expect(w.sleeps).toEqual([]);
+    expect(w.sleeps).toEqual([50]); // only the one start spread, never between slots
   });
 
   it('[R-CLM-036] refuses a worker outside the unit, a bad path, a bad random source and a flood', async () => {
