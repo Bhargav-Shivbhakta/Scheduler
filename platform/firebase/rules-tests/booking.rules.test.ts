@@ -4,7 +4,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { claims, startEnv } from './rules-env';
 
 let env: RulesTestEnvironment;
@@ -16,7 +16,12 @@ beforeAll(async () => {
   env = await startEnv('demo-booking');
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, slot), { state: 'assigned', version: 2 });
+    await setDoc(doc(db, slot), {
+      state: 'assigned',
+      version: 2,
+      updatedBy: 'system',
+      holdUntil: null,
+    });
     await setDoc(doc(db, priv), { assigneeId: 'p1', hostIds: ['p4'], holdBy: null });
     await setDoc(doc(db, drop), { personId: 'p1', slotId: 's1', late: false });
     await setDoc(doc(db, 'orgs/o1/units/u1/memberships/p4'), { roles: ['host'], active: true });
@@ -54,11 +59,26 @@ describe('slots', () => {
   });
 });
 
+describe('public slot content', () => {
+  it('[R-SEC-052] a unit member reads a slot and finds no worker ID in it', async () => {
+    const snap = await assertSucceeds(getDoc(doc(as('o1', 'p5', { u1: 4 }), slot)));
+    const data = snap.data() ?? {};
+    expect(data['updatedBy']).toBe('system');
+    expect(Object.keys(data)).not.toContain('assigneeId');
+    expect(Object.keys(data)).not.toContain('holdBy');
+    expect(JSON.stringify(data)).not.toContain('p1');
+  });
+});
+
 describe('private assignment', () => {
-  it('[R-SEC-020] the assignee, the event host and the unit admin read it', async () => {
+  it('[R-SEC-020] the assignee and the event host read it', async () => {
     await assertSucceeds(getDoc(doc(as('o1', 'p1', { u1: 4 }), priv)));
     await assertSucceeds(getDoc(doc(as('o1', 'p4', { u1: 2 }), priv)));
-    await assertSucceeds(getDoc(doc(as('o1', 'p2', { u1: 1 }, true), priv)));
+  });
+
+  it('[R-SEC-053] a unit admin cannot read it directly, by token or by membership document', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }, true), priv)));
+    await assertFails(getDoc(doc(as('o1', 'p2', { u2: 1 }, true), priv)));
   });
 
   it('[R-SEC-020] another worker, a host of no such event, another unit or organization do not', async () => {
@@ -72,9 +92,9 @@ describe('private assignment', () => {
 });
 
 describe('drops', () => {
-  it('the person it is about and the unit admin read a drop; others and writers do not', async () => {
+  it('[R-SEC-053] the person it is about reads a drop; an admin, others and writers do not', async () => {
     await assertSucceeds(getDoc(doc(as('o1', 'p1', { u1: 4 }), drop)));
-    await assertSucceeds(getDoc(doc(as('o1', 'p2', { u1: 1 }, true), drop)));
+    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }, true), drop)));
     await assertFails(getDoc(doc(as('o1', 'p5', { u1: 4 }), drop)));
     await assertFails(getDoc(doc(as('o2', 'p1', { u1: 4 }), drop)));
     await assertFails(setDoc(doc(as('o1', 'p1', { u1: 4 }), drop), { late: true }));

@@ -27,3 +27,5 @@ export type {
   SlotState,
 } from './types';
 export type { BookingRuntime, BookingTx, TxScope } from './ports';
+export { readEventAssignments, readUnitDrops } from './admin-reads';
+export type { AssignmentRow, DropRow, ReadDeps } from './admin-reads';

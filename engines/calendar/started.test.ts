@@ -6,7 +6,7 @@ import { cancelEvent, updateEvent } from './update';
 import { DEFAULT_UNIT_POLICY } from '../rules';
 import {
   START,
-  POLICY_PATH,
+  UNIT_PATH,
   admin,
   codeOf,
   host,
@@ -17,6 +17,7 @@ import {
 } from './testing.fakes';
 import type { World } from './testing.fakes';
 
+const POLICY_PATH = `${UNIT_PATH}/policies/current`;
 const MIN = 60_000;
 const later = {
   startsAt: isoOf(START + 86_400_000),
@@ -101,7 +102,7 @@ it('[R-EXM-037] a missing or invalid check-in window refuses the change (fail cl
   for (const bad of [undefined, -1, 1.5, '30']) {
     const w = makeWorld();
     const path = await posted(w);
-    w.store.seed(POLICY_PATH, {
+    w.store.seed(`${UNIT_PATH}/policies/current`, {
       ...DEFAULT_UNIT_POLICY,
       ...(bad === undefined ? {} : { checkInWindow: bad }),
     });

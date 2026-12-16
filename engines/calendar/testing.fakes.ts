@@ -22,7 +22,6 @@ export const NOW = START - 20 * DAY;
 export const ORG = 'orgA';
 export const UNIT = 'u1';
 export const UNIT_PATH = `orgs/${ORG}/units/${UNIT}`;
-export const POLICY_PATH = `${UNIT_PATH}/policies/current`;
 export const OFFERING = `${UNIT_PATH}/offerings/off1`;
 export const ROOMS = [
   'room1',
@@ -142,7 +141,7 @@ export function makeWorld(): World {
     },
   };
   store.seed(`orgs/${ORG}/public/profile`, { name: 'Org A', timezone: 'America/Los_Angeles' });
-  store.seed(POLICY_PATH, { ...DEFAULT_UNIT_POLICY, checkInWindow: 30 });
+  store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 30 });
   for (const id of ROOMS) store.seed(`orgs/${ORG}/locations/${id}`, { name: id });
   store.seed(OFFERING, {
     hostIds: ['ph1', 'ph2'],
