@@ -15,7 +15,8 @@ export async function withRetry<T>(
   runtime: BookingRuntime,
   body: (scope: TxScope) => Promise<T>,
 ): Promise<T> {
-  for (let retry = 0; ; retry += 1) {
+  let retry = 0;
+  for (;;) {
     try {
       return await runtime.transact(body);
     } catch (error) {
@@ -25,6 +26,7 @@ export async function withRetry<T>(
       const jitter = runtime.random();
       if (!(jitter >= 0 && jitter < 1)) throw invalidInput('The jitter must be in [0, 1).');
       await runtime.sleep(Math.floor(Math.min(CAP_MS, BASE_MS * 2 ** retry) * (0.5 + jitter / 2)));
+      retry += 1;
     }
   }
 }

@@ -13,7 +13,6 @@ export interface EligibilityOptions {
   readonly now: number;
   /** Whether a pending survey blocks (claims) or not (holds and admin rechecks). */
   readonly surveyGate: boolean;
-  readonly mode?: 'claim' | 'approval';
 }
 
 /** Builds the one input object `checkEligibility` takes from what the transaction read. */
@@ -54,7 +53,6 @@ export function eligibilityInput(
     now: o.now,
     surveysEnabled: o.surveyGate && env.surveysEnabled,
     ...(env.ceilingMinutes === undefined ? {} : { hourCeilingMinutes: env.ceilingMinutes }),
-    ...(o.mode === undefined ? {} : { mode: o.mode }),
   };
 }
 

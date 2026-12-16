@@ -1,5 +1,6 @@
 import { invalidInput } from './errors';
 import { parseBooking } from './docs';
+import { bookedOf, noticeOf } from './held';
 import { loadBooking, loadEnv } from './load';
 import { bookingCollectionOf, parsePersonPath, parseUnitPath } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
@@ -30,8 +31,7 @@ async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promis
   const mine = env.assignment.assigneeId === pid && env.slot.state === 'assigned';
   if (!mine || now >= env.event.startsAt) return false;
   const person = await loadBooking(scope.tx, env, pid);
-  const booked = person.booking.assignments.find((a) => a.slotPath === slotPath);
-  const noticeMinutes = Math.max(0, Math.floor(((booked?.startsAt ?? now) - now) / 60_000));
+  const noticeMinutes = noticeOf(bookedOf(person, slotPath), now);
   const request = {
     env,
     person,

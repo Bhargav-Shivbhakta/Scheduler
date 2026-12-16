@@ -32,7 +32,6 @@ export interface ReleaseRequest {
 
 function withoutSlot(p: BookingState, slotPath: string, at: string, actorId: string): BookingDoc {
   const rest = p.booking.assignments.filter((a) => a.slotPath !== slotPath);
-  if (rest.length === p.booking.assignments.length) throw recordInvalid('booking');
   return {
     ...p.booking,
     assignments: rest,

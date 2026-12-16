@@ -97,6 +97,9 @@ async function openSlots(tx: CalendarTx, eventPath: string, ids: readonly string
     const path = `${slotsOf(eventPath)}/${id}`;
     const slot = parseSlot(await tx.get<unknown>(path));
     if (slot.state === 'open') continue;
+    // Only a closed slot opens here; `assigned` to `open` is a drop and belongs to Booking's release.
+    if (slot.state !== 'closed')
+      throw new BookingError('SLOT_STATE', 'Only a closed slot can be opened.');
     requireTransition(slot.state, 'open');
     tx.set(path, {
       ...slot,

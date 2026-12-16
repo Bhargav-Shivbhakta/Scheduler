@@ -31,7 +31,7 @@ export interface TrailWrite {
   readonly actorId: string;
   readonly action: string;
   readonly target: string;
-  readonly subjectId: string | null;
+  readonly subjectId: string;
   readonly before?: Record<string, unknown>;
   readonly after: Record<string, unknown>;
   /** One of `RELEASE_REASONS` when the entry is a release; never free text. */
@@ -53,7 +53,7 @@ export async function writeTrail(deps: TrailDeps, orgId: string, w: TrailWrite):
       after: w.after,
       ...(w.before === undefined ? {} : { before: w.before }),
       ...(w.reason === undefined ? {} : { reason: w.reason }),
-      ...(w.subjectId === null ? {} : { subjectIds: [w.subjectId] }),
+      subjectIds: [w.subjectId],
     },
     writeDeps,
   );
