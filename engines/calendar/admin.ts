@@ -1,0 +1,122 @@
+import { requireRole } from '../identity';
+import type { Ctx } from '../identity';
+import { checkVersion, requireLockedAndSettled, requireReason, startChange } from './change';
+import { CalendarError, invalidInput } from './errors';
+import { loadEvent, loadUnitPolicy } from './load';
+import { parseEventPath, unitPathOf } from './paths';
+import { CHANGE_PATCH_KEYS, parsePatch } from './patch';
+import type { CalendarDeps, CalendarTx, TrailDeps } from './ports';
+import { writeTrail } from './trail';
+import { EVENT_CATEGORY } from './trail';
+import { MS_PER_MINUTE, STUCK_MINUTES, type EventDoc, type EventResult } from './types';
+import { requireVersion } from './validate';
+
+async function loadForAdmin(ctx: Ctx, path: string, deps: CalendarDeps): Promise<EventDoc> {
+  const ref = parseEventPath(path);
+  requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'unit_admin');
+  const event = await loadEvent(deps.tx, path);
+  requireLockedAndSettled(event);
+  return event;
+}
+
+/**
+ * The unit admin moves a locked event (start, end or rooms). Only the unit admin may do this
+ * after the lock. The event goes to `changing` until Booking has rechecked its assignees.
+ */
+// @rule R-ACC-015
+// @rule R-EXM-016
+// @rule R-STF-013
+export async function adminUpdateEvent(
+  ctx: Ctx,
+  eventPath: string,
+  rawPatch: unknown,
+  rawVersion: unknown,
+  deps: CalendarDeps,
+): Promise<EventResult> {
+  const version = requireVersion(rawVersion);
+  const event = await loadForAdmin(ctx, eventPath, deps);
+  checkVersion(event, version);
+  const patch = parsePatch(rawPatch, CHANGE_PATCH_KEYS);
+  const policy = await loadUnitPolicy(deps.tx, parseEventPath(eventPath).orgId, event.unitId);
+  return startChange(deps, eventPath, event, { patch, reason: null }, { actorId: ctx.pid, policy });
+}
+
+/** The unit admin cancels a locked event; Booking releases every assignment, then completes it. */
+// @rule R-ACC-015
+// @rule R-EXM-016
+export async function adminCancelEvent(
+  ctx: Ctx,
+  eventPath: string,
+  rawReason: unknown,
+  rawVersion: unknown,
+  deps: CalendarDeps,
+): Promise<EventResult> {
+  const version = requireVersion(rawVersion);
+  const reason = requireReason(rawReason);
+  const event = await loadForAdmin(ctx, eventPath, deps);
+  checkVersion(event, version);
+  const policy = await loadUnitPolicy(deps.tx, parseEventPath(eventPath).orgId, event.unitId);
+  return startChange(deps, eventPath, event, { patch: null, reason }, { actorId: ctx.pid, policy });
+}
+
+/**
+ * Called by Booking when it has rechecked every assignee: `changing` becomes `locked` (or
+ * `cancelled` for a cancellation). `version` is the version the change produced; a newer
+ * change makes the call fail with VERSION_CONFLICT, so a late retry cannot undo it.
+ */
+export async function completeChange(
+  tx: CalendarTx,
+  eventPath: string,
+  version: number,
+  deps: TrailDeps,
+): Promise<EventResult> {
+  const ref = parseEventPath(eventPath);
+  const event = await loadEvent(tx, eventPath);
+  if (event.version !== requireVersion(version))
+    throw new CalendarError('VERSION_CONFLICT', 'This event changed again. Reload it.');
+  if (event.status !== 'changing') throw invalidInput('This event is not being changed.');
+  const now = deps.now().toISOString();
+  const next: EventDoc = {
+    ...event,
+    status: event.cancelling ? 'cancelled' : 'locked',
+    changingSince: null,
+    cancelling: false,
+    version: event.version + 1,
+    updatedAt: now,
+    updatedBy: 'system',
+  };
+  tx.set(eventPath, next);
+  const type = event.cancelling ? 'event.cancelled' : 'event.updated';
+  await writeTrail(deps, ref.orgId, {
+    actorId: 'system',
+    action: `${type}.completed`,
+    target: eventPath,
+    category: EVENT_CATEGORY,
+    before: { status: event.status, version: event.version },
+    after: { status: next.status, version: next.version },
+    event: { type, payload: { path: eventPath, unitId: ref.unitId, version: next.version } },
+  });
+  return { path: eventPath, event: next };
+}
+
+export interface ChangingEvent {
+  readonly path: string;
+  readonly status: string;
+  readonly changingSince: string | null;
+}
+
+/**
+ * Events that have been `changing` for more than 10 minutes. Pure: the caller loads the events
+ * and (in a later task) queues the alert.
+ */
+// @rule R-EXM-017
+export function findStuckChanges(events: readonly ChangingEvent[], now: Date): ChangingEvent[] {
+  const nowMs = now.getTime();
+  if (Number.isNaN(nowMs)) throw invalidInput('The time is not valid.');
+  return events.filter((e) => {
+    if (e.status !== 'changing') return false;
+    const since = Date.parse(e.changingSince ?? '');
+    if (Number.isNaN(since)) throw invalidInput('A changing event has no start time.');
+    return nowMs - since > STUCK_MINUTES * MS_PER_MINUTE;
+  });
+}

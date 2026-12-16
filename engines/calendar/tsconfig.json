@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "outDir": "dist", "rootDir": ".", "tsBuildInfoFile": "dist/.tsbuildinfo" },
+  "references": [{ "path": "../identity" }, { "path": "../rules" }, { "path": "../audit" }],
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"]
 }
