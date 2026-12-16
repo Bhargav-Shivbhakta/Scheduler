@@ -1,6 +1,6 @@
 import { record, recordRead } from '../audit';
 import type { AuditTx, Disclosure } from '../audit';
-import { isIdentityError, requireRole } from '../identity';
+import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
 import { parseAssignment } from './docs';
 import { invalidInput, recordInvalid } from './errors';
@@ -63,9 +63,7 @@ export function unwrapRead<T>(r: ReadResult<T>): T {
 }
 
 /** A refused admin read writes its own audit entry (T-37, as refused audit `list` calls do). */
-async function refuse(deps: ReadDeps, ctx: Ctx, target: string, error: unknown) {
-  if (!isIdentityError(error) || (error.code !== 'NOT_AUTHORIZED' && error.code !== 'MFA_REQUIRED'))
-    throw error;
+async function refuse(deps: ReadDeps, ctx: Ctx, target: string, error: Error) {
   // A path in another organization is never copied into this one's log.
   const own = target.startsWith(`orgs/${ctx.orgId}/`);
   const at = own ? target : `orgs/${ctx.orgId}`;
@@ -96,7 +94,7 @@ export async function readEventAssignments(
   try {
     requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'unit_admin');
   } catch (error) {
-    return refuse(deps, ctx, eventPath, error);
+    return refuse(deps, ctx, eventPath, error as Error);
   }
   const slots = await deps.tx.list<unknown>(slotsOf(eventPath));
   const rows: AssignmentRow[] = [];
@@ -175,7 +173,7 @@ export async function readUnitDrops(
   try {
     requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'unit_admin');
   } catch (error) {
-    return refuse(deps, ctx, unitPath, error);
+    return refuse(deps, ctx, unitPath, error as Error);
   }
   const listed = await deps.tx.listPage<unknown>(`${unitPath}/drops`, {
     where: { field: 'termId', equals: q.termId },

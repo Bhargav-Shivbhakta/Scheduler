@@ -39,11 +39,8 @@ async function runHook(world: World): Promise<void> {
   await hook();
 }
 
-export function makeWorld(workers: string[] = ['w1', 'w2'], slots = 2): World {
-  const store = new FakeStore();
-  seedWorld(store, workers, slots);
-  let n = 0;
-  const world: World = {
+function blankWorld(store: FakeStore): World {
+  return {
     store,
     clock: NOW,
     sleeps: [],
@@ -55,6 +52,13 @@ export function makeWorld(workers: string[] = ['w1', 'w2'], slots = 2): World {
     before: new Map(),
     runtime: undefined as never,
   };
+}
+
+export function makeWorld(workers: string[] = ['w1', 'w2'], slots = 2): World {
+  const store = new FakeStore();
+  seedWorld(store, workers, slots);
+  let n = 0;
+  const world = blankWorld(store);
   const runtime: BookingRuntime = {
     async transact<T>(fn: (scope: TxScope) => Promise<T>): Promise<T> {
       world.attempts += 1;
@@ -73,7 +77,7 @@ export function makeWorld(workers: string[] = ['w1', 'w2'], slots = 2): World {
       commit();
       return result;
     },
-    snapshot: (fn) => fn({ ...store.reader(), now: () => new Date(world.clock) }),
+    snapshot: (fn) => fn(store.reader(() => new Date(world.clock))),
     isContention: (e) => e instanceof ContentionError,
     sleep: (ms) => Promise.resolve(void world.sleeps.push(ms)),
     random: () => 0.5,

@@ -50,6 +50,17 @@ describe('audited admin reads', () => {
     expect(denied[0]).toMatchObject({ target: EVENT_PATH, categories: ['bookings'] });
     expect(reads(w)).toHaveLength(0);
   });
+});
+
+describe('audited admin reads (2)', () => {
+  it('[R-SEC-053] an admin who has not passed the second factor is refused and logged too', async () => {
+    const w = makeWorld(['w1'], 1);
+    const noMfa = { ...ctxOf('a1', 'worker'), mfaRequired: true };
+    expect(await codeOf(read(w, (d) => readEventAssignments(noMfa, EVENT_PATH, d)))).toBe(
+      'MFA_REQUIRED',
+    );
+    expect(trailDocs(w.store).audit).toMatchObject([{ action: 'read.denied', actorId: 'a1' }]);
+  });
 
   it('[R-SEC-053] a malformed request or caller throws and logs nothing', async () => {
     const w = makeWorld(['w1'], 1);
@@ -87,7 +98,9 @@ describe('audited drop reads', () => {
       'RECORD_INVALID',
     );
   });
+});
 
+describe('audited drop reads (2)', () => {
   it('[R-SEC-053] pages a history of more than 500 drops by term, never throwing', async () => {
     const w = makeWorld(['w1'], 1);
     const drop = (termId: string) => ({

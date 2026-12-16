@@ -64,8 +64,9 @@ export class FakeStore {
   }
 
   /** A read-only snapshot of committed documents (no read set, nothing to conflict with). */
-  reader() {
+  reader(now: () => Date) {
     return {
+      now,
       get: <T>(path: string) =>
         Promise.resolve(structuredClone(this.docs.get(path)) as T | undefined),
       listAll: <T>(col: string) =>
@@ -89,6 +90,28 @@ export class FakeStore {
     return { tx: this.txOver(buf), commit: () => this.commitBuffers(buf) };
   }
 
+  private rowsOf<T>(col: string, paths: string[]) {
+    return paths.map((p) => ({
+      id: p.slice(col.length + 1),
+      data: structuredClone(this.docs.get(p)) as T,
+    }));
+  }
+
+  /** The document paths of one page: ordered by ID, filtered by one field, after an ID, bounded. */
+  private page(col: string, o: PageOptions): string[] {
+    if (!Number.isSafeInteger(o.limit) || o.limit < 1 || o.limit > 500)
+      throw new Error('INVALID_LIMIT: 1 to 500');
+    const field = o.where?.field ?? '';
+    return this.children(col)
+      .filter((p) => o.afterId === undefined || p.slice(col.length + 1) > o.afterId)
+      .filter((p) => o.where === undefined || this.docField(p, field) === o.where.equals)
+      .slice(0, o.limit);
+  }
+
+  private docField(path: string, field: string): unknown {
+    return (this.docs.get(path) as Record<string, unknown>)[field];
+  }
+
   private txOver(buf: Buffers): Tx {
     const read = (path: string) => void buf.reads.set(path, this.versions.get(path) ?? 0);
     const put = (path: string, value: object | null) => bufferWrite(buf, path, value);
@@ -109,32 +132,12 @@ export class FakeStore {
         const ids = this.children(col);
         buf.listed.set(col, ids.join('|'));
         ids.forEach(read);
-        return Promise.resolve(
-          ids.map((p) => ({
-            id: p.slice(col.length + 1),
-            data: structuredClone(this.docs.get(p)) as T,
-          })),
-        );
+        return Promise.resolve(this.rowsOf<T>(col, ids));
       },
-      listPage: <T>(
-        col: string,
-        o: { where?: { field: string; equals: string }; afterId?: string; limit: number },
-      ) => {
-        if (!Number.isSafeInteger(o.limit) || o.limit < 1 || o.limit > 500)
-          throw new Error('INVALID_LIMIT: 1 to 500');
-        const rows = this.children(col)
-          .map((p) => ({ p, id: p.slice(col.length + 1) }))
-          .filter(({ id }) => o.afterId === undefined || id > o.afterId)
-          .filter(
-            ({ p }) =>
-              o.where === undefined ||
-              (this.docs.get(p) as Record<string, unknown>)[o.where.field] === o.where.equals,
-          )
-          .slice(0, o.limit);
-        rows.forEach(({ p }) => read(p));
-        return Promise.resolve(
-          rows.map(({ p, id }) => ({ id, data: structuredClone(this.docs.get(p)) as T })),
-        );
+      listPage: <T>(col: string, o: PageOptions) => {
+        const ids = this.page(col, o);
+        ids.forEach(read);
+        return Promise.resolve(this.rowsOf<T>(col, ids));
       },
       listMemberships: (orgId, pid) => {
         const found = this.memberships(orgId, pid);
@@ -171,6 +174,12 @@ function bufferWrite(buf: Buffers, path: string, value: object | null): void {
     throw new Error('PERMISSION_DENIED: write this only through the audit engine');
   if (buf.writes.has(path) || buf.creates.has(path)) throw new Error('DOUBLE_WRITE: ' + path);
   buf.writes.set(path, value === null ? null : structuredClone(value));
+}
+
+interface PageOptions {
+  where?: { field: string; equals: string };
+  afterId?: string;
+  limit: number;
 }
 
 const unitOf = (path: string): string => path.split('/')[3] as string;

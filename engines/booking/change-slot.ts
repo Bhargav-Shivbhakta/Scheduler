@@ -22,12 +22,10 @@ const NO_CLAIM_CAPS = { weeklyClaimCap: 1_000_000, dailyShiftCap: 1_000_000 } as
 
 /**
  * Why the worker no longer fits, as a fixed reason code, or null when they still do. The weekly
- * and daily claim caps limit new claims only: a move never releases for them (T-35).
+ * and daily claim caps limit new claims only: `recheck` turns them off (T-35, T-37).
  */
-// @rule R-EXM-036
 function lostBecause(v: Eligibility): ReleaseReason | null {
   if (v.ok) return v.needsOverCapRequest ? 'hours_limit' : null;
-  if (v.reason === 'WEEKLY_CAP' || v.reason === 'DAILY_CAP') return null;
   if (v.reason === 'HOUR_CAP_HARD') return 'hours_limit';
   return v.reason === 'TIME_CONFLICT' ? 'time_conflict' : 'eligibility_lost';
 }
@@ -37,6 +35,7 @@ function lostBecause(v: Eligibility): ReleaseReason | null {
  * not yet theirs, and when it stays in the same ledger week its old minutes leave the week's work.
  * Surveys never matter here (they only block new claims).
  */
+// @rule R-EXM-036
 // @rule R-EXM-039
 function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eligibility {
   const { timeZone, orgPolicy } = env;

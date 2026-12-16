@@ -123,3 +123,26 @@ describe('claimAny (R-CLM-038)', () => {
     expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2' });
   });
 });
+
+describe('claimAny candidates', () => {
+  it('[R-CLM-038] skips closed slots and returns the worker own checked-in slot', async () => {
+    const w = makeWorld(['w1', 'w2'], 3);
+    w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'closed' });
+    const r = await claimAny(w1, EVENT_PATH, { ...w.runtime, random: () => 0 });
+    expect(r.slotPath).not.toBe(slotPath(1));
+    w.store.seed(slotPath(3), { ...w.store.at(slotPath(3)), state: 'checked_in' });
+    w.store.seed(assignmentOf(3), {
+      assigneeId: 'w2',
+      hostIds: ['h1'],
+      claimedAt: null,
+      holdBy: null,
+    });
+    w.store.seed(assignmentOf(r.slotPath === slotPath(2) ? 2 : 3), {
+      assigneeId: 'w1',
+      hostIds: ['h1'],
+      claimedAt: null,
+      holdBy: null,
+    });
+    expect(await codeOf(claimAny(w2, EVENT_PATH, w.runtime))).toBe('OK');
+  });
+});

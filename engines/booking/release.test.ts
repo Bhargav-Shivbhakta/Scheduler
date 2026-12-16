@@ -19,6 +19,15 @@ import {
 import type { World } from './testing.fakes';
 
 const [w1, w2] = [ctxOf('w1'), ctxOf('w2')];
+const dropOf = (at: string, late: boolean) => ({
+  eventId: 'e1',
+  slotId: 's1',
+  personId: 'w1',
+  unitId: 'u1',
+  termId: 't1',
+  at,
+  late,
+});
 const drops = (w: World) => w.store.paths(`${UNIT_PATH}/drops/`).map((p) => w.store.at(p));
 
 async function claimed(): Promise<World> {
@@ -60,17 +69,7 @@ describe('releaseSlot (1/3)', () => {
     const w = await claimed();
     w.clock = START - 23 * 3_600_000;
     await releaseSlot(w1, slotPath(1), w.runtime);
-    expect(drops(w)).toEqual([
-      {
-        eventId: 'e1',
-        slotId: 's1',
-        personId: 'w1',
-        unitId: 'u1',
-        termId: 't1',
-        at: iso(w.clock),
-        late: true,
-      },
-    ]);
+    expect(drops(w)).toEqual([dropOf(iso(w.clock), true)]);
   });
 });
 
@@ -78,17 +77,7 @@ describe('releaseSlot (2/3)', () => {
   it('[R-DRP-010] stores one drop record with event, slot, person, time and late flag', async () => {
     const w = await claimed();
     await releaseSlot(w1, slotPath(1), w.runtime);
-    expect(drops(w)).toEqual([
-      {
-        eventId: 'e1',
-        slotId: 's1',
-        personId: 'w1',
-        unitId: 'u1',
-        termId: 't1',
-        at: iso(NOW),
-        late: false,
-      },
-    ]);
+    expect(drops(w)).toEqual([dropOf(iso(NOW), false)]);
   });
 
   it('[R-DRP-005] a drop exactly 24 hours before the start is not late', async () => {

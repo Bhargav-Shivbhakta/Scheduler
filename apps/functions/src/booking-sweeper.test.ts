@@ -12,6 +12,12 @@ const row = (n: number, min: number): ChangingRow => ({
   version: 4,
 });
 
+const EMPTY_READER = {
+  get: () => Promise.resolve(undefined),
+  listAll: () => Promise.resolve([]),
+  now: () => new Date(0),
+};
+
 /** A runtime whose first read is recorded; the transaction then stops. */
 function runtime(reads: string[]): BookingRuntime {
   return {
@@ -22,12 +28,7 @@ function runtime(reads: string[]): BookingRuntime {
         now: () => NOW,
         newId: () => 'x',
       }),
-    snapshot: (fn) =>
-      fn({
-        get: () => Promise.resolve(undefined),
-        listAll: () => Promise.resolve([]),
-        now: () => new Date(0),
-      }),
+    snapshot: (fn) => fn(EMPTY_READER),
     isContention: () => false,
     sleep: () => Promise.resolve(),
     random: () => 0.5,
@@ -42,12 +43,8 @@ describe('sweepStuckChanges', () => {
     };
     const reads: string[] = [];
     const logged: [string, unknown][] = [];
-    const out = await sweepStuckChanges(
-      source,
-      runtime(reads),
-      NOW,
-      (m, d) => void logged.push([m, d]),
-    );
+    const log = (m: string, d: unknown) => void logged.push([m, d]);
+    const out = await sweepStuckChanges(source, runtime(reads), NOW, log);
     expect(out).toEqual({ retried: 0, failed: 2, missing: 1, skipped: 0 });
     expect(logged.map(([m]) => m)).toEqual([
       'sweeper: retry failed',
@@ -57,7 +54,9 @@ describe('sweepStuckChanges', () => {
     expect(JSON.stringify(logged)).not.toContain('stop');
     expect(reads.map((p) => p.split('/').pop())).toEqual(['e2', 'e4']);
   });
+});
 
+describe('sweepStuckChanges (2)', () => {
   it('[R-EXM-038] nothing changing means nothing to do', async () => {
     const source: SweepSource = {
       changing: () => Promise.resolve([]),
