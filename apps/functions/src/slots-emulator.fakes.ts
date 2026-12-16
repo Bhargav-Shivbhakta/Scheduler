@@ -25,6 +25,8 @@ export function database(): Firestore {
 
 export async function seed(workers: number, slots: number): Promise<string[]> {
   const db = database();
+  // Emulator only: start from an empty organization so earlier runs leave no ledgers behind.
+  await db.recursiveDelete(db.doc('orgs/o1'));
   const ids = Array.from({ length: workers }, (_, i) => `w${i + 1}`);
   const docs = [...orgDocs(), ...eventDocs(slots), ...ids.flatMap(workerDocs)];
   await Promise.all(docs.map(([path, data]) => db.doc(path).set(data)));
