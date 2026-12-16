@@ -38,7 +38,13 @@ describe('upsertPeopleFromRoster', () => {
     const m = await w.store.get<{ roles: string[]; active: boolean }>(
       `orgs/orgA/units/u1/memberships/${created?.id}`,
     );
-    expect(m).toMatchObject({ roles: ['worker'], active: true });
+    // [R-HRS-051] a new membership carries the organization and person IDs
+    expect(m).toMatchObject({
+      roles: ['worker'],
+      active: true,
+      orgId: 'orgA',
+      personId: created?.id,
+    });
   });
   it('[R-ACC-006] is idempotent: a second run changes and emits nothing', async () => {
     await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
@@ -135,6 +141,8 @@ describe('deriveHostsFromSchedule', () => {
     const p = await w.store.findOne('orgs/orgA/people', 'emailLower', 'teacher@a.test');
     expect(await w.store.get(`orgs/orgA/units/u1/memberships/${p?.id}`)).toMatchObject({
       roles: ['host'],
+      orgId: 'orgA',
+      personId: p?.id, // [R-HRS-051]
     });
   });
   it('[R-ACC-005] adds host next to an existing worker role, once', async () => {
@@ -143,6 +151,8 @@ describe('deriveHostsFromSchedule', () => {
     expect(first.value).toEqual({ added: 0, changed: 1, unchanged: 0 });
     expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({
       roles: ['worker', 'host'],
+      orgId: 'orgA',
+      personId: 'pw1', // [R-HRS-051] an updated membership gets them too
     });
     const second = await w.run((d) =>
       deriveHostsFromSchedule(admin, 'orgs/orgA/units/u1', both, d),

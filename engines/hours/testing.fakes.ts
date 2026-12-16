@@ -31,8 +31,17 @@ export class FakeStore {
   private writes: (() => void)[] = [];
   private creates: [string, object][] = [];
 
+  /**
+   * Stores a document. A membership gets `orgId` and `personId` from its path unless the test
+   * sets them, as the Identity engine writes them on every membership (T-32).
+   */
   seed(path: string, data: object): void {
-    this.docs.set(path, structuredClone(data));
+    const m = /^orgs\/([^/]+)\/units\/[^/]+\/memberships\/([^/]+)$/.exec(path);
+    const plain = typeof data === 'object' && data !== null && !Array.isArray(data);
+    this.docs.set(
+      path,
+      structuredClone(m && plain ? { orgId: m[1], personId: m[2], ...data } : data),
+    );
   }
 
   at<T = Record<string, unknown>>(path: string): T | undefined {
@@ -56,16 +65,13 @@ export class FakeStore {
         const copy = structuredClone(data);
         this.writes.push(() => void this.docs.set(path, copy));
       },
-      // Like the adapter: one collection-group read of this organization's memberships found by
-      // document ID, never by listing unit documents, so a missing unit document hides nothing.
+      // Like the adapter: a collection-group query on `memberships` where orgId and personId
+      // match, never a listing of unit documents. Only matching documents are read.
       listMemberships: (orgId, pid) => {
-        const base = `orgs/${orgId}/units`;
-        const low = `${base}/-/memberships/-`;
-        const high = `${base}/${'z'.repeat(64)}/memberships/${'z'.repeat(64)}`;
-        const found = [...this.docs.entries()].filter(
-          ([p]) =>
-            p >= low && p <= high && p.split('/').at(-2) === 'memberships' && p.endsWith(`/${pid}`),
-        );
+        const found = [...this.docs.entries()].filter(([p, d]) => {
+          const m = d as { orgId?: unknown; personId?: unknown };
+          return p.split('/').at(-2) === 'memberships' && m.orgId === orgId && m.personId === pid;
+        });
         for (const [p] of found) this.readPaths.push(p);
         return Promise.resolve(
           found.map(([p, d]) => ({ unitId: p.split('/')[3] as string, data: structuredClone(d) })),

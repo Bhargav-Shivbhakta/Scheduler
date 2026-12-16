@@ -71,17 +71,27 @@ describe('FirestoreDocTx.list (emulator)', () => {
 });
 
 describe('FirestoreDocTx.listMemberships (emulator)', () => {
-  it('[R-HRS-051] counts a membership whose unit document is missing, in this organization only', async () => {
+  it('[R-HRS-051] counts a membership whose unit document is missing and never reads another person', async () => {
     const org = `lm${Date.now()}`;
-    const member = { roles: ['worker'], active: true, defaultGradingMinutesPerWeek: 300 };
+    const member = (orgId: string, personId: string) => ({
+      orgId,
+      personId,
+      roles: ['worker'],
+      active: true,
+      defaultGradingMinutesPerWeek: 300,
+    });
     await db.doc(`orgs/${org}/units/u1`).set({ name: 'has a unit document' });
-    await db.doc(`orgs/${org}/units/u1/memberships/p1`).set(member);
-    await db.doc(`orgs/${org}/units/u2/memberships/p1`).set(member); // no unit document
-    await db.doc(`orgs/${org}/units/u2/memberships/p2`).set(member); // someone else
-    await db.doc(`orgs/${org}x/units/u9/memberships/p1`).set(member); // another organization
-    const found = await runInTransaction(db, (tx) => tx.listMemberships(org, 'p1'));
-    expect(found.map((m) => m.unitId).sort()).toEqual(['u1', 'u2']);
+    await db.doc(`orgs/${org}/units/u1/memberships/p1`).set(member(org, 'p1'));
+    await db.doc(`orgs/${org}/units/u2/memberships/p1`).set(member(org, 'p1')); // no unit document
+    await db.doc(`orgs/${org}/units/u2/memberships/p2`).set(member(org, 'p2')); // someone else
+    await db.doc(`orgs/${org}x/units/u9/memberships/p1`).set(member(`${org}x`, 'p1')); // other org
+    const { found, readIds } = await runInTransaction(db, async (tx) => {
+      const rows = await tx.listMemberships(org, 'p1');
+      return { found: rows, readIds: rows.map((r) => r.data.personId) };
+    });
+    expect(found.map((r) => r.unitId).sort()).toEqual(['u1', 'u2']);
     expect(found[0]?.data).toMatchObject({ defaultGradingMinutesPerWeek: 300 });
+    expect(readIds).toEqual(['p1', 'p1']); // only this person's memberships came back
     expect(await runInTransaction(db, (tx) => tx.listMemberships(org, 'nobody'))).toEqual([]);
   });
 });

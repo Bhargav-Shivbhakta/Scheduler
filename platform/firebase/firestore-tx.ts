@@ -1,9 +1,11 @@
-import { FieldPath, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
 
 /** Plain shape of one membership read (platform stays free of engine types). */
 export interface MembershipRead {
   readonly unitId: string;
   readonly data: {
+    readonly orgId: string;
+    readonly personId: string;
     readonly roles: ('unit_admin' | 'host' | 'worker')[];
     readonly active: boolean;
     readonly createdAt: string;
@@ -86,27 +88,23 @@ export class FirestoreDocTx {
 
   /**
    * The person's membership document in every unit of the organization, found by one
-   * collection-group query on `memberships` bounded to this organization's paths, never by
-   * listing unit documents: a unit document that is missing or deleted cannot hide a membership
-   * (R-HRS-051). Document IDs here are 1 to 64 characters of `A-Za-z0-9_-`, so the bounds
-   * below hold every membership of the organization; the person is then picked by ID.
+   * collection-group query on `memberships` where `orgId` and `personId` match (both are written
+   * on every membership by the Identity engine; composite index in `firestore.indexes.json`).
+   * It never lists unit documents, so a missing or deleted unit document cannot hide a
+   * membership (R-HRS-051), and it reads nobody else's memberships, so a claim transaction stays
+   * small and does not conflict with unrelated membership changes.
    */
   // @rule R-HRS-051
   async listMemberships(orgId: string, pid: string): Promise<MembershipRead[]> {
-    const base = `orgs/${orgId}/units`;
-    const low = `${base}/-/memberships/-`;
-    const high = `${base}/${'z'.repeat(64)}/memberships/${'z'.repeat(64)}`;
     const query = this.db
       .collectionGroup('memberships')
-      .where(FieldPath.documentId(), '>=', low)
-      .where(FieldPath.documentId(), '<=', high);
+      .where('orgId', '==', orgId)
+      .where('personId', '==', pid);
     const snap = await this.tx.get(query);
-    return snap.docs
-      .filter((d) => d.id === pid && d.ref.path.startsWith(`${base}/`))
-      .map((d) => ({
-        unitId: (d.ref.parent.parent as { id: string }).id,
-        data: fromFirestore<MembershipRead['data']>(d.data()),
-      }));
+    return snap.docs.map((d) => ({
+      unitId: (d.ref.parent.parent as { id: string }).id,
+      data: fromFirestore<MembershipRead['data']>(d.data()),
+    }));
   }
 
   /** Applies the buffered writes; call once, after the last read. */
