@@ -151,3 +151,11 @@ describe('holdSlot (4/4)', () => {
     );
   });
 });
+
+describe('holdSlot and checked-in slots', () => {
+  it('a checked-in slot cannot be held: it counts as taken', async () => {
+    const w = surveyWorld();
+    w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'checked_in' });
+    expect(await codeOf(holdSlot(w1, slotPath(1), w.runtime))).not.toBe('OK');
+  });
+});

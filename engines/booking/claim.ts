@@ -1,5 +1,7 @@
 import { addWork } from '../hours';
 import type { Ctx } from '../identity';
+import { requireOpenAndFree } from './precheck';
+import { takeClaimAttempt } from './rate-limit';
 import { requireEligible, eligibilityInput } from './eligibility';
 import { BookingError } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
@@ -127,9 +129,15 @@ async function writeClaim(
 }
 
 /** One attempt of flow 4, inside the transaction the caller opened. */
-async function claimOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<SlotResult> {
+export async function claimOnce(
+  ctx: Ctx,
+  slotPath: string,
+  scope: TxScope,
+  ownHoldOnly = false,
+): Promise<SlotResult> {
   const ref = parseSlotPath(slotPath);
   requireUnitRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'worker');
+  await requireOpenAndFree(scope.tx, slotPath, ctx.pid, nowMs(scope.now), ownHoldOnly);
   const env = await loadEnv(scope.tx, slotPath);
   if (held(env, ctx.pid))
     return {
@@ -164,12 +172,17 @@ function requireNotHost(env: Env, pid: string): void {
  * caller gets BUSY_RETRY. Claiming a slot you already hold returns it unchanged.
  */
 // @rule R-CLM-013, R-CLM-019, R-CLM-020
-export function claimSlot(
+export async function claimSlot(
   ctx: unknown,
   slotPath: string,
   runtime: BookingRuntime,
+  options: { readonly ownHoldOnly?: boolean } = {},
 ): Promise<SlotResult> {
   const who = checkCtx(ctx);
-  parseSlotPath(slotPath);
-  return withRetry(runtime, (scope) => claimOnce(who, slotPath, scope));
+  const ref = parseSlotPath(slotPath);
+  requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
+  await takeClaimAttempt(who, runtime);
+  return withRetry(runtime, (scope) =>
+    claimOnce(who, slotPath, scope, options.ownHoldOnly === true),
+  );
 }

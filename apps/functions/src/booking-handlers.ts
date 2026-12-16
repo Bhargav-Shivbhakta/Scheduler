@@ -26,6 +26,7 @@ const CODES = {
   HOLD_NOT_ALLOWED: 'failed-precondition',
   SLOT_STATE: 'failed-precondition',
   BUSY_RETRY: 'aborted',
+  RATE_LIMITED: 'resource-exhausted',
 } as const;
 
 /** Maps an engine error to a callable error; `appCode` and `reason` let the app show the screen. */

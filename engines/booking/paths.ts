@@ -65,3 +65,5 @@ export const membershipPathOf = (orgId: string, unitId: string, pid: string): st
 
 /** The slot IDs are `s1..sN`; anything else is not a slot this engine created. */
 export const isSlotId = (id: unknown): id is string => isId(id) && /^s[1-9]\d{0,3}$/.test(id);
+export const rateLimitPathOf = (orgId: string, pid: string): string =>
+  `orgs/${orgId}/people/${pid}/claimRate/current`;

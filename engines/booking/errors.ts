@@ -14,7 +14,8 @@ export type BookingErrorCode =
   | 'NEEDS_OVER_CAP_REQUEST'
   | 'HOLD_NOT_ALLOWED'
   | 'SLOT_STATE'
-  | 'BUSY_RETRY';
+  | 'BUSY_RETRY'
+  | 'RATE_LIMITED';
 
 /** A refusal reason from Rules (`NOT_ELIGIBLE`) or from `checkHold` (`HOLD_NOT_ALLOWED`). */
 export type BookingReason = EligibilityReason | 'NO_PENDING_SURVEY' | 'OUTSIDE_WINDOW' | string;

@@ -33,6 +33,7 @@ const booked = (w: World, pid: string) =>
 describe('claim races and retries (1/2)', () => {
   it('[R-CLM-016] when two workers race for the last slot exactly one wins and the other gets SLOT_TAKEN', async () => {
     const w = makeWorld(['w1', 'w2'], 1);
+    w.interfereSkip = 1;
     w.interfere = async () => void (await claimSlot(w2, slotPath(1), w.runtime));
     const e = await errorOf(claimSlot(w1, slotPath(1), w.runtime));
     expect(e.code).toBe('SLOT_TAKEN');
@@ -44,6 +45,7 @@ describe('claim races and retries (1/2)', () => {
 
   it('a retry reads everything again: a busy time added during the first attempt is seen by the second', async () => {
     const w = makeWorld(['w1'], 1);
+    w.interfereSkip = 1;
     w.interfere = () => {
       const busy = [{ kind: 'once', startsAt: START - 600_000, endsAt: START + 600_000 }];
       w.store.seed(bookingOf('w1'), emptyBooking({ busyIntervals: busy, version: 2 }));
@@ -51,7 +53,7 @@ describe('claim races and retries (1/2)', () => {
     };
     const e = await errorOf(claimSlot(w1, slotPath(1), w.runtime));
     expect(e).toMatchObject({ code: 'NOT_ELIGIBLE', reason: 'TIME_CONFLICT' });
-    expect(w.attempts).toBe(2);
+    expect(w.attempts).toBe(3);
     expect(w.sleeps).toHaveLength(1);
   });
 
@@ -69,6 +71,7 @@ describe('claim races and retries (2/2)', () => {
   it('[R-CLM-022] one worker can never end up on two overlapping slots, even racing', async () => {
     const w = makeWorld(['w1'], 1);
     seedEvent(w.store, 'e2', START + 30 * 60_000);
+    w.interfereSkip = 1;
     w.interfere = async () => void (await claimSlot(w1, slotPath(1, 'e2'), w.runtime));
     const e = await errorOf(claimSlot(w1, slotPath(1), w.runtime));
     expect(e).toMatchObject({ code: 'NOT_ELIGIBLE', reason: 'TIME_CONFLICT' });

@@ -120,8 +120,11 @@ export class FakeStore {
       else this.docs.set(p, d);
       this.bump(p);
     }
-    const n = buf.writes.size + buf.creates.size;
-    if (n > 0) this.commits.push([...buf.writes.keys(), ...buf.creates.keys()]);
+    // The per-person claim counter is bookkeeping, not part of what a claim writes.
+    const keys = [...buf.writes.keys(), ...buf.creates.keys()].filter(
+      (p) => !p.includes('/claimRate/'),
+    );
+    if (keys.length > 0) this.commits.push(keys);
   }
 }
 

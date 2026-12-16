@@ -111,12 +111,14 @@ describe('claimSlot (3/5)', () => {
 
   it('fails closed on malformed context and paths', async () => {
     const w = makeWorld();
-    expect(() => claimSlot(undefined, slotPath(1), w.runtime)).toThrow(/caller context/);
-    expect(() => claimSlot({ orgId: 'o1', pid: 'w1' }, slotPath(1), w.runtime)).toThrow(
+    await expect(claimSlot(undefined, slotPath(1), w.runtime)).rejects.toThrow(/caller context/);
+    await expect(claimSlot({ orgId: 'o1', pid: 'w1' }, slotPath(1), w.runtime)).rejects.toThrow(
       /caller context/,
     );
-    expect(() => claimSlot(w1, 'orgs/o1/units/u1/events/e1', w.runtime)).toThrow(/slot path/);
-    expect(() => claimSlot(w1, 'orgs/o1/units/u1/events/e1/slots/../x', w.runtime)).toThrow(
+    await expect(claimSlot(w1, 'orgs/o1/units/u1/events/e1', w.runtime)).rejects.toThrow(
+      /slot path/,
+    );
+    await expect(claimSlot(w1, 'orgs/o1/units/u1/events/e1/slots/../x', w.runtime)).rejects.toThrow(
       /slot path/,
     );
   });
