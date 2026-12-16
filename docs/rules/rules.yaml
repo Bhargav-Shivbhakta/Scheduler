@@ -2531,7 +2531,7 @@
   severity: critical
   status: designed
 - id: R-PRV-023
-  rule: "Audit entries and domain event payloads are rejected if any key is on the deny-list (code, token, secret, hmac, password, employeeId, studentName, studentId, grade), matched case-insensitively ignoring '_' and '-'."
+  rule: "Audit entries and domain event payloads are rejected if any normalized key (lower-cased, '_' and '-' removed) contains a deny-list term: code, token, secret, hmac, password, employeeid, student, grade, visa, immigration, disability, accommodation, medical, diagnosis."
   source: "docs/tasks/T2-004-audit-engine.md"
   decision: T-21
   design: ["engines/audit validate"]
