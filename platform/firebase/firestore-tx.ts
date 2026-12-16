@@ -29,6 +29,7 @@ export function fromFirestore<T>(data: unknown): T {
  */
 export class FirestoreDocTx {
   private readonly pending: [string, object][] = [];
+  private readonly creates: [string, object][] = [];
 
   constructor(
     private readonly db: Firestore,
@@ -42,6 +43,16 @@ export class FirestoreDocTx {
 
   set(path: string, data: object): void {
     this.pending.push([path, data]);
+  }
+
+  /**
+   * Buffered write of a NEW document: the commit fails if it already exists (Firestore
+   * `create`), so audit entries and events can never be overwritten. A second create of the
+   * same path in one transaction throws at once.
+   */
+  create(path: string, data: object): void {
+    if (this.creates.some(([p]) => p === path)) throw new Error('ALREADY_EXISTS: ' + path);
+    this.creates.push([path, data]);
   }
 
   async findOne<T>(collectionPath: string, field: string, value: string) {
@@ -72,6 +83,8 @@ export class FirestoreDocTx {
   flush(): void {
     for (const [path, data] of this.pending) this.tx.set(this.db.doc(path), data);
     this.pending.length = 0;
+    for (const [path, data] of this.creates) this.tx.create(this.db.doc(path), data);
+    this.creates.length = 0;
   }
 }
 

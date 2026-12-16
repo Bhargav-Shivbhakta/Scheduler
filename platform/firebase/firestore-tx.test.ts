@@ -44,6 +44,7 @@ function fake(docs: Docs) {
         refs.map((r) => ({ exists: docs[r.path] !== undefined, data: () => docs[r.path], ref: r })),
       ),
     set: (r: { path: string }, data: object) => writes.push([r.path, data]),
+    create: (r: { path: string }, data: object) => writes.push([`create ${r.path}`, data]),
   };
   const db = {
     doc: makeRef,
@@ -102,6 +103,24 @@ describe('FirestoreDocTx', () => {
     });
     expect(out).toBe('done');
     expect(f.writes).toEqual([['orgs/o1/b', { y: 2 }]]);
+  });
+});
+
+describe('FirestoreDocTx.create', () => {
+  it('buffers a create until flush and refuses a second create of the same path', () => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    t.create('orgs/o1/audit/a1', { x: 1 });
+    expect(writes).toEqual([]);
+    expect(() => t.create('orgs/o1/audit/a1', { x: 2 })).toThrow(/ALREADY_EXISTS/);
+    t.create('orgs/o1/audit/a2', { x: 3 });
+    t.flush();
+    expect(writes).toEqual([
+      ['create orgs/o1/audit/a1', { x: 1 }],
+      ['create orgs/o1/audit/a2', { x: 3 }],
+    ]);
+    t.flush();
+    expect(writes).toHaveLength(2);
   });
 });
 
