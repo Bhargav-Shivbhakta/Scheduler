@@ -70,7 +70,7 @@ it('[R-EXM-001] the slot count grows and shrinks with extra slots and rooms', as
   expect(rooms.event.requiredSlots).toBe(3);
 });
 
-it('[R-EXM-001] a move into the lock window locks it in the same transaction as short notice', async () => {
+it('[R-EXM-001] [R-EXM-027] a move into the lock window locks it in the same transaction as short notice', async () => {
   const w = makeWorld();
   const { path } = await posted(w);
   w.clock = START - 8 * DAY;

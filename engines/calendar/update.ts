@@ -94,6 +94,7 @@ function editedEvent(
  */
 // @rule R-EXM-001
 // @rule R-EXM-020
+// @rule R-EXM-027
 export async function updateEvent(
   ctx: Ctx,
   eventPath: string,

@@ -60,6 +60,7 @@ function checkedSlotPaths(orgId: string, paths: readonly string[]): string[] {
  * slot the worker already holds is still saved; the result lists those slots.
  */
 // @rule R-CLM-023
+// @rule R-EXM-029
 export async function addBusyBlock(
   ctx: Ctx,
   rawInput: unknown,

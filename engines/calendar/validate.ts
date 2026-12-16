@@ -29,6 +29,7 @@ export function requireInstant(v: unknown, what: string): number {
   return ms;
 }
 
+// @rule R-EXM-029
 export function requireCount(v: unknown, what: string, min: number, max: number): number {
   if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < min || v > max)
     throw invalidInput(`The ${what} must be a whole number from ${min} to ${max}.`);
@@ -46,6 +47,7 @@ export function requireKind(v: unknown): string {
 }
 
 /** One to MAX_LOCATIONS distinct location IDs. */
+// @rule R-EXM-029
 export function requireLocations(v: unknown): string[] {
   if (!Array.isArray(v) || v.length < 1 || v.length > MAX_LOCATIONS)
     throw invalidInput(`Choose 1 to ${MAX_LOCATIONS} locations.`);
@@ -60,6 +62,7 @@ export function requireVersion(v: unknown): number {
 }
 
 /** An event must end after it starts and last at most one day. */
+// @rule R-EXM-029
 export function requireSpan(startsAt: number, endsAt: number): void {
   const minutes = (endsAt - startsAt) / 60_000;
   if (!(minutes > 0) || minutes > MAX_EVENT_MINUTES)

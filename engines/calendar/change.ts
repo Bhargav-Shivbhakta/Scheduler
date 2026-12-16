@@ -20,6 +20,7 @@ export const CANCEL_REASONS = [
   'other',
 ] as const;
 
+// @rule R-EXM-028
 export function requireReason(v: unknown): string {
   if (typeof v !== 'string' || !(CANCEL_REASONS as readonly string[]).includes(v))
     throw invalidInput('The reason is not one of the accepted reasons.');
@@ -34,6 +35,7 @@ export function checkVersion(event: EventDoc, version: number): void {
 }
 
 /** Refuses an event that is already being changed or is finished. */
+// @rule R-EXM-031
 export function requireLockedAndSettled(event: EventDoc): void {
   if (event.status === 'changing')
     throw new CalendarError('EVENT_CHANGING', 'This event is being changed. Try again shortly.');
@@ -43,6 +45,7 @@ export function requireLockedAndSettled(event: EventDoc): void {
     throw new CalendarError('EVENT_NOT_LOCKED', 'This event is not locked yet.');
 }
 
+// @rule R-EXM-030
 function patched(e: EventDoc, p: EventPatch, policy: UnitPolicy, now: Date): EventDoc {
   const t = mergedTimes(e, p);
   if (t.startsAt <= now.getTime()) throw invalidInput('An event cannot be moved into the past.');

@@ -88,6 +88,18 @@ it('[R-EXM-009] [R-EXM-012] [R-EXM-014] short notice: locked at posting, host co
   );
 });
 
+it('[R-EXM-027] a host move into the lock window locks and opens slots in one transaction, short notice applied', async () => {
+  const w = makeWorld();
+  const { path } = await run(w, () => createEvent(host, post(), w.deps));
+  w.clock = START - 8 * DAY;
+  const soon = START - 2 * DAY;
+  const patch = { startsAt: isoOf(soon), endsAt: isoOf(soon + 3_600_000) };
+  const { event } = await run(w, () => updateEvent(host, path, patch, 1, w.deps));
+  expect(event).toMatchObject({ status: 'locked', shortNotice: true, alertsSent: [] });
+  expect(w.slots.named('openSlots')).toHaveLength(1);
+  expect(trail(w).types).toContain('event.locked');
+});
+
 it('[R-EXM-009] [R-EXM-003] a failed audit write rolls the whole short-notice post back', async () => {
   const w = makeWorld();
   w.clock = START - 2 * DAY;
