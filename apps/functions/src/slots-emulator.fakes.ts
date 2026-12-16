@@ -57,11 +57,27 @@ function observed(rt: BookingRuntime, tally: Tally): BookingRuntime {
     ...rt,
     async transact(fn) {
       const t0 = Date.now();
+      let first = '';
+      const seen =
+        <A extends unknown[], R>(f: (...a: A) => R) =>
+        (...a: A): R => {
+          first ||= String(a[0]).replace(/w\d+/g, 'w#');
+          return f(...a);
+        };
       try {
-        return await rt.transact(fn);
+        return await rt.transact((scope) =>
+          fn({
+            ...scope,
+            tx: {
+              ...scope.tx,
+              get: seen(scope.tx.get) as never,
+              list: seen(scope.tx.list) as never,
+            },
+          }),
+        );
       } catch (e) {
         const x = e as { code?: unknown; name?: string; reason?: string };
-        const key = `${String(x.code ?? x.name)}${x.reason ? '/' + x.reason : ''}`;
+        const key = `${String(x.code ?? x.name)}${x.reason ? '/' + x.reason : ''} first=${first}`;
         const row = (tally.txFailures[key] ??= { count: 0, totalMs: 0 });
         row.count += 1;
         row.totalMs += Date.now() - t0;
