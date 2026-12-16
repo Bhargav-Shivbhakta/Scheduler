@@ -50,6 +50,31 @@ const bad: [string, unknown][] = [
       entries: Array.from({ length: 51 }, (_, i) => entry(i + 1, 1)),
     }),
   ],
+  ['admin change times that are a list', ledgerDoc({ adminSetAt: [] })],
+  ['admin change times that are null', ledgerDoc({ adminSetAt: null })],
+  ['an admin change for a bad unit ID', ledgerDoc({ adminSetAt: { 'a/b': 5 } })],
+  ['a negative admin change time', ledgerDoc({ adminSetAt: { u1: -1 } })],
+  [
+    'too many admin change times',
+    ledgerDoc({
+      adminSetAt: Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`u${i}`, 1])),
+    }),
+  ],
+  ['an over-limit flag that is false', ledgerDoc({ overSoftLimit: false })],
+  [
+    'an approval with a missing field',
+    ledgerDoc({
+      workMinutes: 60,
+      entries: [{ ...entry(1), approval: { reducedByMinutes: 5, priorMinutes: 9 } }],
+    }),
+  ],
+  [
+    'an approval that reduces by nothing',
+    ledgerDoc({
+      workMinutes: 60,
+      entries: [{ ...entry(1), approval: { reducedByMinutes: 0, priorMinutes: 9, approvedAt: 1 } }],
+    }),
+  ],
   ['allocations that are a list', ledgerDoc({ allocatedByUnit: [] })],
   ['allocations that are null', ledgerDoc({ allocatedByUnit: null })],
   ['a negative allocation', ledgerDoc({ allocatedByUnit: { u1: -1 } })],
@@ -65,7 +90,7 @@ const bad: [string, unknown][] = [
 for (const [name, doc] of bad) {
   it(`rejects ${name}`, () => {
     expect(() => parseLedger(doc, 'orgA')).toThrow(
-      /ledger|entr|slot|allocation|minutes|version|sum|unit/i,
+      /ledger|entr|slot|allocation|minutes|version|sum|unit|admin|flag|approval|reduction/i,
     );
     try {
       parseLedger(doc, 'orgA');
@@ -77,6 +102,19 @@ for (const [name, doc] of bad) {
 
 it('accepts a valid ledger and returns a clean copy', () => {
   const doc = ledgerDoc({ allocatedByUnit: { u1: 600 }, workMinutes: 60, entries: [entry(1)] });
+  expect(parseLedger(doc, 'orgA')).toEqual(doc);
+});
+
+it('accepts the optional admin change times, over-limit flag and approval record', () => {
+  const doc = ledgerDoc({
+    allocatedByUnit: { u1: 600 },
+    workMinutes: 60,
+    entries: [
+      { ...entry(1), approval: { reducedByMinutes: 20, priorMinutes: 620, approvedAt: 5 } },
+    ],
+    adminSetAt: { u1: 7 },
+    overSoftLimit: true,
+  });
   expect(parseLedger(doc, 'orgA')).toEqual(doc);
 });
 

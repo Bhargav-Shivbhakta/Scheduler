@@ -118,7 +118,7 @@ it('[R-HRS-043] records before and after values, the reason code and one event',
   const first = entries.find(
     (e) => (e['after'] as { allocatedMinutes: number }).allocatedMinutes === 480,
   );
-  expect(first).not.toHaveProperty('before');
+  expect(first).toMatchObject({ before: { allocatedMinutes: 600 } }); // the default (L6)
   const events = w.store.paths('orgs/orgA/domainEvents/').map((p) => w.store.at(p));
   expect(events).toHaveLength(2);
   expect(events).toContainEqual(
@@ -171,4 +171,23 @@ it('fails closed on a membership that is not an object and on prototype-like IDs
     addWork(tx, PERSON, 'orgs/orgA/units/__proto__/events/e1/slots/s1', 'u1', START, 5, deps),
   );
   expect(await codeOf(slotUnit)).toBe('INVALID_INPUT');
+});
+
+it('[R-HRS-043] the before value of a unit that joined after the week opened is its default', async () => {
+  const w = makeWorld();
+  w.store.seed(ledgerAt(), {
+    allocatedByUnit: { u1: 600 }, // u2 joined later: nothing stored for it
+    workMinutes: 0,
+    entries: [],
+    version: 1,
+  });
+  const res = await w.run((_t, deps) =>
+    setAllocation(otherUnitAdmin, PERSON, 'orgs/orgA/units/u2', WEEK, 100, 'workload_change', deps),
+  );
+  expect(res.previousMinutes).toBe(300);
+  const entry = auditDocs(w).find((e) => e['action'] === 'ledger.setAllocation');
+  expect(entry).toMatchObject({
+    before: { allocatedMinutes: 300 },
+    after: { allocatedMinutes: 100 },
+  });
 });

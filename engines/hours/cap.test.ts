@@ -60,3 +60,53 @@ it('[R-HRS-048] a successful change emits ledger.allocationChanged', async () =>
     }),
   ]);
 });
+
+it('[R-HRS-048] a decrease is always allowed, even when the week is already over the limit', async () => {
+  const w = makeWorld();
+  w.store.seed(ledgerAt(), {
+    allocatedByUnit: { u1: 800, u2: 300 },
+    workMinutes: 300,
+    entries: [{ slotPath: slotOf(1), unitId: 'u1', minutes: 300 }],
+    version: 1,
+  }); // 800 + 300 + 300 = 1400, over 1200
+  expect(await codeOf(set(w, 801))).toBe('HOUR_CAP_SOFT');
+  expect(await codeOf(set(w, 800))).toBe('OK'); // no increase
+  expect(await codeOf(set(w, 700))).toBe('OK');
+  expect(await codeOf(set(w, 0))).toBe('OK');
+  expect(w.store.at(ledgerAt())).toMatchObject({ allocatedByUnit: { u1: 0 } });
+  expect(w.store.at(ledgerAt())).not.toHaveProperty('overSoftLimit');
+});
+
+it('[R-HRS-048] a correction may raise past the limit: allowed, flagged on the ledger and reported', async () => {
+  const w = makeWorld();
+  withWork(w, 300); // 600 + 300 + 300 = 1200, at the limit
+  expect(await codeOf(set(w, 601))).toBe('HOUR_CAP_SOFT');
+  expect(await codeOf(set(w, 601, 'correction'))).toBe('OK');
+  expect(w.store.at(ledgerAt())).toMatchObject({
+    allocatedByUnit: { u1: 601 },
+    overSoftLimit: true,
+  });
+  const events = w.store
+    .paths('orgs/orgA/domainEvents/')
+    .map((p) => w.store.at(p) as { type: string; payload: Record<string, unknown> });
+  const over = events.filter((e) => e.type === 'ledger.overSoftLimit');
+  expect(over).toHaveLength(1);
+  expect(over[0]?.payload).toMatchObject({
+    personId: PERSON.split('/')[3],
+    unitId: 'u1',
+    weekKey: WEEK,
+  });
+  const audit = w.store.paths('orgs/orgA/audit/').map((p) => w.store.at(p) as { action: string });
+  expect(audit.some((a) => a.action === 'ledger.overSoftLimit')).toBe(true);
+});
+
+it('[R-HRS-048] a correction that stays within the limit is not flagged and sends no notice', async () => {
+  const w = makeWorld();
+  withWork(w, 300);
+  expect(await codeOf(set(w, 500, 'correction'))).toBe('OK');
+  expect(w.store.at(ledgerAt())).not.toHaveProperty('overSoftLimit');
+  const types = w.store
+    .paths('orgs/orgA/domainEvents/')
+    .map((p) => (w.store.at(p) as { type: string }).type);
+  expect(types).toEqual(['ledger.allocationChanged']);
+});

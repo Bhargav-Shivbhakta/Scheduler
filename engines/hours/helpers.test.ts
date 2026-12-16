@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { setAllocation } from './allocation';
 import { HoursError, isHoursError, viaRules } from './errors';
-import { parsePersonPath, parseSlotPath, parseUnitPath } from './paths';
+import { parsePersonPath, parseSlotPath, parseUnitPath, requireWeekKey } from './paths';
 import { writeLedger } from './store';
 import { EMPTY_LEDGER } from './types';
 import { validateOrgPolicy } from '../rules';
@@ -73,4 +73,18 @@ it('refuses paths that are not text', () => {
   expect(() => parsePersonPath(42)).toThrow(HoursError);
   expect(() => parseUnitPath(undefined)).toThrow(HoursError);
   expect(() => parseSlotPath({})).toThrow(HoursError);
+});
+
+it('[R-HRS-045] refuses a week key that does not exist, and accepts the 53rd week of a year that has one', async () => {
+  const w = makeWorld();
+  for (const key of ['2027-W53', '2021-W53', '2026-W54', '2027-W00', '2027-w05', '27-W05']) {
+    expect(() => requireWeekKey(key)).toThrow(HoursError);
+    const call = w.run((_t, deps) =>
+      setAllocation(admin, PERSON, UNIT_PATH, key, 5, 'correction', deps),
+    );
+    expect(await codeOf(call)).toBe('INVALID_INPUT');
+  }
+  for (const key of ['2026-W53', '2020-W53', '2015-W53', '2004-W53', '2027-W52'])
+    expect(requireWeekKey(key)).toBe(key);
+  expect(() => requireWeekKey(7)).toThrow(HoursError);
 });

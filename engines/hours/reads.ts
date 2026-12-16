@@ -49,6 +49,7 @@ export interface UnitHoursRow {
   readonly personId: string;
   /** This unit's allocation for the week. */
   readonly allocatedMinutes: number;
+  /** `set` when a unit admin or an approval set it; a membership default, even snapshotted, is `default`. */
   readonly allocationSource: 'set' | 'default';
   /** Work minutes of this unit's slots only. */
   readonly workMinutes: number;
@@ -69,6 +70,11 @@ function workers(listed: readonly { id: string; data: unknown }[]) {
   });
 }
 
+/** Set by a unit admin, directly or by an approval; a membership default (even one snapshotted) is not. */
+const isSet = (ledger: LedgerDoc, unitId: string): boolean =>
+  ledger.adminSetAt?.[unitId] !== undefined ||
+  ledger.entries.some((e) => e.unitId === unitId && e.approval !== undefined);
+
 async function rowFor(
   tx: HoursListTx,
   p: { orgId: string; personId: string; unitId: string; soft: number },
@@ -79,7 +85,7 @@ async function rowFor(
   return {
     personId: p.personId,
     allocatedMinutes,
-    allocationSource: Object.hasOwn(ledger.allocatedByUnit, p.unitId) ? 'set' : 'default',
+    allocationSource: isSet(ledger, p.unitId) ? 'set' : 'default',
     workMinutes: ledger.entries
       .filter((e) => e.unitId === p.unitId)
       .reduce((sum, e) => sum + e.minutes, 0),
@@ -90,7 +96,7 @@ async function rowFor(
 /**
  * A unit admin reads the active workers of their own unit for one week. Each row shows only this
  * unit's allocation and work and a single flag for the all-units total; other units' breakdowns
- * never appear. At most 500 workers (more is refused). The read is logged as a `school_official`
+ * never appear. At most 500 memberships in the unit (more is refused, never cut off). The read is logged as a `school_official`
  * disclosure (purpose `review`, category `hours`) naming every person returned; a unit with no
  * active workers returns no rows and logs nothing, because no person's hours were read.
  */
@@ -106,8 +112,9 @@ export async function readUnitHours(
   requireRole(ctx, unitPath, 'unit_admin');
   const week = requireWeekKey(weekKey);
   const { policy } = await loadOrgHours(deps.tx, ctx.orgId);
-  const members = workers(await deps.tx.list<unknown>(`${unitPath}/memberships`));
-  if (members.length > MAX_UNIT_MEMBERS) throw invalidInput('This unit has too many workers.');
+  const listed = await deps.tx.list<unknown>(`${unitPath}/memberships`, MAX_UNIT_MEMBERS + 1);
+  if (listed.length > MAX_UNIT_MEMBERS) throw invalidInput('This unit has too many members.');
+  const members = workers(listed);
   const rows: UnitHoursRow[] = [];
   for (const m of members) {
     const ledger = await readLedger(deps.tx, ctx.orgId, m.id, week);

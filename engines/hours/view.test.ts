@@ -40,11 +40,15 @@ it('[R-HRS-046] counts the membership defaults of every active unit when none is
   expect(await view(w, '2027-W30')).toEqual({ allocatedMinutes: 900, workMinutes: 0 }); // 600 + 300
 });
 
-it('sums every unit in the ledger, whatever the caller knows, and reads no membership', async () => {
+it('[R-HRS-046] sums every unit stored in the ledger, whatever the caller knows, and reads memberships on the server', async () => {
   const w = makeWorld();
   w.store.seed(ledgerAt(), ledgerDoc({ allocatedByUnit: { u2: 700, u3: 50, u1: 10 } }));
   expect(await view(w)).toEqual({ allocatedMinutes: 760, workMinutes: 0 });
-  expect(w.store.readPaths.filter((p) => p.includes('memberships'))).toEqual([]);
+  // memberships are loaded by the engine itself (R-HRS-046): both of the person's units are read
+  expect(w.store.readPaths.filter((p) => p.includes('/memberships/pw1')).sort()).toEqual([
+    'orgs/orgA/units/u1/memberships/pw1',
+    'orgs/orgA/units/u2/memberships/pw1',
+  ]);
 });
 
 const claimInput = (ledger: { allocatedMinutes: number; workMinutes: number }) => ({

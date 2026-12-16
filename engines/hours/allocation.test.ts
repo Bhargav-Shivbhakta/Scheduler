@@ -26,7 +26,7 @@ it('[R-HRS-011] stores the unit admin allocation and allocationFor returns it', 
   expect(await set(w, 480)).toEqual({
     weekKey: WEEK,
     allocatedMinutes: 480,
-    previousMinutes: undefined,
+    previousMinutes: 600, // the default, since none was stored
   });
   expect(w.store.at(ledgerAt())).toMatchObject({ allocatedByUnit: { u1: 480 }, version: 1 });
   expect(await w.run((tx) => allocationFor(tx, PERSON, 'u1', WEEK))).toBe(480);
@@ -68,11 +68,11 @@ it('[R-HRS-045] accepts whole minutes from 0 to the soft limit and refuses every
 it('uses the soft limit of the organization, not a constant', async () => {
   const w = makeWorld();
   w.store.seed('orgs/orgA/policy/current', {
-    softWeeklyMinutes: 600,
+    softWeeklyMinutes: 1000,
     hardWorkWeeklyMinutes: 500,
   });
-  expect(await codeOf(set(w, 301))).toBe('HOUR_CAP_SOFT'); // u2 default 300 counts too
-  expect(await codeOf(set(w, 300))).toBe('OK');
+  expect(await codeOf(set(w, 701))).toBe('HOUR_CAP_SOFT'); // u2 default 300 counts too
+  expect(await codeOf(set(w, 700))).toBe('OK');
 });
 
 it('[R-HRS-043] accepts only the fixed reason codes, never free text', async () => {

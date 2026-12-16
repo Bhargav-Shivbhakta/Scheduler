@@ -20,7 +20,11 @@ export interface HoursTx {
 
 /** Adds the one collection listing the unit read needs. */
 export interface HoursListTx extends HoursTx {
-  list<T>(collectionPath: string): Promise<readonly { readonly id: string; readonly data: T }[]>;
+  /** At most `limit` documents of the collection. */
+  list<T>(
+    collectionPath: string,
+    limit: number,
+  ): Promise<readonly { readonly id: string; readonly data: T }[]>;
 }
 
 /** What writing an audit entry and a domain event needs. */

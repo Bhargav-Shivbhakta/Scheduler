@@ -2,9 +2,15 @@ import { HoursError, invalidInput } from './errors';
 import { parseSlotPath, requireId } from './paths';
 import { MAX_ENTRY_MINUTES } from './types';
 
-/** A finite instant in whole epoch milliseconds. NaN, fractions and strings are refused. */
+/** The largest instant a JavaScript Date holds (epoch ms). */
+const MAX_INSTANT_MS = 8.64e15;
+
+/**
+ * A finite instant in whole epoch milliseconds inside the valid Date range. NaN, fractions,
+ * strings and instants no Date can hold are refused.
+ */
 export function requireInstantMs(value: unknown, what: string): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value))
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || Math.abs(value) > MAX_INSTANT_MS)
     throw invalidInput(`The ${what} must be a valid instant.`);
   return value;
 }

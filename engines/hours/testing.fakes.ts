@@ -56,20 +56,30 @@ export class FakeStore {
         const copy = structuredClone(data);
         this.writes.push(() => void this.docs.set(path, copy));
       },
-      listMemberships: (orgId, pid) =>
-        Promise.resolve(
-          [...this.docs.entries()]
-            .filter(
-              ([p]) => p.startsWith(`orgs/${orgId}/units/`) && p.endsWith(`/memberships/${pid}`),
-            )
-            .map(([p, d]) => ({ unitId: p.split('/')[3] as string, data: structuredClone(d) })),
-        ),
-      list: <T>(col: string) =>
-        Promise.resolve(
+      // Like the adapter: one collection-group read of this organization's memberships found by
+      // document ID, never by listing unit documents, so a missing unit document hides nothing.
+      listMemberships: (orgId, pid) => {
+        const base = `orgs/${orgId}/units`;
+        const low = `${base}/-/memberships/-`;
+        const high = `${base}/${'z'.repeat(64)}/memberships/${'z'.repeat(64)}`;
+        const found = [...this.docs.entries()].filter(
+          ([p]) =>
+            p >= low && p <= high && p.split('/').at(-2) === 'memberships' && p.endsWith(`/${pid}`),
+        );
+        for (const [p] of found) this.readPaths.push(p);
+        return Promise.resolve(
+          found.map(([p, d]) => ({ unitId: p.split('/')[3] as string, data: structuredClone(d) })),
+        );
+      },
+      list: <T>(col: string, limit: number) => {
+        this.readPaths.push(col);
+        return Promise.resolve(
           [...this.docs.entries()]
             .filter(([p]) => p.startsWith(`${col}/`) && !p.slice(col.length + 1).includes('/'))
+            .slice(0, limit)
             .map(([p, d]) => ({ id: p.slice(col.length + 1), data: structuredClone(d) as T })),
-        ),
+        );
+      },
       create: (path, data) => {
         this.creates.push([path, structuredClone(data)]);
       },

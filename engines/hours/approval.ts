@@ -5,14 +5,14 @@ import { requireCtx, requireSameOrg } from './allocation';
 import { effectiveAllocations, openWeek, sumOf, type OpenedWeek } from './effective';
 import { allocationIn, requireWorkerMember } from './membership';
 import { invalidInput, viaRules } from './errors';
-import { requireInstantMs, requireSlotIn, requireWorkMinutes } from './input';
+import { conflict, requireInstantMs, requireSlotIn, requireWorkMinutes } from './input';
 import { findEntry, withAllocation, withEntry } from './ledger';
 import { ledgerPathOf, parsePersonPath, parseUnitPath } from './paths';
 import type { HoursTx, TrailDeps } from './ports';
 import { loadOrgHours, weekKeyOf, type OrgHours } from './settings';
 import { readLedger, writeLedger } from './store';
 import { writeAllocationTrail, writeSnapshotTrail } from './trail';
-import { APPROVAL_REASON, type LedgerDoc } from './types';
+import { APPROVAL_REASON, type LedgerDoc, type LedgerEntry } from './types';
 
 export interface ApprovalInput {
   readonly slotPath: string;
@@ -23,6 +23,12 @@ export interface ApprovalInput {
   readonly requestExpiresAt: number;
 }
 
+/**
+ * Why an approval is refused (returned, never thrown). `ALLOCATION_TOO_LOW` (R-HRS-050): this
+ * unit's allocation is smaller than the reduction needed because the rest of the grading is
+ * allocated in other units; Booking maps it to a message telling the coordinator to ask the
+ * other unit's admin (a cross-unit approval is not in release 1).
+ */
 export type ApprovalRefusal = 'HOUR_CAP_HARD' | 'REQUEST_EXPIRED' | 'ALLOCATION_TOO_LOW';
 
 export type ApprovalResult =
@@ -95,10 +101,12 @@ interface Applied {
 async function apply(tx: HoursTx, ctx: Ctx, p: Parsed, a: Applied, deps: TrailDeps) {
   const lowered = a.current - a.reducedBy;
   const entry = { slotPath: p.slotPath, unitId: p.unitId, minutes: p.minutes };
-  const withSlot = withEntry(
-    a.opened.doc,
-    a.reducedBy > 0 ? { ...entry, priorMinutes: a.current } : entry,
-  );
+  const approval = {
+    reducedByMinutes: a.reducedBy,
+    priorMinutes: a.current,
+    approvedAt: deps.now().getTime(),
+  };
+  const withSlot = withEntry(a.opened.doc, a.reducedBy > 0 ? { ...entry, approval } : entry);
   const doc = a.reducedBy > 0 ? withAllocation(withSlot, p.unitId, lowered) : withSlot;
   writeLedger(tx, p.orgId, p.pid, a.weekKey, doc);
   const target = ledgerPathOf(p.orgId, p.pid, a.weekKey);
@@ -128,6 +136,19 @@ async function apply(tx: HoursTx, ctx: Ctx, p: Parsed, a: Applied, deps: TrailDe
   });
 }
 
+/** A retry finds the slot already in the ledger: same unit and minutes is a no-op, else a conflict. */
+function retried(found: LedgerEntry, p: Parsed, weekKey: string, current: number): ApprovalResult {
+  if (found.unitId !== p.unitId || found.minutes !== p.minutes)
+    throw conflict('This slot is already in the ledger with other values.');
+  return {
+    ok: true,
+    weekKey,
+    changed: false,
+    allocatedMinutes: current,
+    reducedByMinutes: found.approval?.reducedByMinutes ?? 0,
+  };
+}
+
 /**
  * Flow 10: an approval lowers this unit's allocation for the week so that allocated plus work
  * (the slot included) stays within the soft limit, using Rules `decideOverCap`, and adds the
@@ -137,7 +158,7 @@ async function apply(tx: HoursTx, ctx: Ctx, p: Parsed, a: Applied, deps: TrailDe
  * expired, when work alone passes the hard limit, or when this unit's allocation is too small to
  * cover the reduction: other units' allocations are not this admin's to change.
  */
-// @rule R-HRS-043, R-HRS-045, R-HRS-047, R-HRS-049
+// @rule R-HRS-043, R-HRS-045, R-HRS-047, R-HRS-049, R-HRS-050
 export async function lowerAllocationForApproval(
   tx: HoursTx,
   ctx: Ctx,
@@ -154,8 +175,8 @@ export async function lowerAllocationForApproval(
   const opened = await openWeek(tx, p.orgId, p.pid, ledger);
   const all = await effectiveAllocations(tx, p.orgId, p.pid, opened.doc);
   const current = await allocationIn(tx, p.orgId, p.pid, p.unitId, opened.doc);
-  if (findEntry(ledger, p.slotPath) !== undefined)
-    return { ok: true, weekKey, changed: false, allocatedMinutes: current, reducedByMinutes: 0 };
+  const found = findEntry(ledger, p.slotPath);
+  if (found !== undefined) return retried(found, p, weekKey, current);
   const total = sumOf(all);
   const d = decide(p, settings, ledger, total, deps.now());
   if (!d.ok) return d;

@@ -3,11 +3,19 @@ export interface LedgerEntry {
   readonly slotPath: string;
   readonly unitId: string;
   readonly minutes: number;
-  /**
-   * Set when an over-limit approval lowered this unit's allocation for the slot: what the
-   * allocation was before. Releasing or moving the slot out of the week restores it (R-HRS-049).
-   */
-  readonly priorMinutes?: number;
+  /** Set when an over-limit approval lowered this unit's allocation for the slot (R-HRS-049). */
+  readonly approval?: Approval;
+}
+
+/**
+ * What an over-limit approval did to the unit's allocation: how much it took off, what the
+ * allocation was before, and when (epoch ms). Releasing or moving the slot out of the week adds
+ * back only `reducedByMinutes`, capped by `priorMinutes` and the soft limit (R-HRS-049).
+ */
+export interface Approval {
+  readonly reducedByMinutes: number;
+  readonly priorMinutes: number;
+  readonly approvedAt: number;
 }
 
 /** One unit's allocation as snapshotted when a week's ledger is first written (R-HRS-047). */
@@ -26,6 +34,10 @@ export interface LedgerDoc {
   readonly workMinutes: number;
   readonly entries: readonly LedgerEntry[];
   readonly version: number;
+  /** When a unit admin last set each unit's allocation (epoch ms); absent until one did. */
+  readonly adminSetAt?: Readonly<Record<string, number>>;
+  /** Set when a correction put allocated plus work over the soft limit (R-HRS-048). */
+  readonly overSoftLimit?: true;
 }
 
 export const EMPTY_LEDGER: LedgerDoc = {

@@ -114,7 +114,7 @@ it('[R-HRS-044] shows only this unit and one all-units flag, never another unit 
     {
       personId: 'pw1',
       allocatedMinutes: 600,
-      allocationSource: 'set',
+      allocationSource: 'default', // a snapshot of the default is not a set value (L5)
       workMinutes: 120,
       overSoftLimitAcrossUnits: true, // 600 + 150 (u2) + 520 work > 1200
     },

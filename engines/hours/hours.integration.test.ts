@@ -170,7 +170,7 @@ it('[R-HRS-043] only the unit admin changes an allocation, with a fixed code and
     ]),
   ).toEqual(
     expect.arrayContaining([
-      [undefined, 100, 'correction'],
+      [{ allocatedMinutes: 600 }, 100, 'correction'], // before: the default (L6)
       [{ allocatedMinutes: 100 }, 250, 'workload_change'],
     ]),
   );

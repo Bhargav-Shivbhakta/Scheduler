@@ -17,9 +17,19 @@ export function requireId(value: unknown, what: string): string {
   return value;
 }
 
+/** ISO years with a week 53 start on a Thursday, or on a Wednesday when they are leap years. */
+function hasWeek53(year: number): boolean {
+  const first = new Date(Date.UTC(year, 0, 1)).getUTCDay();
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return first === 4 || (leap && first === 3);
+}
+
+/** A week key that exists: `2027-W53` is refused because 2027 has 52 weeks. */
 export function requireWeekKey(value: unknown): string {
   if (typeof value !== 'string' || !WEEK_KEY.test(value))
     throw invalidInput('The week key must look like 2027-W05.');
+  if (value.endsWith('W53') && !hasWeek53(Number(value.slice(0, 4))))
+    throw invalidInput('That week does not exist in that year.');
   return value;
 }
 

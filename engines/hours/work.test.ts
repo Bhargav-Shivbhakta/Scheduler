@@ -60,7 +60,16 @@ it('[R-HRS-045] fails closed on bad minutes, instants and paths and writes nothi
   for (const minutes of [0, -5, 1.5, Number.NaN, Infinity, 10_081, '60' as unknown as number]) {
     expect(await codeOf(add(w, 1, minutes))).toBe('INVALID_INPUT');
   }
-  for (const at of [Number.NaN, Infinity, 1.5, undefined as unknown as number]) {
+  const edge = 8.64e15;
+  for (const at of [
+    Number.NaN,
+    Infinity,
+    1.5,
+    undefined,
+    edge + 2,
+    -edge - 2,
+    2 ** 53 - 1,
+  ] as number[]) {
     const call = w.run((tx, deps) => addWork(tx, PERSON, slotOf(1), 'u1', at, 60, deps));
     expect(await codeOf(call)).toBe('INVALID_INPUT');
   }

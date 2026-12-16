@@ -4,7 +4,7 @@ import { findEntry, withEntry, withEntryMinutes } from './ledger';
 import type { LedgerDoc } from './types';
 import { parsePersonPath } from './paths';
 import type { HoursTx, WorkDeps } from './ports';
-import { trailRestore, withoutSlot, writeOpened } from './release';
+import { releaseSlot, trailReleased, writeOpened } from './release';
 import { loadOrgHours, weekKeyOf } from './settings';
 import { readLedger, writeLedger } from './store';
 
@@ -75,9 +75,10 @@ export async function removeWork(
   const weekKey = weekKeyOf(settings, at);
   const doc = await readLedger(tx, orgId, pid, weekKey);
   if (findEntry(doc, slotPath) === undefined) return { weekKey, changed: false };
-  const { doc: next, restored } = withoutSlot(doc, slotPath, settings.policy.softWeeklyMinutes);
-  writeLedger(tx, orgId, pid, weekKey, next);
-  if (restored) await trailRestore(deps, orgId, pid, weekKey, slotPath, restored);
+  const soft = settings.policy.softWeeklyMinutes;
+  const released = await releaseSlot(tx, { orgId, pid }, doc, slotPath, soft);
+  writeLedger(tx, orgId, pid, weekKey, released.doc);
+  await trailReleased(deps, { orgId, pid, weekKey }, slotPath, released);
   return { weekKey, changed: true };
 }
 
@@ -139,10 +140,10 @@ export async function moveWork(
     throw new HoursError('WORK_NOT_FOUND', 'This slot is not in the ledger.');
   }
   if (there !== undefined) throw conflict('This slot is already in the new week.');
-  const released = withoutSlot(from, slotPath, settings.policy.softWeeklyMinutes);
+  const soft = settings.policy.softWeeklyMinutes;
+  const released = await releaseSlot(tx, { orgId, pid }, from, slotPath, soft);
   writeLedger(tx, orgId, pid, fromWeekKey, released.doc);
-  if (released.restored)
-    await trailRestore(deps, orgId, pid, fromWeekKey, slotPath, released.restored);
+  await trailReleased(deps, { orgId, pid, weekKey: fromWeekKey }, slotPath, released);
   const entry = { slotPath, unitId: old.unitId, minutes };
   await writeOpened(tx, { orgId, pid, weekKey: toWeekKey }, to, (d) => withEntry(d, entry), deps);
   return { fromWeekKey, toWeekKey, changed: true };

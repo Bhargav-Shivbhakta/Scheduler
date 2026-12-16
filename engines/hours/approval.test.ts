@@ -53,7 +53,12 @@ it('[R-HRS-043] [R-HRS-049] lowers the unit allocation so allocated plus work fi
     workMinutes: 520,
     entries: [
       { slotPath: slotOf(1), unitId: 'u1', minutes: 400 },
-      { slotPath: slotOf(9), unitId: 'u1', minutes: 120, priorMinutes: 600 },
+      {
+        slotPath: slotOf(9),
+        unitId: 'u1',
+        minutes: 120,
+        approval: { reducedByMinutes: 220, priorMinutes: 600, approvedAt: w.clock },
+      },
     ],
     version: 2,
   });
@@ -124,7 +129,7 @@ it('is a no-op on a retry: the slot already in the ledger is not counted twice',
     weekKey: WEEK,
     changed: false,
     allocatedMinutes: 380,
-    reducedByMinutes: 0,
+    reducedByMinutes: 220, // what the first approval took off
   });
   expect(w.store.at(ledgerAt())).toEqual(before);
 });

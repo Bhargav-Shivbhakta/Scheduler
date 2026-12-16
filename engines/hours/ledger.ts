@@ -4,21 +4,29 @@ import {
   MAX_ENTRIES,
   MAX_ENTRY_MINUTES,
   MAX_UNITS_PER_WEEK,
+  type Approval,
   type LedgerDoc,
   type LedgerEntry,
 } from './types';
 
 const DOC_KEYS = ['allocatedByUnit', 'workMinutes', 'entries', 'version'];
+const DOC_OPTIONAL = ['adminSetAt', 'overSoftLimit'];
 const ENTRY_KEYS = ['slotPath', 'unitId', 'minutes'];
-const ENTRY_KEYS_PRIOR = [...ENTRY_KEYS, 'priorMinutes'];
+const APPROVAL_KEYS = ['reducedByMinutes', 'priorMinutes', 'approvedAt'];
 
-function plain(value: unknown, keys: readonly string[], what: string): Record<string, unknown> {
+/** An object with exactly the required keys plus any of the optional ones, nothing else. */
+function plain(
+  value: unknown,
+  keys: readonly string[],
+  what: string,
+  optional: readonly string[] = [],
+): Record<string, unknown> {
   const ok =
     typeof value === 'object' &&
     value !== null &&
     !Array.isArray(value) &&
-    Object.keys(value).length === keys.length &&
-    keys.every((k) => Object.hasOwn(value, k));
+    keys.every((k) => Object.hasOwn(value, k)) &&
+    Object.keys(value).every((k) => keys.includes(k) || optional.includes(k));
   if (!ok) throw ledgerInvalid(`The ${what} is not shaped as expected.`);
   return value as Record<string, unknown>;
 }
@@ -43,9 +51,30 @@ function parseAllocations(raw: unknown): Record<string, number> {
   return out;
 }
 
+function parseApproval(raw: unknown): Approval {
+  const a = plain(raw, APPROVAL_KEYS, 'approval record');
+  return {
+    reducedByMinutes: whole(a['reducedByMinutes'], 1, 'reduction'),
+    priorMinutes: whole(a['priorMinutes'], 1, 'prior minutes'),
+    approvedAt: whole(a['approvedAt'], 0, 'approval time'),
+  };
+}
+
+function parseAdminSetAt(raw: unknown): Record<string, number> {
+  const isMap = typeof raw === 'object' && raw !== null && !Array.isArray(raw);
+  const units = isMap ? Object.entries(raw) : [];
+  if (!isMap || units.length > MAX_UNITS_PER_WEEK)
+    throw ledgerInvalid('The admin change times are not valid.');
+  const out: Record<string, number> = {};
+  for (const [unitId, at] of units) {
+    if (!isId(unitId)) throw ledgerInvalid('An admin change names an invalid unit.');
+    out[unitId] = whole(at, 0, 'admin change time');
+  }
+  return out;
+}
+
 function parseEntry(raw: unknown, orgId: string): LedgerEntry {
-  const hasPrior = typeof raw === 'object' && raw !== null && Object.hasOwn(raw, 'priorMinutes');
-  const e = plain(raw, hasPrior ? ENTRY_KEYS_PRIOR : ENTRY_KEYS, 'ledger entry');
+  const e = plain(raw, ENTRY_KEYS, 'ledger entry', ['approval']);
   const slot = typeof e['slotPath'] === 'string' ? e['slotPath'] : '';
   const unitId = e['unitId'];
   let ref: { orgId: string; unitId: string } | undefined;
@@ -58,13 +87,8 @@ function parseEntry(raw: unknown, orgId: string): LedgerEntry {
     throw ledgerInvalid('A ledger entry does not match its slot path.');
   const minutes = whole(e['minutes'], 1, 'entry minutes');
   if (minutes > MAX_ENTRY_MINUTES) throw ledgerInvalid('An entry is too long.');
-  if (!hasPrior) return { slotPath: slot, unitId: ref.unitId, minutes };
-  return {
-    slotPath: slot,
-    unitId: ref.unitId,
-    minutes,
-    priorMinutes: whole(e['priorMinutes'], 0, 'prior minutes'),
-  };
+  const base = { slotPath: slot, unitId: ref.unitId, minutes };
+  return Object.hasOwn(e, 'approval') ? { ...base, approval: parseApproval(e['approval']) } : base;
 }
 
 /**
@@ -73,7 +97,7 @@ function parseEntry(raw: unknown, orgId: string): LedgerEntry {
  * `workMinutes` that is not the sum of the entries throws LEDGER_INVALID (R-HRS-016).
  */
 export function parseLedger(raw: unknown, orgId: string): LedgerDoc {
-  const doc = plain(raw, DOC_KEYS, 'ledger');
+  const doc = plain(raw, DOC_KEYS, 'ledger', DOC_OPTIONAL);
   const list = doc['entries'];
   if (!Array.isArray(list) || list.length > MAX_ENTRIES)
     throw ledgerInvalid('The ledger entries are not valid.');
@@ -83,11 +107,15 @@ export function parseLedger(raw: unknown, orgId: string): LedgerDoc {
   const workMinutes = whole(doc['workMinutes'], 0, 'work minutes');
   if (workMinutes !== entries.reduce((sum, e) => sum + e.minutes, 0))
     throw ledgerInvalid('The work minutes are not the sum of the entries.');
+  if (Object.hasOwn(doc, 'overSoftLimit') && doc['overSoftLimit'] !== true)
+    throw ledgerInvalid('The over-limit flag is not valid.');
   return {
     allocatedByUnit: parseAllocations(doc['allocatedByUnit']),
     workMinutes,
     entries,
     version: whole(doc['version'], 1, 'version'),
+    ...(Object.hasOwn(doc, 'adminSetAt') ? { adminSetAt: parseAdminSetAt(doc['adminSetAt']) } : {}),
+    ...(Object.hasOwn(doc, 'overSoftLimit') ? { overSoftLimit: true as const } : {}),
   };
 }
 
@@ -95,10 +123,9 @@ export const findEntry = (doc: LedgerDoc, slotPath: string): LedgerEntry | undef
   doc.entries.find((e) => e.slotPath === slotPath);
 
 const bump = (doc: LedgerDoc, entries: readonly LedgerEntry[]): LedgerDoc => ({
-  allocatedByUnit: doc.allocatedByUnit,
+  ...doc,
   entries,
   workMinutes: entries.reduce((sum, e) => sum + e.minutes, 0),
-  version: doc.version,
 });
 
 export function withEntry(doc: LedgerDoc, entry: LedgerEntry): LedgerDoc {
@@ -125,3 +152,25 @@ export function withAllocation(doc: LedgerDoc, unitId: string, minutes: number):
     throw invalidInput('This week already has too many allocations.');
   return { ...doc, allocatedByUnit };
 }
+
+/** Notes that a unit admin set this unit's allocation at `at` (epoch ms); see R-HRS-049. */
+export const withAdminSet = (doc: LedgerDoc, unitId: string, at: number): LedgerDoc => ({
+  ...doc,
+  adminSetAt: { ...doc.adminSetAt, [unitId]: at },
+});
+
+export const withOverSoftLimit = (doc: LedgerDoc): LedgerDoc => ({ ...doc, overSoftLimit: true });
+
+/** Raises the prior value of the approvals on these slots by `by` (see `releaseSlot`). */
+export const withPriorRaised = (
+  doc: LedgerDoc,
+  slotPaths: readonly string[],
+  by: number,
+): LedgerDoc => ({
+  ...doc,
+  entries: doc.entries.map((e) =>
+    e.approval !== undefined && slotPaths.includes(e.slotPath)
+      ? { ...e, approval: { ...e.approval, priorMinutes: e.approval.priorMinutes + by } }
+      : e,
+  ),
+});

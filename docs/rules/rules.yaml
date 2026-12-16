@@ -1310,7 +1310,7 @@
   design: ["engines/hours lowerAllocationForApproval"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-051
   rule: "The memberships counted for the 20-hour total are found for the person across the whole organization independently of unit documents, so a missing or deleted unit document can never drop a default from the total."
   source: "docs/verification/2026-12-15-T2-006-hours.md"
@@ -1318,7 +1318,7 @@
   design: ["platform/firebase listMemberships"]
   verify_by: [unit, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
