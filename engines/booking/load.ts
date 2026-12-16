@@ -51,6 +51,8 @@ export interface Env {
   readonly ceilingMinutes: number | undefined;
   readonly timeZone: string;
   readonly surveysEnabled: boolean;
+  /** The slot's offering as it is now: its term and its current hosts (R-STF-007). */
+  readonly offering: { readonly termId: string; readonly hostIds: readonly string[] };
 }
 
 function parseEvent(raw: unknown): EventState {
@@ -83,6 +85,14 @@ async function required(
   const doc = asRecord(await tx.get<unknown>(path));
   if (doc === undefined) throw invalidInput(`The ${what} does not exist.`);
   return doc;
+}
+
+async function loadOffering(tx: BookingTx, path: string) {
+  const doc = await required(tx, path, 'offering');
+  const hosts = doc['hostIds'];
+  const ok = isId(doc['termId']) && Array.isArray(hosts) && hosts.every((h) => isId(h));
+  if (!ok) throw recordInvalid('offering');
+  return { termId: doc['termId'] as string, hostIds: hosts as string[] };
 }
 
 async function loadOrg(tx: BookingTx, orgId: string, unitId: string) {
@@ -129,7 +139,12 @@ export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
   const eventRaw = await tx.get<unknown>(eventPath);
   if (eventRaw === undefined) throw invalidInput('This event does not exist.');
   const org = await loadOrg(tx, ref.orgId, ref.unitId);
+  const offering = await loadOffering(
+    tx,
+    `${unitPathOf(ref.orgId, ref.unitId)}/offerings/${slot.offeringId}`,
+  );
   return {
+    offering,
     ref,
     slotPath,
     eventPath,
@@ -156,14 +171,8 @@ export interface PersonState extends BookingState {
 }
 
 /** The booking record's term comes from the slot's offering (read by path). */
-export async function bookingPathFor(tx: BookingTx, env: Env, pid: string): Promise<string> {
-  const offering = await required(
-    tx,
-    `${env.unitPath}/offerings/${env.slot.offeringId}`,
-    'offering',
-  );
-  if (!isId(offering['termId'])) throw recordInvalid('offering');
-  return bookingPathOf(env.ref.orgId, pid, offering['termId']);
+export function bookingPathFor(env: Env, pid: string): string {
+  return bookingPathOf(env.ref.orgId, pid, env.offering.termId);
 }
 
 /** Membership and booking record. A missing record is refused: Import creates it. */
@@ -172,7 +181,7 @@ export async function loadBooking(tx: BookingTx, env: Env, pid: string): Promise
   const m = asRecord(await tx.get<unknown>(membershipPathOf(env.ref.orgId, env.ref.unitId, pid)));
   const roles = m?.['roles'];
   const isMember = m?.['active'] === true && Array.isArray(roles) && roles.includes('worker');
-  const bookingPath = await bookingPathFor(tx, env, pid);
+  const bookingPath = bookingPathFor(env, pid);
   const raw = await tx.get<unknown>(bookingPath);
   if (raw === undefined)
     throw new BookingError('BOOKING_RECORD_MISSING', 'This worker has no booking record yet.');

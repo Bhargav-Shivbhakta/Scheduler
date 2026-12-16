@@ -102,7 +102,7 @@ async function keepAndMove(
   await trailMove(deps, env, p.pid, {
     before: booked.minutes,
     after: next.minutes,
-    notice: noticeOf(booked, now),
+    notice: noticeOf({ ...booked, startsAt: Math.min(booked.startsAt, next.startsAt) }, now),
   });
   return 'moved';
 }
@@ -149,7 +149,12 @@ export async function recheckSlot(scope: TxScope, env: Env, version: number): Pr
   const now = nowMs(scope.now);
   const reason = now >= env.event.startsAt ? null : lostBecause(recheck(env, p, booked, now));
   if (reason === null) return keepAndMove(scope, env, p, booked, version);
-  const noticeMinutes = noticeOf(booked, now);
+  // Notice counts from the earlier of the old and the new start, whichever the worker lost.
+  const earliest = {
+    ...booked,
+    startsAt: Math.min(booked.startsAt, Date.parse(env.slot.startsAt)),
+  };
+  const noticeMinutes = noticeOf(earliest, now);
   await releaseAssignment(scope, {
     env,
     person: p,

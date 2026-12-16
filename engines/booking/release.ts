@@ -119,6 +119,7 @@ async function trailRelease(
         personId: r.person.pid,
         minutes: slot.creditMinutes,
         state: slot.state,
+        reason: r.reason,
         ...extra,
       },
     },

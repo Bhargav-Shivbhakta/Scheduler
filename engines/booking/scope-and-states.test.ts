@@ -16,7 +16,9 @@ describe('booking record and scope refusals for every operation', () => {
     const v = makeWorld(['w1'], 1);
     v.store.docs.delete(bookingOf('w1'));
     v.clock = START - 48 * 3_600_000;
-    expect(await codeOf(holdSlot(ctxOf('w1'), slotPath(1), v.runtime))).not.toBe('OK');
+    expect(await codeOf(holdSlot(ctxOf('w1'), slotPath(1), v.runtime))).toBe(
+      'BOOKING_RECORD_MISSING',
+    );
     expect(w.store.commits.length).toBe(commits);
   });
 });

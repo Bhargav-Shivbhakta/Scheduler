@@ -1,5 +1,6 @@
 import { addWork } from '../hours';
 import type { Ctx } from '../identity';
+import { requireNotHost } from './host-check';
 import { requireOpenAndFree } from './precheck';
 import { takeClaimAttempt } from './rate-limit';
 import { requireEligible, eligibilityInput } from './eligibility';
@@ -157,12 +158,6 @@ export async function claimOnce(
       'This claim needs a coordinator request first.',
     );
   return writeClaim(scope, env, person, now);
-}
-
-// @rule R-STF-007
-function requireNotHost(env: Env, pid: string): void {
-  if (env.event.hostIds.includes(pid))
-    throw new BookingError('NOT_ELIGIBLE', 'A host cannot take a worker slot.', 'IS_HOST');
 }
 
 /**

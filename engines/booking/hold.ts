@@ -1,6 +1,7 @@
 import { checkEligibility, checkHold, localDateKey } from '../rules';
 import type { Ctx } from '../identity';
 import { eligibilityInput } from './eligibility';
+import { requireNotHost } from './host-check';
 import { BookingError, viaRules } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
 import { loadEnv, loadPerson } from './load';
@@ -23,6 +24,7 @@ async function holdOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Hol
   const ref = parseSlotPath(slotPath);
   requireUnitRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'worker');
   const env = await loadEnv(scope.tx, slotPath);
+  requireNotHost(env, ctx.pid);
   const person = await loadPerson(scope.tx, env, ctx.pid);
   const now = nowMs(scope.now);
   // The survey gate is ignored for a hold (T-19); everything else must pass.
