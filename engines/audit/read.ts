@@ -1,14 +1,22 @@
 import { cleanDisclosure, type Disclosure } from './disclosure';
 import { invalidInput } from './errors';
-import { requireId } from './paths';
+import { serverInstant } from './entry';
+import { requireId, unitOfTarget } from './paths';
 import type { AuditTx, ReadDeps } from './ports';
 import { record } from './record';
-import { denyAllFields } from './sanitize';
+import { copyOwn, denyAllFields } from './sanitize';
 
 /** The part of the caller's context a read log needs (the identity engine's `Ctx` fits). */
 export interface ReadCtx {
   readonly orgId: string;
   readonly pid: string;
+}
+
+/** Copies the caller's organization and person once, checked, so later reads cannot differ. */
+function cleanCtx(ctx: unknown): ReadCtx {
+  const c = copyOwn(ctx);
+  if (c === undefined) throw invalidInput('The caller is not valid.');
+  return { orgId: requireId(c.orgId, 'organization'), pid: requireId(c.pid, 'person') };
 }
 
 /** Writes the read entry; a disclosure may name no subjects here (`list` of an empty page). */
@@ -21,10 +29,9 @@ export async function writeRead(
   disclosure: Disclosure,
   deps: ReadDeps,
 ): Promise<string> {
-  if (typeof ctx !== 'object' || ctx === null) throw invalidInput('The caller is not valid.');
-  const orgId = requireId(ctx.orgId, 'organization');
-  const entry = { actorId: ctx.pid, action: 'read', target, disclosure };
-  return record(tx, orgId, entry, { ...deps, allowField: denyAllFields });
+  const caller = cleanCtx(ctx);
+  const entry = { actorId: caller.pid, action: 'read' as const, target, disclosure };
+  return record(tx, caller.orgId, entry, { ...deps, allowField: denyAllFields });
 }
 
 /**
@@ -47,8 +54,9 @@ export async function recordRead(
 }
 
 /**
- * Runs `read` and logs it in the same transaction. `disclosure` is fixed, or computed from the
- * result (to name the subjects actually returned). The result is returned only after the log
+ * Runs `read` and logs it in the same transaction. The caller, target, clock and (when fixed)
+ * disclosure are validated BEFORE `read` runs, so a bad call never reads. A disclosure computed
+ * from the result (to name the subjects actually returned) can only be validated after it. The result is returned only after the log
  * entry is written (fail closed): if logging throws, the caller gets the error, never the data.
  * When the read itself throws, nothing is logged because nothing was read. The entry is create-
  * only, so the transaction as a whole fails if the store refuses it at commit. The caller must
@@ -62,8 +70,12 @@ export async function withAuditedRead<T>(
   read: () => Promise<T>,
   deps: ReadDeps,
 ): Promise<T> {
+  const caller = cleanCtx(ctx);
+  unitOfTarget(caller.orgId, target);
+  serverInstant(deps.now);
+  if (typeof disclosure !== 'function') cleanDisclosure(disclosure);
   const result = await read();
   const d = typeof disclosure === 'function' ? disclosure(result) : disclosure;
-  await recordRead(tx, ctx, target, d, deps);
+  await recordRead(tx, caller, target, d, deps);
   return result;
 }

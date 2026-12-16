@@ -9,15 +9,14 @@ import {
   resolvePlatformOwner,
   resolveSessionChecked,
   revokeOrgAdmin,
-  type IdentityDeps,
   type SignInDecision,
   type SignInEvent,
-  type Written,
 } from '@scheduler/engine-identity';
+import { writeTrail, type HandlerDeps } from './audit-trail';
 
 /** What the handlers need from the platform: one transaction at a time, with engine deps. */
 export interface Runtime {
-  transact<T>(fn: (deps: IdentityDeps) => Promise<T>): Promise<T>;
+  transact<T>(fn: (deps: HandlerDeps) => Promise<T>): Promise<T>;
 }
 
 export type CallableCode =
@@ -51,12 +50,6 @@ function exactKeys(data: unknown, keys: readonly string[]): Record<string, unkno
   return record;
 }
 
-/** Writes the audit entries and domain events inside the same transaction as the change. */
-function record(deps: IdentityDeps, orgId: string, written: Written<unknown>): void {
-  for (const entry of written.audit) deps.tx.set(`orgs/${orgId}/audit/${deps.newId()}`, entry);
-  for (const event of written.events) deps.tx.set(`orgs/${orgId}/domainEvents/${event.id}`, event);
-}
-
 /** Callable `units.create`: organization admins only. */
 // @rule R-SEC-012
 export function unitsCreate(rawToken: unknown, data: unknown, runtime: Runtime) {
@@ -64,7 +57,7 @@ export function unitsCreate(rawToken: unknown, data: unknown, runtime: Runtime) 
     const ctx = await resolveSessionChecked(rawToken, deps);
     const input = exactKeys(data, ['name']);
     const written = await createUnit(ctx, { name: input.name }, deps);
-    record(deps, ctx.orgId, written);
+    await writeTrail(deps, ctx.orgId, written);
     return written.value;
   });
 }
@@ -76,7 +69,7 @@ export function adminsAppoint(rawToken: unknown, data: unknown, runtime: Runtime
     const ctx = await resolveSessionChecked(rawToken, deps);
     const input = exactKeys(data, ['unitPath', 'personId']);
     const written = await appointAdmin(ctx, input.unitPath, input.personId, deps);
-    record(deps, ctx.orgId, written);
+    await writeTrail(deps, ctx.orgId, written);
     return written.value;
   });
 }
@@ -87,7 +80,7 @@ export function orgsActivate(rawToken: unknown, data: unknown, runtime: Runtime)
     const owner = await resolvePlatformOwner(rawToken, deps);
     const input = exactKeys(data, ['orgId', 'agreementSignedAt', 'hecvatRef']);
     const written = await activateOrg(owner, input.orgId, input as never, deps);
-    record(deps, written.value.orgId, written);
+    await writeTrail(deps, written.value.orgId, written);
     return written.value;
   });
 }
@@ -99,7 +92,7 @@ function orgAdminCall(flag: boolean) {
       const input = exactKeys(data, ['orgId', 'personId']);
       const change = flag ? grantOrgAdmin : revokeOrgAdmin;
       const written = await change(owner, input.orgId, input.personId, deps);
-      record(deps, String(input.orgId), written);
+      await writeTrail(deps, String(input.orgId), written);
       return written.value;
     });
 }
@@ -112,7 +105,7 @@ export const orgAdminsRevoke = orgAdminCall(false);
 export function signIn(event: SignInEvent, runtime: Runtime): Promise<SignInDecision> {
   return runtime.transact(async (deps) => {
     const decision = await beforeSignIn(event, deps);
-    record(deps, decision.orgId, { value: null, audit: decision.audit, events: [] });
+    await writeTrail(deps, decision.orgId, { audit: decision.audit, events: [] });
     return decision;
   });
 }

@@ -26,11 +26,36 @@ describe('withAuditedRead', () => {
 });
 
 describe('withAuditedRead: fail closed', () => {
-  it('when the log cannot be written the read result is not returned', async () => {
+  it('validates the target and a fixed disclosure BEFORE it reads anything', async () => {
+    const h = makeHarness();
+    let reads = 0;
+    const read = () => Promise.resolve(++reads);
+    const bad = disclosureOf({ purpose: 'free text' });
+    expect(await codeOf(withAuditedRead(h.tx, unitAdmin, target, bad, read, h.deps))).toBe(
+      'INVALID_INPUT',
+    );
+    const other = 'orgs/orgB/units/u1/x';
+    const run = withAuditedRead(h.tx, unitAdmin, other, disclosureOf(), read, h.deps);
+    expect(await codeOf(run)).toBe('INVALID_INPUT');
+    const noClock = { ...h.deps, now: undefined } as never;
+    expect(
+      await codeOf(withAuditedRead(h.tx, unitAdmin, target, disclosureOf(), read, noClock)),
+    ).toBe('INVALID_INPUT');
+    expect(
+      await codeOf(withAuditedRead(h.tx, null as never, target, disclosureOf(), read, h.deps)),
+    ).toBe('INVALID_INPUT');
+    expect(reads).toBe(0);
+    h.tx.commit();
+    expect(h.tx.docs.size).toBe(0);
+  });
+});
+
+describe('withAuditedRead: computed disclosures', () => {
+  it('a disclosure computed from the result is checked after the read, and the result is withheld', async () => {
     const h = makeHarness();
     let got: unknown;
     const read = () => Promise.resolve((got = 'secret result'));
-    const bad = disclosureOf({ purpose: 'free text' });
+    const bad = () => disclosureOf({ purpose: 'free text' });
     const run = withAuditedRead(h.tx, unitAdmin, target, bad, read, h.deps);
     expect(await codeOf(run)).toBe('INVALID_INPUT');
     expect(got).toBe('secret result');

@@ -4,6 +4,8 @@ import type { Disclosure } from './disclosure';
 import type { AuditError } from './errors';
 import { invalidInput, permissionDenied } from './errors';
 import { requireId, requireInstant } from './paths';
+import { AUDIT_CATEGORY } from './retention';
+import { copyOwn } from './sanitize';
 import type { AuditPage, AuditQuery, AuditRecord, ListDeps } from './ports';
 import { writeRead } from './read';
 import { record } from './record';
@@ -79,9 +81,8 @@ function cleanCursor(value: unknown): string {
 }
 
 function cleanFilter(raw: unknown): AuditQuery {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
-    throw invalidInput('The filter must be an object.');
-  const f = raw as Record<string, unknown>;
+  const f = copyOwn(raw);
+  if (f === undefined) throw invalidInput('The filter must be an object.');
   if (Object.keys(f).some((k) => !FILTER_KEYS.has(k)))
     throw invalidInput('The filter has a field that is not accepted.');
   const limit = f.pageSize === undefined ? DEFAULT_PAGE_SIZE : f.pageSize;
@@ -102,13 +103,34 @@ function cleanFilter(raw: unknown): AuditQuery {
   return query as unknown as AuditQuery;
 }
 
-/** Fail closed on a reader that returns too much, or another unit's entries. */
+/** One copy of the caller's context, read once, so a getter cannot change it between checks. */
+function copyCtx(ctx: unknown): Ctx {
+  const c = copyOwn(ctx);
+  if (c === undefined) throw invalidInput('The caller is not valid.');
+  return { ...c, units: copyOwn(c.units) ?? c.units } as unknown as Ctx;
+}
+
+function matchesFilter(i: AuditRecord, q: AuditQuery): boolean {
+  return (
+    (q.actorId === undefined || i.actorId === q.actorId) &&
+    (q.actionPrefix === undefined || i.action.startsWith(q.actionPrefix)) &&
+    (q.from === undefined || i.at >= q.from) &&
+    (q.to === undefined || i.at < q.to)
+  );
+}
+
+/**
+ * Fail closed on a reader that returns too much, another unit's entries, or entries outside
+ * the actor, prefix or time range asked for.
+ */
 function checkPage(page: AuditPage, query: AuditQuery): AuditPage {
   const items = Array.isArray(page?.items) ? (page.items as readonly AuditRecord[]) : null;
   if (items === null || items.length > query.limit)
     throw invalidInput('The audit reader returned an unexpected page.');
   if (query.unitId !== undefined && items.some((i) => i.unitId !== query.unitId))
     throw permissionDenied();
+  if (!items.every((i) => matchesFilter(i, query)))
+    throw invalidInput('The audit reader returned entries outside the filter.');
   const sorted = [...items].sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
   return page.nextCursor === undefined
     ? { items: sorted }
@@ -123,9 +145,9 @@ function pageDisclosure(ctx: Ctx, page: AuditPage): Disclosure {
     subjectIds: [...subjects],
     recipient: ctx.pid,
     recipientKind: 'school_official',
-    basis: 'school_official_duty',
+    basis: 'legitimate_educational_interest',
     purpose: 'list',
-    categories: categories.size > 0 ? [...categories] : ['audit'],
+    categories: categories.size > 0 ? [...categories] : [AUDIT_CATEGORY],
   };
 }
 
@@ -139,18 +161,18 @@ function pageDisclosure(ctx: Ctx, page: AuditPage): Disclosure {
  * entry persists; the caller commits first and then throws the error (`unwrapList`).
  * Malformed input still throws INVALID_INPUT and logs nothing.
  */
-// @rule R-SEC-031
 // @rule R-PRV-024
 // @rule R-PRV-025
 // @rule R-SEC-048
-export async function list(ctx: Ctx, filter: AuditFilter, deps: ListDeps): Promise<ListResult> {
-  const orgId = requireId(ctx?.orgId, 'organization');
+export async function list(rawCtx: Ctx, filter: AuditFilter, deps: ListDeps): Promise<ListResult> {
+  const ctx = copyCtx(rawCtx);
+  const orgId = requireId(ctx.orgId, 'organization');
   const query = cleanFilter(filter);
   const unit = query.unitId === undefined ? '' : `/units/${query.unitId}`;
   const target = `orgs/${orgId}${unit}/audit`;
   const denied = authorize(ctx, query.unitId);
   if (denied !== undefined) {
-    const entry = { actorId: ctx.pid, action: 'list.denied', target };
+    const entry = { actorId: ctx.pid, action: 'list.denied', target, categories: [AUDIT_CATEGORY] };
     await record(deps.tx, orgId, entry, { ...deps, allowField: denyAllFields });
     return { ok: false, error: denied };
   }

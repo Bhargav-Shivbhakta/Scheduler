@@ -47,7 +47,7 @@ describe('disclosure records through list', () => {
       subjectIds: ['pw1'],
       recipient: 'padmin',
       recipientKind: 'school_official',
-      basis: 'school_official_duty',
+      basis: 'legitimate_educational_interest',
       purpose: 'list',
       categories: ['hours'],
     });
@@ -74,16 +74,63 @@ describe('retention with holds and described categories', () => {
   const policy = { retentionDays: { audit: 30, ratings: 400 } };
 
   it('[R-PRV-026] keeps held records and keeps entries as long as the records they describe', () => {
+    const at = (id: string) => `orgs/orgA/audit/${id}`;
     const items = [
-      { id: 'plain', category: 'audit', createdAt: old },
-      { id: 'describes', category: 'audit', createdAt: old, categories: ['ratings'] },
-      { id: 'held', category: 'audit', createdAt: old, subjectIds: ['pw1'] },
+      { path: at('plain'), category: 'audit', createdAt: old, categories: ['audit'] },
+      { path: at('describes'), category: 'audit', createdAt: old, categories: ['ratings'] },
+      {
+        path: at('held'),
+        category: 'audit',
+        createdAt: old,
+        categories: ['audit'],
+        subjectIds: ['pw1'],
+      },
     ];
+    const ids = (paths: string[]) => paths.map((p) => p.split('/').pop());
     const holds = [{ holdId: 'h1', subjectId: 'pw1' }];
     // 365 days old: the audit period (30) alone would purge `describes`; the ratings period (400) keeps it.
-    expect(planPurge(policy, now, items, holds)).toEqual(['plain']);
+    expect(ids(planPurge(policy, now, items, holds))).toEqual(['plain']);
     const shorter = { retentionDays: { audit: 30, ratings: 300 } };
-    expect(planPurge(shorter, now, items, holds)).toEqual(['plain', 'describes']);
-    expect(planPurge(shorter, now, items, [])).toEqual(['plain', 'describes', 'held']);
+    expect(ids(planPurge(shorter, now, items, holds))).toEqual(['plain', 'describes']);
+    expect(ids(planPurge(shorter, now, items, []))).toEqual(['plain', 'describes', 'held']);
+  });
+});
+
+describe('categories and recipient kinds end to end', () => {
+  it('[R-PRV-028] a change entry must declare a category, a denial declares audit, and an undeclared entry is kept', async () => {
+    const h = makeHarness();
+    const undeclared = entryOf({ categories: undefined });
+    expect(await codeOf(record(h.tx, 'orgA', undeclared as never, h.deps))).toBe('INVALID_INPUT');
+    await list(worker, { unitId: 'u1' }, h.deps);
+    h.tx.commit();
+    const [denial] = [...h.tx.docs.entries()] as [string, { categories: string[] }][];
+    expect(denial?.[1].categories).toEqual(['audit']);
+    const old = '2020-01-01T00:00:00.000Z';
+    const candidate = { path: 'orgs/orgA/audit/x', category: 'audit', createdAt: old };
+    const policy = { retentionDays: { audit: 30 } };
+    expect(planPurge(policy, new Date(T0), [candidate], [])).toEqual([]);
+    expect(planPurge(policy, new Date(T0), [{ ...candidate, categories: ['audit'] }], [])).toEqual([
+      'orgs/orgA/audit/x',
+    ]);
+  });
+
+  it('[R-PRV-027] only a school official, the person themselves, or approved support is recorded', async () => {
+    const h = makeHarness();
+    const target = 'orgs/orgA/units/u1/events/e1';
+    const external = disclosureOf({ recipientKind: 'external', basis: 'consent' });
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, external, h.deps))).toBe(
+      'INVALID_INPUT',
+    );
+    const noGrant = disclosureOf({
+      recipientKind: 'contractor',
+      basis: 'contractor_school_official',
+    });
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, noGrant, h.deps))).toBe(
+      'INVALID_INPUT',
+    );
+    const grant = { ...noGrant, supportGrantId: 'grant1' };
+    expect(await codeOf(recordRead(h.tx, unitAdmin, target, grant, h.deps))).toBe('OK');
+    h.tx.commit();
+    expect(h.tx.docs.size).toBe(1);
   });
 });

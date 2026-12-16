@@ -1,6 +1,7 @@
 import { cleanEntry, cleanEvent, serverInstant } from './entry';
 import type { AuditEntry, DomainEvent } from './entry';
 import { alreadyExists, invalidInput } from './errors';
+import { requireSmall } from './sanitize';
 import { auditPath, eventPath, requireId } from './paths';
 import type { AuditTx, RecordDeps } from './ports';
 
@@ -21,6 +22,7 @@ async function createOnce(
   data: object,
   givenId: string | undefined,
 ): Promise<string> {
+  requireSmall(data);
   if (typeof deps.newId !== 'function') throw invalidInput('An ID generator is required.');
   const id = requireId(givenId ?? deps.newId(), 'ID');
   if (givenId !== undefined && (await tx.get(path(id))) !== undefined)
@@ -34,7 +36,6 @@ async function createOnce(
  * is create-only: it can never replace an existing entry. `before` and `after` must pass the
  * caller's allow-list and the built-in deny-list. Returns the entry's ID.
  */
-// @rule R-SEC-031
 // @rule R-SEC-046
 // @rule R-SEC-047
 export async function record(
@@ -65,5 +66,5 @@ export async function emit(
 ): Promise<string> {
   const org = requireId(orgId, 'organization');
   const data = cleanEvent(event, requireAllowList(deps), serverInstant(deps.now));
-  return createOnce(tx, (i) => eventPath(org, i), deps, { ...data, processedBy: [] }, id);
+  return createOnce(tx, (i) => eventPath(org, i), deps, data, id);
 }

@@ -18,13 +18,14 @@ describe('record', () => {
   it('stores unitId null for organization-level targets and omits absent fields', async () => {
     const { h, run } = recordSetup();
     await run(entryOf({ target: 'orgs/orgA/people/p1' }));
-    await run(entryOf({ target: 'orgs/orgA/units' }));
+    await run(entryOf({ target: 'orgs/orgA' }));
     h.tx.commit();
     expect(h.tx.at('orgs/orgA/audit/id001')).toEqual({
       actorId: 'pu1',
       action: 'slot.claimed',
       target: 'orgs/orgA/people/p1',
       unitId: null,
+      categories: ['slots'],
       at: T0,
     });
     expect(h.tx.at('orgs/orgA/audit/id002')?.unitId).toBeNull();
@@ -41,7 +42,7 @@ describe('record', () => {
 });
 
 describe('record: append-only', () => {
-  it('[R-SEC-031] [R-SEC-046] a repeated deterministic ID is refused and the entry is unchanged', async () => {
+  it('[R-SEC-046] a repeated deterministic ID is refused and the entry is unchanged', async () => {
     const { h, run } = recordSetup();
     await run(entryOf(), 'claim-1');
     h.tx.commit();
@@ -53,7 +54,7 @@ describe('record: append-only', () => {
     expect(h.tx.at('orgs/orgA/audit/claim-1')).toEqual(before);
   });
 
-  it('[R-SEC-031] [R-SEC-046] the store write is create-only and cannot replace an entry', async () => {
+  it('[R-SEC-046] the store write is create-only and cannot replace an entry', async () => {
     const { h, run } = recordSetup();
     await run(entryOf());
     h.tx.commit();

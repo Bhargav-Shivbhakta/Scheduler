@@ -28,12 +28,29 @@ export const denyAllFields: FieldAllowList = () => false;
 
 export const MAX_DEPTH = 6;
 export const MAX_NODES = 500;
+export const MAX_KEY = 128;
+export const MAX_DOC_BYTES = 65_536;
 export const MAX_STRING = 1000;
 
 interface Walk {
   readonly what: string;
   readonly allow: FieldAllowList;
   nodes: number;
+}
+
+/**
+ * Copies an object's own enumerable fields ONCE (each getter runs once), so what is validated
+ * is exactly what is stored. Returns undefined when the value is not an object or is an array.
+ */
+export function copyOwn(value: unknown): Record<string, unknown> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  return Object.fromEntries(Object.entries(value));
+}
+
+/** Refuses a document whose JSON form is over 64 KB. */
+export function requireSmall(data: object): void {
+  if (new TextEncoder().encode(JSON.stringify(data)).length > MAX_DOC_BYTES)
+    throw invalidInput('The record is too large.');
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -46,6 +63,8 @@ function checkKey(key: string, path: string, walk: Walk): void {
   const normal = key.toLowerCase().replace(/[_-]/g, '');
   if (DENIED_STEMS.some((stem) => normal.includes(stem)))
     throw invalidInput(`The ${walk.what} has a field that is never recorded.`);
+  if (key.length > MAX_KEY)
+    throw invalidInput(`The ${walk.what} has a field name that is too long.`);
   if (key === '__proto__' || walk.allow(path) !== true)
     throw invalidInput(`The ${walk.what} has a field that is not allowed.`);
 }

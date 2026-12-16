@@ -26,7 +26,7 @@ const badEntries: [string, unknown][] = [
   ['target not a string', e({ target: 5 })],
   ['target relative', e({ target: 'units/u1/events/e1' })],
   ['target in another organization', e({ target: 'orgs/orgB/units/u1' })],
-  ['target only the organization', e({ target: 'orgs/orgA' })],
+  ['target not under orgs', e({ target: 'people/orgA/p1' })],
   ['target with dot-dot', e({ target: 'orgs/orgA/units/../orgs/orgB/x' })],
   ['target with a single dot', e({ target: 'orgs/orgA/./x' })],
   ['target with an empty segment', e({ target: 'orgs/orgA//x' })],
@@ -102,5 +102,27 @@ describe('record: bad dependencies', () => {
     expect(await codeOf(go('orgA', { ...deps, newId: () => 'bad/id' }))).toBe('INVALID_INPUT');
     expect(await codeOf(go('orgA', { ...deps, newId: () => 5 }))).toBe('INVALID_INPUT');
     expect(await codeOf(record(h.tx, 'orgA', e(), deps, 'a/b'))).toBe('INVALID_INPUT');
+  });
+});
+
+describe('record: every change entry declares a category', () => {
+  it.each([
+    ['no categories field', undefined],
+    ['an empty list', []],
+    ['eleven categories', Array.from({ length: 11 }, (_, n) => `c${n}`)],
+    ['a bad category', ['a/b']],
+    ['a string', 'slots'],
+  ])('[R-PRV-028] refuses a change entry with %s', async (_name, categories) => {
+    const { run, h } = recordSetup();
+    expect(await codeOf(run(e({ categories })))).toBe('INVALID_INPUT');
+    h.tx.commit();
+    expect(h.tx.docs.size).toBe(0);
+  });
+
+  it('[R-PRV-028] stores the declared categories and drops repeats', async () => {
+    const { run, h } = recordSetup();
+    await run(e({ categories: ['slots', 'hours', 'slots'] }));
+    h.tx.commit();
+    expect(h.tx.at('orgs/orgA/audit/id001')?.categories).toEqual(['slots', 'hours']);
   });
 });

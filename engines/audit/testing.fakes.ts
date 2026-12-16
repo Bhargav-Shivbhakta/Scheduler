@@ -131,6 +131,7 @@ export function entryOf(extra: Record<string, unknown> = {}): AuditEntry {
     actorId: 'pu1',
     action: 'slot.claimed',
     target: 'orgs/orgA/units/u1/events/e1',
+    categories: ['slots'],
     ...extra,
   } as AuditEntry;
 }
@@ -149,7 +150,7 @@ export function disclosureOf(extra: Record<string, unknown> = {}): Disclosure {
     subjectIds: ['pw1'],
     recipient: 'pu1',
     recipientKind: 'school_official',
-    basis: 'school_official_duty',
+    basis: 'legitimate_educational_interest',
     purpose: 'review',
     categories: ['ratings'],
     ...extra,

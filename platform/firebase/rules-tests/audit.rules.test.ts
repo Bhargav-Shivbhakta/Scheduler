@@ -36,7 +36,11 @@ beforeAll(async () => {
         type: 'slot.claimed',
         payload: {},
         at: base.at,
-        processedBy: [],
+      });
+      await setDoc(doc(db, `orgs/${o}/consumerMarks/c1_ev1`), {
+        consumer: 'c1',
+        eventId: 'ev1',
+        at: base.at,
       });
     }
   });
@@ -91,7 +95,7 @@ describe('audit log: no client reads it', () => {
 });
 
 describe('audit log: nobody writes', () => {
-  it('[R-SEC-031] no client creates, edits or deletes an entry, not even an admin', async () => {
+  it('no client creates, edits or deletes an entry, not even an admin', async () => {
     for (const db of [unitAdmin(), orgAdmin()]) {
       await assertFails(setDoc(doc(db, entry('o1', 'new')), { unitId: 'u1', action: 'x' }));
       await assertFails(updateDoc(doc(db, entry('o1', 'a1')), { action: 'edited' }));
@@ -108,6 +112,24 @@ describe('domain events: server only', () => {
       await assertFails(getDocs(collection(db, 'orgs/o1/domainEvents')));
       await assertFails(setDoc(doc(db, 'orgs/o1/domainEvents/new'), { type: 'x.y' }));
       await assertFails(deleteDoc(doc(db, 'orgs/o1/domainEvents/ev1')));
+    }
+  });
+});
+
+describe('consumer marks: server only', () => {
+  it('[R-SEC-050] no client reads, creates, edits or deletes a mark, not even an admin', async () => {
+    for (const db of [unitAdmin(), orgAdmin(), as('o1', 'p1', { u1: 4 })]) {
+      await assertFails(getDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1')));
+      await assertFails(getDocs(collection(db, 'orgs/o1/consumerMarks')));
+      await assertFails(setDoc(doc(db, 'orgs/o1/consumerMarks/c2_ev1'), { consumer: 'c2' }));
+      await assertFails(updateDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1'), { at: 'x' }));
+      await assertFails(deleteDoc(doc(db, 'orgs/o1/consumerMarks/c1_ev1')));
+    }
+  });
+
+  it('[R-SEC-050] nobody can edit a domain event after it was created', async () => {
+    for (const db of [unitAdmin(), orgAdmin()]) {
+      await assertFails(updateDoc(doc(db, 'orgs/o1/domainEvents/ev1'), { processedBy: ['c1'] }));
     }
   });
 });

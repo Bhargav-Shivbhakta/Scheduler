@@ -25,13 +25,12 @@ export function requireInstant(value: unknown, what: string): string {
 }
 
 /**
- * Checks that `target` is a full path inside organization `orgId` (`orgs/{o}/...` with at least
- * one more segment, no empty, `.` or `..` segments) and returns the unit it sits in, or null.
+ * Checks that `target` is a full path inside organization `orgId` (`orgs/{o}` or deeper, no empty, `.` or `..` segments) and returns the unit it sits in, or null.
  */
 export function unitOfTarget(orgId: string, target: unknown): string | null {
   const parts = typeof target === 'string' && target.length <= 512 ? target.split('/') : [];
   const clean = parts.every((s) => SEGMENT.test(s) && s !== '.' && s !== '..');
-  if (parts.length < 3 || !clean || parts[0] !== 'orgs' || parts[1] !== orgId)
+  if (parts.length < 2 || !clean || parts[0] !== 'orgs' || parts[1] !== orgId)
     throw invalidInput('The target must be a full path inside your organization.');
   if (parts[2] !== 'units' || parts.length < 4) return null;
   return requireId(parts[3], 'unit in the target');
@@ -39,3 +38,15 @@ export function unitOfTarget(orgId: string, target: unknown): string | null {
 
 export const auditPath = (orgId: string, id: string): string => `orgs/${orgId}/audit/${id}`;
 export const eventPath = (orgId: string, id: string): string => `orgs/${orgId}/domainEvents/${id}`;
+
+/** A full path to one stored record: `orgs/{o}/...` with at least one more segment. */
+export function requireFullPath(value: unknown, what: string): string {
+  const parts = typeof value === 'string' && value.length <= 512 ? value.split('/') : [];
+  const clean = parts.every((s) => SEGMENT.test(s) && s !== '.' && s !== '..');
+  if (parts.length < 3 || !clean || parts[0] !== 'orgs' || !isId(parts[1]))
+    throw invalidInput(`The ${what} must be a full path.`);
+  return value as string;
+}
+
+export const consumerMarkPath = (orgId: string, consumer: string, eventId: string): string =>
+  `orgs/${orgId}/consumerMarks/${consumer}_${eventId}`;

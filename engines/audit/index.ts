@@ -2,15 +2,21 @@ export { describeEngine } from './engine-info';
 export type { EngineInfo } from './engine-info';
 export { AuditError, isAuditError } from './errors';
 export type { AuditErrorCode } from './errors';
-export type { AuditEntry, DomainEvent } from './entry';
+export type { AuditEntry, ChangeEntry, DomainEvent, ReadEntry } from './entry';
 export { emit, record } from './record';
+export { markProcessed } from './marks';
 export { recordRead, withAuditedRead } from './read';
 export type { ReadCtx } from './read';
 export { list, unwrapList, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './list';
 export type { AuditFilter, ListResult } from './list';
-export { DISCLOSURE_BASES, DISCLOSURE_PURPOSES, RECIPIENT_KINDS } from './disclosure';
+export {
+  BASIS_FOR_KIND,
+  DISCLOSURE_BASES,
+  DISCLOSURE_PURPOSES,
+  RECIPIENT_KINDS,
+} from './disclosure';
 export type { Disclosure, DisclosureBasis, DisclosurePurpose, RecipientKind } from './disclosure';
-export { planPurge } from './retention';
+export { AUDIT_CATEGORY, planPurge } from './retention';
 export type { LegalHold, PurgeCandidate, RetentionPolicy } from './retention';
 export { DENIED_STEMS } from './sanitize';
 export type {

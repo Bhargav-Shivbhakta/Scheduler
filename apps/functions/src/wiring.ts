@@ -18,6 +18,7 @@ export function realRuntime(): Runtime {
         const afterCommit = (hook: () => Promise<void>) => void hooks.push(hook);
         return fn({
           tx,
+          auditTx: tx,
           auth,
           afterCommit,
           now: () => new Date(),

@@ -106,8 +106,37 @@ describe('FirestoreDocTx', () => {
   });
 });
 
+describe('FirestoreDocTx.set', () => {
+  it.each([
+    'orgs/o1/audit/a1',
+    'orgs/o1/domainEvents/e1',
+    'orgs/o1/consumerMarks/c_e1',
+    'orgs/o1/audit/a1/x/y',
+  ])('[R-SEC-049] refuses to set %s and buffers nothing', (path) => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    expect(() => t.set(path, { a: 1 })).toThrow(/audit engine/);
+    t.flush();
+    expect(writes).toEqual([]);
+  });
+
+  it('[R-SEC-049] still sets every other path, including look-alikes', () => {
+    const { db, tx, writes } = fake(docs);
+    const t = new FirestoreDocTx(db, tx);
+    for (const p of [
+      'orgs/o1/people/p1',
+      'orgs/o1/units/u1/audit/x',
+      'orgs/o1/auditLog/a1',
+      'audit/a1',
+    ])
+      t.set(p, { a: 1 });
+    t.flush();
+    expect(writes).toHaveLength(4);
+  });
+});
+
 describe('FirestoreDocTx.create', () => {
-  it('buffers a create until flush and refuses a second create of the same path', () => {
+  it('[R-SEC-046] buffers a create until flush and refuses a second create of the same path', () => {
     const { db, tx, writes } = fake(docs);
     const t = new FirestoreDocTx(db, tx);
     t.create('orgs/o1/audit/a1', { x: 1 });

@@ -43,3 +43,35 @@ describe('list: fails closed on a bad reader', () => {
     expect(await codeOf(list(unitAdmin, { unitId: 'u1' }, orgLevel))).toBe('PERMISSION_DENIED');
   });
 });
+
+describe('list: the reader must honour every filter', () => {
+  const wrong = (extra: Record<string, unknown>) => ({ items: [rec('x', extra)] });
+  const asReader = (page: unknown) => {
+    const h = makeHarness();
+    return { ...h.deps, reader: { query: () => Promise.resolve(page as never) } };
+  };
+
+  it.each([
+    ['another actor', { actorId: 'pa' }, wrong({ actorId: 'pb' })],
+    ['another action prefix', { actionPrefix: 'slot.' }, wrong({ action: 'read' })],
+    [
+      'an entry before the start',
+      { from: '2026-01-05T10:00:00.000Z' },
+      wrong({ at: '2026-01-01T00:00:00.000Z' }),
+    ],
+    ['an entry at the exclusive end', { to: '2026-01-05T10:00:00.000Z' }, wrong({})],
+  ])('refuses a page holding %s', async (_name, filter, page) => {
+    expect(await codeOf(list(orgAdmin, filter, asReader(page)))).toBe('INVALID_INPUT');
+  });
+
+  it('accepts a page that matches every filter', async () => {
+    const filter = {
+      actorId: 'pu1',
+      actionPrefix: 'slot',
+      from: '2026-01-05T10:00:00.000Z',
+      to: '2026-01-06T00:00:00.000Z',
+    };
+    const out = unwrapList(await list(orgAdmin, filter, asReader({ items: [rec('x')] })));
+    expect(ids(out.items)).toEqual(['x']);
+  });
+});

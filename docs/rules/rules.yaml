@@ -2594,7 +2594,7 @@
   design: ["platform/firebase FirestoreDocTx.set", "apps/functions identity handlers"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-050
   rule: "Domain events are never updated after creation; consumers record processing in create-only consumerMarks documents."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
@@ -2602,7 +2602,7 @@
   design: ["orgs/{o}/consumerMarks/{consumer}_{eventId}"]
   verify_by: [unit, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-027
   rule: "Release 1 records no external disclosures: a read-audit entry's recipientKind is school_official, self or contractor, its basis must be one allowed for that kind, and contractor access requires an approved support-access grant."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
@@ -2610,7 +2610,7 @@
   design: ["engines/audit disclosure.ts"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-028
   rule: "Every change audit entry declares at least one retention category, and the retention planner keeps any entry that declares none."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
@@ -2618,7 +2618,7 @@
   design: ["engines/audit entry.ts, retention.ts"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-010
   rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
   source: "plan-and-spec.md#open-questions"

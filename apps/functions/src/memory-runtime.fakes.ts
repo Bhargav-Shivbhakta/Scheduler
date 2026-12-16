@@ -1,7 +1,9 @@
-import type { IdentityDeps, VerifiedToken } from '@scheduler/engine-identity';
+import type { VerifiedToken } from '@scheduler/engine-identity';
+import type { HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
 
 const clone = <T>(v: T): T => structuredClone(v);
+const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)\//;
 const AT = '2026-01-05T10:00:00.000Z';
 
 /** In-memory Runtime for handler tests: one transaction applies its writes only if it succeeds. */
@@ -11,11 +13,16 @@ export class MemoryRuntime implements Runtime {
   readonly revokedUids = new Set<string>();
   private n = 0;
 
+  /** Makes the next generated IDs repeat from the start, as a retried call would see them. */
+  resetIds(): void {
+    this.n = 0;
+  }
+
   put(path: string, data: object): void {
     this.docs.set(path, clone(data));
   }
 
-  private authPort(): IdentityDeps['auth'] {
+  private authPort(): HandlerDeps['auth'] {
     return {
       verifyIdToken: (token, check) => {
         const t = this.tokens.get(token);
@@ -26,45 +33,63 @@ export class MemoryRuntime implements Runtime {
     };
   }
 
-  transact<T>(fn: (deps: IdentityDeps) => Promise<T>): Promise<T> {
+  transact<T>(fn: (deps: HandlerDeps) => Promise<T>): Promise<T> {
     const pending: [string, object][] = [];
+    const creates: [string, object][] = [];
     const hooks: (() => Promise<void>)[] = [];
     const docs = this.docs;
-    const deps: IdentityDeps = {
-      tx: {
+    const deps: HandlerDeps = {
+      auditTx: {
         get: <D>(path: string) =>
           Promise.resolve(docs.has(path) ? (clone(docs.get(path)) as D) : undefined),
-        set: (path, data) => void pending.push([path, clone(data)]),
-        findOne: <D>(col: string, field: string, value: string) => {
-          const depth = col.split('/').length + 1;
-          for (const [p, d] of docs) {
-            const parts = p.split('/');
-            const hit = p.startsWith(`${col}/`) && parts.length === depth;
-            if (hit && (d as Record<string, unknown>)[field] === value)
-              return Promise.resolve({ id: parts.at(-1) as string, data: clone(d) as D });
-          }
-          return Promise.resolve(undefined);
-        },
-        listMemberships: (org, pid) => {
-          const re = new RegExp(`^orgs/${org}/units/([^/]+)/memberships/${pid}$`);
-          const out = [...docs].flatMap(([p, d]) => {
-            const m = re.exec(p);
-            return m ? [{ unitId: m[1] as string, data: clone(d) as never }] : [];
-          });
-          return Promise.resolve(out);
-        },
+        create: (path, data) => void creates.push([path, clone(data)]),
       },
+      tx: docTx(docs, pending),
       auth: this.authPort(),
       afterCommit: (fn) => void hooks.push(fn),
       now: () => new Date(AT),
       newId: () => `n${String(++this.n).padStart(3, '0')}`,
     };
     return fn(deps).then(async (result) => {
+      // Like the store: a create of an existing document fails the whole transaction.
+      if (creates.some(([p]) => docs.has(p))) throw new Error('ALREADY_EXISTS');
       for (const [p, d] of pending) docs.set(p, d);
+      for (const [p, d] of creates) docs.set(p, d);
       await Promise.allSettled(hooks.map((h) => h()));
       return result;
     });
   }
+}
+
+/** The identity engine's DocTx over the in-memory documents; `set` buffers into `pending`. */
+function docTx(docs: Map<string, object>, pending: [string, object][]): HandlerDeps['tx'] {
+  return {
+    get: <D>(path: string) =>
+      Promise.resolve(docs.has(path) ? (clone(docs.get(path)) as D) : undefined),
+    set: (path, data) => {
+      // Like FirestoreDocTx.set: the audit collections are written only through `create`.
+      if (AUDIT_ONLY.test(path)) throw new Error('PERMISSION_DENIED');
+      pending.push([path, clone(data)]);
+    },
+    findOne: <D>(col: string, field: string, value: string) => {
+      const depth = col.split('/').length + 1;
+      for (const [p, d] of docs) {
+        const parts = p.split('/');
+        const hit = p.startsWith(`${col}/`) && parts.length === depth;
+        if (hit && (d as Record<string, unknown>)[field] === value)
+          return Promise.resolve({ id: parts.at(-1) as string, data: clone(d) as D });
+      }
+      return Promise.resolve(undefined);
+    },
+    listMemberships: (org, pid) => {
+      const re = new RegExp(`^orgs/${org}/units/([^/]+)/memberships/${pid}$`);
+      const out = [...docs].flatMap(([p, d]) => {
+        const m = re.exec(p);
+        return m ? [{ unitId: m[1] as string, data: clone(d) as never }] : [];
+      });
+      return Promise.resolve(out);
+    },
+  };
 }
 
 const AUTH_TIME = Date.parse(AT) / 1000 - 60;

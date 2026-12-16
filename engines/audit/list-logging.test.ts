@@ -15,7 +15,7 @@ describe('list: read logging', () => {
       unitId: null,
       recipient: 'padmin',
       recipientKind: 'school_official',
-      basis: 'school_official_duty',
+      basis: 'legitimate_educational_interest',
       purpose: 'list',
       at: T0,
     });

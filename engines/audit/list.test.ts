@@ -6,14 +6,14 @@ export const seeded = [rec('a1'), rec('a2', { unitId: 'u2', target: 'orgs/orgA/u
 const ids = (r: Awaited<ReturnType<typeof list>>) => unwrapList(r).items.map((i) => i.id);
 
 describe('list: who may call', () => {
-  it('[R-SEC-031] the org admin lists the whole log without naming a unit', async () => {
+  it('the org admin lists the whole log without naming a unit', async () => {
     const h = makeHarness(seeded);
     expect(ids(await list(orgAdmin, {}, h.deps)).sort()).toEqual(['a1', 'a2']);
   });
 });
 
 describe('list: the denial persists', () => {
-  it('[R-SEC-031] the unit admin of that unit lists it, and only it', async () => {
+  it('the unit admin of that unit lists it, and only it', async () => {
     const h = makeHarness(seeded);
     expect(ids(await list(unitAdmin, { unitId: 'u1' }, h.deps))).toEqual(['a1']);
     expect(h.reader.calls[0]?.query.unitId).toBe('u1');
@@ -38,7 +38,7 @@ describe('list: refused calls write a denial entry', () => {
       'orgs/orgB/units/u1/audit',
     ],
   ])(
-    '[R-SEC-048] [R-SEC-031] %s: PERMISSION_DENIED result, nothing read, denial logged',
+    '[R-SEC-048] %s: PERMISSION_DENIED result, nothing read, denial logged',
     async (_n, ctx, filter, target) => {
       const h = makeHarness(seeded);
       const result = await list(ctx, filter, h.deps);

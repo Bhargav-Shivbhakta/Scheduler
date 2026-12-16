@@ -1,7 +1,7 @@
 import { invalidInput } from './errors';
 import { requireId, unitOfTarget } from './paths';
 import type { FieldAllowList } from './ports';
-import { cleanSnapshot } from './sanitize';
+import { cleanSnapshot, copyOwn } from './sanitize';
 
 import { cleanDisclosure, cleanIdList, type Disclosure } from './disclosure';
 
@@ -28,20 +28,32 @@ const EVENT_KEYS = new Set(['type', 'payload']);
  * input that carries one is refused. Actions are dotted, e.g. `slot.claimed`. The action `read`
  * is reserved for disclosure records and needs `disclosure`; no other action may carry it.
  */
-export interface AuditEntry {
+export interface ChangeEntry {
   readonly actorId: string;
   readonly action: string;
-  /** Full path of the changed or read record, inside the actor's organization. */
+  /** Full path of the changed record, inside the actor's organization (or the organization itself). */
   readonly target: string;
   readonly before?: Readonly<Record<string, unknown>>;
   readonly after?: Readonly<Record<string, unknown>>;
   readonly reason?: string;
   /** Person IDs the change concerns (at most 10), so disclosures can be found by person. */
   readonly subjectIds?: readonly string[];
-  /** Retention categories of the records this entry describes (at most 10) (R-PRV-026). */
-  readonly categories?: readonly string[];
-  readonly disclosure?: Disclosure;
+  /**
+   * Retention categories of the records this entry describes (1 to 10). Required on every change
+   * entry (R-PRV-028); a retention job keeps any entry that declares none (R-PRV-026).
+   */
+  readonly categories: readonly string[];
 }
+
+/** A read-audit entry: only a disclosure (its subjects and categories live inside it). */
+export interface ReadEntry {
+  readonly actorId: string;
+  readonly action: 'read';
+  readonly target: string;
+  readonly disclosure: Disclosure;
+}
+
+export type AuditEntry = ChangeEntry | ReadEntry;
 
 /** What `emit` writes to `orgs/{o}/domainEvents/{id}`; the time is the server clock. */
 export interface DomainEvent {
@@ -64,11 +76,11 @@ function asObject(
   what: string,
   allowed: ReadonlySet<string>,
 ): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw invalidInput(`The ${what} must be an object.`);
-  if (Object.keys(value).some((k) => !allowed.has(k)))
+  const copy = copyOwn(value);
+  if (copy === undefined) throw invalidInput(`The ${what} must be an object.`);
+  if (Object.keys(copy).some((k) => !allowed.has(k)))
     throw invalidInput(`The ${what} has a field that is not accepted.`);
-  return value as Record<string, unknown>;
+  return copy;
 }
 
 export function requireDotted(value: unknown, what: string): string {
@@ -87,7 +99,8 @@ function optionalReason(raw: unknown): string {
   return raw;
 }
 
-/** The fields of a change entry; each is left out when the input has none. */
+/** The fields of a change entry; `categories` is required, the rest are left out when absent. */
+// @rule R-PRV-028
 function changeFields(entry: Record<string, unknown>, allow: FieldAllowList) {
   const parts = {
     before: optional(entry.before, (v) => cleanSnapshot(v, 'before value', allow)),
@@ -96,9 +109,7 @@ function changeFields(entry: Record<string, unknown>, allow: FieldAllowList) {
     subjectIds: optional(entry.subjectIds, (v) =>
       cleanIdList(v, 'subjects', 1, MAX_ENTRY_SUBJECTS),
     ),
-    categories: optional(entry.categories, (v) =>
-      cleanIdList(v, 'categories', 1, MAX_ENTRY_CATEGORIES),
-    ),
+    categories: cleanIdList(entry.categories, 'categories', 1, MAX_ENTRY_CATEGORIES),
   };
   return Object.fromEntries(Object.entries(parts).filter(([, v]) => v !== undefined));
 }

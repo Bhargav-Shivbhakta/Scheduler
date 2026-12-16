@@ -19,13 +19,13 @@ describe('recordRead', () => {
       subjectIds: ['pw1', 'pw2'],
       recipient: 'pu1',
       recipientKind: 'school_official',
-      basis: 'school_official_duty',
+      basis: 'legitimate_educational_interest',
       purpose: 'review',
       categories: ['ratings', 'hours'],
     });
   });
 
-  it('[R-PRV-025] takes the time from the server clock, never from the caller', async () => {
+  it('[R-SEC-047] takes the time from the server clock, never from the caller', async () => {
     const h = makeHarness();
     const later = new Date('2027-03-04T05:06:07.000Z');
     await recordRead(h.tx, unitAdmin, target, disclosureOf(), { ...h.deps, now: () => later });
@@ -56,7 +56,7 @@ describe('recordRead: fixed values only', () => {
     ['a purpose in free text', { purpose: 'looking around' }],
     ['a purpose that is not a string', { purpose: 5 }],
     ['no categories', { categories: [] }],
-    ['too many categories', { categories: Array.from({ length: 51 }, (_, n) => `c${n}`) }],
+    ['too many categories', { categories: Array.from({ length: 1001 }, (_, n) => `c${n}`) }],
     ['a field that is not accepted', { reason: 'x' }],
   ];
 

@@ -6,12 +6,12 @@ const event = { type: 'slot.claimed', payload: { slotId: 's1', n: 1 } };
 const deps = (h: ReturnType<typeof makeHarness>) => ({ ...h.deps, allowField: () => true });
 
 describe('emit', () => {
-  it('writes a new domain event with an empty processedBy list', async () => {
+  it('writes a new, immutable domain event with no processing list', async () => {
     const h = makeHarness();
     const id = await emit(h.tx, 'orgA', event, deps(h));
     h.tx.commit();
     expect(id).toBe('id001');
-    expect(h.tx.at('orgs/orgA/domainEvents/id001')).toEqual({ ...event, at: T0, processedBy: [] });
+    expect(h.tx.at('orgs/orgA/domainEvents/id001')).toEqual({ ...event, at: T0 });
   });
 
   it('[R-SEC-046] uses the deterministic ID when given and refuses a repeat so a retry never writes twice', async () => {
