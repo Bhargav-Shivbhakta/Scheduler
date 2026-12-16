@@ -2345,7 +2345,7 @@
   design: ["rules: audit"]
   verify_by: [rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SEC-032
   rule: "Check-in code guessing is infeasible: 6 digits with 5 attempts per minute per person."
   source: "system-design-pack.md#threat-model"
@@ -2537,7 +2537,7 @@
   design: ["retention schedule field (value open)"]
   verify_by: [manual]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-PRV-011
   rule: "Data is used only to run the service and never sold or used for ads or AI training."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -2601,7 +2601,7 @@
   design: ["Retention job", "Audit.purgeExpired"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-019
   rule: "Expired export files are deleted by the daily retention job."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
