@@ -50,7 +50,7 @@ function withClaim(env: Env, p: PersonState, at: string): BookingDoc {
   };
 }
 
-function claimedSlot(env: Env, pid: string, at: string): SlotDoc {
+function claimedSlot(env: Env, at: string): SlotDoc {
   requireTransition(env.slot.state, 'assigned');
   return {
     ...env.slot,
@@ -58,7 +58,7 @@ function claimedSlot(env: Env, pid: string, at: string): SlotDoc {
     holdUntil: null,
     version: env.slot.version + 1,
     updatedAt: at,
-    updatedBy: pid,
+    updatedBy: 'system',
   };
 }
 
@@ -66,8 +66,8 @@ async function trailClaim(
   deps: Parameters<typeof writeTrail>[0],
   env: Env,
   slot: SlotDoc,
+  pid: string,
 ): Promise<void> {
-  const pid = slot.updatedBy;
   await writeTrail(deps, env.ref.orgId, {
     actorId: pid,
     action: 'slot.claimed',
@@ -95,7 +95,7 @@ async function writeClaim(
   now: number,
 ): Promise<SlotResult> {
   const at = iso(now);
-  const slot = claimedSlot(env, p.pid, at);
+  const slot = claimedSlot(env, at);
   const hostIds = env.event.hostIds;
   scope.tx.set(env.slotPath, slot);
   scope.tx.set(assignmentPathOf(env.slotPath), {
@@ -116,7 +116,7 @@ async function writeClaim(
     slot.creditMinutes,
     deps,
   );
-  await trailClaim(deps, env, slot);
+  await trailClaim(deps, env, slot, p.pid);
   return {
     slotPath: env.slotPath,
     state: slot.state,

@@ -119,10 +119,10 @@ describe('applyEventChange: odd records (1/2)', () => {
     expect(trailDocs(w.store).audit.map((a) => a['action'])).not.toContain('slot.moved');
   });
 
-  it('treats a checked-in slot like a held one', async () => {
+  it('[R-EXM-037] keeps a checked-in slot unchanged while the other moves', async () => {
     const { w, version, id } = await moved();
     w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'checked_in' });
-    expect(await apply(w, version, id)).toMatchObject({ outcome: 'completed', moved: 2 });
+    expect(await apply(w, version, id)).toMatchObject({ outcome: 'completed', moved: 1, kept: 1 });
     expect(w.store.at(slotPath(1))).toMatchObject({ state: 'checked_in' });
   });
 });

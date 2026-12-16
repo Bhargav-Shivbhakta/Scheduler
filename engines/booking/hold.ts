@@ -81,7 +81,7 @@ async function writeHold(scope: TxScope, w: HoldWrite): Promise<void> {
     holdUntil: w.until,
     version: env.slot.version + 1,
     updatedAt: iso(w.now),
-    updatedBy: ctx.pid,
+    updatedBy: 'system',
   };
   scope.tx.set(env.slotPath, slot);
   const doc = { ...env.assignment, hostIds: env.event.hostIds, holdBy: ctx.pid };

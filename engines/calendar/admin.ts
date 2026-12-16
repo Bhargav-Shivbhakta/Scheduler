@@ -8,7 +8,7 @@ import {
   startChange,
 } from './change';
 import { CalendarError, invalidInput } from './errors';
-import { loadEvent, loadUnitPolicy } from './load';
+import { loadCheckInWindow, loadEvent, loadUnitPolicy } from './load';
 import { parseEventPath, unitPathOf } from './paths';
 import { CHANGE_PATCH_KEYS, parsePatch } from './patch';
 import type { CalendarDeps, CompleteDeps } from './ports';
@@ -21,7 +21,7 @@ async function loadForAdmin(ctx: Ctx, path: string, deps: CalendarDeps): Promise
   const ref = parseEventPath(path);
   requireRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'unit_admin');
   const event = await loadEvent(deps.tx, path);
-  requireNotStarted(event, deps.now());
+  requireNotStarted(event, deps.now(), await loadCheckInWindow(deps.tx, ref.orgId, event.unitId));
   requireLockedAndSettled(event);
   return event;
 }

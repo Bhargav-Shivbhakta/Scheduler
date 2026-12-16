@@ -9,6 +9,7 @@ import { mergedTimes } from './patch';
 import type { EventPatch } from './patch';
 import type { CalendarDeps } from './ports';
 import { writeTrail } from './trail';
+import { MS_PER_MINUTE } from './types';
 import type { EventDoc, EventResult } from './types';
 import { iso } from './validate';
 
@@ -47,13 +48,16 @@ export function requireLockedAndSettled(event: EventDoc): void {
     throw new CalendarError('EVENT_NOT_LOCKED', 'This event is not locked yet.');
 }
 
-/** No host or admin may change or cancel an event that has started (T-28). */
-// @rule R-EXM-032
-export function requireNotStarted(event: EventDoc, now: Date): void {
-  if (now.getTime() >= Date.parse(event.startsAt))
+/**
+ * No host or admin may change or cancel an event once its check-in window has opened
+ * (`startsAt - checkInWindow`, T-36); a started event is always past that point.
+ */
+// @rule R-EXM-032, R-EXM-037
+export function requireNotStarted(event: EventDoc, now: Date, checkInMinutes: number): void {
+  if (now.getTime() >= Date.parse(event.startsAt) - checkInMinutes * MS_PER_MINUTE)
     throw new CalendarError(
       'EVENT_STARTED',
-      'This event has started and can no longer be changed.',
+      'Check-in has opened for this event and it can no longer be changed.',
     );
 }
 

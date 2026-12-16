@@ -39,6 +39,7 @@ export function orgDocs(): Doc[] {
         roundToMinutes: 30,
         lateDropHours: 24,
         surveyGate: true,
+        checkInWindow: 30,
       },
     ],
     [

@@ -60,7 +60,7 @@ export async function releaseAssignment(scope: TxScope, r: ReleaseRequest): Prom
     holdUntil: null,
     version: env.slot.version + 1,
     updatedAt: at,
-    updatedBy: r.actorId,
+    updatedBy: 'system',
   };
   scope.tx.set(env.slotPath, slot);
   scope.tx.set(assignmentPathOf(env.slotPath), {

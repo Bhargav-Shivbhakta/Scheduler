@@ -8,6 +8,7 @@ import type { BookingState, Env, PersonState } from './load';
 import type { TxScope } from './ports';
 import { releaseAssignment } from './release';
 import { cancelSlot } from './cancel-slot';
+import { keepCheckedIn } from './kept-checked-in';
 import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
 import type { SlotOutcome } from './held';
 import { writeTrail } from './trail';
@@ -16,9 +17,14 @@ import { iso, nowMs } from './validate';
 
 const SYSTEM = 'system';
 
-/** Why the worker no longer fits, as a fixed reason code, or null when they still do. */
+/**
+ * Why the worker no longer fits, as a fixed reason code, or null when they still do. The weekly
+ * and daily claim caps limit new claims only: a move never releases for them (T-35).
+ */
+// @rule R-EXM-036
 function lostBecause(v: Eligibility): ReleaseReason | null {
   if (v.ok) return v.needsOverCapRequest ? 'hours_limit' : null;
+  if (v.reason === 'WEEKLY_CAP' || v.reason === 'DAILY_CAP') return null;
   if (v.reason === 'HOUR_CAP_HARD') return 'hours_limit';
   return v.reason === 'TIME_CONFLICT' ? 'time_conflict' : 'eligibility_lost';
 }
@@ -166,5 +172,6 @@ export async function processSlot(
 ): Promise<SlotOutcome> {
   const env = await loadEnv(scope.tx, slotPath);
   if (env.event.status !== 'changing' || env.event.version !== version) return 'skipped';
+  if (env.slot.state === 'checked_in') return keepCheckedIn(scope, env, version);
   return env.event.cancelling ? cancelSlot(scope, env) : recheckSlot(scope, env, version);
 }

@@ -5,7 +5,7 @@ import { checkVersion, requireNotStarted, requireReason, startChange } from './c
 import { passedThresholds, planEvent } from './derive';
 import { CalendarError, invalidInput } from './errors';
 import { changeTrail, lockedCopy, recordLock, syncSlots } from './lifecycle';
-import { loadEvent, loadOffering, loadUnitPolicy, requireRooms } from './load';
+import { loadCheckInWindow, loadEvent, loadOffering, loadUnitPolicy, requireRooms } from './load';
 import { parseEventPath, unitPathOf } from './paths';
 import { CHANGE_PATCH_KEYS, HOST_PATCH_KEYS, mergedTimes, parsePatch } from './patch';
 import type { EventPatch } from './patch';
@@ -48,7 +48,7 @@ async function gated(ctx: Ctx, path: string, version: number, deps: CalendarDeps
   const offeringPath = `orgs/${ref.orgId}/units/${ref.unitId}/offerings/${event.offeringId}`;
   const offering = await loadOffering(deps.tx, offeringPath);
   requireHostOf(ctx, { path: offeringPath, hostIds: offering.hostIds });
-  requireNotStarted(event, deps.now());
+  requireNotStarted(event, deps.now(), await loadCheckInWindow(deps.tx, ref.orgId, event.unitId));
   const gate = hostGate(event, deps.now());
   checkVersion(event, version);
   const policy = await loadUnitPolicy(deps.tx, ref.orgId, event.unitId);

@@ -113,6 +113,7 @@ export function seedWorld(store: FakeStore, workers: string[], slots = 2): void 
     roundToMinutes: 30,
     lateDropHours: 24,
     surveyGate: true,
+    checkInWindow: 30,
   });
   store.seed(`${UNIT_PATH}/offerings/off1`, {
     termId: 't1',
