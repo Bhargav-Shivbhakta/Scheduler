@@ -1,2 +1,29 @@
 export { describeEngine } from './engine-info';
 export type { EngineInfo } from './engine-info';
+export { BookingError, isBookingError } from './errors';
+export type { BookingErrorCode } from './errors';
+export { claimSlot } from './claim';
+export type { SlotResult } from './claim';
+export { releaseSlot } from './release';
+export { holdSlot } from './hold';
+export type { HoldResult } from './hold';
+export { applyEventChange, CHANGE_CONSUMER } from './change';
+export type { ChangeDeps, ChangeOutcome } from './change';
+export { releaseAllForPerson } from './remove-person';
+export type { RemovalOutcome } from './remove-person';
+export { createSlotPort } from './slot-port';
+export { createBookingPort } from './busy-port';
+export { canTransition, requireTransition, TRANSITIONS } from './lifecycle';
+export { allowBookingField } from './trail';
+export { MAX_RETRIES } from './retry';
+export { BOOKING_CATEGORY, RELEASE_REASONS, SLOT_STATES } from './types';
+export type {
+  AssignmentDoc,
+  BookedSlot,
+  BookingDoc,
+  DropDoc,
+  ReleaseReason,
+  SlotDoc,
+  SlotState,
+} from './types';
+export type { BookingRuntime, BookingTx, TxScope } from './ports';
