@@ -2341,7 +2341,7 @@
 - id: R-SEC-031
   rule: "The audit log is append-only and readable only by the unit admin of that unit and the org admin."
   source: "system-design-pack.md#security-rules-model"
-  decision: null
+  decision: T-24
   design: ["rules: audit"]
   verify_by: [rules-test]
   severity: critical
@@ -2556,7 +2556,7 @@
   severity: critical
   status: implemented
 - id: R-PRV-025
-  rule: "Every read-audit entry is a structured disclosure record with subjectIds, recipient, recipientKind (school_official or external), basis and purpose from fixed enums; listing the audit log records the subject IDs of the entries returned."
+  rule: "Every read-audit entry is a structured disclosure record with subjectIds, recipient (always the acting person), recipientKind (school_official, self or contractor), basis and purpose from fixed enums; listing the audit log records the subject IDs of the entries returned."
   source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
   decision: T-22
   design: ["engines/audit recordRead, list"]
@@ -2564,7 +2564,7 @@
   severity: critical
   status: implemented
 - id: R-PRV-026
-  rule: "The retention planner never selects a record under a legal hold, and keeps audit and disclosure entries at least as long as the longest retention period of the records they describe."
+  rule: "The retention planner never selects a record under a legal hold, a subject hold also holds every audit entry in the org that names no subjects, and audit and disclosure entries are kept at least as long as the longest retention period of the records they describe."
   source: "docs/legal/reviews/2026-12-15-T2-004-audit.md"
   decision: T-23
   design: ["engines/audit planPurge"]
@@ -2596,7 +2596,7 @@
   severity: critical
   status: implemented
 - id: R-SEC-050
-  rule: "Domain events are never updated after creation; consumers record processing in create-only consumerMarks documents."
+  rule: "Domain events are never updated after creation; consumers record processing in create-only documents at consumerMarks/{consumer}/events/{eventId}."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
   decision: T-24
   design: ["orgs/{o}/consumerMarks/{consumer}_{eventId}"]
@@ -2604,7 +2604,7 @@
   severity: critical
   status: implemented
 - id: R-PRV-027
-  rule: "Release 1 records no external disclosures: a read-audit entry's recipientKind is school_official, self or contractor, its basis must be one allowed for that kind, and contractor access requires an approved support-access grant."
+  rule: "Release 1 records no external disclosures: a read-audit entry's recipientKind is school_official, self or contractor, its basis must be one allowed for that kind, and contractor entries are refused until the support-access grant check (R-SEC-040) is built."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
   decision: T-24
   design: ["engines/audit disclosure.ts"]
@@ -2612,7 +2612,7 @@
   severity: critical
   status: implemented
 - id: R-PRV-028
-  rule: "Every change audit entry declares at least one retention category, and the retention planner keeps any entry that declares none."
+  rule: "Every change audit entry declares at least one retention category, and the retention planner keeps any audit entry that declares none."
   source: "docs/verification/2026-12-15-T2-004-audit.md"
   decision: T-24
   design: ["engines/audit entry.ts, retention.ts"]

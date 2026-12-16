@@ -66,7 +66,7 @@ Every record lives under its organization. Records about a person's whole week (
 | `orgs/{o}/units/{u}/disputes/{id}` | Dispute of a rating | responseId, personId, note, status, resolution | Feedback engine |
 | `orgs/{o}/units/{u}/imports/{id}` | Import job | kind, status, issues\[\], fileRef | Import engine |
 | `orgs/{o}/outbox/{id}` | Message to send; ID is deterministic, e.g. `{eventId}_{threshold}_{recipient}` | channel, recipientId, template, data, sendAfter, status, leaseUntil | Notifications engine |
-| `orgs/{o}/domainEvents/{id}` | Engine events, written inside the same transaction as the change | type, payload, at (immutable; consumers mark processing in `consumerMarks`, T-24) | All engines |
+| `orgs/{o}/domainEvents/{id}` | Engine events, written inside the same transaction as the change | type, payload, at (immutable; consumers mark processing in `consumerMarks/{consumer}/events/{eventId}`, T-24/T-25) | All engines |
 | `orgs/{o}/audit/{id}` | Audit entry, written inside the same transaction | actorId, action, target, before, after, at | Audit engine (append-only) |
 | `orgs/{o}/rateLimits/{p}_{action}` | Attempt counters | count, windowStart | Functions |
 
