@@ -107,3 +107,9 @@ it('[R-EXM-017] refuses a changing event with no start time and an invalid clock
   expect(() => findStuckChanges(bad, new Date(START))).toThrow('no start time');
   expect(() => findStuckChanges(rows, new Date(Number.NaN))).toThrow('not valid');
 });
+
+it('[R-EXM-038] a sweeper may ask for a shorter wait, and a wait that is not a whole number is refused', () => {
+  expect(findStuckChanges(rows, new Date(START), 1).map((r) => r.path)).toEqual(['a', 'b', 'c']);
+  for (const bad of [0, 1.5, Number.NaN])
+    expect(() => findStuckChanges(rows, new Date(START), bad)).toThrow('wait');
+});

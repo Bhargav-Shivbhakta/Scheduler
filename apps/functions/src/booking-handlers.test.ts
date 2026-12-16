@@ -71,8 +71,18 @@ describe('consumeDomainEvent', () => {
     ).rejects.toThrow();
     expect(calls[0]).toContain('orgs/o1/people/p1');
     const quiet = probe();
+    const demoted = { personId: 'p1', unitId: 'u1', active: true, roles: ['host'] };
+    await expect(
+      consumeDomainEvent(
+        'o1',
+        'd4',
+        { type: 'membership.changed', payload: demoted },
+        probe().runtime,
+      ),
+    ).rejects.toThrow();
     for (const doc of [
       { type: 'membership.changed', payload: { ...payload, active: true } },
+      { type: 'membership.changed', payload: { ...payload, active: true, roles: ['worker'] } },
       { type: 'person.added', payload: {} },
       { type: 'membership.changed' },
       {},

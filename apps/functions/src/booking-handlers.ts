@@ -71,6 +71,12 @@ export async function slotsHold(rawToken: unknown, data: unknown, rt: BookingRun
   return holdSlot(await session(rawToken, rt), slotOf(data), rt.booking);
 }
 
+/** A person who left the unit, or whose roles no longer include `worker`, keeps no future slots. */
+function losesWorkerRole(p: Record<string, unknown>): boolean {
+  const roles = p['roles'];
+  return p['active'] === false || (Array.isArray(roles) && !roles.includes('worker'));
+}
+
 interface DomainEventDoc {
   readonly type?: unknown;
   readonly payload?: unknown;
@@ -98,7 +104,7 @@ export async function consumeDomainEvent(
     });
     return 'applied';
   }
-  if (doc.type === 'membership.changed' && p['active'] === false) {
+  if (doc.type === 'membership.changed' && losesWorkerRole(p)) {
     await releaseAllForPerson(
       `orgs/${orgId}/people/${String(p['personId'])}`,
       `orgs/${orgId}/units/${String(p['unitId'])}`,

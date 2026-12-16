@@ -11,7 +11,9 @@ import {
   slotsDrop,
   slotsHold,
 } from './booking-handlers';
+import { SWEEP_SCHEDULE, sweepStuckChanges } from './booking-sweeper';
 import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
+import { realSweepSource } from './sweep-source';
 import {
   LOCK_JOB_SCHEDULE,
   busyAdd,
@@ -159,3 +161,8 @@ export const bookingConsumer = onDocumentCreated(
     await consumeDomainEvent(event.params.orgId, event.params.id, doc, realBookingRuntime());
   },
 );
+
+/** Retries event changes that stayed `changing` for over 2 minutes (R-EXM-038). */
+export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
+  await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
+});

@@ -112,17 +112,22 @@ export interface ChangingEvent {
 }
 
 /**
- * Events that have been `changing` for more than 10 minutes. Pure: the caller loads the events
- * and (in a later task) queues the alert.
+ * Events that have been `changing` for more than 10 minutes, or for more than `minutes` when a
+ * sweeper retries sooner. Pure: the caller loads the events and queues any alert.
  */
 // @rule R-EXM-017
-export function findStuckChanges(events: readonly ChangingEvent[], now: Date): ChangingEvent[] {
+export function findStuckChanges(
+  events: readonly ChangingEvent[],
+  now: Date,
+  minutes: number = STUCK_MINUTES,
+): ChangingEvent[] {
   const nowMs = now.getTime();
   if (Number.isNaN(nowMs)) throw invalidInput('The time is not valid.');
+  if (!Number.isSafeInteger(minutes) || minutes < 1) throw invalidInput('The wait is not valid.');
   return events.filter((e) => {
     if (e.status !== 'changing') return false;
     const since = Date.parse(e.changingSince ?? '');
     if (Number.isNaN(since)) throw invalidInput('A changing event has no start time.');
-    return nowMs - since > STUCK_MINUTES * MS_PER_MINUTE;
+    return nowMs - since > minutes * MS_PER_MINUTE;
   });
 }
