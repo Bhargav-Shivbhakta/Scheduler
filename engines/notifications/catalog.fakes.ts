@@ -11,7 +11,6 @@ const SAMPLE: Readonly<Record<string, unknown>> = {
   confirmUntil: '2027-03-11T19:00:00.000Z',
   contestUntil: '2027-03-31T18:15:00.000Z',
   decideBy: '2027-03-20T20:00:00.000Z',
-  outcome: 'present',
   unitId: 'u1',
   version: 3,
   minutes: 60,
@@ -25,6 +24,13 @@ const SAMPLE: Readonly<Record<string, unknown>> = {
   reason: 'roster_removal',
   state: 'open',
   noticeMinutes: 5000,
+  slotPath: SLOT_PATH,
+  weekKey: '2027-W10',
+  confirmationId: 'c1',
+  expiresAt: '2027-03-11T18:00:00.000Z',
+  originalAbsent: false,
+  outcome: 'present',
+  walkInId: 'pw2',
 };
 
 /**
@@ -36,7 +42,8 @@ export function payloadOf(
   over: Record<string, unknown> = {},
 ): Record<string, unknown> {
   const base = type.startsWith('slot.') ? { path: SLOT_PATH } : {};
+  const decided = type === 'attendance.walkInDecided' ? { outcome: 'approved' } : {};
   const out: Record<string, unknown> = {};
   for (const field of EVENT_PAYLOAD_FIELDS[type]) out[field] = SAMPLE[field];
-  return { ...out, ...base, ...over };
+  return { ...out, ...base, ...decided, ...over };
 }

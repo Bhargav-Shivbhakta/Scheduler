@@ -55,7 +55,9 @@ async function eventFacts(ctx: Ctx, eventPath: string, scope: ReportScope): Prom
   const c = await contextOf(scope, eventPath);
   if (c === undefined) return [];
   const assigned = unwrapAssignments(await readEventAssignments(ctx, eventPath, scope));
-  const checkins = unwrapCheckins(await readEventCheckins(ctx, eventPath, scope));
+  const checkins = unwrapCheckins(
+    await readEventCheckins(ctx, eventPath, scope, { afterStart: true }),
+  );
   const byPerson = new Map(checkins.map((r) => [r.personId, r as CheckinView]));
   const out: ShiftFact[] = [];
   for (const a of assigned) {

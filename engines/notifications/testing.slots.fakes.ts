@@ -1,3 +1,4 @@
+import { ATTENDANCE_SLOTTED } from './render-attendance';
 /** Values for the `{slots}` of the notice sentences. */
 export const SLOTS: Readonly<Record<string, string>> = {
   what: 'CS 160, Wed, Mar 10',
@@ -10,12 +11,42 @@ export const SLOTS: Readonly<Record<string, string>> = {
   course: 'CS 160',
   day: 'Wed, Mar 10',
   time: '10:00 AM to 11:00 AM',
+  eventKind: 'final',
+  until: 'Wed, Mar 10, 10:10 AM PST',
+  decideBy: 'Thu, Mar 11, 10:00 AM PST',
+  week: '2027-W10',
+  product: 'the app',
+  productCap: 'The app',
 };
+
+/** Generic stand-ins for the use case's sentences of the T2-016 notices (the real ones are in the pack). */
+export const ATTENDANCE_TEST_COPY: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    [...ATTENDANCE_SLOTTED].map((k) => [
+      k,
+      `Notice ${k} for {course} {eventKind} on {date} in {unit}`,
+    ]),
+  ),
+  'checkin_open.push': 'Open for {course} {eventKind}',
+};
+const ATTENDANCE_KEYS = [
+  'course',
+  'eventKind',
+  'date',
+  'unit',
+  'until',
+  'confirmBy',
+  'decideBy',
+  'week',
+  'product',
+  'productCap',
+];
 /** The keys the real facts adapter returns for each notice kind (anything else is refused). */
 const SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   no_checkin_recorded: ['what', 'confirmBy', 'contestBy'],
   removal_notice: ['unit', 'term', 'date', 'shifts'],
   shift_released: ['course', 'day', 'time'],
+  ...Object.fromEntries([...ATTENDANCE_SLOTTED].map((k) => [k, ATTENDANCE_KEYS])),
 };
 
 /** What the real facts adapter returns for a kind; a kind it does not know is refused. */

@@ -51,8 +51,16 @@ export interface PeriodPart {
   readonly closesMonth: boolean;
 }
 
-export type ShiftStatus = 'present' | 'missing' | 'pending' | 'contested' | 'corrected';
-export type ShiftMethod = 'code' | 'host' | 'admin_correction';
+export type ShiftStatus =
+  | 'present'
+  | 'missing'
+  | 'pending'
+  | 'contested'
+  | 'corrected'
+  | 'not_run'
+  | 'substitute_pending'
+  | 'substituted';
+export type ShiftMethod = 'code' | 'host' | 'admin_correction' | 'walk_in';
 export type ConfirmerRole = 'host' | 'admin';
 
 /**
@@ -78,6 +86,11 @@ export interface ShiftFact {
   readonly changedAt: number | null;
   /** An opaque reference the worker's own screen uses to ask for a correction. */
   readonly contestRef: string | null;
+  /**
+   * When the worker's own code check-in came after the start (P-55), or null. Set only for a unit
+   * admin's read of their own unit; the weekly summary shows it, no export or other report does.
+   */
+  readonly lateAt?: number | null;
 }
 
 /** The text that belongs to the use case (the pack supplies it; engines hold no product words). */
@@ -109,6 +122,8 @@ export interface ReportCopy {
     readonly monthAll: string;
     readonly monthAllCheckedIn: string;
   };
+  /** Holds `{time}`: a check-in after the start, on the unit admin's summary row only (P-66 (2)). */
+  readonly afterStart: string;
   /** Holds `{date}`: shown when a summary is read before it is ready (L13-6). */
   readonly notFinal: string;
 }
@@ -128,6 +143,8 @@ export interface SummaryRow {
   readonly minutes: number;
   readonly canChangeNote: string | null;
   readonly updatedNote: string | null;
+  /** The unit admin's weekly summary only: "Checked in at {time}, after the event started". */
+  readonly afterStart?: string;
   /** Only on a worker's own summary: what the worker uses to ask for a correction. */
   readonly contestRef?: string;
 }

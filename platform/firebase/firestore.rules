@@ -222,6 +222,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The check-in window of an event, walk-in requests, their locks and the per-host search
+    // counters: server-only. Hosts and assignees read the window through `attendance.window`,
+    // which shows the times and state and nothing else (R-CHK-030, R-CHK-037).
+    match /orgs/{o}/units/{u}/checkinWindows/{id} {
+      allow read, write: if false;
+    }
+    match /orgs/{o}/units/{u}/substitutions/{id} {
+      allow read, write: if false;
+    }
+    match /orgs/{o}/units/{u}/substitutionLocks/{id} {
+      allow read, write: if false;
+    }
+    match /orgs/{o}/units/{u}/walkInSearches/{id} {
+      allow read, write: if false;
+    }
+
     // Drop history: the person it is about only; unit admins read it through the audited
     // `readUnitDrops` function (R-SEC-053).
     match /orgs/{o}/units/{u}/drops/{id} {

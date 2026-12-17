@@ -1,5 +1,12 @@
+import { DEFAULT_COPY } from './copy-default';
 import { recordInvalid } from './errors';
 import type { MailConfig, StaffingFacts } from './ports';
+import {
+  ATTENDANCE_SLOTTED,
+  ATTENDANCE_TITLES,
+  PUSH_COPY_KEYS,
+  pushKey,
+} from './render-attendance';
 import { TEMPLATES } from './templates';
 import type { OutboxDoc } from './types';
 
@@ -39,7 +46,7 @@ const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
 };
 
 /** Coordinator and host notices: fixed sentences, no worker named, no minutes (Legal N10-1). */
-const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
+const FIXED_BASE: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
   host_unfilled_24: ['A slot is still open', '1 or more slots are still open for your event.'],
   admin_unfilled_24: ['Slots are still open', 'An event in your unit still has open slots.'],
   host_slot_reopened: ['1 slot reopened', '1 slot reopened for your event.'],
@@ -63,6 +70,11 @@ const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
   ],
 };
 
+const FIXED: Readonly<Record<string, readonly [string, string]>> = {
+  ...FIXED_BASE,
+  ...ATTENDANCE_TITLES,
+};
+
 /** Staffing: course, kind, day, time, room and how many are still needed (R-ALR-009). */
 function staffingText(kind: StaffingKind, f: StaffingFacts): readonly [string, string] {
   return [
@@ -73,30 +85,13 @@ function staffingText(kind: StaffingKind, f: StaffingFacts): readonly [string, s
 
 /** The weekly summary says what the numbers are not (Legal N10-9). */
 const SUMMARY_NOTE = 'Scheduled credit, not your timesheet; other campus jobs are not included.';
-/**
- * Fixed sentences with `{slots}`, word for word from Legal (T2-011 A-1, T2-009 I9-2). A use case
- * may replace one through `MailConfig.copy` (the use-case pack names its own kind of access).
- */
-export const DEFAULT_COPY: Readonly<Record<string, string>> = {
-  no_checkin_recorded:
-    'No check-in was recorded for {what}. If you were there, ask your host to mark you present by {confirmBy}, or ask for a correction by {contestBy}. This is not a timesheet and does not replace any university process.',
-  removal_notice:
-    'Your access in {unit} for {term} ended on {date}. Shifts released: {shifts}. If this is a mistake, contact your coordinator.',
-  // The two outcomes of a correction request, as Legal worded them (L10-12): "upheld" must never
-  // be shown, because a worker reads it as "my request was upheld".
-  'contest_decided.present':
-    'Your correction request was decided: you are now recorded as present.',
-  'contest_decided.upheld':
-    'Your correction request was decided: the record stays as no check-in. This is not a timesheet and does not replace any university process.',
-  // Sent when the decide-by time passes; nothing is ever decided automatically (Legal round 4).
-  contest_overdue:
-    "Your correction request was not decided by its due date. Your record is unchanged, and nothing is decided automatically. Your organization's administrators have been told. If you have questions, contact your coordinator. This is not a timesheet and does not replace any university process.",
-  // A released shift named for a former member, who can no longer open the app (Legal L10-15).
-  'shift_released.former':
-    'Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.',
-};
+export { DEFAULT_COPY };
 /** The kinds whose sentence has `{slots}` that the facts port fills. */
-export const SLOTTED: ReadonlySet<string> = new Set(['no_checkin_recorded', 'removal_notice']);
+export const SLOTTED: ReadonlySet<string> = new Set([
+  'no_checkin_recorded',
+  'removal_notice',
+  ...ATTENDANCE_SLOTTED,
+]);
 
 /**
  * The sentence key of a message: a decided contest has one sentence per outcome, and a shift
@@ -130,9 +125,17 @@ export function fillCopy(copy: string, slots: Readonly<Record<string, string>>):
 function copyLine(i: RenderInput): readonly string[] {
   const key = copyKey(i.doc, i.former === true);
   const copy = i.config.copy?.[key] ?? DEFAULT_COPY[key];
+  if (copy === undefined && ATTENDANCE_SLOTTED.has(key))
+    throw recordInvalid('The notice text is missing.');
   if (copy === undefined && i.doc.kind === 'contest_decided')
     throw recordInvalid('The correction outcome is not known.');
   return copy === undefined ? [] : [fillCopy(copy, i.slots ?? {})];
+}
+
+/** The one push title that shows the course and event (checkin_open); fails closed if unfilled. */
+function pushLine(i: RenderInput, fallback: string): string {
+  const copy = i.config.copy?.[pushKey(i.doc.kind)];
+  return copy === undefined ? fallback : fillCopy(copy, i.slots ?? {});
 }
 
 const footer = (c: MailConfig): string =>
@@ -177,8 +180,12 @@ export function render(i: RenderInput): Rendered {
     const lines = [...given, ...(note === undefined ? [] : [note]), ...copyLine(i)];
     details = lines.map((l) => `\n${l}`).join('');
   } else {
-    [title, body] = FIXED[i.doc.kind as CoordinatorKind];
+    [title, body] = FIXED[i.doc.kind] as readonly [string, string];
+    details = copyLine(i)
+      .map((l) => `\n${l}`)
+      .join('');
   }
+  if (PUSH_COPY_KEYS.has(i.doc.kind)) title = pushLine(i, title);
   const text = `${body}\nOpen: ${link}${details}${footer(i.config)}`;
   return { pushTitle: title, pushBody: body, subject: title, text, link };
 }

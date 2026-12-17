@@ -1,4 +1,5 @@
 import { needsSlots } from './render';
+import { PUSH_COPY_KEYS } from './render-attendance';
 import type { FactsPort, MessageRef } from './ports';
 import { TEMPLATES } from './templates';
 import type { OutboxDoc } from './types';
@@ -21,7 +22,7 @@ export async function load(
       ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : [];
   const slots =
-    cls === 'personal' && wantsEmail && needsSlots(doc, former)
+    cls !== 'staffing' && (wantsEmail || PUSH_COPY_KEYS.has(doc.kind)) && needsSlots(doc, former)
       ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : undefined;
   return { staffing, lines, slots };

@@ -80,16 +80,16 @@ describe('hostConfirm (2)', () => {
     expect(w.store.paths('orgs/o1/audit/')).toEqual([]);
   });
 
-  it('is open from 30 minutes before the start until 24 hours after the end, and closed outside', async () => {
+  it('is open from 15 minutes before the start until 24 hours after the end, and closed outside', async () => {
     const w = makeWorld();
-    w.clock = START - 30 * MIN - 1;
+    w.clock = START - 15 * MIN - 1;
     expect(await codeOf(confirm(w))).toBe('WINDOW_CLOSED');
     w.clock = END + 24 * HOUR;
     expect(await codeOf(confirm(w))).toBe('WINDOW_CLOSED');
     w.clock = END + 24 * HOUR - 1;
     expect(await codeOf(confirm(w))).toBe('OK');
     const early = makeWorld();
-    early.clock = START - 30 * MIN;
+    early.clock = START - 15 * MIN;
     expect(await codeOf(confirm(early))).toBe('OK');
   });
 });

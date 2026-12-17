@@ -98,7 +98,7 @@ describe('moveWorkerSlot', () => {
 });
 
 describe('moveWorkerSlot (2)', () => {
-  it('[R-EXM-025] moves a no_show slot back to checked_in, and refuses every other move with SLOT_STATE', async () => {
+  it('[R-EXM-041] moves a no_show slot back to checked_in, and refuses every other move with SLOT_STATE', async () => {
     const w = await claimed();
     w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'no_show' });
     const found = await find(w, 'w1');
@@ -106,9 +106,10 @@ describe('moveWorkerSlot (2)', () => {
       Promise.resolve(moveWorkerSlot(s.tx, must(found), 'checked_in', s.now)),
     );
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
+    w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'no_show' });
     const again = await find(w, 'w1');
     expect(() =>
-      moveWorkerSlot({ set: () => undefined }, must(again), 'no_show', clock),
+      moveWorkerSlot({ set: () => undefined }, must(again), 'assigned', clock),
     ).toThrowError(expect.objectContaining({ code: 'SLOT_STATE' }));
   });
 });

@@ -154,9 +154,9 @@ Only a worker with a pending survey, on a slot whose exam is within 72 hours, ca
 
 **7. Check in**
 
-1. From 30 minutes before start until the exam ends, the host's exam screen lists the assigned ISAs. When an ISA arrives, the host taps their name and the screen shows that ISA's personal code: HMAC(secret key, eventId + personId + 60-second window), as 6 digits and a QR code.
+1. From 15 minutes before start until 10 minutes after it (never past the end, one 10-minute extension by a host), the host's exam screen lists the assigned ISAs. The window document `checkinWindows/{eventId}` holds `opensAt`, `closesAt` and when a code was first shown; each slot carries `checkInClosesAt`, and the close-out job runs every minute on it (T-74). When an ISA arrives, the host taps their name and the screen shows that ISA's personal code: HMAC(secret key, eventId + personId + 60-second window), as 6 digits and a QR code.
 2. The ISA enters or scans their own code. The server accepts it only from that ISA, for the current window plus 10 seconds of grace, with 5 attempts per minute. A code is useless to anyone else, and an absent ISA never gets one, because the host hands it out in person.
-3. If an ISA's phone fails, the host taps "Mark present" next to their name. Assignments with no check-in by the end of the exam become `no_show`.
+3. If an ISA's phone fails, the host taps "Mark present" next to their name (undo for 10 s). When the window closes, assignments with no check-in become `no_show` only if check-in ran; otherwise they become `unconfirmed` with the record "not run" and the minutes kept. Walk-in substitutes go through `substitutions/{eventId}_{slotId}` and a coordinator decision (P-59, T-74).
 
 **8. Admin changes a locked exam**
 

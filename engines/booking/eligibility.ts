@@ -5,9 +5,9 @@ import type { Env, PersonState } from './load';
 import { countedPending } from './overcap/booking-doc';
 import { requireInstant } from './validate';
 
-/** `checked_in` is a held slot too; Rules knows six states and treats it as `assigned`. */
+/** `checked_in` and `unconfirmed` are held slots too; Rules knows six states and reads them as `assigned`. */
 function rulesState(state: Env['slot']['state']): RulesSlotState {
-  return state === 'checked_in' ? 'assigned' : state;
+  return state === 'checked_in' || state === 'unconfirmed' ? 'assigned' : state;
 }
 
 export interface EligibilityOptions {

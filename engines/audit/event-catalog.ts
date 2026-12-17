@@ -14,10 +14,28 @@ export const EVENT_PAYLOAD_FIELDS = {
   'membership.changed': ['active', 'orgId', 'personId', 'previousRoles', 'roles', 'unitId'],
   'person.removed': ['orgId', 'personId', 'unitId'],
   'person.shiftsReleased': ['orgPath', 'personId', 'startsAt', 'termId', 'unitId'],
+  'ledger.overLimitAfterCorrection': ['personId', 'slotPath', 'unitId', 'weekKey'],
   'attendance.checkedIn': ['eventPath', 'method', 'path', 'personId'],
   'attendance.noShow': ['confirmUntil', 'contestUntil', 'eventPath', 'path', 'personId'],
   'attendance.contested': ['decideBy', 'eventPath', 'path', 'personId'],
   'attendance.corrected': ['eventPath', 'outcome', 'path', 'personId'],
+  'attendance.lateCleared': ['eventPath', 'path', 'personId'],
+  'attendance.notRun': ['eventPath'],
+  'attendance.windowOpened': ['eventPath'],
+  'attendance.confirmUndone': ['confirmationId', 'eventPath', 'personId'],
+  'attendance.walkInRequested': ['eventPath', 'expiresAt', 'path', 'personId'],
+  'attendance.walkInRefused': ['eventPath'],
+  'attendance.walkInDecided': [
+    'eventPath',
+    'originalAbsent',
+    'outcome',
+    'path',
+    'personId',
+    'walkInId',
+  ],
+  'attendance.markOnlyRun': ['eventPath'],
+  'attendance.windowExtended': ['eventPath'],
+  'attendance.notHereReported': ['eventPath'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Fields an emitter may add on some paths (a membership change may name its `termId`; a drop says if it was `late`). */
@@ -25,6 +43,7 @@ export const EVENT_OPTIONAL_FIELDS: Readonly<Partial<Record<CatalogEventType, re
   {
     'membership.changed': ['termId'],
     'slot.released': ['late', 'noticeMinutes'],
+    'attendance.checkedIn': ['confirmationId', 'confirmedAt'],
     'slot.unassigned': ['late', 'noticeMinutes'],
   };
 

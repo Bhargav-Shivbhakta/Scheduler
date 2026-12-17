@@ -36,6 +36,7 @@ const slot = (n: number) => ({
   held: false,
   creditMinutes: 90,
   closeOutBlocked: false,
+  checkInClosesAt: iso(START + 600_000),
   version: n,
   ...stamp,
   updatedBy: 'system',
@@ -71,7 +72,7 @@ const policies = (db: MemoryFirestore): void => {
     roundToMinutes: 30,
     lateDropHours: 24,
     surveyGate: true,
-    checkInWindow: 30,
+    checkInWindow: 15,
   });
 };
 

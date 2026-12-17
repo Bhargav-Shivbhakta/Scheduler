@@ -30,7 +30,7 @@ it('[R-RPT-016] reads every assigned slot with its check-in, as roles and status
     changeableUntil: null,
   });
   expect(by['w2']).toMatchObject({ status: 'missing', method: null, checkedInAt: null });
-  expect(by['w2']?.changeableUntil).toBe(END + 15 * 60_000 + 21 * 86_400_000);
+  expect(by['w2']?.changeableUntil).toBe(END + 21 * 86_400_000);
   expect(by['w3']).toMatchObject({
     status: 'present',
     method: 'host',
@@ -82,7 +82,7 @@ it('[R-RPT-015] classifies contested, decided and pending records (a pending row
   });
   expect(by['w3']).toMatchObject({
     status: 'pending',
-    changeableUntil: END + 15 * 60_000 + 21 * 86_400_000,
+    changeableUntil: END + 21 * 86_400_000,
   });
 });
 

@@ -105,7 +105,7 @@ describe('claim races and retries (2/2)', () => {
 });
 
 describe('claim hours and records (1/3)', () => {
-  it('[R-HRS-016] ledger minutes equal the sum of the assignments through claims and drops', async () => {
+  it('[R-HRS-070] ledger minutes equal the sum of the assignments through claims and drops', async () => {
     const w = makeWorld(['w1'], 2);
     seedEvent(w.store, 'e2', START + 2 * DAY, 1, 90);
     for (const s of [slotPath(1), slotPath(1, 'e2')]) await claimSlot(w1, s, w.runtime);

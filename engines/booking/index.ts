@@ -85,7 +85,15 @@ export {
 } from './overcap/text';
 export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
 export type { EligibilityReader } from './eligible';
-export { findWorkerSlot, moveWorkerSlot } from './set-attendance';
+export {
+  findWorkerSlot,
+  moveWorkerSlot,
+  setCheckInClose,
+  settleWorkerSlot,
+} from './set-attendance';
+export { backfillCheckInCloses } from './migrate-close';
 export { MAX_CLOSE_OUT_ATTEMPTS, noteCloseOutFailure } from './close-out-block';
 export type { CloseOutNote } from './close-out-block';
 export type { AttendanceState, WorkerSlot } from './set-attendance';
+export { checkWalkIn, reassignSlot } from './substitute';
+export type { WalkInVerdict } from './substitute';

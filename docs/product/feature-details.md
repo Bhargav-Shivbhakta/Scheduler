@@ -239,7 +239,7 @@ decides nothing.
 | # | Behaviour | Status | Reference, or proposal for missing items | Decides |
 | --- | --- | --- | --- | --- |
 | CI-01 | Personal code per ISA, shown only by the host in person; QR plus 6-digit PIN; rotates every 60 s; 10 s grace | decided | P-21, P-47, `main:engines/attendance/types.ts:30-32`, R-CHK-004/005/007 | — |
-| CI-02 | Window: 30 min before start until the end | built | `t3:screens/checkin-model.ts:4-14`; R-CHK-002 | — |
+| CI-02 | Window: 15 min before start until 10 min after, one 10-minute extension | built (T2-016) | R-CHK-030, R-CHK-031; decision T-74 | — |
 | CI-03 | The screen opens the window by itself | missing | The window is checked once at render (`t3:screens/CheckIn.tsx:121-126`), so an ISA who opens it at T−31 min sees "Check-in opens…" forever. Proposal: re-check every 15 s and on `visibilitychange`; show "Check-in opens at 9:30 AM (in 12 min)" | CTO |
 | CI-04 | PIN field: digits only, at most 6, numeric keypad, no autofill | built | `t3:screens/CheckIn.tsx:28,51-60` | — |
 | CI-05 | Short or empty PIN: "That code has {n} digits. Enter all 6." / "Enter your 6-digit code." | built | `t3:screens/checkin-model.ts:16-20` | — |
@@ -260,7 +260,7 @@ decides nothing.
 | CI-20 | No location, IP, device fingerprint or image; QR has no person ID | decided | R-CHK-022 | — |
 | CI-21 | Lateness | decided | `firstCodeShownAt` is recorded so a host's delay never counts as lateness (T2-011 L6). Release 1 shows no lateness | — |
 | CI-22 | Check-out at the end | missing | Proposal: none in release 1. The summary shows scheduled times only (T-52) | CEO |
-| CI-23 | Walk-in substitute (an ISA covering for a friend who never claimed) | missing | No path exists: only assignees can check in (R-CHK-012). Proposal: the host taps "Someone else is here", which tells the coordinator by notice with no name. The coordinator uses a later admin-assign (T-35 (5)); no check-in is recorded meanwhile | CEO |
+| CI-23 | Walk-in substitute (an ISA covering for a friend who never claimed) | built (T2-016, R-CHK-037..039; decision T-74) | No path exists: only assignees can check in (R-CHK-012). Proposal: the host taps "Someone else is here", which tells the coordinator by notice with no name. The coordinator uses a later admin-assign (T-35 (5)); no check-in is recorded meanwhile | CEO |
 
 ## 10. The professor's code screen (T3-002, not built)
 
@@ -268,7 +268,7 @@ The engine parts are on main (`main:engines/attendance`). The screen does not ex
 
 | # | Behaviour | Status | Reference, or proposal for missing items | Decides |
 | --- | --- | --- | --- | --- |
-| PC-01 | Hosts only; never their own code; from start − 30 min to the end; only for assignees not yet checked in | decided | T-44 (1), R-CHK-003/010, `main:engines/attendance/README.md` (`currentCode`) | — |
+| PC-01 | Hosts only; never their own code; from start − 15 min to 10 min after the start; only for assignees not yet checked in | decided | T-44 (1), R-CHK-003/010, `main:engines/attendance/README.md` (`currentCode`) | — |
 | PC-02 | Each code view is audited; the first view records `firstCodeShownAt` | decided | T2-011 §1, L6 | — |
 | PC-03 | Before the window: the exam card shows "Check-in opens at 9:30 AM (in 12 min)" and switches on by itself at 9:30 | missing | Re-check every 15 s and on `visibilitychange` | CTO |
 | PC-04 | Assignee list: display names, room, and status for each ("Not checked in", "Checked in 9:42", "Marked present") | missing | Status as text and icon, never colour alone; sorted not-yet-in first, then by name | CEO |
@@ -299,7 +299,7 @@ The engine parts are on main (`main:engines/attendance`). The screen does not ex
 | MP-04 | Refused after an admin's decision (`CORRECTION_DECIDED`); an open contest closes as `moot` | decided | T-48 (1), T-44 (3) | — |
 | MP-05 | The worker is told when a host marks them present | decided | T2-011 README, T-58 (4) | — |
 | MP-06 | Confirmation sheet: "Mark {name} present? This records that {name} was here for {exam}." with a reason picker; button disabled while saving | missing | Screen T3-002 | CEO + Legal (copy) |
-| MP-07 | Undo a mistaken Mark present | missing | The engine has no unmark. Proposal: an "Undo" for 10 s that calls a new `attendance.unconfirm`, allowed only within 10 s and only by the same host, and audited. After that, only an admin correction | CEO + CTO |
+| MP-07 | Undo a mistaken Mark present | built (T2-016, R-CHK-036; decision T-74) | The engine has no unmark. Proposal: an "Undo" for 10 s that calls a new `attendance.unconfirm`, allowed only within 10 s and only by the same host, and audited. After that, only an admin correction | CEO + CTO |
 | MP-08 | Marking an absent friend present (abuse) | decided | Audited with `confirmedBy`; coordinators see host patterns (`readEventCheckins`, T2-011 README). No automatic action | — |
 | MP-09 | Mark present for everyone at once | missing | Proposal: no "Mark all" button. Each person is tapped, which keeps it a per-person statement | CEO |
 | MP-10 | Offline | missing | Proposal: needs a connection; there is no offline queue. The 24-h window gives time | CTO |
@@ -308,13 +308,13 @@ The engine parts are on main (`main:engines/attendance`). The screen does not ex
 
 | # | Behaviour | Status | Reference, or proposal for missing items | Decides |
 | --- | --- | --- | --- | --- |
-| NS-01 | 15 min after the end, any assignee with no check-in becomes "No check-in recorded" (never "no-show" on screen) | decided | T-42, `main:engines/attendance/types.ts:36`, R-CHK-019 | — |
+| NS-01 | When the window closes (if check-in ran), any assignee with no check-in becomes "No check-in recorded" (never "no-show" on screen) | decided | T-42, `main:engines/attendance/types.ts:36`, R-CHK-019 | — |
 | NS-02 | Worker notice with the host-confirm deadline (end + 24 h) and the contest deadline (21 days) | built | `t3:strings.json:79-80`, `t3:screens/slot-parts.tsx:48-58`; T-44 (5) | — |
 | NS-03 | Contest once within 21 days, with fixed reasons and no free text | built | `t3:screens/ContestSheet.tsx:13-42`, `t3:strings.json:313-325`; R-UX-049 | — |
 | NS-04 | Decided by an admin who is neither the worker nor a host; fallback to org admin; decide-by 14 days; reminders at 3 days and 1 day; escalation and an overdue notice | decided | T-44 (2), T-48 (3), T-58 (4) | — |
 | NS-05 | Card after a contest is sent | missing | Proposal: "Correction requested. Decision due by {date}." with no button; then the outcome in Legal's exact sentences ("upheld" is never shown, T-58 (4)) | CTO + Legal |
 | NS-06 | No-shows never affect eligibility, claim order, removal, hiring or score | decided | R-CHK-019, T-55 | — |
-| NS-07 | A no-show's minutes in the 20-h ledger and in the coordinator summary | missing | Not decided anywhere. Proposal: the ledger keeps the scheduled minutes, so a no-show can't free hours for a new claim the same week. The summary row shows the scheduled minutes with "No check-in recorded" and no total change, so the coordinator reads it next to the timesheet | CEO + Legal |
+| NS-07 | A no-show's minutes in the 20-h ledger and in the coordinator summary | built (T2-016, P-52, R-HRS-070..072, R-CHK-044; decision T-74) | Not decided anywhere. Proposal: the ledger keeps the scheduled minutes, so a no-show can't free hours for a new claim the same week. The summary row shows the scheduled minutes with "No check-in recorded" and no total change, so the coordinator reads it next to the timesheet | CEO + Legal |
 | NS-08 | Contest constants as org settings | missing | Today 21 d, 14 d, 24 h and 15 min are constants (attendance README "Known gaps"). Proposal: keep them fixed for the pilot | CTO |
 | NS-09 | Deadlines shown in the org zone across DST | built | `t3:time.ts:34-37` | — |
 | NS-10 | Exam ends early, or late | missing | Proposal: no change to minutes in release 1; credit stays as scheduled (P-06) | CEO |

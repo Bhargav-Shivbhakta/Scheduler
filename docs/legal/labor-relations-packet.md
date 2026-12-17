@@ -18,7 +18,7 @@ Source: `docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md` row 11; decisio
 10. **No use in evaluation.** Requests never feed a score, discipline, hiring or rehiring.
 11. **Switch.** `overCapRequestsEnabled` is off by default and is set only by the platform owner on the university's written instruction recorded on the org (like P-30). While off, an over-limit claim is refused with `HOUR_CAP_SOFT` ("Ask your supervisor to lower your grading hours first") and an admin move releases the slot with `hours_limit`. Switching it off also ends every open request as `voided` (reason `switch_off`; not a decline, not a drop), the worker and the coordinators are told in Legal's fixed words, and approval is refused while off.
 
-## T2-016: Check-in window, "after the exam started", no-show minutes and walk-ins (spec, not built)
+## T2-016: Check-in window, "after the exam started", no-show minutes and walk-ins (built, decision T-74)
 
 Source: `docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md` section 5; decisions P-52, P-55 to P-59, P-66. Item 2 is changed from Legal's text to match the CEO's decision P-66 (2), and the last sentence of item 3 is added for P-66 (1) (decision T-72).
 

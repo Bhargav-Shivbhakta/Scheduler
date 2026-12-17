@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { render } from '@scheduler/engine-notifications';
 import type { OutboxDoc } from '@scheduler/engine-notifications';
-import { PROCTORING_COPY } from './copy';
+import { ATTENDANCE_COPY, PROCTORING_COPY } from './copy';
 
 const config = {
   from: 'a@b.test',
@@ -70,4 +70,39 @@ it('[R-NOT-044] the line is left out when the removal notice already lists the s
   expect(removal.text).not.toContain('Shift released:');
   const current = render({ doc: released('dropped'), config, slots: shift, former: false });
   expect(current.text).not.toContain('Shift released:');
+});
+
+it('[R-CHK-046] the check-in, walk-in and correction notices read exactly as Legal worded them (6.1)', () => {
+  const t = ATTENDANCE_COPY;
+  expect(t['checkin_open.push']).toBe('Check-in is open for {course} {eventKind}');
+  expect(t['checkin_open']).toBe(
+    'Check-in for {course} {eventKind} is open until {until}. ISAs check in with their own code. You can extend it once by 10 minutes.',
+  );
+  expect(t['checkin_not_run_host']).toBe(
+    "Check-in didn't run for {course} {eventKind}, so nobody is recorded as missing. Confirm who was there by {confirmBy}.",
+  );
+  expect(t['checkin_not_run_admin']).toBe(
+    "Check-in didn't run for {course} {eventKind} in {unit}. Nobody is recorded as missing. The professor can confirm until {confirmBy}; after that it is listed for you.",
+  );
+  expect(t['late_cleared']).toBe(
+    'Your check-in record for {course} {eventKind} on {date} was corrected.',
+  );
+  expect(t['walkin_unresolved_original']).toBe(
+    'Your record for {course} {eventKind} on {date} is waiting for your department coordinator to confirm. Nobody has recorded you as missing.',
+  );
+  expect(t['walkin_to_decide']).toBe('A walk-in in {unit} needs your decision by {decideBy}.');
+  expect(t['walkin_refused_coordinator']).toBe(
+    "A walk-in in {unit} couldn't be recorded. Open Needs attention.",
+  );
+});
+
+it('[R-CHK-046] no check-in notice to a coordinator names a worker, and the declined line points to the HR timesheet', () => {
+  const t = ATTENDANCE_COPY;
+  for (const k of ['checkin_not_run_host', 'checkin_not_run_admin', 'walkin_to_decide'])
+    expect(t[k], k).not.toMatch(/\{(person|name|worker)/);
+  expect(t['walkin_declined']).toContain(
+    'record the time you actually worked on your HR timesheet',
+  );
+  expect(t['walkin_expired']).toContain('record the time you actually worked on your HR timesheet');
+  expect(t['review_correction_over_limit']).not.toMatch(/\{(course|date|week)/);
 });

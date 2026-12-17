@@ -5,7 +5,15 @@ export interface LedgerEntry {
   readonly minutes: number;
   /** Set when an over-limit approval lowered this unit's allocation for the slot (R-HRS-049). */
   readonly approval?: Approval;
+  /**
+   * Set while the slot's minutes are out of the week because no check-in was recorded (P-52). The
+   * entry is kept so a correction puts back exactly what was taken out (R-HRS-071).
+   */
+  readonly excluded?: typeof EXCLUDED_NO_SHOW;
 }
+
+/** The only reason an entry is excluded from `workMinutes`. */
+export const EXCLUDED_NO_SHOW = 'no_show';
 
 /**
  * What an over-limit approval did to the unit's allocation: how much it took off, what the
@@ -26,7 +34,7 @@ export interface SnapshotItem {
 
 /**
  * `orgs/{o}/people/{p}/ledgers/{weekKey}` (T-17 names): allocated minutes per unit, the work
- * minutes (always the sum of `entries`, R-HRS-016) and a version that grows on every write.
+ * minutes (always the sum of the counted, not excluded, `entries`, R-HRS-070) and a version that grows on every write.
  * A missing document means an empty week (`EMPTY_LEDGER`, version 0).
  */
 export interface LedgerDoc {

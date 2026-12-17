@@ -101,7 +101,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "endsAt",
+          "fieldPath": "checkInClosesAt",
           "order": "ASCENDING"
         }
       ]
@@ -220,6 +220,34 @@
         },
         {
           "fieldPath": "deferredUntil",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "startsAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "substitutions",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
           "order": "ASCENDING"
         }
       ]

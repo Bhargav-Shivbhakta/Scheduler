@@ -53,10 +53,43 @@ export const emptyBooking = (assignments: unknown[] = []) => ({
   updatedBy: 'import',
 });
 
-/** One locked event with host h1, a check-in window of 30 minutes and workers holding s1..sN. */
+export const WEEK = '2027-W10';
+export const ledgerOf = (pid: string, week = WEEK): string =>
+  `orgs/${ORG}/people/${pid}/ledgers/${week}`;
+/** When check-in closes for an unextended event: 10 minutes after the start. */
+export const CLOSES = START + 10 * MIN;
+
+/** One assigned slot of the event, its window closing 10 minutes after the start. */
+const slotDoc = () => ({
+  state: 'assigned',
+  unitId: UNIT,
+  eventId: 'e1',
+  offeringId: 'off1',
+  startsAt: iso(START),
+  endsAt: iso(END),
+  locationIds: ['r1'],
+  held: false,
+  creditMinutes: 60,
+  closeOutBlocked: false,
+  checkInClosesAt: iso(CLOSES),
+  version: 2,
+  createdAt: iso(START - 86_400_000),
+  updatedAt: iso(START - 86_400_000),
+  updatedBy: 'system',
+});
+
+/** One locked event with host h1, check-in from 15 minutes before to 10 after the start, workers holding s1..sN. */
 export function seedWorld(store: FakeStore, workers: string[]): void {
-  store.seed(`${UNIT_PATH}/policies/current`, { checkInWindow: 30 });
-  store.seed(`${UNIT_PATH}/offerings/off1`, { termId: 't1', hostIds: ['h1'] });
+  store.seed(`orgs/${ORG}`, { slug: 'a', status: 'active' });
+  store.seed(`orgs/${ORG}/public/profile`, { name: 'Org', timezone: 'America/Los_Angeles' });
+  seedPolicies(store);
+  store.seed(`${UNIT_PATH}/offerings/off1`, {
+    termId: 't1',
+    hostIds: ['h1'],
+    pattern: [],
+    locationId: 'r1',
+    enrollment: 40,
+  });
   store.seed(EVENT_PATH, {
     offeringId: 'off1',
     unitId: UNIT,
@@ -68,30 +101,18 @@ export function seedWorld(store: FakeStore, workers: string[]): void {
   });
   workers.forEach((w, i) => {
     const n = i + 1;
-    store.seed(slotPath(n), {
-      state: 'assigned',
-      unitId: UNIT,
-      eventId: 'e1',
-      offeringId: 'off1',
-      startsAt: iso(START),
-      endsAt: iso(END),
-      locationIds: ['r1'],
-      held: false,
-      creditMinutes: 60,
-      closeOutBlocked: false,
-      version: 2,
-      createdAt: iso(START - 86_400_000),
-      updatedAt: iso(START - 86_400_000),
-      updatedBy: 'system',
-    });
+    store.seed(slotPath(n), slotDoc());
     store.seed(`${slotPath(n)}/private/assignment`, {
       assigneeId: w,
       hostIds: ['h1'],
       claimedAt: iso(START - 86_400_000),
     });
     store.seed(bookingOf(w), emptyBooking([bookedSlot(n)]));
+    seedHours(store, w, n);
   });
 }
+
+export const windowPath = `${UNIT_PATH}/checkinWindows/e1`;
 
 export interface World {
   readonly store: FakeStore;
@@ -159,22 +180,5 @@ export async function codeOf(p: Promise<unknown>): Promise<string> {
   return 'OK';
 }
 
-export const auditDocs = (store: FakeStore) =>
-  store.paths(`orgs/${ORG}/audit/`).map((p) => store.at(p) as Record<string, unknown>);
-export const eventDocs = (store: FakeStore) =>
-  store.paths(`orgs/${ORG}/domainEvents/`).map((p) => store.at(p) as Record<string, unknown>);
-
-/** A person with several roles in the unit (for example worker and host of one event). */
-export const ctxRoles = (pid: string, roles: ('worker' | 'host' | 'unit_admin')[]): Ctx => ({
-  orgId: ORG,
-  pid,
-  oa: false,
-  units: { [UNIT]: roles },
-});
-
-export const orgAdminCtx = (pid = 'oa1'): Ctx => ({ orgId: ORG, pid, oa: true, units: {} });
-
-/** An active membership as Identity writes it. */
-export function seedMembership(store: FakeStore, pid: string, roles: string[], active = true) {
-  store.seedMember(`${UNIT_PATH}/memberships/${pid}`, { roles, active });
-}
+export * from './testing.extras.fakes';
+import { seedHours, seedPolicies } from './testing.extras.fakes';

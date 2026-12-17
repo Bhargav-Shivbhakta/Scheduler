@@ -3,6 +3,7 @@ import { ledgerView } from '@scheduler/engine-hours';
 import { readOnlyHours } from '@scheduler/engine-booking';
 import { parseEventPath } from '@scheduler/engine-notifications';
 import type { FactsPort, StaffingFacts } from '@scheduler/engine-notifications';
+import { CHECKIN_KINDS, checkinSlots } from './notifications-facts-checkin';
 import { runReadView } from '@scheduler/platform-firebase';
 
 type Data = Record<string, unknown> | undefined;
@@ -167,6 +168,7 @@ export function createFactsPort(db: Firestore): FactsPort {
       if (kind === 'no_checkin_recorded') return noCheckinSlots(db, orgId, data);
       if (kind === 'removal_notice') return removalSlots(db, orgId, data);
       if (kind === 'shift_released') return releasedShift(db, orgId, data);
+      if (CHECKIN_KINDS.has(kind)) return checkinSlots(db, orgId, kind, data);
       throw new Error('RECORD_INVALID: notice kind');
     },
   };

@@ -67,6 +67,7 @@ export const slotDoc = (over: Record<string, unknown> = {}) => ({
   held: false,
   creditMinutes: 90,
   closeOutBlocked: false,
+  checkInClosesAt: iso(START + 10 * 60_000),
   version: 1,
   createdAt: iso(NOW - 10 * DAY),
   updatedAt: iso(NOW - 4 * DAY),
@@ -93,7 +94,7 @@ export function seedWorld(store: FakeStore, workers: string[], slots = 2): void 
     roundToMinutes: 30,
     lateDropHours: 24,
     surveyGate: true,
-    checkInWindow: 30,
+    checkInWindow: 15,
   });
   store.seed(`${UNIT_PATH}/offerings/off1`, {
     termId: 't1',

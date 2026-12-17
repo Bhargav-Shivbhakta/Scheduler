@@ -13,7 +13,7 @@ import type {
   StaffingFacts,
 } from './ports';
 import type { SenderDeps } from './sender';
-import { SLOTS, slotValues } from './testing.slots.fakes';
+import { ATTENDANCE_TEST_COPY, SLOTS, slotValues } from './testing.slots.fakes';
 
 export { SLOTS };
 import { FakeStore } from './testing.store.fakes';
@@ -33,6 +33,7 @@ export const CONFIG: MailConfig = {
   privacyUrl: 'https://app.test/privacy',
   settingsUrl: 'https://app.test/settings',
   baseUrl: 'https://app.test',
+  copy: ATTENDANCE_TEST_COPY,
 };
 export const FACTS: StaffingFacts = {
   course: 'CS 160',

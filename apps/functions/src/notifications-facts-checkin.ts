@@ -1,0 +1,95 @@
+import type { Firestore } from 'firebase-admin/firestore';
+import { PRODUCT_NAME } from '@scheduler/pack-proctoring';
+import { parseEventPath } from '@scheduler/engine-notifications';
+
+type Data = Record<string, unknown> | undefined;
+const read = async (db: Firestore, path: string): Promise<Data> =>
+  (await db.doc(path).get()).data() as Data;
+const str = (v: unknown, fallback: string): string =>
+  typeof v === 'string' && v !== '' ? v : fallback;
+const HOUR = 3_600_000;
+const MINUTE = 60_000;
+
+/** `Wed, Mar 10, 10:00 AM PST` in the organization's zone; the stored time is UTC. */
+function stamp(iso: unknown, zone: string): string {
+  const d = new Date(String(iso));
+  if (Number.isNaN(d.getTime())) throw new Error('RECORD_INVALID: time');
+  const f = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+  return f.format(d);
+}
+const dayOf = (iso: string, zone: string): string =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(iso));
+
+/** The coordinator notice names the unit only: no person, course or exam (L16-10). */
+async function unitOnly(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
+  return { unit: str(unit?.['name'], 'your unit') };
+}
+
+/** The sentence values of the T2-016 notices: course, exam, dates, unit; never a person. */
+// @rule R-CHK-046
+export async function checkinSlots(
+  db: Firestore,
+  orgId: string,
+  kind: string,
+  data: Record<string, unknown>,
+): Promise<Record<string, string>> {
+  const zone = str((await read(db, `orgs/${orgId}/public/profile`))?.['timezone'], '');
+  if (zone === '') throw new Error('RECORD_INVALID: organization time zone');
+  if (kind === 'review_correction_over_limit') return unitOnly(db, orgId, data);
+  const ref = parseEventPath(String(data['path'] ?? ''));
+  const event = ref.orgId === orgId ? await read(db, ref.path) : undefined;
+  if (event === undefined) throw new Error('RECORD_INVALID: event');
+  const unitPath = `orgs/${orgId}/units/${ref.unitId}`;
+  const offering = await read(db, `${unitPath}/offerings/${String(event['offeringId'])}`);
+  const unit = await read(db, unitPath);
+  const start = Date.parse(String(event['startsAt']));
+  const end = Date.parse(String(event['endsAt']));
+  const win = await read(db, `${unitPath}/checkinWindows/${ref.eventId}`);
+  const closes = str(win?.['closesAt'], new Date(Math.min(start + 10 * MINUTE, end)).toISOString());
+  const code = `${str(offering?.['subject'], 'Course')} ${str(offering?.['catalog'], '')}`.trim();
+  const product = PRODUCT_NAME;
+  return {
+    course: code,
+    eventKind: str(event['kind'], 'exam'),
+    date: dayOf(String(event['startsAt']), zone),
+    unit: str(unit?.['name'], 'your unit'),
+    until: stamp(closes, zone),
+    confirmBy: stamp(new Date(end + 24 * HOUR).toISOString(), zone),
+    decideBy: kind === 'walkin_to_decide' ? stamp(data['expiresAt'], zone) : '',
+    week: String(data['weekKey'] ?? ''),
+    product,
+    productCap: `${product.charAt(0).toUpperCase()}${product.slice(1)}`,
+  };
+}
+
+/** Every kind whose values `checkinSlots` supplies. */
+export const CHECKIN_KINDS: ReadonlySet<string> = new Set([
+  'checkin_open',
+  'checkin_not_run_host',
+  'checkin_not_run_admin',
+  'late_cleared',
+  'walkin_pending_original',
+  'walkin_covered_original',
+  'walkin_unresolved_original',
+  'walkin_approved',
+  'walkin_declined',
+  'walkin_expired',
+  'walkin_to_decide',
+  'walkin_refused_coordinator',
+  'review_correction_over_limit',
+  'correction_over_limit_worker',
+]);

@@ -1,7 +1,11 @@
 import type { BusyBlock } from '../rules';
 import type { PendingRef } from './overcap/types';
 
-/** The seven slot states of the lifecycle (design pack, "Slot lifecycle"). */
+/**
+ * The eight slot states of the lifecycle (design pack, "Slot lifecycle"). `unconfirmed` (T2-016,
+ * P-57, P-59): check-in did not run, or a walk-in substitute is waiting for a decision. The
+ * minutes stay counted and nobody is recorded as missing.
+ */
 export const SLOT_STATES = [
   'closed',
   'open',
@@ -9,6 +13,7 @@ export const SLOT_STATES = [
   'checked_in',
   'completed',
   'no_show',
+  'unconfirmed',
   'cancelled',
 ] as const;
 export type SlotState = (typeof SLOT_STATES)[number];
@@ -34,6 +39,11 @@ export interface SlotDoc {
   readonly closeOutAttempts?: number;
   /** True once the sweep gave up on this slot; the sweep query filters on it, so it is required. */
   readonly closeOutBlocked: boolean;
+  /**
+   * When check-in closes for this slot: `min(start + 10 min, end)`, or the extended close (P-56).
+   * The close-out sweep filters on it, so it is required and parsed (checklist 24, R-CHK-040).
+   */
+  readonly checkInClosesAt: string;
 }
 
 /** `.../slots/{s}/private/assignment`: who holds or has held the slot. */
@@ -112,3 +122,5 @@ export const BOOKING_CATEGORY = 'bookings';
 export const MAX_ASSIGNMENTS = 200;
 export const MAX_LIST = 500;
 export const MAX_SLOTS_PER_EVENT = 40;
+/** Slots one event may have when its check-in close is changed (R-CHK-031). */
+export const MAX_ATTENDANCE_SLOTS = 100;

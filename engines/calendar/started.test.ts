@@ -67,19 +67,43 @@ it('[R-EXM-032] an admin cannot change or cancel a locked event that has started
   );
 });
 
-it('[R-EXM-032] the 15-minute correction window ends at the start of the event', async () => {
+it('[R-EXM-032] the 15-minute correction window ends when check-in opens, 15 minutes before the start', async () => {
   const w = makeWorld();
-  w.store.seed(POLICY_PATH, { ...DEFAULT_UNIT_POLICY, checkInWindow: 0 });
-  w.clock = START - 10 * MIN;
+  w.clock = START - 18 * MIN;
   const path = await posted(w);
-  w.clock = START - 5 * MIN;
+  w.clock = START - 16 * MIN;
   expect(await hostEdit(w, path)).toBe('OK');
   const v = makeWorld();
-  v.store.seed(POLICY_PATH, { ...DEFAULT_UNIT_POLICY, checkInWindow: 0 });
-  v.clock = START - 10 * MIN;
+  v.clock = START - 18 * MIN;
   const p2 = await posted(v);
   v.clock = START + MIN;
   expect(await hostEdit(v, p2)).toBe('EVENT_STARTED');
+});
+
+it('[R-EXM-042] the freeze starts 15 minutes before the start, not 30', async () => {
+  const w = makeWorld();
+  const path = await posted(w);
+  w.clock = START - 7 * 86_400_000;
+  await run(w, () => lockDue(path, w.deps));
+  w.clock = START - 16 * MIN;
+  expect(await codeOf(run(w, () => adminUpdateEvent(admin, path, later, 2, w.deps)))).toBe('OK');
+  const v = makeWorld();
+  const p2 = await posted(v);
+  v.clock = START - 7 * 86_400_000;
+  await run(v, () => lockDue(p2, v.deps));
+  v.clock = START - 15 * MIN;
+  expect(await codeOf(run(v, () => adminCancelEvent(admin, p2, 'other', 2, v.deps)))).toBe(
+    'EVENT_STARTED',
+  );
+});
+
+it('[R-EXM-042] a unit policy whose check-in window is not 15 minutes is refused', async () => {
+  for (const bad of [30, 0]) {
+    const w = makeWorld();
+    const path = await posted(w);
+    w.store.seed(POLICY_PATH, { ...DEFAULT_UNIT_POLICY, checkInWindow: bad });
+    expect(await hostEdit(w, path)).toBe('INVALID_INPUT');
+  }
 });
 
 it('[R-EXM-037] no host or admin changes or cancels once the check-in window has opened', async () => {
@@ -87,19 +111,19 @@ it('[R-EXM-037] no host or admin changes or cancels once the check-in window has
   const path = await posted(w);
   w.clock = START - 7 * 86_400_000;
   await run(w, () => lockDue(path, w.deps));
-  w.clock = START - 30 * MIN;
+  w.clock = START - 15 * MIN;
   expect(await codeOf(run(w, () => adminUpdateEvent(admin, path, later, 2, w.deps)))).toBe(
     'EVENT_STARTED',
   );
   expect(await codeOf(run(w, () => adminCancelEvent(admin, path, 'other', 2, w.deps)))).toBe(
     'EVENT_STARTED',
   );
-  w.clock = START - 31 * MIN;
+  w.clock = START - 16 * MIN;
   expect(await codeOf(run(w, () => adminCancelEvent(admin, path, 'other', 2, w.deps)))).toBe('OK');
 });
 
 it('[R-EXM-037] a missing or invalid check-in window refuses the change (fail closed)', async () => {
-  for (const bad of [undefined, -1, 1.5, '30']) {
+  for (const bad of [undefined, -1, 1.5, '15']) {
     const w = makeWorld();
     const path = await posted(w);
     w.store.seed(`${UNIT_PATH}/policies/current`, {

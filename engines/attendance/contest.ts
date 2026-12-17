@@ -1,4 +1,4 @@
-import { moveWorkerSlot } from '../booking';
+import { settleWorkerSlot } from '../booking';
 import type { TxScope } from '../booking';
 import type { Ctx } from '../identity';
 import { AttendanceError } from './errors';
@@ -139,7 +139,7 @@ async function correctOnce(scope: TxScope, ctx: Ctx, d: Decision): Promise<Check
   if (doc.correction?.outcome === d.decision) return doc;
   if (doc.correction !== null && doc.correction.outcome !== 'moot')
     throw new AttendanceError('ALREADY_DECIDED', 'This request was already decided.');
-  if (doc.status !== 'no_check_in')
+  if (doc.status !== 'no_check_in' || doc.substitutedBy === true)
     throw new AttendanceError('NOT_CONTESTABLE', 'This record no longer shows a missing check-in.');
   if (doc.contest === null)
     throw new AttendanceError('NOT_CONTESTABLE', 'Nobody has asked for a correction here.');
@@ -149,12 +149,13 @@ async function correctOnce(scope: TxScope, ctx: Ctx, d: Decision): Promise<Check
     ...doc,
     status: present ? 'present' : doc.status,
     method: present ? 'correction' : doc.method,
+    ...(present ? { late: null } : {}),
     correction: { at, outcome: d.decision, reasonCode: d.reason, decidedBy: ctx.pid },
     updatedAt: at,
   };
   if (present) {
     const slot = await requireAssigned(scope.tx, eventPath, doc.personId);
-    moveWorkerSlot(scope.tx, slot, 'checked_in', scope.now);
+    await settleWorkerSlot(scope, slot, 'checked_in', ctx.pid);
   }
   scope.tx.set(d.checkinPath, next);
   await trailCorrected(scope, orgId, { ...d, pid: ctx.pid, eventPath }, next);
