@@ -9,7 +9,10 @@ import type {
   Unit,
 } from './types-hours';
 
+import type { TrialContracts } from './types-trial';
+
 export * from './types-hours';
+export * from './types-trial';
 
 export const ERROR_CODES = [
   'NOT_AUTHORIZED',
@@ -42,6 +45,11 @@ export const ERROR_CODES = [
   'NOT_ENROLLED_CONFIRMATION_REQUIRED',
   'NOT_CONTESTABLE',
   'WINDOW_CLOSED',
+  'TRIAL_NOTICE_REQUIRED',
+  'MFA_REQUIRED',
+  'NOT_TRIAL_ORG',
+  'OWNER_ONLY_WORKER',
+  'TRIAL_GATE_INCOMPLETE',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
 
@@ -140,7 +148,7 @@ export interface Prefs {
   readonly calendarFeedActive: boolean;
 }
 
-export interface Contracts {
+export interface Contracts extends TrialContracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
     in: Record<string, never>;

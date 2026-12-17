@@ -34,6 +34,17 @@ export function createMockDeps(search: string = window.location.search): Deps {
     now: mockClock(),
     ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
+    ...(params.get('mockTrial') === null
+      ? {}
+      : {
+          trial: {
+            ...(params.get('mockLink') === null ? {} : { link: params.get('mockLink') as string }),
+            ...(params.get('mockPhone') === '1' ? { phone: true } : {}),
+            ...(params.get('mockSend') === null
+              ? {}
+              : { sendFails: params.get('mockSend') as 'RATE_LIMITED' | 'FAILED' }),
+          },
+        }),
     ...(params.get('mockSignIn') === null
       ? {}
       : { signInFails: params.get('mockSignIn') as SignInFailure }),

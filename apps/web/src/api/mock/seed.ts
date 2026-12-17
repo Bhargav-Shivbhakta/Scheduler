@@ -1,3 +1,5 @@
+
+import { seedTesters } from './trial';
 import type { MySlot, OpenExam, OverCapNumbers } from '../types';
 import {
   courseOf,
@@ -110,6 +112,11 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
     deviceRegistrations: 0,
     checkInAttempts: [],
     nextId: 1,
+    trial: {
+      ackRequired: scenarios.includes('trialnotice'),
+      phoneRequired: scenarios.includes('trialphone'),
+      testers: seedTesters(now),
+    },
   };
   return withScenarios(state, scenarios, now);
 }

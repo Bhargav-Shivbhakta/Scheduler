@@ -6,6 +6,7 @@ import type {
   OpenExam,
   PrefType,
   RequestOutcome,
+  TesterRow,
   Unit,
   UnitHours,
 } from '../types';
@@ -67,10 +68,12 @@ export interface MockState {
   deviceRegistrations: number;
   checkInAttempts: number[];
   nextId: number;
+  /** The trial's notice and phone-code gates, and the owner's tester list. */
+  trial: { ackRequired: boolean; phoneRequired: boolean; testers: TesterRow[] };
 }
 
 export interface MockOptions {
   surveys?: boolean;
-  /** Extra screen states: `outcomes`, `nocheckin`, `moved`, `changed`, `enrolment` (nothing confirmed yet). */
+  /** Extra screen states: `trialnotice`, `trialphone`, `outcomes`, `nocheckin`, `moved`, `changed`, `enrolment` (nothing confirmed yet). */
   scenarios?: readonly string[];
 }

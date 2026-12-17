@@ -1,4 +1,4 @@
-import { UNCONFIGURED_MARKER } from './auth/unconfigured-auth';
+import { readFirebaseConfig } from './auth/firebase-config';
 
 export interface LegalConfig {
   readonly draft: boolean;
@@ -47,16 +47,27 @@ function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
   return out;
 }
 
-/** A release must not still use the stand-in sign-in (H1: T2-017 supplies the real one). */
-function signInProblems(files: GateInput['files']): string[] {
-  return Object.entries(files)
-    .filter(([, text]) => text.includes(UNCONFIGURED_MARKER))
-    .map(([path]) => `${path} still uses the unconfigured sign-in (T2-017 supplies the real one)`);
+/**
+ * A real build must carry the real sign-in (H1, T2-017): every Firebase setting present in the
+ * build's environment, and the web API key actually inlined in a built file. Without them the seam
+ * falls back to the sign-in that signs nobody in, so the build is refused.
+ */
+// @rule R-SEC-060
+function signInProblems(files: GateInput['files'], env: GateInput['env']): string[] {
+  const config = readFirebaseConfig(env);
+  if (config === undefined)
+    return [
+      'the Firebase sign-in settings are incomplete (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_TRIAL_TENANT_ID, VITE_APPCHECK_SITE_KEY): this build cannot sign anyone in',
+    ];
+  if (!Object.values(files).some((text) => text.includes(config.apiKey)))
+    return ['the Firebase settings are not in the built files: this build cannot sign anyone in'];
+  return [];
 }
 
 /**
  * What stops a production build (T-57, R-SEC-060). `build` problems are a mock sign-in or mock
- * device token reachable from the built files, or a build not made in production mode. `legal`
+ * device token reachable from the built files, a build not made in production mode, or a build
+ * without the real sign-in. `legal`
  * problems are draft notices and placeholder operator details. One sentence per problem.
  */
 // @rule R-SEC-060
@@ -70,8 +81,6 @@ export function productionProblems(input: GateInput): GateResult {
       if (text.includes(marker)) build.push(`${path} contains mock code (${marker})`);
     }
   }
-  return {
-    build,
-    legal: [...legalProblems(input.legal, input.env), ...signInProblems(input.files)],
-  };
+  build.push(...signInProblems(input.files, input.env));
+  return { build, legal: legalProblems(input.legal, input.env) };
 }

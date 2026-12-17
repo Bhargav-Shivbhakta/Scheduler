@@ -11,8 +11,16 @@ const READY: GateInput = {
     privacyContact: 'privacy@operator.example',
     placeholders: legalConfig.placeholders,
   },
-  files: { 'dist/assets/index.js': 'console.log("clean build")' },
-  env: { VITE_API_MODE: 'http', VITE_UNIVERSITY_NAME: 'Real State University' },
+  files: { 'dist/assets/index.js': 'console.log("clean build","AIza-test-key")' },
+  env: {
+    VITE_API_MODE: 'http',
+    VITE_UNIVERSITY_NAME: 'Real State University',
+    VITE_FIREBASE_API_KEY: 'AIza-test-key',
+    VITE_FIREBASE_AUTH_DOMAIN: 'demo.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'demo',
+    VITE_TRIAL_TENANT_ID: 'tenant-1',
+    VITE_APPCHECK_SITE_KEY: 'site-key',
+  },
 };
 
 describe('R-SEC-060: the production gate', () => {
@@ -64,14 +72,14 @@ describe('R-SEC-060: the production gate on built files', () => {
     (marker) => {
       const r = productionProblems({
         ...READY,
-        files: { 'dist/assets/a.js': `x="${marker}"`, 'dist/assets/b.js': 'clean' },
+        files: { 'dist/assets/a.js': `x="${marker}"`, 'dist/assets/b.js': 'AIza-test-key' },
       });
       expect(r.build).toEqual([`dist/assets/a.js contains mock code (${marker})`]);
     },
   );
 
   it('[R-SEC-060] the mock window handles are caught by the one marker', () => {
-    const files = { 'dist/a.js': 'window.__schedulerMockAuth=1;window.__schedulerMock=2' };
+    const files = { 'dist/a.js': 'window.__schedulerMockAuth=1;window.__schedulerMock=2;"AIza-test-key"' };
     expect(productionProblems({ ...READY, files }).build).toHaveLength(1);
   });
 
@@ -81,12 +89,24 @@ describe('R-SEC-060: the production gate on built files', () => {
   });
 });
 
-it('[R-SEC-060] a release fails while a built file still uses the unconfigured sign-in', () => {
-  const files = { 'dist/assets/index.js': `x={unconfigured:'${UNCONFIGURED_MARKER}'}` };
+it.each([
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_TRIAL_TENANT_ID',
+  'VITE_APPCHECK_SITE_KEY',
+])('[R-SEC-060] a real build fails while %s is missing (the stand-in sign-in would be used)', (key) => {
+  const env = { ...READY.env, [key]: '' };
+  const r = productionProblems({ ...READY, env });
+  expect(r.build).toHaveLength(1);
+  expect(r.build[0]).toContain('cannot sign anyone in');
+});
+
+it('[R-SEC-060] a real build fails when the Firebase settings did not reach the built files', () => {
+  const files = { 'dist/assets/index.js': 'console.log("clean build")' };
   const r = productionProblems({ ...READY, files });
-  expect(r.build).toEqual([]);
-  expect(r.legal).toEqual([
-    'dist/assets/index.js still uses the unconfigured sign-in (T2-017 supplies the real one)',
+  expect(r.build).toEqual([
+    'the Firebase settings are not in the built files: this build cannot sign anyone in',
   ]);
 });
 

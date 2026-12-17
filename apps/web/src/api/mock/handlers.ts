@@ -2,6 +2,7 @@ import type { CallableName } from '../types';
 import { hoursMine } from './hours';
 import * as other from './other';
 import * as slots from './slots';
+import * as trial from './trial';
 import type { MockState } from './state';
 
 /** One handler per documented callable. */
@@ -9,7 +10,28 @@ export function makeHandlers(
   state: MockState,
   clock: () => number,
 ): Record<CallableName, (input: never) => unknown> {
+  const all = base(state, clock);
+  const guarded = {} as Record<CallableName, (input: never) => unknown>;
+  for (const name of Object.keys(all) as CallableName[]) {
+    guarded[name] = (i: never) => {
+      trial.trialGuard(state, name);
+      return all[name](i);
+    };
+  }
+  return guarded;
+}
+
+function base(
+  state: MockState,
+  clock: () => number,
+): Record<CallableName, (input: never) => unknown> {
   return {
+    'trial.acknowledge': (i: never) => trial.acknowledge(state, i),
+    'trialAdmin.list': () => trial.list(state, clock()),
+    'trialAdmin.add': (i: never) => trial.add(state, i, clock()),
+    'trialAdmin.remove': (i: never) => trial.remove(state, i),
+    'trialAdmin.setRoles': () => ({ changed: true }),
+    'trialAdmin.setGateDate': (i: never) => ({ item: (i as { item: string }).item }),
     'slots.listOpen': () => slots.listOpen(state),
     'slots.listMine': () => ({ slots: state.mine, outcomes: state.outcomes }),
     'slots.resolveMove': (i: never) => slots.resolveMove(state, i),

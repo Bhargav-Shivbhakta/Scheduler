@@ -102,6 +102,12 @@ export function createClient(deps: ClientDeps) {
     unregisterDevice: (token: string) => call('devices.unregister', { token }),
     changeNotice: (eventPath: string) => call('notices.change', { eventPath }),
     myRecords: () => call('reports.myRecords', {}),
+    trialAcknowledge: (textVersion: string) => call('trial.acknowledge', { textVersion }),
+    trialList: () => call('trialAdmin.list', {}),
+    trialAdd: (input: Input<'trialAdmin.add'>) => call('trialAdmin.add', input),
+    trialRemove: (email: string) => call('trialAdmin.remove', { email, erase: true }),
+    trialGateDate: (input: Input<'trialAdmin.setGateDate'>) =>
+      call('trialAdmin.setGateDate', input),
   };
 }
 

@@ -38,7 +38,21 @@
     "confirmEmail": "Confirm your SDSU email",
     "finishing": "Signing you in…",
     "resend": "Resend",
-    "useDifferent": "Use a different email"
+    "useDifferent": "Use a different email",
+    "emailLabel": "Your @sdsu.edu email",
+    "sendLink": "Email me a sign-in link",
+    "sending": "Sending the link",
+    "sentTitle": "Check your SDSU inbox",
+    "resendIn": "You can send another link in {seconds} s",
+    "finishTitle": "Finish signing in",
+    "finishButton": "Sign in",
+    "newLink": "Send a new link",
+    "phoneTitle": "Enter your phone code",
+    "phoneSent": "We texted a code to {hint}.",
+    "phoneSend": "Text me a code",
+    "phoneCode": "6-digit code",
+    "phoneConfirm": "Confirm",
+    "ownerTitle": "Trial owner sign-in"
   },
   "exams": {
     "title": "Open exams",
@@ -154,7 +168,15 @@
     "needDate": "Choose a date.",
     "needTimes": "Enter a start and an end time.",
     "weekly": "Every {day}, {start} to {end}",
-    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    "days": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ]
   },
   "checkin": {
     "title": "Check-in",
@@ -184,7 +206,12 @@
     "note": "This is scheduled credit the platform can see. It is not a timesheet and does not include other campus jobs. Record every hour you actually work in your employer's timekeeping system, so all of it is paid.",
     "weekOf": "Week of {date}",
     "chooseWeek": "Choose a week",
-    "weeks": ["Last week", "This week", "Next week", "The week after"],
+    "weeks": [
+      "Last week",
+      "This week",
+      "Next week",
+      "The week after"
+    ],
     "grading": "Grading allocated",
     "proctoring": "Proctoring claimed",
     "total": "Total",
@@ -274,6 +301,11 @@
     "records": "Download my records"
   },
   "errors": {
+    "TRIAL_NOTICE_REQUIRED": "Read and agree to the trial notice first.",
+    "MFA_REQUIRED": "Set up your phone code to use this part of the app.",
+    "NOT_TRIAL_ORG": "This is only available in the trial.",
+    "OWNER_ONLY_WORKER": "The trial's operator can only be a worker, never a host or coordinator.",
+    "TRIAL_GATE_INCOMPLETE": "The trial's start checklist is not finished yet.",
     "NOT_AUTHORIZED": "You can't do that here. If you think this is a mistake, contact your department coordinator.",
     "INVALID_INPUT": "Something in that request was not valid. Check it and try again.",
     "VERSION_CONFLICT": "This changed while you were looking at it. Reload to see the latest.",
@@ -456,7 +488,44 @@
       "subject": "Invitation to test {product} (trial)",
       "body": "You're invited to test {product}, an app for scheduling exam proctoring, in a small trial at SDSU. Taking part is your choice. Before you start, you'll see a short notice that says what is stored and when it is deleted. Sign in with your @sdsu.edu email: {link}. If you don't want to take part, ignore this email. Your name and email will be deleted in 14 days."
     },
-    "ownerEmpty": "No testers yet. Invite one."
+    "ownerEmpty": "No testers yet. Invite one.",
+    "notSetUp": "The trial is not set up yet. Ask the person who invited you.",
+    "checking": "Checking your trial access",
+    "noticeTitle": "Trial notice",
+    "owner": {
+      "title": "Trial testers",
+      "ends": "Trial ends {date} ({zone}). All trial data is deleted within 7 days after that.",
+      "endsNone": "The trial end date is not set.",
+      "listLabel": "Testers",
+      "agreed": "Agreed {date}",
+      "invited": "Invited, not yet agreed",
+      "roles": "Roles",
+      "remove": "Remove",
+      "removeLabel": "Remove {email}",
+      "removeConfirm": "Remove {email}? Their name, email and account are deleted within 7 days.",
+      "removeYes": "Remove and erase",
+      "removeNo": "Keep",
+      "addTitle": "Add a tester",
+      "email": "Their @sdsu.edu email",
+      "unit": "Department ID",
+      "role": "Role",
+      "roleWorker": "ISA (worker)",
+      "roleHost": "Professor (host)",
+      "roleAdmin": "Department coordinator",
+      "consent": "Date their written consent was received",
+      "add": "Add and send the invite",
+      "added": "Invite sent.",
+      "existing": "That person is already a tester.",
+      "gateTitle": "Start checklist dates",
+      "chair": "Date the department chair was told",
+      "shadow": "Date the department confirmed it will keep assigning proctors as usual",
+      "saveDate": "Save date",
+      "saved": "Saved.",
+      "signOut": "Sign out",
+      "gateChair": "Chair told",
+      "gateShadow": "Shadow trial confirmed",
+      "gateNotSet": "not set"
+    }
   },
   "notice": {
     "title": "This exam has changed",
@@ -474,5 +543,17 @@
     "link": "Download {file}",
     "wait": "You can download your records again in {seconds} seconds.",
     "tooLarge": "Your records are too large to download here. Contact {privacyContact} and we will send them."
+  },
+  "phone": {
+    "title": "Set up your phone code",
+    "intro": "Hosts and coordinators confirm each sign-in with a code texted to their phone. Your number is kept with your account and deleted with it.",
+    "number": "Mobile number, with country code (for example +1 555 0100)",
+    "send": "Text me a code",
+    "code": "6-digit code",
+    "confirm": "Confirm",
+    "sentTo": "We texted a code to your phone.",
+    "done": "Your phone code is set up. Sign in again to use it.",
+    "signInAgain": "Sign in again",
+    "failed": "That did not work. Check the number or the code and try again."
   }
 }

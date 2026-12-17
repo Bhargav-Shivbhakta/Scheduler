@@ -1,3 +1,4 @@
+import { createMockEmailLink, type MockLinkConfig } from './mock-email-link';
 import {
   DEFAULT_INACTIVITY_MS,
   DEFAULT_MAX_MS,
@@ -28,6 +29,8 @@ export interface MockAuthConfig {
   readonly signInFails?: SignInFailure;
   readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   readonly now?: () => number;
+  /** The trial's sign-in: an email link instead of the university button (`mockTrial=1`). */
+  readonly trial?: MockLinkConfig;
 }
 
 /** Session state lives in memory only: nothing about a session goes to web storage (checklist 42). */
@@ -49,7 +52,28 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
     return raw === null ? null : (JSON.parse(raw) as Session);
   };
   const write = (s: Session) => store.setItem(KEY, JSON.stringify(s));
+  const trialSession = (): Session => ({
+    orgName: 'SDSU (trial)',
+    themeId: 'sdsu',
+    timeZone: 'America/Los_Angeles',
+    startedAt: now(),
+    lastActiveAt: now(),
+    inactivityMs: DEFAULT_INACTIVITY_MS,
+    maxMs: DEFAULT_MAX_MS,
+    trial: true,
+  });
+  const emailLink =
+    config.trial === undefined
+      ? {}
+      : {
+          emailLink: createMockEmailLink(() => {
+            const s = trialSession();
+            write(s);
+            return s;
+          }, config.trial),
+        };
   return {
+    ...emailLink,
     current: read,
     async signIn() {
       const account = config.account ?? MOCK_ROSTERED_ACCOUNT;
