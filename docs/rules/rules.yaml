@@ -1671,7 +1671,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-021
   rule: "An over-20 claim without a reason is rejected with NEEDS_HOUR_REASON and nothing is held."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"

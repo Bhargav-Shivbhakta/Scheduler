@@ -14,6 +14,9 @@ import {
   slotsDrop,
   slotsHold,
 } from './booking-handlers';
+import { sweepOverCap } from './overcap-handlers';
+import { overcapCallables } from './overcap-callables';
+import { realOverCapSource } from './overcap-source';
 import { SWEEP_SCHEDULE, sweepStuckChanges } from './booking-sweeper';
 import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
 import { realSweepSource } from './sweep-source';
@@ -103,14 +106,15 @@ async function guardWith<T>(
     message: string;
     appCode?: string;
     reason?: string;
+    details?: Record<string, number | string>;
   },
   work: () => Promise<T>,
 ): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    const { code, message, appCode, reason } = map(error);
-    throw new HttpsError(code, message, { appCode, reason });
+    const { code, message, appCode, reason, details } = map(error);
+    throw new HttpsError(code, message, { appCode, reason, ...(details ? { details } : {}) });
   }
 }
 const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
@@ -177,4 +181,11 @@ export const bookingConsumer = onDocumentCreated(
 /** Retries event changes that stayed `changing` for over 2 minutes (R-EXM-038). */
 export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
+});
+
+export const overcap = overcapCallables(options, booking, bookingRuntimes);
+
+/** Expires over-20 requests at their time and sends the halfway reminder, every 5 minutes. */
+export const sweepOverCapJob = onSchedule(SWEEP_SCHEDULE, async () => {
+  await sweepOverCap(realOverCapSource(), realBookingRuntime());
 });

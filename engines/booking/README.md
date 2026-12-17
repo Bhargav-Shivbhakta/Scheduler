@@ -45,7 +45,7 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 
 ## Rule status
 
-Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038, and (round 3) R-EXM-039, R-CLM-038, and (T2-008) R-HRS-019, R-HRS-021, R-HRS-027, R-HRS-031, R-HRS-032, R-HRS-052 to R-HRS-058, R-PRV-031.
+Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038, and (round 3) R-EXM-039, R-CLM-038, and (T2-008) R-HRS-019, R-HRS-020, R-HRS-021, R-HRS-027, R-HRS-031, R-HRS-032, R-HRS-052 to R-HRS-058, R-PRV-031.
 
 Stay `designed`, and why:
 - R-CLM-021, R-CLM-022, R-HRS-034: the unit and integration tests exist, but the rule also lists a load test (one worker, many concurrent claims across events); not written yet.
@@ -54,7 +54,6 @@ Stay `designed`, and why:
 - R-CLM-002, R-CLM-017, R-SRV-011: need a rules test or end-to-end screens (listing open slots).
 - R-EXM-022, R-EXM-026: verified by a lint check that belongs to `tools/lint-rules`.
 - R-EXM-005, R-EXM-015, R-EXM-019, R-ACC-011, R-CLM-001, R-CLM-008, R-CLM-014, R-DRP-003, R-DRP-007..009: need Notifications, Attendance or Feedback.
-- R-HRS-020, R-HRS-022, R-HRS-024, R-HRS-026, R-HRS-030: the rule text differs from P-40 or the no-free-text rule (see HANDOFF); rule text was not changed.
 - R-HRS-023, R-HRS-028, R-HRS-029, R-HRS-035: need Notifications or screens.
 
 ## Known gaps
@@ -67,5 +66,4 @@ Stay `designed`, and why:
 
 - R-CLM-016 stays `designed`: its unit and 12-worker emulator proofs pass, but its `load` proof is the 300-worker race on the staging Firebase project (T-38).
 - R-CLM-038 stays `designed` with R-CLM-016 until the 300-worker staging load test passes (T-39).
-- Over-20 callables are not yet wired in `apps/functions`; `bookingCallableCode` must also pass `error.details` so `NEEDS_HOUR_REASON` reaches the worker.
 - One pending request per week is checked inside the term's booking record only.

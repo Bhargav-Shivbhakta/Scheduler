@@ -49,7 +49,13 @@ export function bookingCallableCode(error: unknown) {
   if (isBookingError(error)) {
     const message =
       error.code === 'RECORD_INVALID' ? 'Something went wrong. Try again.' : error.message;
-    return { code: CODES[error.code], message, appCode: error.code, reason: error.reason };
+    return {
+      code: CODES[error.code],
+      message,
+      appCode: error.code,
+      reason: error.reason,
+      details: error.details,
+    };
   }
   return callableCode(error);
 }

@@ -6,10 +6,12 @@ import { getOverCapRequest } from './reads';
 import { ADMIN, APPROVE, ask, bookingDoc, doc, numbersOf, overWorld } from './testing.fakes';
 
 // the whole path, through the engines together: ask, read, decide
-it('[R-HRS-021] [R-HRS-027] [R-HRS-031] [R-PRV-031] [R-HRS-032] ask, read, approve: each step is stored, audited and disclosed', async () => {
+it('[R-HRS-020] [R-HRS-021] [R-HRS-027] [R-HRS-031] [R-PRV-031] [R-HRS-032] ask, read, approve: each step is stored, audited and disclosed', async () => {
   const w = overWorld();
   expect((await numbersOf(w)).code).toBe('NEEDS_HOUR_REASON');
   const r = await ask(w);
+  expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', holdUntil: expect.any(String) });
+  expect(w.store.at(`${slotPath(1)}/private/assignment`)).toBeUndefined();
   const read = await w.runtime.transact((s) => getOverCapRequest(ADMIN, r.requestPath, s));
   expect(unwrapRead(read)).toMatchObject({ state: 'pending', personId: 'w1' });
   const done = await decideOverCap(ADMIN, r.requestPath, APPROVE, 1, w.runtime);

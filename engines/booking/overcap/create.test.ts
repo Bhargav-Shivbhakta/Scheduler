@@ -66,7 +66,7 @@ it('[R-HRS-055] a switch that is missing, or not a boolean, also keeps requests 
 });
 
 // over-limit claim: step two (confirmation)
-it('[R-HRS-019] holds one slot, writes the request and the booking reference, and emits the event', async () => {
+it('[R-HRS-019] [R-HRS-020] holds one slot, writes the request and the booking reference, and emits the event', async () => {
   const w = overWorld();
   const r = await ask(w);
   expect(r).toMatchObject({ state: 'pending', version: 1, expiresAt: iso(NOW + DAY) });
