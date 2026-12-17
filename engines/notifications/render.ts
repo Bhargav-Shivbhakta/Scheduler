@@ -7,6 +7,10 @@ import type { OutboxDoc } from './types';
 export const PERSONAL_TITLE = 'You have an update about your shifts';
 export const PERSONAL_BODY = 'Open Scheduler to see it.';
 
+/** Legal's exact trial copy (docs/tasks/T2-017-trial-copy.md; `trial.footer`). */
+export const TRIAL_SUBJECT_PREFIX = '[Trial] ';
+export const TRIAL_FOOTER = 'This is a Quarters trial message. Nothing in it is official.';
+
 export interface Rendered {
   readonly pushTitle: string;
   readonly pushBody: string;
@@ -153,6 +157,8 @@ export interface RenderInput {
   readonly slots?: Readonly<Record<string, string>>;
   /** The recipient no longer holds the role; they get the longer notice lines. */
   readonly former?: boolean;
+  /** The organization is a trial: add the `[Trial]` subject prefix and the footer (R-PRV-034). */
+  readonly trial?: boolean;
 }
 
 /**
@@ -161,6 +167,7 @@ export interface RenderInput {
  * the email body. A `coordinator` message is fixed text and ignores any facts. Only `staffing`
  * text shows slot facts.
  */
+// @rule R-PRV-034
 export function render(i: RenderInput): Rendered {
   const cls = TEMPLATES[i.doc.kind].cls;
   const link = linkFor(i.doc, i.config);
@@ -179,6 +186,8 @@ export function render(i: RenderInput): Rendered {
   } else {
     [title, body] = FIXED[i.doc.kind as CoordinatorKind];
   }
-  const text = `${body}\nOpen: ${link}${details}${footer(i.config)}`;
-  return { pushTitle: title, pushBody: body, subject: title, text, link };
+  const tail = i.trial === true ? `\n\n${TRIAL_FOOTER}` : '';
+  const text = `${body}\nOpen: ${link}${details}${footer(i.config)}${tail}`;
+  const mark = i.trial === true ? TRIAL_SUBJECT_PREFIX : '';
+  return { pushTitle: `${mark}${title}`, pushBody: body, subject: `${mark}${title}`, text, link };
 }

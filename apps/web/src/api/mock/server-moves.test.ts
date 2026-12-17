@@ -108,6 +108,6 @@ it('[R-UX-049] a correction asked for after the time has passed is refused with 
   const late = { ...slot, noCheckin: { ...slot.noCheckin, contestBy: new Date(0).toISOString() } };
   state.mine.splice(state.mine.indexOf(slot), 1, late);
   expect(() =>
-    contest(state, { checkinPath: slot.noCheckin?.checkinPath ?? '', reason: 'other' }),
+    contest(state, { checkinPath: slot.noCheckin?.checkinPath ?? '', reason: 'other' }, Date.now()),
   ).toThrowError(expect.objectContaining({ code: 'WINDOW_CLOSED' }));
 });

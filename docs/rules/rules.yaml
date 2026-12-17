@@ -4712,6 +4712,22 @@
   verify_by: [integration, lint]
   severity: critical
   status: implemented
+- id: R-SEC-068
+  rule: "In the trial tenant every tester who holds host or unit_admin must have an SMS second factor: sign-in is refused with MFA_ENROLL_REQUIRED until one is enrolled, a session without a second-factor claim carries neither role and the server refuses their callables, and workers sign in with the email link alone."
+  source: "system-design-pack.md#security-rules"
+  decision: T-75
+  design: ["requireMfaFor", "withoutTrialPrivileged", "trialSignInClaims"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-SEC-069
+  rule: "The mock app and every e2e and accessibility test run on one injected clock (VITE_MOCK_NOW), so no result depends on the time of day the suite runs."
+  source: "system-design-pack.md#testing"
+  decision: T-75
+  design: ["mockClock", "e2e/mock-now.ts"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-ACC-020
   rule: "In a trial org every callable except trial.acknowledge, devices.unregister and ping refuses until the person has acknowledged the current notice version, and a trial org's sessions end at trialEndsAt; acknowledging twice writes one audit entry."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -4732,10 +4748,10 @@
   rule: "An invite not agreed to within 14 days is removed and erased automatically, and a tester who leaves early has their person record, email index, tokens and devices erased within 7 days, with a destruction record of counts only."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: T-71
-  design: ["lapsedInvites", "removeTester erase queue"]
+  design: ["lapsedInvites", "removeTester erase queue", "eraseTester", "runTrialLapse", "runTrialErase"]
   verify_by: [integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PRV-032
   rule: "A trial org signs in without a data agreement only on staging (runtime, project list and system/environment all say staging), never in production, with trialEndsAt required and at most 120 days out, with surveys, scores and over-20 requests off, and only once the trial gate holds."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -4756,10 +4772,10 @@
   rule: "Every screen of a trial org shows the approved banner, which cannot be dismissed; every outbound trial notice starts with [Trial] and ends with the approved footer; all trial copy is word for word the Legal-approved text."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: T-71
-  design: ["TrialBanner", "strings.json trial"]
-  verify_by: [unit, e2e]
+  design: ["TrialBanner", "strings.json trial", "notifications render trial prefix and footer"]
+  verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-030
   rule: "Every import callable is refused in a trial org with NOT_AUTHORIZED, and no file is read or stored."
   source: "plan-and-spec.md#security-privacy-and-guardrails"

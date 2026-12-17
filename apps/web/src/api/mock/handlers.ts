@@ -12,7 +12,7 @@ export function makeHandlers(
     'slots.listOpen': () => slots.listOpen(state),
     'slots.listMine': () => ({ slots: state.mine, outcomes: state.outcomes }),
     'slots.resolveMove': (i: never) => slots.resolveMove(state, i),
-    'attendance.contest': (i: never) => other.contest(state, i),
+    'attendance.contest': (i: never) => other.contest(state, i, clock()),
     'slots.claim': (i: never) => slots.claim(state, i, clock()),
     'slots.drop': (i: never) => slots.drop(state, i, clock()),
     'slots.hold': (i: never) => slots.hold(state, i, clock()),

@@ -1,7 +1,9 @@
 import {
   acknowledgeTrialNotice,
   addTester,
+  listTesters,
   removeTester,
+  setTesterRoles,
   resolvePlatformOwner,
   resolveSessionChecked,
   setGateDate,
@@ -43,7 +45,7 @@ export function trialAcknowledge(rawToken: unknown, data: unknown, runtime: Runt
   });
 }
 
-async function trialOrgId(
+export async function trialOrgId(
   deps: Parameters<Parameters<Runtime['transact']>[0]>[0],
 ): Promise<string> {
   const found = await deps.tx.findOne<OrgDoc>('orgs', 'slug', TRIAL_SLUG);
@@ -111,4 +113,37 @@ export function trialAddClass(rawToken: unknown, data: unknown, runtime: Runtime
     await writeTrail(deps, ctx.orgId, written);
     return written.value;
   });
+}
+
+/** Callable `trialAdmin.list`: platform owner only; the testers for `#/owner/trial`. */
+// @rule R-ACC-021
+export function trialAdminList(rawToken: unknown, data: unknown, rt: Runtime) {
+  return rt.transact(async (deps) => {
+    await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    exactKeys(data ?? {}, []);
+    return { testers: await listTesters(await trialOrgId(deps), deps) };
+  });
+}
+
+/** Callable `trialAdmin.setRoles`: platform owner only; replaces one tester's roles. */
+// @rule R-ACC-021
+export async function trialAdminSetRoles(
+  rawToken: unknown,
+  data: unknown,
+  rt: Runtime,
+  cfg: TrialConfig,
+) {
+  const out = await rt.transact(async (deps) => {
+    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    const input = exactKeys(data, ['email', 'grants']);
+    const orgId = await trialOrgId(deps);
+    const written = await setTesterRoles(owner, orgId, input as never, cfg, {
+      ...deps,
+      ownerPepper: cfg.pepper,
+    });
+    await writeTrail(deps, orgId, written);
+    return written.value;
+  });
+  if (out.refused !== undefined) throw new TrialRefusal(out.refused);
+  return { changed: out.changed };
 }

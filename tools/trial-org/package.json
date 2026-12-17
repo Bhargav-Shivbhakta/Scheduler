@@ -2,6 +2,9 @@
   "name": "@scheduler/trial-org",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "trial-org": "tsx cli.ts"
+  },
   "type": "module",
   "dependencies": {
     "@scheduler/engine-identity": "workspace:*",

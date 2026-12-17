@@ -8,6 +8,8 @@ import type { MembershipDoc } from './types';
 export interface DocTx {
   get<T>(path: string): Promise<T | undefined>;
   set(path: string, data: object): void;
+  /** Buffered delete; a path already set in this transaction is refused by the adapter. */
+  delete(path: string): void;
   /** First document in `collectionPath` whose `field` equals `value`. */
   findOne<T>(
     collectionPath: string,

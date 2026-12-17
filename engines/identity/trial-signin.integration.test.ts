@@ -37,7 +37,7 @@ const setOrg = (extra: object) => w.store.seed(`orgs/${ORG}`, trialOrgDoc(extra)
 
 beforeEach(() => {
   w = trialWorld();
-  seedTester(w, 'p1', 'tester.one@sdsu.edu', ['worker', 'unit_admin']);
+  seedTester(w, 'p1', 'tester.one@sdsu.edu', ['worker']);
   seedSend(w, 'tester.one@sdsu.edu', 5 * MIN);
 });
 
@@ -70,7 +70,7 @@ it('[R-SEC-064] a password sign-in and an unverified address are refused with WR
   expect(await codeOf(attempt(event({ email: 'tester.one@gmail.com' })))).toBe('WRONG_ACCOUNT');
 });
 
-it('[R-SEC-004] [R-PRV-032] a listed tester gets claims, admin roles are withheld, the subject is the email and the binding is audited once', async () => {
+it('[R-SEC-004] [R-PRV-032] a listed tester gets claims, workers need no second factor, the subject is the email and the binding is audited once', async () => {
   const out = await attempt(event());
   expect(out.claims).toEqual({ orgId: ORG, pid: 'p1', oa: false, u: { u1: 4 } });
   expect(out.audit).toHaveLength(1);

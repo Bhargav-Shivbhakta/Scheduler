@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { MOCK_NOW } from './mock-now';
 import { card, claimIn, failNext, goTo, openApp, S } from './helpers';
 
 test('a person on a roster signs in and sees open exams', async ({ page }) => {
@@ -29,12 +30,12 @@ test('SESSION_EXPIRED from any call sends the person back to sign in with a sent
 
 test('inactivity ends the session and says why', async ({ page }) => {
   await openApp(page);
-  await page.evaluate(() => {
+  await page.evaluate((now) => {
     const auth = (window as unknown as { __schedulerMockAuth: { touch: (at: number) => void } })
       .__schedulerMockAuth;
-    auth.touch(Date.now() - 13 * 3_600_000);
+    auth.touch(now - 13 * 3_600_000);
     document.dispatchEvent(new Event('visibilitychange'));
-  });
+  }, MOCK_NOW);
   await expect(page.getByText(S.signin.inactive)).toBeVisible();
 });
 

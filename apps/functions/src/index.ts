@@ -39,7 +39,7 @@ import {
   unitsCreate,
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
-export { beforeEmail, trial, trialAdmin } from './trial-functions';
+export { beforeEmail, trial, trialAdmin, trialDaily } from './trial-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
 import { rawSignInOf, toSignInEvent } from './sign-in-event';

@@ -73,3 +73,8 @@ export { removeTester, lapsedInvites, erasePath, ERASE_WITHIN_DAYS } from './tri
 export type { EraseRecord } from './trial-remove';
 export { requireNotOwnerRole, PLATFORM_OWNERS_PATH } from './trial-owner';
 export type { SessionOptions } from './session';
+export { listTesters, setTesterRoles } from './trial-roster';
+export type { TesterRow } from './trial-roster';
+export { eraseTester, erasePending, destructionPath } from './trial-erase';
+export type { Destruction } from './trial-erase';
+export { eraseQueuePath } from './trial-remove';

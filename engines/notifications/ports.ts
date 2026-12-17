@@ -34,6 +34,8 @@ export interface Recipient {
   /** The university address on record; null when there is none. */
   readonly email: string | null;
   readonly pushTokens: readonly string[];
+  /** The organization is a trial: every notice carries the trial prefix and footer (R-PRV-034). */
+  readonly trial?: boolean;
 }
 
 export interface RecipientPort {

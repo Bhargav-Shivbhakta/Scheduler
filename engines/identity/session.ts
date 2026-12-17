@@ -1,4 +1,4 @@
-import { mfaEvidenceOf, hasMfa, withoutAdminRoles } from './mfa';
+import { mfaEvidenceOf, hasMfa, withoutAdminRoles, withoutTrialPrivileged } from './mfa';
 import { notAuthorized, sessionExpired } from './errors';
 import { orgPath, personPath } from './paths';
 import { requireTrialNotice } from './trial-notice';
@@ -73,7 +73,7 @@ async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOpti
   const units: Record<string, readonly UnitRole[]> = {};
   for (const m of memberships) if (m.data.active) units[m.unitId] = m.data.roles;
   if (hasMfa(org, mfaEvidenceOf(token))) return { orgId, pid, oa: person.orgAdmin, units };
-  const stripped = withoutAdminRoles(units);
+  const stripped = org.kind === 'trial' ? withoutTrialPrivileged(units) : withoutAdminRoles(units);
   const mfaRequired = stripped.removed || person.orgAdmin;
   return { orgId, pid, oa: false, units: stripped.units, mfaRequired };
 }

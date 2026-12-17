@@ -21,13 +21,16 @@ and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
 5. Project level (outside any tenant): Providers → Email/Password with passwordless on. Then
    Settings → MFA → enable **SMS** (trial only, TR-18). This is for your owner sign-in. Use a phone
    number with a carrier PIN or port-out lock.
+   **Then do the same inside the `sdsu-trial` tenant:** Identity Platform → Tenants → `sdsu-trial` →
+   Settings → MFA → enable **SMS** and set it to **Optional**. The app forces the coordinator and
+   any professor tester to enrol a phone at first sign-in (R-SEC-068); ISAs (workers) never see it.
 6. Identity Platform → Settings → **Authorized domains** → add the exact host of the web preview
-   once it exists (it is printed by the first web deploy, `scheduler-9f248--trial-<hash>.web.app`). ⛔
+   once it exists (it is printed by the first web deploy, `scheduler-9f248--trial-<hash>.web.app`;
+   run Actions → `deploy-trial-web` once to get it).
 7. IAM & Admin → **Audit Logs** → filter "Cloud Firestore API" (`datastore.googleapis.com`) → tick
    the row → in the side panel tick **Data Read** and **Data Write** → Save. (Gate item 9, TR-19.)
 8. Secret Manager → **Create secret** `TRIAL_LINK_PEPPER`. Value: 32 random characters from a
-   password generator. Do not write it anywhere else. (Functions bind it; the bootstrap workflow
-   will create it for you once it exists ⛔; until then create it by hand.)
+   password generator. Do not write it anywhere else. (Functions bind it; create it by hand.)
 
 ## B. Workload Identity (IAM & Admin)
 
@@ -95,21 +98,27 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
 5. Open trial documents in the console only to fix a fault, and note the date and reason in a
    private log outside the repo.
 
-## H. Create the trial org, then add testers ⛔
+## H. Create the trial org, then add testers
 
-These need the `trial-admin` workflow and `#/owner/trial`, which are not built yet:
-
-1. Actions → `trial-admin` → `bootstrap`, then `seed`, then `purge --rehearsal` on a copy org.
-2. Open `#/owner/trial`, enter the gate dates (chair told, shadow confirmed), and add each tester
-   with the date their consent arrived. `trialAdmin.add` refuses with the number of any gate item
-   that is still missing.
-3. The owner's own sign-in must be a worker only; the server refuses any other role for your SDSU
+1. GitHub → Settings → Environments → add `staging-admin` with you as required reviewer. Add the
+   repository variables `TRIAL_TENANT_ID` (from step A3), `TRIAL_STARTS`, `TRIAL_ENDS` (ISO times,
+   at most 120 days apart), `OPERATOR_NAME`, `PRIVACY_CONTACT`, `FUNCTIONS_URL`, `UNIVERSITY_NAME`.
+2. Actions → `trial-admin` → run `bootstrap`, then `seed` (approve `staging-admin` each time). Then
+   run `bootstrap`, `seed` with **rehearsal** ticked to make the copy org, and `purge` with
+   **rehearsal** ticked and `confirm` = `DELETE SDSU (trial)` (gate item: purge rehearsed).
+3. Enter the gate dates (chair told, shadow confirmed) and add each tester with the date their
+   consent arrived: `trialAdmin.setGateDate`, `trialAdmin.add` (and `trialAdmin.list/setRoles`).
+   The screen for these, `#/owner/trial`, is not built yet (⛔ round 3, needs T2-012). `trialAdmin.add`
+   refuses with the number of any gate item that is still missing.
+4. The owner's own sign-in must be a worker only; the server refuses any other role for your SDSU
    address in every organization.
+5. Actions → `deploy-trial-web` publishes the web app to the `trial` channel (expires in 30 days;
+   it is refreshed every Monday).
 
 ## I. End of the trial
 
 1. Seven days before `trialEndsAt` testers see the deletion notice. If no email provider is live
    14 days before, the app shows it from then and you email each tester yourself (same text).
 2. Within 7 days after `trialEndsAt`: Actions → `trial-admin` → `purge`, input `confirm` =
-   `DELETE SDSU (trial)`, approve `staging-admin`. ⛔ Then send the "Purge done" email
+   `DELETE SDSU (trial)`, approve `staging-admin`. Then send the "Purge done" email
    (`docs/tasks/T2-017-trial-copy.md` §2).

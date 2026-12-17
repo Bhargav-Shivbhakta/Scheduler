@@ -7,9 +7,9 @@ import { TrialRefusal } from './trial-errors';
 import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import { TRIAL_GATE_PATH, trialGateMissing, type TrialGateDoc } from './trial-gate';
 import { allowPath } from './trial-link';
+import { entry } from './trial-audit';
 import { isOwnerAddress } from './trial-owner';
 import type {
-  AuditEntry,
   DomainEvent,
   OrgDoc,
   PersonDoc,
@@ -39,7 +39,7 @@ interface Meta {
   readonly pids: readonly string[];
 }
 
-function parseGrants(raw: unknown): TesterGrant[] {
+export function parseGrants(raw: unknown): TesterGrant[] {
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > 12)
     throw invalidInput('Give 1 to 12 roles.');
   return raw.map((g: unknown) => {
@@ -59,27 +59,21 @@ function parseConsentDate(raw: unknown, now: Date): string {
   return raw as string;
 }
 
-async function trialOrg(deps: IdentityDeps, orgId: string): Promise<OrgDoc> {
+export async function trialOrg(deps: IdentityDeps, orgId: string): Promise<OrgDoc> {
   const org = await deps.tx.get<OrgDoc>(orgPath(orgId));
   if (org?.kind !== 'trial') throw new TrialRefusal('NOT_TRIAL_ORG');
   return org;
 }
 
-async function requireUnits(deps: IdentityDeps, orgId: string, grants: readonly TesterGrant[]) {
+export async function requireUnits(
+  deps: IdentityDeps,
+  orgId: string,
+  grants: readonly TesterGrant[],
+) {
   for (const unitId of new Set(grants.map((g) => g.unitId))) {
     const unit = await deps.tx.get<UnitDoc>(unitPath(orgId, unitId));
     if (unit?.status !== 'active') throw invalidInput('That unit does not exist.');
   }
-}
-
-function entry(
-  owner: PlatformCtx,
-  action: string,
-  target: string,
-  after: unknown,
-  at: string,
-): AuditEntry {
-  return { actorId: owner.uid, action, target, before: null, after, at };
 }
 
 /**

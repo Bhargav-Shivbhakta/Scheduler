@@ -1,0 +1,18 @@
+{
+  "hosting": {
+    "public": "../../apps/web/dist",
+    "predeploy": [
+      "node ../../tools/deploy/require-target.mjs",
+      "pnpm --filter @scheduler/web build:staging",
+      "pnpm --filter @scheduler/web check:staging"
+    ],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      }
+    ]
+  }
+}

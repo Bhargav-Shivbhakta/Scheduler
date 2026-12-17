@@ -11,6 +11,17 @@ const mockUniversity = (params: URLSearchParams): string =>
     : 'Example University';
 
 /**
+ * The mock app's clock. A build with `VITE_MOCK_NOW` (the e2e server only) starts at that instant
+ * and then runs at real speed, so no test depends on the time of day it runs at.
+ */
+export const mockClock = (): (() => number) => {
+  const raw = String(import.meta.env['VITE_MOCK_NOW'] ?? '');
+  const start = raw === '' ? Number.NaN : Number(raw);
+  const origin = Date.now();
+  return Number.isFinite(start) ? () => start + (Date.now() - origin) : Date.now;
+};
+
+/**
  * The mock wiring: the mock server answers every callable and the mock university sign-in signs
  * in. It is only ever loaded when `__MOCKS__` is true; a production build (VITE_API_MODE=http)
  * never contains it (T-57). It reads test switches from the page address: `mockFail`
@@ -20,6 +31,7 @@ export function createMockDeps(search: string = window.location.search): Deps {
   const params = new URLSearchParams(search);
   const account = params.get('mockAccount');
   const auth = createMockAuth({
+    now: mockClock(),
     ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
     ...(params.get('mockSignIn') === null
@@ -29,15 +41,17 @@ export function createMockDeps(search: string = window.location.search): Deps {
   (window as unknown as { __schedulerMockAuth?: unknown }).__schedulerMockAuth = auth;
   // `mockSkew=300000` makes this device's clock 5 minutes ahead of the mock server's (P-56).
   const skew = Number(params.get('mockSkew') ?? 0);
-  const clock = createClock(() => Date.now() + skew);
+  const appNow = mockClock();
+  const clock = createClock(() => appNow() + skew);
   const server = createMockServer({
+    now: appNow,
     surveys: params.get('mockSurveys') === '1',
     scenarios: params.getAll('mockScenario'),
     failures: params.getAll('mockFail'),
   });
   const transport = {
     async call(name: Parameters<typeof server.call>[0], input: unknown) {
-      clock.sync(Date.now());
+      clock.sync(appNow());
       return server.call(name, input);
     },
   };

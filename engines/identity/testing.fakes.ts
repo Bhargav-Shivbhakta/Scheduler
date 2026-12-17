@@ -7,6 +7,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 export class FakeStore implements DocTx {
   readonly docs = new Map<string, object>();
   private pending: [string, object][] = [];
+  private deletes: string[] = [];
 
   seed(path: string, data: object): void {
     this.docs.set(path, clone(data));
@@ -21,13 +22,20 @@ export class FakeStore implements DocTx {
     this.pending.push([path, clone(data)]);
   }
 
+  delete(path: string): void {
+    this.deletes.push(path);
+  }
+
   commit(): void {
     for (const [path, data] of this.pending) this.docs.set(path, data);
+    for (const path of this.deletes) this.docs.delete(path);
     this.pending = [];
+    this.deletes = [];
   }
 
   rollback(): void {
     this.pending = [];
+    this.deletes = [];
   }
 
   findOne<T>(collectionPath: string, field: string, value: string) {

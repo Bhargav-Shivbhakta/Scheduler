@@ -83,6 +83,7 @@ export function rotateToken(state: MockState): Output<'calendar.rotateToken'> {
 export function contest(
   state: MockState,
   input: Input<'attendance.contest'>,
+  now: number,
 ): Output<'attendance.contest'> {
   if (!(CONTEST_REASONS as readonly string[]).includes(input.reason)) {
     throw new ApiError('INVALID_INPUT');
@@ -91,8 +92,7 @@ export function contest(
     (s) => s.noCheckin?.checkinPath === input.checkinPath && s.state === 'no_checkin',
   );
   if (slot === undefined) throw new ApiError('NOT_CONTESTABLE');
-  if (Date.parse(slot.noCheckin?.contestBy ?? '') <= Date.now())
-    throw new ApiError('WINDOW_CLOSED');
+  if (Date.parse(slot.noCheckin?.contestBy ?? '') <= now) throw new ApiError('WINDOW_CLOSED');
   return { checkinPath: input.checkinPath };
 }
 

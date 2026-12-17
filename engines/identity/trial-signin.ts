@@ -1,5 +1,5 @@
 import { compactClaims } from './claims';
-import { stripAdmin } from './mfa';
+import { isPrivileged, withoutPrivileged } from './mfa';
 import { emailIndexPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { SignInDecision } from './signin';
@@ -7,7 +7,7 @@ import { TrialRefusal } from './trial-errors';
 import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import { allowPath, linkExpired, linkSendsPath, type SendsDoc } from './trial-link';
 import { requireTrialSignIn, type RuntimeEnv } from './trial-org';
-import type { AuditEntry, OrgDoc, PersonDoc } from './types';
+import type { AuditEntry, OrgDoc, PersonDoc, UnitRole } from './types';
 
 /** What the trial blocking sign-in needs from the Identity Platform event, as plain data. */
 export interface TrialSignInEvent {
@@ -19,6 +19,10 @@ export interface TrialSignInEvent {
   readonly emailVerified: boolean;
   /** `tid` claim of a Microsoft sign-in; the server compares it, never the client's parameter. */
   readonly microsoftTid?: unknown;
+  /** True when the account has an enrolled second factor (SMS). */
+  readonly secondFactorEnrolled?: boolean;
+  /** Present when this sign-in itself used the second factor. */
+  readonly secondFactor?: string;
 }
 
 export interface TrialSignInConfig {
@@ -65,16 +69,16 @@ export async function beforeTrialSignIn(
   else if (event.signInMethod !== 'emailLink') throw new TrialRefusal('WRONG_ACCOUNT');
   const hmac = emailHmac(cfg.pepper, email);
   if (event.signInMethod === 'emailLink') await requireFreshLink(hmac, deps);
-  return bindTester(found.id, email, hmac, event.authUid, deps);
+  return bindTester(found.id, { email, hmac, event }, deps);
 }
 
 async function bindTester(
   orgId: string,
-  email: string,
-  hmac: string,
-  authUid: string,
+  who: { email: string; hmac: string; event: TrialSignInEvent },
   deps: IdentityDeps,
 ): Promise<SignInDecision> {
+  const { email, hmac, event } = who;
+  const authUid = event.authUid;
   const listed = await deps.tx.get<{ active?: boolean }>(allowPath(orgId, hmac));
   const index =
     listed?.active === true
@@ -94,12 +98,15 @@ async function bindTester(
     lastActiveAt: now,
     updatedAt: now.toISOString(),
   });
-  // Tester sessions carry no second factor, so unit-admin rights are withheld (R-SEC-006).
-  const kept = memberships.map((m) => ({
-    ...m,
-    data: { ...m.data, roles: stripAdmin(m.data.roles) },
-  }));
-  const claims = compactClaims({ orgId, pid: index.pid, oa: false, mfa: false }, kept);
+  requireMfaFor(memberships, event);
+  const mfa = typeof event.secondFactor === 'string' && event.secondFactor !== '';
+  const kept = mfa
+    ? memberships
+    : memberships.map((m) => ({
+        ...m,
+        data: { ...m.data, roles: withoutPrivileged(m.data.roles) },
+      }));
+  const claims = compactClaims({ orgId, pid: index.pid, oa: false, mfa }, kept);
   const audit = first ? [bindingAudit(orgId, index.pid, now)] : [];
   return { orgId, pid: index.pid, claims, audit };
 }
@@ -113,4 +120,18 @@ function bindingAudit(orgId: string, pid: string, at: Date): AuditEntry {
     after: { subject: 'email' },
     at: at.toISOString(),
   };
+}
+
+/**
+ * Testers who hold `host` or `unit_admin` need an SMS second factor (R-SEC-068). One who has not
+ * enrolled one is sent to enrollment before any session is issued; workers never need one.
+ */
+// @rule R-SEC-068
+function requireMfaFor(
+  memberships: readonly { data: { active: boolean; roles: readonly UnitRole[] } }[],
+  event: TrialSignInEvent,
+): void {
+  const privileged = memberships.some((m) => m.data.active && m.data.roles.some(isPrivileged));
+  if (privileged && event.secondFactorEnrolled !== true)
+    throw new TrialRefusal('MFA_ENROLL_REQUIRED');
 }

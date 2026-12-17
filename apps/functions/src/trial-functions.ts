@@ -9,10 +9,15 @@ import {
   trialAddClass,
   trialAdminAdd,
   trialAdminGateDate,
+  trialAdminList,
   trialAdminRemove,
+  trialAdminSetRoles,
 } from './trial-handlers';
 import { trialEmailSend, trialSignIn, type TrialSignInRuntime } from './trial-signin-handlers';
+import { runTrialErase, runTrialLapse } from './trial-jobs';
 import { realRuntime } from './wiring';
+import { getFirestore } from 'firebase-admin/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 
 export const trialPepper: ReturnType<typeof defineSecret> = defineSecret('TRIAL_LINK_PEPPER');
 
@@ -50,6 +55,7 @@ export async function trialSignInClaims(event: AuthBlockingEvent) {
       email: event.data?.email,
       emailVerified: event.data?.emailVerified === true,
       microsoftTid: profile['tid'],
+      secondFactorEnrolled: (event.data?.multiFactor?.enrolledFactors?.length ?? 0) > 0,
     },
     trialRuntime(),
   );
@@ -90,7 +96,26 @@ export const trialAdmin = {
   remove: onCall(ownerOptions, (req) =>
     guard(() => trialAdminRemove(req.auth?.rawToken, req.data, realRuntime(), cfg())),
   ),
+  list: onCall(options, (req) =>
+    guard(() => trialAdminList(req.auth?.rawToken, req.data, realRuntime())),
+  ),
+  setRoles: onCall(ownerOptions, (req) =>
+    guard(() => trialAdminSetRoles(req.auth?.rawToken, req.data, realRuntime(), cfg())),
+  ),
   setGateDate: onCall(options, (req) =>
     guard(() => trialAdminGateDate(req.auth?.rawToken, req.data, realRuntime())),
   ),
 };
+
+/** Daily, 03:10 Pacific: unagreed invites lapse at 14 days, then queued erases run (R-ACC-022). */
+export const trialDaily = onSchedule(
+  { schedule: '10 3 * * *', timeZone: 'America/Los_Angeles', secrets: [trialPepper] },
+  async () => {
+    const rt = realRuntime();
+    await runTrialLapse(rt, cfg());
+    const db = getFirestore();
+    await runTrialErase(rt, {
+      deletePersonTree: (orgId, pid) => db.recursiveDelete(db.doc(`orgs/${orgId}/people/${pid}`)),
+    });
+  },
+);

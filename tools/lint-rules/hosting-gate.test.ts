@@ -7,6 +7,9 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const GATE = 'pnpm --filter @scheduler/web check:production -- --release';
 const PREVIEW_CHECK = 'pnpm --filter @scheduler/web check:preview';
 const PREVIEW_CONFIG = 'deploy/preview/firebase.json';
+const TRIAL_CONFIG = 'deploy/trial/firebase.json';
+const TRIAL_CHECK = 'pnpm --filter @scheduler/web check:staging';
+const TRIAL_WORKFLOW = '.github/workflows/deploy-trial-web.yml';
 const SKIP = new Set(['node_modules', '.git', 'dist', 'reports', 'coverage']);
 
 function firebaseConfigs(dir = ROOT, out: string[] = []): string[] {
@@ -25,7 +28,8 @@ it('[R-SEC-060] every Firebase config in the repo that can deploy hosting runs a
   for (const path of configs) {
     const config = JSON.parse(read(path)) as { hosting?: { predeploy?: string[] } };
     if (config.hosting === undefined) continue;
-    const gate = path === PREVIEW_CONFIG ? PREVIEW_CHECK : GATE;
+    const gate =
+      path === PREVIEW_CONFIG ? PREVIEW_CHECK : path === TRIAL_CONFIG ? TRIAL_CHECK : GATE;
     expect(
       config.hosting.predeploy?.some((c) => c === gate || c.startsWith(`${gate} -- `)),
       path,
@@ -140,4 +144,41 @@ it('[R-SEC-067] the staging workflow signs in with Workload Identity and has no 
   expect(text).not.toMatch(/--token|--key|\.json"?\s*>/);
   // id-token: write is granted to the deploy job only, never to the whole workflow.
   expect(text).toMatch(/permissions:\n\s+contents: read\n\n/);
+});
+
+it('[R-SEC-066] the trial web workflow only deploys the trial preview channel of the staging project, never the live site', () => {
+  const text = lines(flat(TRIAL_WORKFLOW)).join('\n').replace(/\n\s+/g, ' ');
+  expect(text).toMatch(/hosting:channel:deploy trial --expires 30d/);
+  expect(text).not.toMatch(PLAIN_DEPLOY);
+  expect(text).toContain('--config deploy/trial/firebase.json');
+  expect([...new Set(text.match(/scheduler-[a-z0-9]+/g) ?? [])]).toEqual([STAGING_PROJECT]);
+  expect([...text.matchAll(/--project\s+("?)([^\s"]+)\1/g)].map((m) => m[2])).toEqual([
+    '$PROJECT_ID',
+  ]);
+  expect(text).toMatch(/environment:\s*staging/);
+  expect(text).not.toMatch(/production|tags:|--only/);
+  expect(text).toMatch(/cron: '\d+ \d+ \* \* 1'/);
+});
+
+it('[R-SEC-067] the trial web workflow signs in with Workload Identity and has no key, token or secret', () => {
+  const text = lines(flat(TRIAL_WORKFLOW)).join('\n');
+  expect(text).toMatch(/uses:\s*google-github-actions\/auth@[0-9a-f]{40}\s/);
+  expect(text).toContain('workload_identity_provider: ${{ vars.WIF_PROVIDER }}');
+  expect(text).not.toMatch(
+    /credentials_json|FIREBASE_TOKEN|GOOGLE_APPLICATION_CREDENTIALS|\$\{\{\s*secrets\./,
+  );
+  expect(text).toMatch(/permissions:\n\s+contents: read\n\n/);
+});
+
+it('[R-SEC-066] the trial hosting config runs the target guard, then the staging build and its check, and lists no other service', () => {
+  const config = JSON.parse(read(TRIAL_CONFIG)) as Record<string, { predeploy: string[] }>;
+  expect(Object.keys(config)).toEqual(['hosting']);
+  expect(config['hosting']?.predeploy).toEqual([
+    'node ../../tools/deploy/require-target.mjs',
+    'pnpm --filter @scheduler/web build:staging',
+    TRIAL_CHECK,
+  ]);
+  expect(read('apps/web/package.json')).toContain(
+    '"build:staging": "VITE_API_MODE=http vite build"',
+  );
 });

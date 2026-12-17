@@ -36,6 +36,7 @@ export class MemoryRuntime implements Runtime {
   transact<T>(fn: (deps: HandlerDeps) => Promise<T>): Promise<T> {
     const pending: [string, object][] = [];
     const creates: [string, object][] = [];
+    const deletes: string[] = [];
     const hooks: (() => Promise<void>)[] = [];
     const docs = this.docs;
     const deps: HandlerDeps = {
@@ -48,7 +49,7 @@ export class MemoryRuntime implements Runtime {
           creates.push([path, clone(data)]);
         },
       },
-      tx: docTx(docs, pending),
+      tx: docTx(docs, pending, deletes),
       auth: this.authPort(),
       afterCommit: (fn) => void hooks.push(fn),
       now: () => new Date(AT),
@@ -59,6 +60,7 @@ export class MemoryRuntime implements Runtime {
       if (creates.some(([p]) => docs.has(p))) throw new Error('ALREADY_EXISTS');
       for (const [p, d] of pending) docs.set(p, d);
       for (const [p, d] of creates) docs.set(p, d);
+      for (const p of deletes) docs.delete(p);
       await Promise.allSettled(hooks.map((h) => h()));
       return result;
     });
@@ -66,8 +68,13 @@ export class MemoryRuntime implements Runtime {
 }
 
 /** The identity engine's DocTx over the in-memory documents; `set` buffers into `pending`. */
-function docTx(docs: Map<string, object>, pending: [string, object][]): HandlerDeps['tx'] {
+function docTx(
+  docs: Map<string, object>,
+  pending: [string, object][],
+  deletes: string[],
+): HandlerDeps['tx'] {
   return {
+    delete: (path) => void deletes.push(path),
     get: <D>(path: string) =>
       Promise.resolve(docs.has(path) ? (clone(docs.get(path)) as D) : undefined),
     set: (path, data) => {

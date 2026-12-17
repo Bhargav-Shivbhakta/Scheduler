@@ -13,6 +13,7 @@ import { membershipPath } from './paths';
 const DAY_MS = 86_400_000;
 export const ERASE_WITHIN_DAYS = 7;
 export const UNAGREED_INVITE_DAYS = 14;
+export const eraseQueuePath = (orgId: string): string => `orgs/${orgId}/trialMeta/erasing`;
 export const erasePath = (orgId: string, pid: string): string => `orgs/${orgId}/trialErase/${pid}`;
 
 export interface EraseRecord {
@@ -88,6 +89,8 @@ async function switchOff(orgId: string, o: Off, deps: IdentityDeps): Promise<voi
   if (!o.erase) return;
   const dueBy = new Date(deps.now().getTime() + ERASE_WITHIN_DAYS * DAY_MS).toISOString();
   deps.tx.set(erasePath(orgId, o.pid), { pid: o.pid, emailLower: o.email, hmac: o.hmac, dueBy });
+  const queue = await deps.tx.get<{ pids: readonly string[] }>(eraseQueuePath(orgId));
+  deps.tx.set(eraseQueuePath(orgId), { pids: [...(queue?.pids ?? []), o.pid] });
 }
 
 async function closeAll(
