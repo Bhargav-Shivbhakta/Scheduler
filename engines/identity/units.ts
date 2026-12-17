@@ -43,13 +43,13 @@ export async function appointAdmin(
   const person = await deps.tx.get<PersonDoc>(personPath(ref.orgId, pid));
   if (person?.status !== 'active') throw invalidInput('That person is not in this organization.');
   const target = membershipPath(ref.orgId, ref.unitId, pid);
-  const changed = await ensureRole(deps, target, { orgId: ref.orgId, pid }, 'unit_admin', ctx.pid);
+  const roles = await ensureRole(deps, target, { orgId: ref.orgId, pid }, 'unit_admin', ctx.pid);
   const value = { membershipPath: target };
-  if (!changed) return { value, audit: [], events: [] };
+  if (roles === null) return { value, audit: [], events: [] };
   const at = deps.now().toISOString();
   const where = { orgId: ref.orgId, unitId: ref.unitId, personId: pid };
   const events = [
-    makeEvent(deps, 'membership.changed', { ...where, role: 'unit_admin', active: true }),
+    makeEvent(deps, 'membership.changed', { ...where, role: 'unit_admin', roles, active: true }),
   ];
   const audit = [
     {

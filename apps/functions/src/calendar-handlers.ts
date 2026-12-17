@@ -155,8 +155,13 @@ export async function lockDueEvents(rt: CalendarRuntime): Promise<LockJobResult>
     try {
       const result = await rt.transact((d) => lockDue(path, d));
       if (result.locked) locked += 1;
-    } catch {
+    } catch (error) {
       failed += 1;
+      const e = error as { code?: unknown; name?: unknown } | null;
+      console.error('lock job: event failed', {
+        path,
+        error: String(e?.code ?? e?.name ?? 'Error'),
+      });
     }
   }
   return { locked, failed };

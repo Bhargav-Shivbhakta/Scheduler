@@ -1,0 +1,45 @@
+import { requireTransition } from './lifecycle';
+import { loadBooking } from './load';
+import type { Env } from './load';
+import type { TxScope } from './ports';
+import { releaseAssignment } from './release';
+import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
+import type { SlotOutcome } from './held';
+import type { SlotDoc } from './types';
+import { iso, nowMs } from './validate';
+
+const SYSTEM = 'system';
+
+/** Cancel: every held slot is released and every slot ends `cancelled`; it is never a drop. */
+// @rule R-EXM-018, R-DRP-013
+export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome> {
+  if (env.slot.state === 'cancelled') return 'skipped';
+  const now = nowMs(scope.now);
+  if (isTaken(env)) {
+    const p = await loadBooking(scope.tx, env, assigneeOf(env));
+    const noticeMinutes = noticeOf(bookedOf(p, env.slotPath), now);
+    await releaseAssignment(scope, {
+      env,
+      person: p,
+      now,
+      actorId: SYSTEM,
+      reason: 'event_cancelled',
+      toState: 'cancelled',
+      eventType: 'slot.unassigned',
+      late: null,
+      noticeMinutes,
+    });
+    return 'released';
+  }
+  requireTransition(env.slot.state, 'cancelled');
+  const slot: SlotDoc = {
+    ...env.slot,
+    state: 'cancelled',
+    holdUntil: null,
+    version: env.slot.version + 1,
+    updatedAt: iso(now),
+    updatedBy: SYSTEM,
+  };
+  scope.tx.set(env.slotPath, slot);
+  return 'skipped';
+}

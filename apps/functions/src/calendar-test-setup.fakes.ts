@@ -14,6 +14,7 @@ export const POLICY = {
   alertHours: [72, 48, 24],
   bufferMinutes: 15,
   roundToMinutes: 30,
+  checkInWindow: 30,
   lateDropHours: 24,
 };
 export const AT = Date.parse('2026-01-05T10:00:00.000Z');

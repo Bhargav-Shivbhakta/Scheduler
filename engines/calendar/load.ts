@@ -21,6 +21,22 @@ export async function loadUnitPolicy(
   );
 }
 
+/**
+ * The unit's check-in window in whole minutes (`checkInWindow`). A missing or invalid value
+ * fails closed: without it the engine cannot tell when an event is frozen.
+ */
+export async function loadCheckInWindow(
+  tx: CalendarTx,
+  orgId: string,
+  unitId: string,
+): Promise<number> {
+  const doc = await tx.get<Record<string, unknown>>(policyPathOf(orgId, unitId));
+  const w = doc?.['checkInWindow'];
+  if (typeof w !== 'number' || !Number.isSafeInteger(w) || w < 0)
+    throw invalidInput('This unit has no valid check-in window.');
+  return w;
+}
+
 /** The organization's IANA time zone; it must exist and be valid (never defaulted). */
 export async function loadTimeZone(tx: CalendarTx, orgId: string, now: Date): Promise<string> {
   const profile = await tx.get<{ timezone?: unknown }>(profilePathOf(orgId));

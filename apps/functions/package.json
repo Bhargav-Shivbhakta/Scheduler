@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@scheduler/engine-audit": "workspace:*",
+    "@scheduler/engine-booking": "workspace:*",
     "@scheduler/engine-calendar": "workspace:*",
     "@scheduler/engine-identity": "workspace:*",
     "@scheduler/platform-firebase": "workspace:*",

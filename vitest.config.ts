@@ -3,7 +3,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['{apps,packs,engines,platform,tools}/**/*.test.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'platform/firebase/rules-tests/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'platform/firebase/rules-tests/**',
+      '**/*.emulator.*.test.ts',
+    ],
     coverage: {
       provider: 'v8',
       include: ['engines/**/*.ts'],
@@ -16,6 +21,7 @@ export default defineConfig({
         'engines/audit/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
         'engines/calendar/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
         'engines/hours/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
+        'engines/booking/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
       },
     },
   },

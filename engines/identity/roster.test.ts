@@ -29,6 +29,7 @@ describe('upsertPeopleFromRoster', () => {
     const out = await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
     expect(out.value).toEqual({ added: 1, changed: 0, unchanged: 1 });
     expect(out.events.map((e) => e.type)).toEqual(['person.added', 'membership.changed']);
+    expect(out.events[1]?.payload).toMatchObject({ roles: ['worker'], active: true });
     const created = await w.store.findOne<{ displayName: string }>(
       'orgs/orgA/people',
       'emailLower',

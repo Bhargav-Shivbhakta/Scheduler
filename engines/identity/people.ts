@@ -80,16 +80,19 @@ async function ensurePerson(
   return { pid: index.pid, isNew: false };
 }
 
-/** Adds `role` to the person's membership in the unit; returns true when anything changed. */
+/**
+ * Adds `role` to the person's membership in the unit; returns the membership's full role list
+ * after the change, or null when nothing changed.
+ */
 export async function ensureRole(
   deps: IdentityDeps,
   path: string,
   who: { orgId: string; pid: string },
   role: UnitRole,
   actor: string,
-): Promise<boolean> {
+): Promise<UnitRole[] | null> {
   const current = await deps.tx.get<MembershipDoc>(path);
-  if (current?.active && current.roles.includes(role)) return false;
+  if (current?.active && current.roles.includes(role)) return null;
   const at = deps.now().toISOString();
   const roles = [...new Set([...(current?.active ? current.roles : []), role])];
   deps.tx.set(path, {
@@ -102,7 +105,7 @@ export async function ensureRole(
     updatedAt: at,
     updatedBy: actor,
   });
-  return true;
+  return roles;
 }
 
 /**
@@ -123,11 +126,12 @@ export async function grantRole(
   for (const row of rows) {
     const { pid, isNew } = await ensurePerson(deps, path.orgId, row, ctx.pid);
     const mPath = membershipPath(path.orgId, path.unitId, pid);
-    const roleChanged = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
+    const roles = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
+    const roleChanged = roles !== null;
     const where = { orgId: path.orgId, unitId: path.unitId, personId: pid };
     if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));
-    if (roleChanged)
-      events.push(makeEvent(deps, 'membership.changed', { ...where, role, active: true }));
+    if (roles !== null)
+      events.push(makeEvent(deps, 'membership.changed', { ...where, role, roles, active: true }));
     if (isNew) added++;
     else if (roleChanged) changed++;
   }

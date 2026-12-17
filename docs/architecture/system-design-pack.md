@@ -141,7 +141,7 @@ In one transaction per event: if `lockedAt` is empty, set it, set status `locked
 3. If allocated plus proctoring minutes would pass `softWeeklyMinutes`, the slot is not assigned. The request must carry a reason, else it is rejected with `NEEDS_HOUR_REASON`. With a reason, the same transaction marks the slot held for this worker, writes an over-cap request (`overCapRequests/{id}`: slotPath, personId, projectedMinutes, reason, status pending, expiresAt = exam start − 24 h) and queues a notice to the unit admins (the department coordinators). Flow 10 decides it.
 4. Write: slot `assigned` (`version + 1`), private assignment, booking record (new assignment, counts), ledger minutes, the confirmation if any, audit entry, `slot.claimed` event, calendar-feed refresh message.
 
-When two workers claim the last slot at once, the server transactions lock the slot: one commits, the other retries, sees `assigned` and gets `SLOT_TAKEN` with similar slots. After 5 attempts with jittered back-off the caller gets `BUSY_RETRY`.
+When two workers claim the last slot at once, the server transactions lock the slot: one commits, the other retries, sees `assigned` and gets `SLOT_TAKEN` with similar slots. After 5 retries with jittered back-off (6 attempts at most) the caller gets `BUSY_RETRY` (T-34).
 
 **5. Drop a slot**
 
