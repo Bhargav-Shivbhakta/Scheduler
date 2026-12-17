@@ -8,8 +8,7 @@
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
   "references": [
-    {
-      "path": "../../engines/notifications"
-    }
+    { "path": "../../engines/notifications" },
+    { "path": "../../engines/reporting" }
   ]
 }

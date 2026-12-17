@@ -36,6 +36,8 @@ export type {
   ReadDeps,
   ReadResult,
 } from './admin-reads';
+export { readOwnShifts, readSlotShift } from './shift-reads';
+export type { OwnShift, SlotShift } from './shift-reads';
 export { claimAny } from './claim-any';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
 export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';

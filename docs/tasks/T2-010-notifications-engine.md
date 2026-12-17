@@ -75,3 +75,7 @@ Every Notifications finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spe
    - The UI warns that anyone with the link can see it.
 6. **Email provider conditions.** The provider must sign a DPA, process data in the US, and have tracking off. List it on the public sub-processor list.
 7. **Outbox retention category.** No promotional content and accurate headers in any message. A privacy link in every email. No SMS.
+
+## Carried from T2-009 Legal review (L-6, T-54)
+
+This must be done before any org goes `active`. When a person is removed, they get the I9-2 removal notice, which is required and cannot be muted. The notice gives the real term and the dates of the released shifts. It is sent from `person.shiftsReleased`, decision T-58. When a person has no other active membership, `person.removed` also revokes their devices and their calendar-feed token. Rules: R-NOT-034 and R-ACC-016.

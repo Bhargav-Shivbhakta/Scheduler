@@ -156,7 +156,7 @@ Each ISA has a weekly ledger of allocated grading plus claimed proctoring agains
 3. To continue, the ISA writes a short reason (for example "No grading this week") and sends the request. The slot is held for them until the coordinator decides. The department coordinator checks the ISA's actual timesheet and approves or declines; either way the ISA is notified, and the request, reason and decision are saved with timestamps. Unanswered requests expire 24 hours before the exam and the slot reopens.
 4. Hard limit: proctoring alone can never go over 20 hours in a week, because the platform knows those hours exactly.
 5. Every Monday morning, each ISA gets an email with their week, for example "14 grading allocated, 6 proctoring claimed."
-6. The coordinator sees a list of pending over-20 requests and of ISAs whose allocated plus claimed hours go over 20.
+6. The coordinator sees a list of pending over-20 requests on her own department's exams, and of ISAs whose allocated plus claimed hours in her own department alone go over 20. Hours an ISA has in other departments are never shown or used to pick who appears (decision T-60, privacy).
 
 The platform never asks for or stores visa or immigration status. One rule applies to everyone.
 

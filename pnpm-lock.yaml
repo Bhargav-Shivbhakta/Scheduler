@@ -79,6 +79,9 @@ importers:
       '@scheduler/engine-notifications':
         specifier: workspace:*
         version: link:../../engines/notifications
+      '@scheduler/engine-reporting':
+        specifier: workspace:*
+        version: link:../../engines/reporting
       '@scheduler/pack-proctoring':
         specifier: workspace:*
         version: link:../../packs/proctoring
@@ -155,6 +158,8 @@ importers:
 
   engines/notifications: {}
 
+  engines/reporting: {}
+
   engines/rules: {}
 
   packs/proctoring:
@@ -162,6 +167,9 @@ importers:
       '@scheduler/engine-notifications':
         specifier: workspace:*
         version: link:../../engines/notifications
+      '@scheduler/engine-reporting':
+        specifier: workspace:*
+        version: link:../../engines/reporting
 
   platform/firebase:
     dependencies:

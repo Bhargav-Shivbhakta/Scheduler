@@ -47,3 +47,6 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 30. **A shared event has one typed builder.** Every emit of an event that another engine keys on goes through one builder whose type requires the field the consumer decides on (for example `previousRoles`); the generic emitter refuses that event type, and the catalog lists the field as required. (T2-010 round 5, Legal L10-10)
 31. **A retried run reports what it planned, not what it did last.** Save the plan in the first transaction and mark each step in the transaction that does it, so a retry after a failure part-way still reports the whole outcome and never a step that did not happen. Test a failure mid-run. (T2-010 round 5)
 32. **A fact lookup for a required notice fails closed.** A missing or unreadable source never becomes "None" or an empty value; dead-letter it at consumption with an ops alert and throw at send time. (T2-010 round 5, L10-16)
+
+## Queries
+33. **A filter or list can reveal what a row would not.** Check that what a query selects on or filters by is allowed to be known by the caller: a list of "workers over the limit across all units" shows, by its membership alone, that a worker has hours elsewhere, even when every row shows only this unit's numbers. Select on this unit's own documents only. (T2-013 round 2, T-60)

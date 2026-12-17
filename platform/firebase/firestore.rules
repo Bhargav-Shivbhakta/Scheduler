@@ -206,6 +206,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---- Reports -----------------------------------------------------------------------------
+    // A weekly summary is computed on request and never stored (R13-9); an export file lives in a
+    // private bucket, never in Firestore. So no summary or export document exists, and none can be
+    // created or read from a browser. A unit admin reads hours, bookings and check-ins only through
+    // the audited `reports.*` functions, which check the unit and log a disclosure (R-RPT-003,
+    // R-RPT-013); the rules above already deny those documents to every admin.
+    // @rule R-RPT-003
+    match /orgs/{o}/units/{u}/summaries/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-RPT-007
+    match /orgs/{o}/units/{u}/exports/{id} {
+      allow read, write: if false;
+    }
+
     // ---- Audit ----------------------------------------------------------------------------
     // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
     // only through the audit engine's `list` function, which checks their role, logs the call and

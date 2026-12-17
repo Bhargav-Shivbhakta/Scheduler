@@ -11,6 +11,7 @@
     { "path": "../../engines/hours" },
     { "path": "../../engines/identity" },
     { "path": "../../engines/notifications" },
+    { "path": "../../engines/reporting" },
     { "path": "../../packs/proctoring" },
     { "path": "../../platform/firebase" }
   ]
