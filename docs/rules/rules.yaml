@@ -1683,11 +1683,12 @@
 - id: R-HRS-022
   rule: "An over-20 request records slotPath, personId, projectedMinutes, reason, status pending and expiresAt = exam start minus 24 hours, and queues a notice to the unit admins."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-45
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-054
 - id: R-HRS-023
   rule: "While a request is pending, the held slot cannot be claimed by any other ISA."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1699,11 +1700,12 @@
 - id: R-HRS-024
   rule: "The over-20 message shows the ISA the real numbers in the sentence: 'This would bring you to X hours this week (Y grading allocated + Z proctoring). The limit is 20. If you are not doing all your grading hours this week, tell your coordinator why and request approval.'"
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-45
   design: ["plan-and-spec.md#hours-ledger-and-the-20-hour-rule (rule 2)"]
   verify_by: [unit, e2e]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-HRS-056
 - id: R-HRS-025
   rule: "To continue, the ISA enters a short reason and sends the request; no confirmation checkbox exists."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1715,11 +1717,12 @@
 - id: R-HRS-026
   rule: "Only a unit admin (department coordinator) of that unit can approve or decline a request (overcap.decide), with an optional note; any other role, unit or organization gets NOT_AUTHORIZED."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-45
   design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-053, R-HRS-056
 - id: R-HRS-027
   rule: "Approving a request runs, in one transaction, every claim check except the soft limit again (slot, event lock, enrollment, conflicts, caps, hard hour limit, survey gate) and assigns the slot only if all pass."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1747,11 +1750,12 @@
 - id: R-HRS-030
   rule: "A request still pending at its expiresAt (24 hours before the exam) is declined automatically by the Close out job and the slot reopens."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-45
   design: ["system-design-pack.md#key-data-flows (flow 10)", "overCapRequests/{id}", "overcap.decide"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-HRS-054
 - id: R-HRS-031
   rule: "Requests, reasons and decisions are saved with timestamps and written to the audit log."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
