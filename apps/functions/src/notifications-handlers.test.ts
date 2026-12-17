@@ -4,7 +4,11 @@ import {
   SENDER_SCHEDULE,
   WEEKLY_SCHEDULE,
   alertsJob,
+  DEVICE_CLEANUP_SCHEDULE,
   calendarRotateToken,
+  deviceCleanupJob,
+  devicesRegister,
+  devicesUnregister,
   icsRequest,
   notificationsCallableCode,
   notificationsConsumer,
@@ -112,4 +116,34 @@ it('serves a feed and logs the path with the token hidden', async () => {
   expect(JSON.stringify(logs)).not.toContain(path.split('/')[2] as string);
   expect(logs).toEqual([['feed request', { path: '/ics/[redacted]' }]]);
   expect((await icsRequest('/other/x', rt)).status).toBe(404);
+});
+
+const TOKEN = 'device-token-for-worker-a-0001';
+
+it('lets a signed-in person register and unregister only their own device', async () => {
+  const { rt, docs } = makeRuntime();
+  expect(await devicesRegister('tW', { token: TOKEN }, rt)).toEqual({ devices: 1 });
+  expect(docs.get('orgs/orgA/people/workerA/devices/d1')).toMatchObject({ token: TOKEN });
+  expect(await devicesUnregister('tW', { token: TOKEN }, rt)).toEqual({ devices: 0 });
+  expect(docs.has('orgs/orgA/people/workerA/devices/d1')).toBe(false);
+  expect(await code(devicesRegister(undefined, { token: TOKEN }, rt))).toBe('permission-denied');
+  expect(await code(devicesRegister('tW', { token: 'bad' }, rt))).toBe('invalid-argument');
+  expect(await code(devicesUnregister('nope', { token: TOKEN }, rt))).toBe('permission-denied');
+});
+
+it('sweeps expired device records daily and logs only a count', async () => {
+  expect(DEVICE_CLEANUP_SCHEDULE).toBe('every 24 hours');
+  const { rt, docs, logs } = makeRuntime({
+    devices: {
+      listExpired: () => Promise.resolve([{ orgId: 'orgA', pid: 'workerA', slot: 'd1' }]),
+    },
+  });
+  docs.set('orgs/orgA/people/workerA/devices/d1', {
+    token: TOKEN,
+    expiresAt: '2000-01-01T00:00:00.000Z',
+  });
+  expect(await deviceCleanupJob(rt)).toBe(1);
+  expect(docs.size).toBe(0);
+  expect(logs).toEqual([['device cleanup', { removed: 1 }]]);
+  expect(JSON.stringify(logs)).not.toContain(TOKEN);
 });

@@ -2,6 +2,9 @@ import {
   calendarFeed,
   consumeDomainEvent,
   isNotificationsError,
+  registerDevice,
+  runDeviceCleanup,
+  unregisterDevice,
   redactFeedPath,
   rotateFeedToken,
   runFanOut,
@@ -15,6 +18,7 @@ import type {
   AlertSource,
   AudiencePort,
   Clock,
+  DeviceIndex,
   DirectoryPort,
   EmailPort,
   FactsPort,
@@ -40,6 +44,8 @@ export const SENDER_SCHEDULE = 'every 1 minutes';
 export const ALERTS_SCHEDULE = 'every 15 minutes';
 /** Hourly; the job itself picks organizations where it is Monday 07:xx local time. */
 export const WEEKLY_SCHEDULE = 'every 60 minutes';
+/** Daily sweep of device records past their 60-day retention (Legal N10-7). */
+export const DEVICE_CLEANUP_SCHEDULE = 'every 24 hours';
 
 /** Everything the notification handlers need; the real one is built in `notifications-wiring.ts`. */
 export interface NotificationsRuntime extends Clock {
@@ -49,6 +55,7 @@ export interface NotificationsRuntime extends Clock {
   readonly config: MailConfig;
   readonly index: OutboxIndex;
   readonly jobs: JobIndex;
+  readonly devices: DeviceIndex;
   readonly recipients: RecipientPort;
   readonly facts: FactsPort;
   readonly audience: AudiencePort;
@@ -84,6 +91,28 @@ const session = (rawToken: unknown, rt: NotificationsRuntime): Promise<Ctx> =>
 export async function prefsUpdate(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {
   const ctx = await session(rawToken, rt);
   return rt.run((tx) => updatePrefs(ctx, data as PrefsInput, tx, rt));
+}
+
+/** Callables `devices.register` and `devices.unregister`: the caller's own device token only. */
+export async function devicesRegister(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {
+  const ctx = await session(rawToken, rt);
+  return rt.run((tx) => registerDevice(ctx, data, tx, rt));
+}
+
+export async function devicesUnregister(
+  rawToken: unknown,
+  data: unknown,
+  rt: NotificationsRuntime,
+) {
+  const ctx = await session(rawToken, rt);
+  return rt.run((tx) => unregisterDevice(ctx, data, tx, rt));
+}
+
+/** The daily retention sweep; the log line holds a count only. */
+export async function deviceCleanupJob(rt: NotificationsRuntime) {
+  const removed = await runDeviceCleanup({ run: rt.run, devices: rt.devices, now: rt.now });
+  rt.log('device cleanup', { removed });
+  return removed;
 }
 
 /** Callable `calendar.rotateToken`: a new feed link; the old one stops working at once. */

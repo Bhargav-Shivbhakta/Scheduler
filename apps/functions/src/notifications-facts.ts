@@ -1,0 +1,89 @@
+import type { Firestore } from 'firebase-admin/firestore';
+import { ledgerView } from '@scheduler/engine-hours';
+import { readOnlyHours } from '@scheduler/engine-booking';
+import { parseEventPath } from '@scheduler/engine-notifications';
+import type { FactsPort, StaffingFacts } from '@scheduler/engine-notifications';
+import { runReadView } from '@scheduler/platform-firebase';
+
+type Data = Record<string, unknown> | undefined;
+const read = async (db: Firestore, path: string): Promise<Data> =>
+  (await db.doc(path).get()).data() as Data;
+const str = (v: unknown, fallback: string): string =>
+  typeof v === 'string' && v !== '' ? v : fallback;
+
+/** `Wed, Mar 10` and `10:00 AM to 11:00 AM` in the organization's time zone. */
+export function whenOf(startsAt: string, endsAt: string, timeZone: string) {
+  const at = (iso: string, o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-US', { timeZone, ...o }).format(new Date(iso));
+  const clock = { hour: 'numeric', minute: '2-digit' } as const;
+  return {
+    day: at(startsAt, { weekday: 'short', month: 'short', day: 'numeric' }),
+    time: `${at(startsAt, clock)} to ${at(endsAt, clock)}`,
+  };
+}
+
+/** The room's name, or a fixed phrase; never anything about a person. */
+async function roomOf(db: Firestore, orgId: string, e: Data): Promise<string> {
+  const ids = Array.isArray(e?.['locationIds']) ? (e['locationIds'] as unknown[]) : [];
+  const first = ids[0];
+  if (typeof first !== 'string') return 'to be announced';
+  return str((await read(db, `orgs/${orgId}/locations/${first}`))?.['name'], 'to be announced');
+}
+
+async function openCount(db: Firestore, eventPath: string): Promise<number> {
+  const snap = await db.collection(`${eventPath}/slots`).limit(501).get();
+  if (snap.docs.length > 500) throw new Error('TOO_MANY_DOCUMENTS: slots');
+  return snap.docs.filter((d) => (d.data() as { state?: unknown }).state === 'open').length;
+}
+
+async function staffing(db: Firestore, orgId: string, path: string, pid: string) {
+  const ref = parseEventPath(path);
+  if (ref.orgId !== orgId) return undefined;
+  const event = await read(db, ref.path);
+  const member = await read(db, `orgs/${orgId}/units/${ref.unitId}/memberships/${pid}`);
+  if (event === undefined || event['status'] !== 'locked' || member?.['active'] !== true)
+    return undefined;
+  const needed = await openCount(db, ref.path);
+  if (needed < 1) return undefined;
+  const offering = await read(
+    db,
+    `orgs/${orgId}/units/${ref.unitId}/offerings/${event['offeringId']}`,
+  );
+  const zone = str((await read(db, `orgs/${orgId}/public/profile`))?.['timezone'], '');
+  if (zone === '') throw new Error('RECORD_INVALID: organization time zone');
+  const when = whenOf(String(event['startsAt']), String(event['endsAt']), zone);
+  const facts: StaffingFacts = {
+    course: `${str(offering?.['subject'], 'Course')} ${str(offering?.['catalog'], '')}`.trim(),
+    kind: str(event['kind'], 'event'),
+    ...when,
+    room: await roomOf(db, orgId, event),
+    needed,
+  };
+  return facts;
+}
+
+/** Allocated and work minutes of one week: numbers only, for the person's own email body. */
+async function weekLines(db: Firestore, orgId: string, pid: string, weekKey: unknown) {
+  const ledger = await runReadView(db, (r) =>
+    ledgerView(readOnlyHours(r), `orgs/${orgId}/people/${pid}`, String(weekKey)),
+  );
+  return [
+    `Week ${String(weekKey)}: ${ledger.allocatedMinutes} minutes allocated.`,
+    `Week ${String(weekKey)}: ${ledger.workMinutes} minutes worked.`,
+  ];
+}
+
+const WITH_WEEK = ['allocation_changed', 'weekly_summary'];
+
+/**
+ * Slot facts for staffing text (R-ALR-009) and number-only lines for personal emails (Legal N10-1).
+ * A staffing message about an event that is gone, not locked, full, or not in the recipient's unit
+ * has no facts, so the sender suppresses it.
+ */
+export function createFactsPort(db: Firestore): FactsPort {
+  return {
+    staffing: (orgId, path, pid) => staffing(db, orgId, path, pid),
+    personal: async (orgId, kind, data, pid) =>
+      WITH_WEEK.includes(kind) ? weekLines(db, orgId, pid, data['weekKey']) : [],
+  };
+}

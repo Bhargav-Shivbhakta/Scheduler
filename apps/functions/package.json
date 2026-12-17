@@ -11,6 +11,7 @@
     "@scheduler/engine-audit": "workspace:*",
     "@scheduler/engine-booking": "workspace:*",
     "@scheduler/engine-calendar": "workspace:*",
+    "@scheduler/engine-hours": "workspace:*",
     "@scheduler/engine-identity": "workspace:*",
     "@scheduler/engine-notifications": "workspace:*",
     "@scheduler/platform-firebase": "workspace:*",

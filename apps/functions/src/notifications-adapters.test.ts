@@ -60,10 +60,11 @@ it('resolves an active member with the address on record and up to 5 devices', a
   const db = fakeDb([
     d('orgs/o1/people/p1', person),
     member('u1', ['worker']),
-    d('orgs/o1/people/p1/devices/a', { token: 't1' }),
+    d('orgs/o1/people/p1/devices/a', { token: 't1', expiresAt: '2027-04-01T00:00:00.000Z' }),
+    d('orgs/o1/people/p1/devices/c', { token: 'old', expiresAt: '2027-02-01T00:00:00.000Z' }),
     d('orgs/o1/people/p1/devices/b', { token: 5 }),
   ]);
-  const port = createRecipientPort(db);
+  const port = createRecipientPort(db, () => new Date('2027-03-01T00:00:00.000Z'));
   expect(await port.resolve('o1', 'p1', 'worker', 'u1')).toEqual({
     member: true,
     email: 'w@u.test',
@@ -74,22 +75,19 @@ it('resolves an active member with the address on record and up to 5 devices', a
   expect((await port.resolve('o1', 'p1', 'worker', 'u2')).member).toBe(false);
 });
 
+const NOW = () => new Date('2027-03-01T00:00:00.000Z');
+const resolveIn = (docs: Doc[]) =>
+  createRecipientPort(fakeDb(docs), NOW).resolve('o1', 'p1', 'worker', 'u1');
+
 it('treats a removed or missing person, or an inactive membership, as not a member with no address', async () => {
-  const gone = fakeDb([
-    d('orgs/o1/people/p1', { ...person, status: 'removed' }),
-    member('u1', ['worker']),
-  ]);
-  expect(await createRecipientPort(gone).resolve('o1', 'p1', 'worker', 'u1')).toEqual({
-    member: false,
-    email: null,
-    pushTokens: [],
-  });
-  const none = createRecipientPort(fakeDb([]));
-  expect((await none.resolve('o1', 'p1', 'worker', 'u1')).member).toBe(false);
-  const off = fakeDb([d('orgs/o1/people/p1', person), member('u1', ['worker'], false)]);
-  expect((await createRecipientPort(off).resolve('o1', 'p1', 'worker', 'u1')).member).toBe(false);
-  const noMail = fakeDb([d('orgs/o1/people/p1', { status: 'active' }), member('u1', ['worker'])]);
-  expect((await createRecipientPort(noMail).resolve('o1', 'p1', 'worker', 'u1')).email).toBeNull();
+  const gone = [d('orgs/o1/people/p1', { ...person, status: 'removed' }), member('u1', ['worker'])];
+  expect(await resolveIn(gone)).toEqual({ member: false, email: null, pushTokens: [] });
+  expect((await resolveIn([])).member).toBe(false);
+  expect(
+    (await resolveIn([d('orgs/o1/people/p1', person), member('u1', ['worker'], false)])).member,
+  ).toBe(false);
+  const noMail = [d('orgs/o1/people/p1', { status: 'active' }), member('u1', ['worker'])];
+  expect((await resolveIn(noMail)).email).toBeNull();
 });
 
 it('lists hosts, active unit admins and the event start', async () => {

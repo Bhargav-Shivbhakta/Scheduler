@@ -13,6 +13,7 @@ Spec: `docs/tasks/T2-010-notifications-engine.md`. Legal pre-review: `docs/legal
 - `runUnfilledAlerts` (72, 48 and 24 h), `runWeeklySummary`.
 - `updatePrefs`, `readPrefs`, `setOrgQuietHours`.
 - `rotateFeedToken`, `calendarFeed`, `redactFeedPath`, `buildIcs`.
+- `registerDevice`, `unregisterDevice`, `forgetDevice`, `removeAllDevices`, `runDeviceCleanup`: push devices, at most 5 per person in fixed places `d1..d5`, 60-day retention, token never logged or audited.
 
 ## Data
 
@@ -24,15 +25,15 @@ Read: membership, person status, `people/{p}/devices` (tokens, at most 5).
 
 Events consumed: `event.locked|changed|cancelling`, `slot.released|unassigned|moved`,
 `ledger.allocationChanged|restoreSkipped|overSoftLimit`, `booking.changeKeptCheckedIn`,
-`membership.changed`, `overcap.*` (invented, see below). Emitted: `message.sent`, `message.failed`.
+`membership.changed`, `person.removed` (deletes the person's devices), `overcap.*`, `attendance.checkedIn` (only `method: host`), `attendance.noShow`, `contest.decided`, `contest.decideByReminder` (names and payloads invented, see below). Emitted: `message.sent`, `message.failed`.
 
 ## Ports
 
 `RecipientPort`, `FactsPort`, `AudiencePort`, `AlertSource`, `DirectoryPort`, `OrgSource`,
 `FeedPort`, `PushPort`, `EmailPort`, `RateLimitPort`, `OutboxIndex`, `JobIndex`, `Clock`, `Log`.
 Provider secrets come from Secret Manager through `SecretPort`; tests use fakes.
-`FactsPort`, `AudiencePort`, `AlertSource` and `FeedPort` are NOT WIRED in `apps/functions`. They
-fail closed with `NOT_WIRED`.
+All ports are wired in `apps/functions` (no `NOT_WIRED` path). Eligibility is `eligibleAmong` from Booking (Rules
+`checkEligibility` on server-side data; a worker who would need an over-20 request is not alerted).
 
 ## Invariants
 
@@ -52,20 +53,15 @@ fail closed with `NOT_WIRED`.
 
 ## Rule status
 
-Implemented (tagged tests): R-NOT-001, 009, 012, 013, 015, 016, 017; R-ALR-004, 006, 008, 009; R-HRS-014.
-R-NOT-013 includes a rules test that needs the emulator (CI only).
+Implemented (tagged tests): R-NOT-001, 003, 009, 012, 013, 015, 016, 017, 020..024; R-ALR-001, 002, 004, 005, 006,
+007, 008, 009, 011; R-CLM-001; R-HRS-014. R-NOT-013 includes a rules test that needs the emulator (CI only).
 
-Left `designed`:
-- R-ALR-001, 002, 005, 007: the alert candidate source and the eligibility adapter (Rules via
-  Booking) are not wired; the 24 h marker deviates from the spec (see conflicts).
-- R-NOT-003, R-CLM-001: depend on the same eligibility adapter.
-- R-NOT-004..008, 010, 018, 019, R-ALR-003, R-HRS-013, R-DRP-008, 009: dashboards, survey and
-  reminder templates, the monitoring alert and the mute rules belong to other tasks or staging.
-- R-PERF-010: load test, staging only.
+Left `designed` (not this task's): R-NOT-004..008, 010, 018, 019, R-ALR-003, R-HRS-013, R-DRP-008, 009
+(dashboards, survey and reminder templates, the monitoring alert, mute rules), R-PERF-010 (load test, staging only).
 
 ## Invented interfaces
 
-`overcap.requested|approved|declined|expired` events (pending T2-008); `people/{p}/devices` docs;
+`overcap.requested|approved|declined|expired` events (pending T2-008); `attendance.*` and `contest.*` events and payloads (pending T2-011); `people/{p}/devices/d1..d5` docs `{token, registeredAt, expiresAt}`;
 `notificationSettings/current`; `notificationJobs`, `alertMarks`, `calendarFeeds`;
 `unitId = 'org'` for org-wide messages; env `APP_BASE_URL`, `MAIL_FROM`, `MAIL_REPLY_TO`,
 `EMAIL_PROVIDER`; secret `EMAIL_API_KEY`; token format `{orgId}.{43 chars}`.
@@ -73,15 +69,15 @@ Left `designed`:
 ## Untagged behaviours (no rule ID exists)
 
 Content classes, send-time recipient check, org quiet hours, required-notice list, feed hardening,
-outbox and device retention, footer wording, `cancelQueued`, hashed provider keys, malformed-event
+outbox retention, footer wording, `cancelQueued`, hashed provider keys, malformed-event
 handling, the weekly-summary note.
 
 ## Conflicts
 
-- The spec says to use Calendar's `alertsSent` as the key. Calendar owns it, so this engine writes
-  its own create-only `alertMarks`. Calendar should expose `markAlertSent`.
-- The design pack has one `channel` field; the outbox uses `channels[]` with `delivered`/`skipped`.
-- Preferences live under `orgs/{o}/people/{p}` because Identity owns the person document.
+- Calendar owns `alertsSent`, so this engine only reads it and records each threshold it sends in its own create-only
+  `alertMarks` (decision T-43). Older thresholds that already have a mark are left as they are.
+- The design pack has one `channel` field; the outbox uses `channels[]` with `delivered`/`skipped` (T-43).
+- Preferences live under `orgs/{o}/people/{p}` because Identity owns the person document (T-43).
 
 ## Provider conditions (N10-6)
 
@@ -90,5 +86,5 @@ tracking off (the adapter sets this), and a sub-processor list kept in `docs/leg
 
 ## Not built
 
-Device-token registration and 60-day retention (N10-7), the Hosting rewrite for `/ics/**`, the
-failed-message monitoring policy.
+The Hosting rewrite for `/ics/**` and the failed-message monitoring alert go to the go-live task (T-43). The feed lists
+the person's own worker assignments only (a host's own events are not in it yet).

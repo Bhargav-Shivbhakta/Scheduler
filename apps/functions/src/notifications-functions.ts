@@ -3,10 +3,14 @@ import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import {
   ALERTS_SCHEDULE,
+  DEVICE_CLEANUP_SCHEDULE,
   SENDER_SCHEDULE,
   WEEKLY_SCHEDULE,
   alertsJob,
   calendarRotateToken,
+  deviceCleanupJob,
+  devicesRegister,
+  devicesUnregister,
   icsRequest,
   notificationsCallableCode,
   notificationsConsumer,
@@ -37,6 +41,15 @@ export const prefs = {
   ),
 };
 
+export const devices = {
+  register: onCall(options, (req) =>
+    notify(() => devicesRegister(req.auth?.rawToken, req.data, realNotificationsRuntime())),
+  ),
+  unregister: onCall(options, (req) =>
+    notify(() => devicesUnregister(req.auth?.rawToken, req.data, realNotificationsRuntime())),
+  ),
+};
+
 export const calendarFeedToken = {
   rotate: onCall(options, (req) =>
     notify(() => calendarRotateToken(req.auth?.rawToken, realNotificationsRuntime())),
@@ -63,6 +76,10 @@ export const outboxSender = onSchedule({ schedule: SENDER_SCHEDULE, ...sends }, 
 
 export const unfilledAlerts = onSchedule(ALERTS_SCHEDULE, async () => {
   await alertsJob(realNotificationsRuntime());
+});
+
+export const deviceCleanup = onSchedule(DEVICE_CLEANUP_SCHEDULE, async () => {
+  await deviceCleanupJob(realNotificationsRuntime());
 });
 
 export const weeklySummary = onSchedule(WEEKLY_SCHEDULE, async () => {

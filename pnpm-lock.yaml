@@ -67,6 +67,9 @@ importers:
       '@scheduler/engine-calendar':
         specifier: workspace:*
         version: link:../../engines/calendar
+      '@scheduler/engine-hours':
+        specifier: workspace:*
+        version: link:../../engines/hours
       '@scheduler/engine-identity':
         specifier: workspace:*
         version: link:../../engines/identity

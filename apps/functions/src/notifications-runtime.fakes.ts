@@ -12,6 +12,9 @@ export function memoryRun(docs: Map<string, object>): NotificationsRuntime['run'
       create: (p, d) => void staged.push([p, structuredClone(d), 'create']),
       delete: (p) => void staged.push([p, null, 'delete']),
     });
+    // Like the store: a create of an existing document fails the whole transaction.
+    if (staged.some(([p, , op]) => op === 'create' && docs.has(p)))
+      throw new Error('ALREADY_EXISTS');
     for (const [p, d, op] of staged) {
       if (op === 'delete') docs.delete(p);
       else docs.set(p, d as object);
@@ -27,11 +30,12 @@ export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
   seedRuntime(identity);
   const docs = new Map<string, object>();
   const logs: [string, object][] = [];
+  let n = 0;
   const rt: NotificationsRuntime = {
     identity,
     run: memoryRun(docs),
     now: () => new Date('2027-03-01T10:00:00.000Z'),
-    newId: () => 'id1',
+    newId: () => `id${++n}`,
     log: (m, d) => void logs.push([m, d]),
     config: {
       from: 'S <n@s.test>',
@@ -42,6 +46,7 @@ export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
     },
     index: { listDue: () => Promise.resolve([]) },
     jobs: { listOpen: () => Promise.resolve([]) },
+    devices: { listExpired: () => Promise.resolve([]) },
     recipients: { resolve: never('recipients') },
     facts: { staffing: never('facts'), personal: never('facts') },
     audience: { eligibleWorkers: never('audience'), activeWorkers: never('audience') },

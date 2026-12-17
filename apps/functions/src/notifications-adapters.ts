@@ -37,7 +37,7 @@ async function holdsRole(db: Firestore, orgId: string, pid: string, role: Audien
  * the university address on record (`emailLower`, never another address) and up to 5 device
  * tokens from `orgs/{o}/people/{p}/devices`. Nothing here is logged.
  */
-export function createRecipientPort(db: Firestore): RecipientPort {
+export function createRecipientPort(db: Firestore, now: () => Date): RecipientPort {
   return {
     async resolve(orgId, pid, role, unitId): Promise<Recipient> {
       const person = await db.doc(`orgs/${orgId}/people/${pid}`).get();
@@ -50,9 +50,13 @@ export function createRecipientPort(db: Firestore): RecipientPort {
         .collection(`orgs/${orgId}/people/${pid}/devices`)
         .limit(MAX_DEVICES)
         .get();
+      const at = now().toISOString();
+      // A device past its 60-day retention gets nothing, even before the sweep deletes it.
       const pushTokens = devices.docs.flatMap((d) => {
-        const token = (d.data() as { token?: unknown }).token;
-        return typeof token === 'string' ? [token] : [];
+        const { token, expiresAt } = d.data() as { token?: unknown; expiresAt?: unknown };
+        return typeof token === 'string' && typeof expiresAt === 'string' && expiresAt > at
+          ? [token]
+          : [];
       });
       return { member: await holdsRole(db, orgId, pid, role, unitId), email, pushTokens };
     },

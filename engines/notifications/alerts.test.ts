@@ -134,3 +134,14 @@ it('[R-ALR-011] records each send in a create-only mark that a second create can
     }),
   ).rejects.toThrow('ALREADY_EXISTS');
 });
+
+it('[R-ALR-011] a later threshold works when Calendar did not mark the earlier one; its own mark stays', async () => {
+  const w = new World();
+  at(w, 72);
+  await alerts(w, cand());
+  const first = w.store.at(`orgs/${ORG}/alertMarks/e1_t72`);
+  at(w, 48);
+  expect(await alerts(w, cand())).toEqual({ events: 1, started: 1 });
+  expect(w.store.at(`orgs/${ORG}/alertMarks/e1_t72`)).toEqual(first);
+  expect(w.store.at(`orgs/${ORG}/alertMarks/e1_t48`)).toMatchObject({ threshold: 48, sent: true });
+});

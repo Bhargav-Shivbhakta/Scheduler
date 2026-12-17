@@ -38,7 +38,7 @@ it('[R-NOT-015] handles an event once: a second delivery changes nothing', async
   expect(w.store.paths(`orgs/${ORG}/consumerMarks/`)).toHaveLength(1);
 });
 
-it('[R-NOT-003] a locked event opens slots to eligible workers only, not host or admin', async () => {
+it('[R-NOT-003] [R-CLM-001] a locked event opens slots to eligible workers only, not host or admin', async () => {
   const w = new World();
   emit(w, 'event.locked', { path: EVENT_PATH, unitId: 'u1' });
   await consume(w);

@@ -5,6 +5,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { defineSecret } from 'firebase-functions/params';
 import {
   createEmailSender,
+  createDeviceIndex,
   createFcmPush,
   createJobIndex,
   createOutboxIndex,
@@ -19,6 +20,10 @@ import {
   createRateLimiter,
   createRecipientPort,
 } from './notifications-adapters';
+import { createAlertSource } from './notifications-alert-source';
+import { createAudiencePort } from './notifications-audience';
+import { createFactsPort } from './notifications-facts';
+import { createFeedPort } from './notifications-feed';
 import { realRuntime } from './wiring';
 
 /** The email provider key lives in Secret Manager and is bound to the functions that send. */
@@ -42,16 +47,6 @@ export function mailConfig(): MailConfig {
     privacyUrl: `${base}/privacy`,
     settingsUrl: `${base}/settings/notifications`,
   };
-}
-
-/**
- * A port the real system cannot serve yet: every call fails closed with a fixed message, so a
- * job that needs it stops instead of guessing (eligibility, slot facts, alert candidates, feed).
- */
-function notWired<T extends object>(name: string): T {
-  return new Proxy({} as T, {
-    get: () => () => Promise.reject(new Error(`NOT_WIRED: ${name}`)),
-  });
 }
 
 /** Structured line for Cloud Logging: fixed words and IDs only. */
@@ -78,15 +73,16 @@ export function realNotificationsRuntime(): NotificationsRuntime {
     config: mailConfig(),
     index: createOutboxIndex(db),
     jobs: createJobIndex(db),
-    recipients: createRecipientPort(db),
+    devices: createDeviceIndex(db),
+    recipients: createRecipientPort(db, () => new Date()),
     directory: createDirectoryPort(db),
     orgs: createOrgSource(db),
     limiter: createRateLimiter(() => Date.now()),
     push: createFcmPush(getMessaging()),
     email,
-    facts: notWired('facts'),
-    audience: notWired('audience'),
-    alerts: notWired('alerts'),
-    feed: notWired('feed'),
+    facts: createFactsPort(db),
+    audience: createAudiencePort(db),
+    alerts: createAlertSource(db),
+    feed: createFeedPort(db, () => Date.now()),
   };
 }

@@ -81,7 +81,9 @@ async function alertEvent(d: AlertDeps, c: AlertCandidate, due: readonly AlertTh
     if ((await tx.get(markPath(latest))) !== undefined) return false;
     const at = d.now().toISOString();
     for (const h of due)
-      tx.create(markPath(h), { path: ref.path, threshold: h, at, sent: h === latest });
+      // An older threshold may already have its own mark from an earlier run; it stays as it was.
+      if ((await tx.get(markPath(h))) === undefined)
+        tx.create(markPath(h), { path: ref.path, threshold: h, at, sent: h === latest });
     await startFanOut(
       tx,
       ref.orgId,

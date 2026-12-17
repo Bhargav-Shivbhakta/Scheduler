@@ -901,7 +901,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 3)", "digest per eligible worker"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-002
   rule: "A claim is rejected with NOT_ELIGIBLE unless the person is an active member of the unit on the roster."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1094,7 +1094,7 @@
   design: ["Unfilled alerts job", "policy.alertHours [72,48,24]"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-002
   rule: "An unfilled-slot alert repeats at 48 hours before the exam."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1102,7 +1102,7 @@
   design: ["Unfilled alerts job", "policy.alertHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-003
   rule: "An unfilled-slot alert repeats at 24 hours before the exam and also notifies the professor (email) and the admin (email plus dashboard)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1126,7 +1126,7 @@
   design: ["alertsSent[]", "outbox id {eventId}_{threshold}_{recipient}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-006
   rule: "The unfilled-alerts job runs every 15 minutes."
   source: "system-design-pack.md#scheduled-jobs"
@@ -1142,7 +1142,7 @@
   design: ["Rules.checkEligibility used by digest"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ALR-008
   rule: "Alert messages come only from the platform; ISAs never email each other and no ISA contact details appear in any message."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -2321,7 +2321,7 @@
   design: ["notification matrix"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-004
   rule: "At 24 hours unfilled, the professor gets an email and the admin gets an email plus a dashboard entry."
   source: "plan-and-spec.md#notifications"
@@ -3874,7 +3874,7 @@
   design: ["engines/notifications"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-021
   rule: "A message is sent only if its recipient is still an active member of the organization at send time."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -3882,7 +3882,7 @@
   design: ["engines/notifications"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-022
   rule: "Quiet hours for alerts that people race to claim are set per organization and apply to everyone equally; no person can opt out of them, and email is never held."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -3890,7 +3890,7 @@
   design: ["engines/notifications"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-023
   rule: "Required notices (admin changes, over-20 decisions, allocation changes, removals, check-in notices) cannot be switched off by the recipient."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -3898,7 +3898,7 @@
   design: ["engines/notifications"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-024
   rule: "A calendar feed holds only the person's own assignments, uses a random revocable token stored as a hash and stripped from logs, stops when the person is removed, and is served with Cache-Control no-store."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -3906,7 +3906,7 @@
   design: ["engines/notifications"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-011
   rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -3914,7 +3914,7 @@
   design: ["engines/notifications"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-PERF-001
   rule: "95% of claim requests are confirmed in under 1 second."
   source: "plan-and-spec.md#tech-architecture"
