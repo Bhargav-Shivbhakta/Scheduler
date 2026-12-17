@@ -8,7 +8,7 @@ const read = (w: World, who: unknown = ctxOf('a1', 'unit_admin')) =>
   w.runtime.transact((s) => readEventCheckins(who, EVENT_PATH, s));
 
 describe('readEventCheckins', () => {
-  it("[T-41] a unit admin reads an event's check-ins only through this call, which logs a disclosure naming each person", async () => {
+  it("[R-CHK-018] a unit admin reads an event's check-ins only through this call, which logs a disclosure naming each person", async () => {
     const w = makeWorld();
     await hostConfirm(ctxOf('h1', 'host'), EVENT_PATH, ['w1', 'w2'], 'other', w.deps);
     const rows = unwrapRead(await read(w));
@@ -42,7 +42,7 @@ describe('readEventCheckins', () => {
 });
 
 describe('readEventCheckins (2)', () => {
-  it('a refused read (worker, host, other unit or organization) is logged as read.denied and returned', async () => {
+  it('[R-CHK-018] a refused read (worker, host, other unit or organization) is logged as read.denied and returned', async () => {
     const w = makeWorld();
     await hostConfirm(ctxOf('h1', 'host'), EVENT_PATH, ['w1'], 'other', w.deps);
     for (const who of [

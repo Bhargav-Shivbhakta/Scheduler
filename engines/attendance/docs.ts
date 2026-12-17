@@ -55,6 +55,7 @@ export function parseCheckin(raw: unknown): CheckinDoc {
  * A new check-in document: nothing recorded yet, with `over` applied. The first-view time and
  * any earlier request or decision carry over from `existing` so no later step loses them.
  */
+// @rule R-CHK-022
 export function buildCheckin(
   ref: EventRef,
   personId: string,

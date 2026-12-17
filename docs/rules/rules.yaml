@@ -901,7 +901,7 @@
   design: ["engines/attendance"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-020
   rule: "A host may confirm attendance until 24 hours after the event ends, with a fixed reason code that never refers to accommodation or health; the worker is notified before a missing check-in is recorded."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -917,7 +917,7 @@
   design: ["engines/attendance contest, correct", "engines/booking set-attendance"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-022
   rule: "Check-in stores no location, IP address, device fingerprint or image, and the QR payload contains no person ID."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
@@ -925,7 +925,7 @@
   design: ["engines/attendance"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1855,7 +1855,7 @@
   design: ["Identity.requireHostOf", "attendance.code"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-004
   rule: "Each ISA gets a personal 6-digit code (and QR code) computed as HMAC(secret key, eventId + personId + 60-second window)."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1879,7 +1879,7 @@
   design: ["personId in HMAC"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-007
   rule: "The server accepts a code for the current 60-second window plus 10 seconds of grace, and rejects older codes."
   source: "system-design-pack.md#key-data-flows"
@@ -1975,7 +1975,7 @@
   design: ["rules: checkins"]
   verify_by: [rules-test, unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-001
   rule: "When an event ends, the Close out job creates survey records with deterministic IDs (one professor-to-ISA and one ISA-to-professor per assigned ISA); re-running creates no duplicates."
   source: "system-design-pack.md#key-data-flows"

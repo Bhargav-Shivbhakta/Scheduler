@@ -44,6 +44,7 @@ const eventPathOf = (orgId: string, doc: CheckinDoc): string =>
  * request unchanged. The reason is a fixed code. It sets a date by which an admin should decide
  * and emits `attendance.contested` for the unit's admins.
  */
+// @rule R-CHK-021
 export async function contest(
   rawCtx: unknown,
   checkinPath: string,
@@ -138,6 +139,7 @@ async function correctOnce(scope: TxScope, ctx: Ctx, d: Decision): Promise<Check
  * nothing, a different one is refused. Audited, with a fixed reason, and
  * `attendance.corrected` is emitted so Hours and Reporting update.
  */
+// @rule R-CHK-021
 export async function correct(
   rawCtx: unknown,
   checkinPath: string,

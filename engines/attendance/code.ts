@@ -22,6 +22,7 @@ export function codeFor(key: CodeKey, eventId: string, personId: string, window:
 }
 
 /** The QR payload: the code and the event ID only, never a person ID (legal T11-5). */
+// @rule R-CHK-022
 export const qrPayloadOf = (eventId: string, code: string): string =>
   `${QR_PREFIX}${eventId}:${code}`;
 

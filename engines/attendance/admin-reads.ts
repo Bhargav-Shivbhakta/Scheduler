@@ -66,6 +66,7 @@ async function refuse(scope: Scope, ctx: Ctx, target: string, error: Error) {
  * that returns people is logged as a `school_official` disclosure naming each of them; a
  * refused call logs `read.denied` and returns the refusal. At most 100 records are read.
  */
+// @rule R-CHK-018
 export async function readEventCheckins(
   rawCtx: unknown,
   eventPath: string,

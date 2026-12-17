@@ -36,12 +36,12 @@ const as = (orgId: string, pid: string, u?: Record<string, number>, mfa = false)
     .firestore();
 
 describe('check-ins', () => {
-  it('the person checked in and the event host read the record', async () => {
+  it('[R-CHK-018] the person checked in and the event host read the record', async () => {
     await assertSucceeds(getDoc(doc(as('o1', 'p1', { u1: 4 }), checkin)));
     await assertSucceeds(getDoc(doc(as('o1', 'p4', { u1: 2 }), checkin)));
   });
 
-  it('a unit admin cannot read it directly, by token or by membership document (T-41)', async () => {
+  it('[R-CHK-018] a unit admin cannot read it directly, by token or by membership document (T-41)', async () => {
     await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }, true), checkin)));
     await assertFails(getDoc(doc(as('o1', 'p2', { u2: 1 }, true), checkin)));
   });

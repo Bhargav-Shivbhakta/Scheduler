@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkIn, closeOutAttendance, currentCode, hostConfirm } from './index';
+import { checkIn, closeOutAttendance, contest, correct, currentCode, hostConfirm } from './index';
 import {
   END,
   EVENT_PATH,
@@ -121,5 +121,23 @@ describe('check-in flow (integration, 2) (2)', () => {
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
     expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
     expect(eventDocs(w.store).filter((e) => e['type'] === 'attendance.noShow')).toHaveLength(1);
+  });
+});
+
+describe('correction flow (integration)', () => {
+  it('[R-CHK-021] a recorded missing check-in is contested by the worker and corrected by an admin, and Hours hears of it by event', async () => {
+    const w = makeWorld();
+    w.clock = END + 15 * MIN;
+    const source = {
+      endedEvents: (_r: unknown, after: string | undefined) =>
+        Promise.resolve(after === undefined ? [EVENT_PATH] : []),
+      holders: () => Promise.resolve(['w1']),
+    };
+    await closeOutAttendance(source, w.runtime, new Date(w.clock));
+    w.clock += 24 * 60 * MIN;
+    await contest(ctxOf('w1'), checkinOf('w1'), 'was_present', w.deps);
+    await correct(ctxOf('a1', 'unit_admin'), checkinOf('w1'), 'present', 'record_error', w.deps);
+    expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
+    expect(eventDocs(w.store).map((e) => e['type'])).toContain('attendance.corrected');
   });
 });

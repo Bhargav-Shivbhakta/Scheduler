@@ -5,7 +5,7 @@ import { EVENT_PATH, auditDocs, codeOf, ctxOf, eventDocs, iso, slotPath } from '
 import { DAY, ask, decide, missed, path } from './testing.contest.fakes';
 
 describe('correct', () => {
-  it('present: the slot returns to checked_in, the record becomes present, and Hours hears of it by event', async () => {
+  it('[R-CHK-021] present: the slot returns to checked_in, the record becomes present, and Hours hears of it by event', async () => {
     const w = await missed();
     await ask(w);
     w.clock += DAY;
@@ -56,7 +56,7 @@ describe('correct (2)', () => {
     expect(eventDocs(w.store).filter((e) => e['type'] === 'attendance.corrected')).toHaveLength(1);
   });
 
-  it('an admin who is the worker cannot decide their own record; others need the admin role of this unit', async () => {
+  it('[R-CHK-021] an admin who is the worker cannot decide their own record; others need the admin role of this unit', async () => {
     const w = await missed();
     await ask(w);
     expect(await codeOf(decide(w, 'present', 'host_statement', ctxOf('w1', 'unit_admin')))).toBe(

@@ -5,7 +5,7 @@ import { EVENT_PATH, auditDocs, codeOf, ctxOf, eventDocs, iso, makeWorld } from 
 import { DAY, RECORDED, ask, missed, path } from './testing.contest.fakes';
 
 describe('contest', () => {
-  it('the worker asks for a correction with a fixed reason; a due date is set; admins are told by event', async () => {
+  it('[R-CHK-021] the worker asks for a correction with a fixed reason; a due date is set; admins are told by event', async () => {
     const w = await missed();
     const out = await ask(w, 'host_did_not_confirm');
     expect(out.contest).toEqual({
@@ -33,7 +33,7 @@ describe('contest', () => {
     expect(eventDocs(w.store)).toHaveLength(2);
   });
 
-  it('is open for 21 days from the record and closed after (exact boundary)', async () => {
+  it('[R-CHK-021] is open for 21 days from the record and closed after (exact boundary)', async () => {
     const w = await missed();
     w.clock = RECORDED + 21 * DAY - 1;
     expect(await codeOf(ask(w))).toBe('OK');

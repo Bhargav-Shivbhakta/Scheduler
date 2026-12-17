@@ -43,6 +43,7 @@ async function recordOnce(scope: TxScope, eventPath: string, pid: string): Promi
  * nothing twice (R-CHK-015). It never touches eligibility, claim order, holds, removal or hiring.
  */
 // @rule R-CHK-015
+// @rule R-CHK-019
 export async function recordNoCheckIn(
   runtime: BookingRuntime,
   eventPath: string,
