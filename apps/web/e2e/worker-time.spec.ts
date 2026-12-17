@@ -66,7 +66,7 @@ test('[R-UX-052] P-56: the .ics file carries the organization zone', async ({ pa
   const href = await page.getByRole('link', { name: S.calendar.ics }).getAttribute('href');
   const text = await page.evaluate(async (h) => (await fetch(h ?? '')).text(), href);
   expect(text).toMatch(/DTSTART;TZID=America\/Los_Angeles:\d{8}T\d{6}/);
-  expect(text).toMatch(/DTEND;TZID=America\/Los_Angeles:\d{8}T\d{6}/);
+  expect(text).toMatch(/DURATION:PT/);
   expect(text).toContain('BEGIN:VTIMEZONE');
   expect(text).toMatch(/DTSTAMP:\d{8}T\d{6}Z/);
 });

@@ -48,6 +48,18 @@ function observance(ms: number, from: number, tz: string, since: string): string
   ];
 }
 
+/** The onset as the clock read just before it, in the old offset: 20260308T020000. */
+const onsetLocal = (changeMs: number, fromMinutes: number): string =>
+  new Date(changeMs + fromMinutes * 60_000).toISOString().slice(0, 19).replace(/[-:]/g, '');
+
+/** PT1H50M: an event's length in whole minutes, so it is never zero or negative across a clock change. */
+export function durationText(startIso: string, endIso: string): string {
+  const minutes = Math.max(1, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 60_000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `PT${h > 0 ? `${h}H` : ''}${m > 0 || h === 0 ? `${m}M` : ''}`;
+}
+
 /**
  * A VTIMEZONE for just this event: the offset in force at the start and, when the clocks change
  * during the event, the one after. Calendar apps that know the TZID use their own rules; the rest
@@ -61,9 +73,7 @@ export function vtimezone(startIso: string, endIso: string, tz: string): string[
   lines.push(...observance(start, first, tz, '19700101T000000'));
   const change = transitionAfter(start, end, tz);
   if (change !== undefined) {
-    lines.push(
-      ...observance(change, first, tz, localBasic(new Date(change - 60_000).toISOString(), tz)),
-    );
+    lines.push(...observance(change, first, tz, onsetLocal(change, first)));
   }
   lines.push('END:VTIMEZONE');
   return lines;

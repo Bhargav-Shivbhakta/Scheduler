@@ -38,6 +38,7 @@ export function createHttpTransport(options: HttpOptions): Transport {
       try {
         response = await doFetch(`${options.baseUrl}/${name}`, {
           method: 'POST',
+          cache: 'no-store',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ data: input }),
         });

@@ -24,7 +24,21 @@ If the check fails, `firebase deploy` stops before anything is uploaded.
 
 There is no deploy on a pull request or on a merge to main.
 
-## Deploying from a laptop
+## Who may deploy (T-67)
+
+- **Hosting deploy rights belong only to the CI service account** that the `production` environment uses. No person's account holds the Firebase Hosting Admin role on the production project.
+- **`firebase hosting:clone`, console rollbacks and release changes in the Firebase console are restricted to the project owner.** They skip the gate, so the owner uses them only to undo a bad release, and tells the CTO the same day.
+- The rest of this page's laptop route is for the owner's emergencies and for staging projects.
+
+## `VITE_API_MODE=http`
+
+The build mode that makes a production build. `build:production` sets it. Anything else (including unset, the default for development and tests) builds the mock server and mock sign-in in, and the gate fails with "VITE_API_MODE is not http". Set it yourself only if you run `vite build` by hand: `VITE_API_MODE=http pnpm --filter @scheduler/web build`.
+
+## Operator wording and product name
+
+Until a company exists, the operator named on the legal pages is the founder acting as an individual (P-58). `legal.operator` and `legal.privacyContact` stay placeholders until Legal supplies the real wording, and the gate fails while either is a placeholder or `legal.draft` is true; the "Draft — not for use with real data" banner shows for as long as `legal.draft` is true (R-UX-051). The product name stays behind the `PRODUCT_NAME` placeholder until a lawyer clears the trademark (P-62); do not write the name into the app by hand.
+
+## Deploying from a laptop (owner only)
 
 `firebase deploy` from a laptop runs the same `predeploy` from `firebase.json`, so the gate still applies. Set the same values in your shell first:
 

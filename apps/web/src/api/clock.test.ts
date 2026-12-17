@@ -39,7 +39,7 @@ describe('R-UX-052: the device clock is corrected against the server', () => {
   });
 
   it('[R-UX-052] reads the server time from the Date header and ignores a bad one', () => {
-    const h = (v: string | null) => ({ get: () => v });
+    const h = (v: string | null) => ({ get: (k: string) => (k === 'Date' ? v : null) });
     expect(serverTimeOf(h('Fri, 18 Dec 2026 17:00:00 GMT'))).toBe(
       Date.parse('2026-12-18T17:00:00Z'),
     );
@@ -48,5 +48,46 @@ describe('R-UX-052: the device clock is corrected against the server', () => {
     const clock = createClock(() => 5);
     clock.sync(Number.NaN);
     expect(clock.skew()).toBe(0);
+  });
+});
+
+describe('R-UX-052: which answers may set the clock', () => {
+  const headers = (init: Record<string, string>) => new Headers(init);
+
+  it('[R-UX-052] a cross-origin answer without the exposed Date header changes nothing', () => {
+    // A browser hides Date from a cross-origin page unless the server exposes it: it reads as missing.
+    const res = new Response('{}', { headers: headers({ 'Content-Type': 'application/json' }) });
+    expect(serverTimeOf(res.headers)).toBeUndefined();
+    const clock = createClock(() => 1_000_000);
+    const seen = serverTimeOf(res.headers);
+    if (seen !== undefined) clock.sync(seen);
+    expect(clock.skew()).toBe(0);
+  });
+
+  it('[R-UX-052] an answer with an Age above 0 is ignored; Age 0 is read', () => {
+    const date = 'Fri, 18 Dec 2026 17:00:00 GMT';
+    expect(serverTimeOf(headers({ Date: date, Age: '30' }))).toBeUndefined();
+    expect(serverTimeOf(headers({ Date: date, Age: 'x' }))).toBeUndefined();
+    expect(serverTimeOf(headers({ Date: date, Age: '0' }))).toBe(
+      Date.parse('2026-12-18T17:00:00Z'),
+    );
+  });
+
+  it('[R-UX-052] a gap over 10 minutes is dropped and logged once, not applied', () => {
+    const logged: string[] = [];
+    const clock = createClock(
+      () => 1_000_000,
+      (m) => logged.push(m),
+    );
+    clock.sync(1_000_000 + 9 * 60_000);
+    expect(clock.skew()).toBe(9 * 60_000);
+    clock.sync(1_000_000 + 11 * 60_000);
+    clock.sync(1_000_000 - 3 * 3_600_000);
+    expect(clock.skew()).toBe(9 * 60_000);
+    expect(logged).toHaveLength(1);
+  });
+
+  it('[R-UX-052] a missing Date header changes nothing', () => {
+    expect(serverTimeOf(headers({}))).toBeUndefined();
   });
 });

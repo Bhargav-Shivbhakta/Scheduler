@@ -1,7 +1,7 @@
 import type { MySlot } from '../api/types';
 import { fmt, S } from '../copy';
 import { examName } from './punch';
-import { localBasic, vtimezone } from './ics-zone';
+import { durationText, localBasic, vtimezone } from './ics-zone';
 
 /** Event text is the class, the exam, the room and the times only (P-46): no names, no hours. */
 export interface CalendarEvent {
@@ -75,7 +75,7 @@ function uidOf(e: CalendarEvent): string {
   return `${h.toString(16)}@scheduler.invalid`;
 }
 
-/** An iCalendar file with one event, in the organization's zone (TZID). It has no description, attendee or organizer. */
+/** An iCalendar file with one event, in the organization's zone (TZID); the length is a DURATION so a clock change never makes it zero. It has no description, attendee or organizer. */
 export function icsText(e: CalendarEvent, nowIso: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
@@ -87,7 +87,7 @@ export function icsText(e: CalendarEvent, nowIso: string): string {
     `UID:${uidOf(e)}`,
     `DTSTAMP:${basic(nowIso)}`,
     `DTSTART;TZID=${e.timeZone}:${localBasic(e.startsAt, e.timeZone)}`,
-    `DTEND;TZID=${e.timeZone}:${localBasic(e.endsAt, e.timeZone)}`,
+    `DURATION:${durationText(e.startsAt, e.endsAt)}`,
     `SUMMARY:${escapeText(e.title)}`,
     `LOCATION:${escapeText(e.location)}`,
     'END:VEVENT',

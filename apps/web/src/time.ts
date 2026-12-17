@@ -157,10 +157,16 @@ const clock24 = (iso: string, tz: string): string => {
   return `${part(p, 'hour')}:${part(p, 'minute')}`;
 };
 
-/** "Thu Dec 18 (scheduled 10:00–11:50)": scheduled times only, never minutes (decision T-52). */
+/**
+ * "Thu Dec 18 (scheduled 10:00–11:50 PST)": scheduled times only, never minutes (T-52), always
+ * the organization's zone (Legal round 4). Over midnight the end names its day; across a clock
+ * change each end names its own zone ("01:30 PST–03:30 PDT"). Same format as the Reporting engine.
+ */
 export function formatPunchWhen(startIso: string, endIso: string, tz: string): string {
-  const end = clock24(endIso, tz);
   const sameDay = day24(startIso, tz) === day24(endIso, tz);
-  const tail = sameDay ? end : `${day24(endIso, tz)}, ${end}`;
-  return `${day24(startIso, tz)} (scheduled ${clock24(startIso, tz)}\u2013${tail})`;
+  const end = sameDay ? clock24(endIso, tz) : `${day24(endIso, tz)}, ${clock24(endIso, tz)}`;
+  const [from, to] = [zoneAbbr(startIso, tz), zoneAbbr(endIso, tz)];
+  const start = clock24(startIso, tz);
+  const range = from === to ? `${start}\u2013${end} ${to}` : `${start} ${from}\u2013${end} ${to}`;
+  return `${day24(startIso, tz)} (scheduled ${range})`;
 }

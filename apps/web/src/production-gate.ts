@@ -28,11 +28,14 @@ export interface GateResult {
 /** The legal and placeholder problems (T-57): they block go-live, not an ordinary branch build. */
 function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
   const out: string[] = [];
-  if (legal.draft) out.push('legal.draft is true: the notices are drafts pending Legal');
+  if (legal.draft)
+    out.push(
+      'legal.draft is true: the notices are drafts pending Legal (P-58: the operator is the founder as an individual until a company exists)',
+    );
   for (const field of ['operator', 'privacyContact'] as const) {
     const value = legal[field].trim();
     if (value === '' || legal.placeholders.includes(value)) {
-      out.push(`legal.${field} is still a placeholder`);
+      out.push(`legal.${field} is still a placeholder (P-58: Legal supplies the operator wording)`);
     }
   }
   const university = (env['VITE_UNIVERSITY_NAME'] ?? '').trim();

@@ -20,7 +20,9 @@ describe('R-SEC-060: the production gate', () => {
 
   it('[R-SEC-060] fails while legal.draft is true', () => {
     const r = productionProblems({ ...READY, legal: { ...READY.legal, draft: true } });
-    expect(r.legal).toEqual(['legal.draft is true: the notices are drafts pending Legal']);
+    expect(r.legal).toEqual([
+      'legal.draft is true: the notices are drafts pending Legal (P-58: the operator is the founder as an individual until a company exists)',
+    ]);
   });
 
   it('[R-SEC-060] fails while the operator or the privacy contact is a placeholder', () => {
@@ -29,8 +31,8 @@ describe('R-SEC-060: the production gate', () => {
       legal: { ...READY.legal, operator: legalConfig.operator, privacyContact: '  ' },
     });
     expect(r.legal).toEqual([
-      'legal.operator is still a placeholder',
-      'legal.privacyContact is still a placeholder',
+      'legal.operator is still a placeholder (P-58: Legal supplies the operator wording)',
+      'legal.privacyContact is still a placeholder (P-58: Legal supplies the operator wording)',
     ]);
   });
 

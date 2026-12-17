@@ -24,16 +24,25 @@ const slot: MySlot = {
 
 it('[R-UX-048] P-48 (T-52): the punch note has the exact format, in the organization time zone', () => {
   expect(punchNote(slot, TZ)).toBe(
-    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 10:00–11:50)',
+    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 10:00–11:50 PST)',
   );
   expect(punchNote(slot, 'America/New_York')).toBe(
-    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 13:00–14:50)',
+    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 13:00–14:50 EST)',
   );
 });
 
 it('[R-UX-048] P-48: a note that runs past midnight names the second day', () => {
   expect(formatPunchWhen('2026-12-18T07:00:00Z', '2026-12-18T09:00:00Z', TZ)).toBe(
-    'Thu Dec 17 (scheduled 23:00–Fri Dec 18, 01:00)',
+    'Thu Dec 17 (scheduled 23:00–Fri Dec 18, 01:00 PST)',
+  );
+});
+
+it('[R-UX-048] [R-RPT-008] the clock-change forms name both zones, and the format matches Reporting', () => {
+  expect(formatPunchWhen('2026-11-01T08:30:00Z', '2026-11-01T10:30:00Z', TZ)).toBe(
+    'Sun Nov 1 (scheduled 01:30 PDT–02:30 PST)',
+  );
+  expect(formatPunchWhen('2026-03-08T09:30:00Z', '2026-03-08T11:30:00Z', TZ)).toBe(
+    'Sun Mar 8 (scheduled 01:30 PST–04:30 PDT)',
   );
 });
 
@@ -61,7 +70,8 @@ it('[R-UX-044] P-46: the event text is the class, the exam, the room and the tim
   expect(ics).toContain('SUMMARY:Proctoring: CS 160 Midterm 2');
   expect(ics).toContain('LOCATION:GMCS 333');
   expect(ics).toContain('DTSTART;TZID=America/Los_Angeles:20261217T100000');
-  expect(ics).toContain('DTEND;TZID=America/Los_Angeles:20261217T115000');
+  expect(ics).toContain('DURATION:PT1H50M');
+  expect(ics).not.toContain('DTEND');
   expect(ics).toContain('BEGIN:VTIMEZONE\r\nTZID:America/Los_Angeles');
   expect(ics).toContain('DTSTAMP:20261216T200000Z');
   expect(ics).not.toMatch(/DESCRIPTION|ATTENDEE|ORGANIZER|orgs\/|Gateway/);

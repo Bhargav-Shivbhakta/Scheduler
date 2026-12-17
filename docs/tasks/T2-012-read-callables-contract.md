@@ -45,3 +45,4 @@ Every callable takes full resource paths, checks organization, unit, role and ow
 - A refused sign-in is one answer for every account (P-44); `NOT_ON_ROSTER` and `WRONG_ACCOUNT` reveal nothing about other accounts.
 - `slots.listOpen` and `hours.mine` return only the caller's own units and numbers.
 - `attendance.contest` accepts only `was_present`, `host_did_not_confirm`, `code_problem` and `other`; never free text.
+- **Server time for the device clock (P-56, T-67).** Every callable answer carries the HTTP `Date` header and sends `Access-Control-Expose-Headers: Date`; without it a browser on another origin cannot read `Date` and the app applies no clock correction. Answers are `Cache-Control: no-store` and carry no `Age`; the app ignores any answer whose `Age` is above 0. The app applies at most ±10 minutes of correction and logs a larger gap once without applying it.

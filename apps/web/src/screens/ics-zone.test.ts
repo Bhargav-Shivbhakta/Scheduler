@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { localBasic, offsetText, vtimezone } from './ics-zone';
+import { durationText, localBasic, offsetText, vtimezone } from './ics-zone';
 
 const LA = 'America/Los_Angeles';
 
@@ -24,7 +24,7 @@ it('[R-UX-052] spring-forward day: an exam over the change gets both observances
   expect(z).toContain('TZOFFSETTO:-0800');
   expect(z).toContain('TZOFFSETTO:-0700');
   expect(z).toContain('BEGIN:DAYLIGHT');
-  expect(z).toContain('DTSTART:20260308T015900');
+  expect(z).toContain('DTSTART:20260308T020000');
   expect(localBasic('2026-03-08T11:00:00Z', LA)).toBe('20260308T040000');
 });
 
@@ -39,4 +39,18 @@ it('[R-UX-052] fall-back day: the repeated hour keeps its offset', () => {
 it('[R-UX-052] an exam that crosses midnight ends on the next local date', () => {
   expect(localBasic('2026-12-17T07:00:00Z', LA)).toBe('20261216T230000');
   expect(localBasic('2026-12-17T09:00:00Z', LA)).toBe('20261217T010000');
+});
+
+it('[R-UX-052] the onset is 02:00 on both change days', () => {
+  const fall = vtimezone('2026-11-01T08:30:00Z', '2026-11-01T10:30:00Z', LA).join('\n');
+  expect(fall).toContain('DTSTART:20261101T020000');
+});
+
+it('[R-UX-052] the length survives the fall-back hour and is never zero', () => {
+  // 01:30 PDT to 01:30 PST: the same wall clock, one real hour apart.
+  expect(durationText('2026-11-01T08:30:00Z', '2026-11-01T09:30:00Z')).toBe('PT1H');
+  // 01:30 PST to 03:30 PDT on the spring-forward day is two real hours.
+  expect(durationText('2026-03-08T09:30:00Z', '2026-03-08T11:30:00Z')).toBe('PT2H');
+  expect(durationText('2026-12-17T18:00:00Z', '2026-12-17T19:50:00Z')).toBe('PT1H50M');
+  expect(durationText('2026-12-17T18:00:00Z', '2026-12-17T18:00:00Z')).toBe('PT1M');
 });
