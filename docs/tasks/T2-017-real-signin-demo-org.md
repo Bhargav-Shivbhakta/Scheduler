@@ -139,52 +139,25 @@ Removing a tester revokes their refresh tokens (R-ACC-012), and their next call 
 
 ## Small behaviours (one tagged test each; the verifier checks every one)
 
-**Expiry and timeouts:**
-- the link at 59:59 is accepted and at 60:00 refused
-- the resend countdown of 60 s
-- the notice version changes, so the notice is asked again
-- the session limits are 12 h idle and 7 days total (SI-11)
-- the owner's second-factor freshness is 1 h
-- a `devices.unregister` timeout of 3 s
-- the sign-in popup or redirect is closed: `FAILED` ("Sign-in did not finish")
-- after `trialEndsAt`: `ORG_INACTIVE`
+**Expiry and timeouts:** the link at 59:59 is accepted and at 60:00 refused; the resend countdown of 60 s; the notice version changes, so the notice is asked again; the session limits are 12 h idle and 7 days total (SI-11); the owner's second-factor freshness is 1 h; a `devices.unregister` timeout of 3 s; the sign-in popup or redirect is closed: `FAILED` ("Sign-in did not finish"); after `trialEndsAt`: `ORG_INACTIVE`.
 
 **Empty:** the owner list with no testers says "No testers yet". A unit with no classes shows the host's "Add a class". A trial with no exams shows the ISA empty state.
 
 **Loading:** Send link and Confirm are disabled with a spinner and a sentence (checklist 44). The finish screen says "Signing you in…".
 
-**Offline:**
-- Send link while offline shows the offline sentence and sends nothing.
-- A link opened offline keeps the code in memory and asks to retry.
-- Sign-out while offline still clears local state, and the device unregister is retried at the next start.
+**Offline:** Send link while offline shows the offline sentence and sends nothing; A link opened offline keeps the code in memory and asks to retry; Sign-out while offline still clears local state, and the device unregister is retried at the next start..
 
 **Error:** every code above has its own sentence. No raw Firebase code is shown (checklist 41).
 
 **Double taps and retries:** a double Send makes one request, and the second is ignored while the first runs. A double finish uses one code, and the second attempt shows nothing new. `trial.acknowledge` twice writes one audit entry. A seed run twice is a no-op. Purge after a part-way failure completes once.
 
-**Two devices:**
-- The link is requested on a laptop and opened on a phone: the address is asked for and the phone gets the session.
-- Two links are requested and the older one is opened: accepted only if within 60 minutes of the **latest** send (**CTO to confirm**).
-- Signing out on one device leaves the other signed in.
-- A tester removed while signed in on two devices: both fail at their next call.
+**Two devices:** The link is requested on a laptop and opened on a phone: the address is asked for and the phone gets the session; Two links are requested and the older one is opened: accepted only if within 60 minutes of the **latest** send (**CTO to confirm**); Signing out on one device leaves the other signed in; A tester removed while signed in on two devices: both fail at their next call..
 
-**Time zones and DST (P-56 (5)):**
-- `trialEndsAt` and the 7-day notice use the org zone.
-- The link expiry is measured in UTC milliseconds, so a DST change does not move it.
-- The trial notice shows the deletion date as "Mar 31, 2027 (PDT)".
-- Tests cover a trial ending on a DST day and a tester device in another zone.
+**Time zones and DST (P-56 (5)):** `trialEndsAt` and the 7-day notice use the org zone; The link expiry is measured in UTC milliseconds, so a DST change does not move it; The trial notice shows the deletion date as "Mar 31, 2027 (PDT)"; Tests cover a trial ending on a DST day and a tester device in another zone..
 
-**Races:**
-- The owner removes a tester while that tester is claiming: the claim is either completed and then released, or refused.
-- Two owner sessions add the same email: one person, and the second call returns `existing: true`.
-- A link is sent while the trial ends: sign-in is refused with `ORG_INACTIVE`.
+**Races:** The owner removes a tester while that tester is claiming: the claim is either completed and then released, or refused; Two owner sessions add the same email: one person, and the second call returns `existing: true`; A link is sent while the trial ends: sign-in is refused with `ORG_INACTIVE`..
 
-**What each role sees:**
-- **ISAs** see the worker screens.
-- The **host** sees their own classes and exams.
-- The **coordinator** sees their unit's reports.
-- The **owner** sees the tester list only.
-- **No tester** sees another tester's email except where the existing screens already show names (host and coordinator views of their own unit).
+**What each role sees:** **ISAs** see the worker screens; The **host** sees their own classes and exams; The **coordinator** sees their unit's reports; The **owner** sees the tester list only; **No tester** sees another tester's email except where the existing screens already show names (host and coordinator views of their own unit)..
 
 **Audited:** subject binding at first sign-in (R-SEC-004), notice acknowledgement, every `trialAdmin` change, `trial.addClass`, seed runs (counts), purge (destruction records), and every deploy (the GitHub run plus Cloud Audit Logs).
 
@@ -200,17 +173,7 @@ Removing a tester revokes their refresh tokens (R-ACC-012), and their next call 
 
 ## Rule IDs to add
 
-- R-SEC-063: email-link domain and tenant checked server-side before sending
-- R-SEC-064: 60-minute link expiry and the link rate limits
-- R-SEC-065: Microsoft sign-in requires the SDSU tenant `tid`
-- R-SEC-066: every predeploy runs the target guard, and production needs the release gate
-- R-SEC-067: deploys use Workload Identity, with no stored keys
-- R-ACC-018: the trial notice acknowledgement is required by every callable
-- R-ACC-019: tester admin is owner-only, trial-only, `@sdsu.edu`, at most 10 testers
-- R-PRV-032: a trial org signs in only on staging
-- R-PRV-033: the trial purge with destruction records
-- R-IMP-030: imports are refused in trial orgs
-- R-EXM-040: `trial.addClass` is trial-only
+R-SEC-063: email-link domain and tenant checked server-side before sending; R-SEC-064: 60-minute link expiry and the link rate limits; R-SEC-065: Microsoft sign-in requires the SDSU tenant `tid`; R-SEC-066: every predeploy runs the target guard, and production needs the release gate; R-SEC-067: deploys use Workload Identity, with no stored keys; R-ACC-018: the trial notice acknowledgement is required by every callable; R-ACC-019: tester admin is owner-only, trial-only, `@sdsu.edu`, at most 10 testers; R-PRV-032: a trial org signs in only on staging; R-PRV-033: the trial purge with destruction records; R-IMP-030: imports are refused in trial orgs; R-EXM-040: `trial.addClass` is trial-only.
 
 ## Tests
 
@@ -223,12 +186,7 @@ Removing a tester revokes their refresh tokens (R-ACC-012), and their next call 
 
 ## Done when
 
-- The click steps in `docs/runbooks/trial-staging.md` are done.
-- `deploy-staging.yml` deploys green with Workload Identity.
-- The four testers sign in on the `trial` channel and see the trial notice. An unlisted SDSU account sees "not registered".
-- Purge has been rehearsed on a copy trial org.
-- The verifier's and Legal's reviews are recorded with no open High.
-- HANDOFF.md and CHANGELOG are updated.
+The click steps in `docs/runbooks/trial-staging.md` are done. `deploy-staging.yml` deploys green with Workload Identity. The four testers sign in on the `trial` channel and see the trial notice. An unlisted SDSU account sees "not registered". Purge has been rehearsed on a copy trial org. The verifier's and Legal's reviews are recorded with no open High. HANDOFF.md and CHANGELOG are updated.
 
 ## Click steps for the CEO (copied into `docs/runbooks/trial-staging.md`)
 
