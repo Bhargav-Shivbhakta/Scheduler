@@ -35,6 +35,7 @@ it('allows only the named read-only path helpers', () => {
   for (const file of READ_ONLY_PATH_FILES) expect(check(text, file), file).toEqual([]);
   expect(check(text, 'engines/booking/paths-more.ts')).toHaveLength(1);
   expect([...READ_ONLY_PATH_FILES].sort()).toEqual([
+    'engines/attendance/decider.ts',
     'engines/booking/paths.ts',
     'engines/hours/paths.ts',
     'engines/hours/reads.ts',

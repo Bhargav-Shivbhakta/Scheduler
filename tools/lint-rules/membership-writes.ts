@@ -7,6 +7,7 @@ const ENGINE_SOURCE = /^engines\/(?!identity\/)[^/]+\/(?!.*\.(?:test|fakes)\.ts$
  * Each is listed by name so a new one needs a reviewer's eye (T-54 (12)).
  */
 export const READ_ONLY_PATH_FILES: ReadonlySet<string> = new Set([
+  'engines/attendance/decider.ts',
   'engines/booking/paths.ts',
   'engines/hours/paths.ts',
   'engines/hours/reads.ts',
