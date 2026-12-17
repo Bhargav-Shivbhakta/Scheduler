@@ -1118,7 +1118,7 @@
   design: ["slot.unfilled"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ALR-005
   rule: "Each threshold sends exactly one alert per recipient even if the job runs repeatedly (alertsSent[] marker and deterministic outbox ID)."
   source: "system-design-pack.md#scheduled-jobs"
@@ -1134,7 +1134,7 @@
   design: ["Unfilled alerts job"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-ALR-007
   rule: "Alerts go only to eligible ISAs (after caps, conflicts and survey gate are considered), not to every roster member."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1150,7 +1150,7 @@
   design: ["system-design-pack.md#threat-model (Notification leak)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-009
   rule: "Alert text includes course, kind, day, time, room and number of proctors still needed."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1158,7 +1158,7 @@
   design: ["notification templates"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-ALR-010
   rule: "Every alert links directly to the one claim action."
   source: "plan-and-spec.md#notifications"
@@ -1621,7 +1621,7 @@
   design: ["deterministic outbox ID"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-HRS-015
   rule: "The admin sees a for-information list of ISAs whose allocated plus claimed hours exceed 20, and nobody is blocked by it."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -2305,7 +2305,7 @@
   design: ["Notifications.enqueue (channel)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-002
   rule: "Every notification links directly to the single action it asks for."
   source: "plan-and-spec.md#notifications"
@@ -2369,7 +2369,7 @@
   design: ["Notifications.updatePrefs", "Outbox sender"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-010
   rule: "Urgent staffing alerts and survey reminders cannot be muted."
   source: "plan-and-spec.md#notifications"
@@ -2393,7 +2393,7 @@
   design: ["Notifications.calendarFeed", "calendar-feed refresh message"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-013
   rule: "Only a hash of the calendar token is stored, and rotating the token invalidates the old URL."
   source: "system-design-pack.md#api-contracts"
@@ -2401,7 +2401,7 @@
   design: ["calendarTokenHash", "calendar.rotateToken"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-014
   rule: "There is no in-app inbox or chat in release 1."
   source: "plan-and-spec.md#notifications"
@@ -2417,7 +2417,7 @@
   design: ["Notifications.enqueue(tx)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-016
   rule: "The outbox sender runs every minute, leases up to 500 messages, sends with an idempotency key, retries with back-off and never sends a message twice."
   source: "system-design-pack.md#scheduled-jobs"
@@ -2425,7 +2425,7 @@
   design: ["Outbox sender job", "leaseUntil"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-017
   rule: "Templates receive only the recipient's own data and contain no student names or other people's details."
   source: "system-design-pack.md#threat-model"
@@ -2433,7 +2433,7 @@
   design: ["Notification leak control"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-018
   rule: "A failed message is retried and recorded (message.failed) and failed notifications raise a monitoring alert."
   source: "system-design-pack.md#scheduled-jobs"
