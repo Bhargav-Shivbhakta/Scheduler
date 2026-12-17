@@ -40,3 +40,5 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 25. **Every error path deletes uploaded files.** Each error in a call that takes an upload deletes the file and writes a destruction record, including errors that leave no job. Test one per error. (Legal T2-009 L-1)
 26. **Sweep queries filter before `limit`.** Filter on status and date in the query, with a composite index, so finished items cannot fill the page. Test with more finished items than the limit. (T2-009 H3)
 27. **No per-process caches of matching data.** Faculty IDs, emails and similar data used for matching live only inside one request. (T2-009 H1)
+28. **A storage lifecycle rule must not delete what a legal hold protects.** A bucket lifecycle rule ignores our holds: set a GCS temporary hold on every object a hold covers, keep it in step with an audited job, and test with a fake bucket as strict as the real one. (T2-009 H1)
+29. **Queries for work must skip items that are deferred or blocked.** Store `deferredUntil` (backoff) or a blocked flag, filter on it in the query before `limit`, add the index, and test with more blocked items than the page size. (T2-009 M4)

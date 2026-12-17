@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
 import { csvOf, put, SCHEDULE_HEADER } from './fixtures.fakes';
 import {
   acceptAll,
@@ -10,6 +9,7 @@ import {
   TERM,
   TERM_ID,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { previewHosts } from './hosts-preview';
 import { previewRemovals } from './preview';
@@ -32,7 +32,7 @@ it('[R-IMP-013] the removal preview pages through every name, not only the first
   const all = Array.from({ length: 151 }, (_, i) => person(`Test ${i}`, mail(i))).flat();
   const first = await startRoster(w, all);
   await acceptAll(w, first.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: first.importId }, w.deps);
+  await commitRoster(w, first.importId);
   const again = await startRoster(w, person('Test 0', mail(0)));
   const one = await previewRemovals(w.admin, UNIT_PATH, again.importId, w.deps);
   expect(one).toMatchObject({ count: 150, nextCursor: 100 });

@@ -2,6 +2,7 @@ import { readHostsFile } from './analyze-hosts';
 import type { HostsOutcome } from './analyze-hosts';
 import { ImportError } from './errors';
 import { MAX_FILE_BYTES } from './limits';
+import { releaseForDeletion } from './object-holds';
 import { destructionPath, hashId } from './paths';
 import type { ImportDeps } from './ports';
 
@@ -21,7 +22,7 @@ export async function readUpload(deps: ImportDeps, ref: string): Promise<Uint8Ar
   return deps.files.read(ref);
 }
 
-export type DiscardReason = 'error' | 'matched';
+export type DiscardReason = 'error' | 'matched' | 'refused' | 'lifecycle';
 
 interface Where {
   readonly orgId: string;
@@ -42,20 +43,23 @@ export async function discardUploads(
 ): Promise<void> {
   for (const ref of refs) {
     try {
+      if (reason !== 'lifecycle') await releaseForDeletion(deps, where, ref);
       await deps.files.remove(ref);
     } catch {
       continue;
     }
-    await deps.runtime.transact((s) => {
-      s.tx.set(destructionPath(where.orgId, hashId('u', ref)), {
-        orgId: where.orgId,
-        unitId: where.unitId,
-        kind: 'import_file',
-        reason,
-        at: s.now().toISOString(),
-      });
-      return Promise.resolve();
-    });
+    await deps.runtime
+      .transact((s) => {
+        s.tx.set(destructionPath(where.orgId, hashId('u', ref)), {
+          orgId: where.orgId,
+          unitId: where.unitId,
+          kind: 'import_file',
+          reason,
+          at: s.now().toISOString(),
+        });
+        return Promise.resolve();
+      })
+      .catch(() => undefined);
   }
 }
 

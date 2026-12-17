@@ -55,9 +55,12 @@ export class FakeTx implements ImportTx, AuditTx {
     field: string,
     equals: string,
     limit: number,
+    afterId?: string,
   ): Promise<{ id: string; data: T }[]> {
     const all = await this.list<Record<string, unknown>>(collectionPath, Number.MAX_SAFE_INTEGER);
-    return all.filter((d) => d.data[field] === equals).slice(0, limit) as never;
+    return all
+      .filter((d) => d.data[field] === equals && (afterId === undefined || d.id > afterId))
+      .slice(0, limit) as never;
   }
 
   list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]> {

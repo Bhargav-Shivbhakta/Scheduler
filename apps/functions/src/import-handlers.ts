@@ -32,6 +32,8 @@ const CODES = {
   REMOVALS_NOT_CONFIRMED: 'failed-precondition',
   SECOND_CONFIRMATION_REQUIRED: 'failed-precondition',
   TOO_MANY_REMOVALS: 'failed-precondition',
+  ATTESTATION_REQUIRED: 'failed-precondition',
+  ADDITIONS_NOT_CONFIRMED: 'failed-precondition',
 } as const;
 
 /** Maps an import error to a callable error; the message is a plain sentence, never file content. */
@@ -90,7 +92,14 @@ export async function importsFix(rawToken: unknown, data: unknown, rt: ImportRun
 
 /** Callable `imports.commit`: runs (or resumes) the numbered commit steps. */
 export async function importsCommit(rawToken: unknown, data: unknown, rt: ImportRuntimes) {
-  const r = shaped(data, ['unitPath', 'importId', 'confirmRemovals', 'confirmRemovalsAgain']);
+  const r = shaped(data, [
+    'unitPath',
+    'importId',
+    'confirmRemovals',
+    'confirmRemovalsAgain',
+    'attestStudentEmployees',
+    'confirmAdditions',
+  ]);
   return commitImport(await session(rawToken, rt), r, rt.imports);
 }
 

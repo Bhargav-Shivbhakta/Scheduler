@@ -186,6 +186,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/removalState/{id} {
+      allow read, write: if false;
+    }
+
     match /orgs/{o}/destructionRecords/{id} {
       allow read, write: if false;
     }

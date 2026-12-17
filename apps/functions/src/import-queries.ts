@@ -8,6 +8,8 @@ export interface JobFind {
   readonly field: 'expiresAt' | 'fileRef' | 'updatedAt';
   readonly op: '<' | '>';
   readonly value: string;
+  /** Only jobs whose `deferredUntil` is at or before this time (held and blocked jobs wait). */
+  readonly notDeferredAt: string;
   readonly limit: number;
 }
 
@@ -46,16 +48,29 @@ async function across(
 export function jobQuery(store: JobStore): JobQuery {
   return {
     expired: (nowIso, limit) =>
-      across(store, ['staging', 'review'], { field: 'expiresAt', op: '<', value: nowIso, limit }),
+      across(store, ['staging', 'review'], {
+        field: 'expiresAt',
+        op: '<',
+        value: nowIso,
+        notDeferredAt: nowIso,
+        limit,
+      }),
     // `fileRef > ''` matches any stored path and never a cleared (null) one.
-    filesLeft: (limit) =>
+    filesLeft: (nowIso, limit) =>
       across(store, ['committed', 'refused', 'abandoned', 'failed'], {
         field: 'fileRef',
         op: '>',
         value: '',
+        notDeferredAt: nowIso,
         limit,
       }),
-    stuck: (olderThanIso, limit) =>
-      across(store, ['committing'], { field: 'updatedAt', op: '<', value: olderThanIso, limit }),
+    stuck: (olderThanIso, nowIso, limit) =>
+      across(store, ['committing'], {
+        field: 'updatedAt',
+        op: '<',
+        value: olderThanIso,
+        notDeferredAt: nowIso,
+        limit,
+      }),
   };
 }

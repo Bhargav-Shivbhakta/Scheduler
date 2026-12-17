@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { findMembershipPaths, READ_ONLY_PATH_FILES } from './membership-writes';
+import {
+  findMembershipHelperWrites,
+  findMembershipPaths,
+  READ_ONLY_PATH_FILES,
+} from './membership-writes';
 
 const check = (text: string | null, path = 'engines/import/commit.ts') =>
   findMembershipPaths({ path, text });
@@ -40,4 +44,25 @@ it('allows only the named read-only path helpers', () => {
     'engines/hours/paths.ts',
     'engines/hours/reads.ts',
   ]);
+});
+
+const helper = (text: string | null, path = 'engines/booking/load.ts') =>
+  findMembershipHelperWrites({ path, text });
+
+it('[R-ACC-006] a membership path from a read-only helper reaching a write call is flagged, directly or by variable', () => {
+  expect(helper('tx.set(membershipPathOf(o, u, p), {});')).toHaveLength(1);
+  expect(helper('await tx.delete(\n  membershipPathOf(o, u, p),\n);')).toHaveLength(1);
+  expect(helper('const path = membershipPathOf(o, u, p);\ntx.update(path, {});')[0]?.line).toBe(2);
+  expect(
+    helper('const path: string = membershipPathOf(o, u, p);\ntx.create( path , {});'),
+  ).toHaveLength(1);
+});
+it('[R-ACC-006] reads through the helper, tests and Identity are fine', () => {
+  expect(helper('const m = await tx.get(membershipPathOf(o, u, p));')).toEqual([]);
+  expect(helper('const path = membershipPathOf(o, u, p);\nawait tx.get(path);')).toEqual([]);
+  expect(helper('tx.set(membershipPathOf(o, u, p), {});', 'engines/booking/load.test.ts')).toEqual(
+    [],
+  );
+  expect(helper('tx.set(membershipPathOf(o, u, p), {});', 'engines/identity/x.ts')).toEqual([]);
+  expect(helper(null)).toEqual([]);
 });

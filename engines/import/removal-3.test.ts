@@ -1,6 +1,5 @@
 import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
 import {
   acceptAll,
   person,
@@ -9,6 +8,7 @@ import {
   lecture,
   TERM_ID,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { listIssues } from './issues';
 import { emailIndexPath, emailKey, removalPath, sourcePath } from './paths';
@@ -35,11 +35,7 @@ const code = async (p: Promise<unknown>): Promise<string> => {
 async function roster(w: World, list: string[], confirm: Record<string, unknown> = {}) {
   const r = await startRoster(w, rowsOf(list));
   await acceptAll(w, r.importId);
-  const out = await commitImport(
-    w.admin,
-    { unitPath: UNIT_PATH, importId: r.importId, ...confirm },
-    w.deps,
-  );
+  const out = await commitRoster(w, r.importId, { ...confirm });
   return { r, out };
 }
 const running = (): World => {

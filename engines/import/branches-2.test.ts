@@ -3,7 +3,14 @@ import { expect, it } from 'vitest';
 import { commitImport } from './commit';
 import { applyFix } from './fix';
 import { SCHEDULE_HEADER, sched } from './fixtures.fakes';
-import { acceptAll, lecture, start, startSchedule, worldWithDirectory } from './flow.helpers.fakes';
+import {
+  acceptAll,
+  lecture,
+  start,
+  startSchedule,
+  worldWithDirectory,
+  commitRoster,
+} from './flow.helpers.fakes';
 import { listIssues } from './issues';
 import * as paths from './paths';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -51,8 +58,7 @@ it('[R-IMP-018] two commits racing finish once: the slower one finds every step 
   const runtime = {
     transact: async <T>(fn: Parameters<typeof inner.transact<T>>[0]): Promise<T> => {
       const out = await inner.transact(fn);
-      if (++calls === 1)
-        await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+      if (++calls === 1) await commitRoster(w, r.importId);
       return out;
     },
   };

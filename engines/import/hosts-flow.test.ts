@@ -109,6 +109,11 @@ it('[R-IMP-010] a faculty file with a banned column is refused whole and deleted
   const r = await startImport(w.admin, input, w.deps);
   expect(r).toMatchObject({ status: 'refused', refusal: 'student_id' });
   expect(w.files.files.size).toBe(0);
+  const reasons = w.db
+    .under(`orgs/${ORG}/destructionRecords/`)
+    .map((p) => (w.db.at(p) as { reason: string }).reason);
+  expect(reasons).toContain('refused');
+  expect(reasons).not.toContain('matched');
 });
 it('[R-IMP-010] a roster never takes a faculty file', async () => {
   const w = worldWithDirectory();

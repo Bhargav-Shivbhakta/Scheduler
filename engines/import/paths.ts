@@ -51,6 +51,8 @@ export const sourcePath = (o: string, u: string, term: string, key: string): str
 export const removalPath = (o: string, u: string, term: string, pid: string): string =>
   `${unitOf(o, u)}/removals/${term}_${pid}`;
 export const dueOf = (o: string, u: string): string => `${unitOf(o, u)}/removalsDue`;
+export const removalStatePath = (o: string, u: string, term: string): string =>
+  `${unitOf(o, u)}/removalState/${term}`;
 export const duePath = (o: string, u: string, term: string, key: string): string =>
   `${dueOf(o, u)}/${term}_${key}`;
 export const destructionPath = (o: string, id: string): string =>

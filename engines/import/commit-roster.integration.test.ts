@@ -1,6 +1,5 @@
 import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
 import { offeringIdOf } from './commit-course';
 import {
   acceptAll,
@@ -11,6 +10,7 @@ import {
   startSchedule,
   TERM_ID,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { bookingPath, busyOf, emailIndexPath, enrollmentPath } from './paths';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -25,7 +25,7 @@ export async function commitRows(
 ) {
   const r = await startRoster(w, rows, extra);
   expect(await acceptAll(w, r.importId)).toBe(0);
-  return commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId, ...confirm }, w.deps);
+  return commitRoster(w, r.importId, { ...confirm });
 }
 const pidOf = (w: World, email: string): string =>
   (w.db.at<{ pid: string }>(emailIndexPath(ORG, email)) as { pid: string }).pid;
@@ -40,7 +40,7 @@ async function withSchedule(): Promise<World> {
     lecture('1002', { 6: 'TTh', 7: '01:00 PM', 8: '02:15 PM', 5: '0023456' }),
   ]);
   await acceptAll(w, r.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   return w;
 }
 
@@ -87,7 +87,7 @@ it("[R-IMP-007] a lab or other non-lecture section of the platform still blocks 
     lecture('2001', { 4: 'LAB', 6: 'Tu', 7: '02:00 PM', 8: '04:50 PM' }),
   ]);
   await acceptAll(w, r.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   await commitRows(w, person('Test One', 'one@campus.test', [section('2001')]));
   expect(booking(w, 'one@campus.test').busyIntervals).toEqual([
     { kind: 'weekly', isoWeekday: 2, startMinute: 840, endMinute: 1010 },

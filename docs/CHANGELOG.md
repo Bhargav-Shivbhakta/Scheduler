@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-16
 
+- **T2-009 round 4 (decision T-61):** temporary holds on raw import files follow legal holds (hourly `importObjectHolds`, audited, 6-day self-delete with destruction record); normalised header refusal and all-column cell scan; Excel dates converted before the birth-date scan; roster attestation and typed addition count; one hold helper for every deletion path; `deferredUntil` backoff and per-unit blocked removals; `hostsPending` offerings; import-bucket CORS, live check required in `tools/deploy/deploy.sh`; `docs/runbooks/import-bucket.md`; build-checklist items 28–29.
 - **T2-011 Attendance engine merged** (PR #8): personal check-in codes and QR (HMAC, 60 s, never logged, rate-limited), host mark-present with reason codes, no self code or self confirm, no-show close-out after the event (paged, sweeper, rows flagged `closeOutBlocked` after 3 failures and alerted), contests with decider rules, `closeOutBlocked` required on every slot (R-CHK-023). 4 Opus rounds, legal no High (`docs/verification/2026-12-16-T2-011-attendance.md`). Decisions T-42, T-44, T-48, T-50.
 - Product decisions P-46 (add to calendar), P-47 (QR check-in with PIN), P-48 (weekly coordinator summary and punch note), P-49 (access windows, temporary proctors), P-50 (Mon–Sun weeks split at month end), P-51 (pay period month end, report by the 1st). T2-013 Reporting spec with Legal pre-review folded in (T-52).
 

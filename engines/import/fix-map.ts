@@ -11,6 +11,7 @@ import { chunkRows, writeChunks } from './stage';
 import { audit } from './trail';
 import type { JobDoc, Mapping } from './types';
 import { discardUploads, readHosts, readUpload } from './uploads';
+import type { DiscardReason } from './uploads';
 
 interface MapAt {
   orgId: string;
@@ -42,8 +43,10 @@ async function plan(at: MapAt, s: ImportScope): Promise<Plan> {
 async function reread(at: MapAt, p: Plan, deps: ImportDeps) {
   const ref = at.input.fix['hostsFileRef'];
   const hostsRef = ref === undefined ? undefined : requireFileRef(ref, at.orgId, at.unitId);
+  let reason: DiscardReason = 'error';
   try {
     const hosts = await readHosts(deps, hostsRef, p.domains);
+    reason = hosts.refused === null ? 'matched' : 'refused';
     if (hosts.refused !== null) throw invalid('The faculty file cannot be used.');
     const bytes = await readUpload(deps, p.job.fileRef as string);
     const facultyEmails = hosts.emails;
@@ -53,7 +56,7 @@ async function reread(at: MapAt, p: Plan, deps: ImportDeps) {
       facultyEmails,
     });
   } finally {
-    if (hostsRef !== undefined) await discardUploads(deps, at, [hostsRef], 'matched');
+    if (hostsRef !== undefined) await discardUploads(deps, at, [hostsRef], reason);
   }
 }
 
@@ -68,7 +71,7 @@ async function rebuild(ctx: Ctx, at: MapAt, p: Plan, out: Outcome, s: ImportScop
   const plan =
     job.kind === 'roster'
       ? await planRemovals(s, { orgId, unitId, termId }, out.staged)
-      : { keys: [], previous: 0 };
+      : { keys: [], previous: 0, added: 0 };
   const counts = { ...job.counts, staged: out.staged.length, merged: out.merged };
   const next: JobDoc = {
     ...job,
@@ -78,6 +81,7 @@ async function rebuild(ctx: Ctx, at: MapAt, p: Plan, out: Outcome, s: ImportScop
     issues: out.issues,
     removalKeys: plan.keys,
     previousRoster: plan.previous,
+    additions: plan.added,
     counts,
   };
   saveJob(s, importId, next, ctx.pid);

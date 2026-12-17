@@ -56,3 +56,11 @@ Uploads go to a dedicated bucket (`IMPORT_BUCKET`) through `imports.uploadUrl`. 
 7-day abandonment and legal-hold deferral; zero-retention raw files and destruction records; commit steps that resume after a crash; removals parked until a term starts and the typed confirmation, second confirmation above 10% or 20 people, and `reinstateWorker` undo; term-overlap and domain checks; Import never builds membership paths (a CI check); the `hosts` kind; choosing a person for an unmatched instructor; the scheduled jobs and system context.
 
 Source: `docs/architecture/system-design-pack.md`.
+
+## Round 4 (T-61)
+
+- `syncObjectHolds` (hourly, `importObjectHolds` in `apps/functions`) sets and releases GCS temporary holds to match legal holds, audits each change, and deletes unheld objects at 6 days with a destruction record. `startImport` holds a new file at once when a hold covers it.
+- A roster commit needs `attestStudentEmployees`, and `confirmAdditions` (the typed number) when it adds more than 25 people or more than 50% of the current roster.
+- Jobs carry `deferredUntil` (1 hour, doubling to 24 hours); a unit whose due removals fail 3 times is blocked (`removalState`) until ops clears it. See `docs/runbooks/import-bucket.md`.
+- An offering committed with an unmatched instructor has `hostsPending: true`; Calendar must not create an event for it until a host is set.
+- Behaviours added in round 4 have no rule ID yet (CTO to assign): temporary holds, attestation and addition confirmation, `deferredUntil`, blocked removals, `hostsPending`.

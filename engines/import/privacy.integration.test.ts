@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
 import { ROSTER_HEADER, SCHEDULE_HEADER, put, xlsxOf } from './fixtures.fakes';
 import {
   acceptAll,
@@ -10,6 +9,7 @@ import {
   startRoster,
   startSchedule,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { startImport } from './start';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -17,7 +17,7 @@ import type { World } from './testing.fakes';
 
 async function commit(w: World, importId: string): Promise<void> {
   await acceptAll(w, importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId }, w.deps);
+  await commitRoster(w, importId);
 }
 
 it('[R-IMP-012] a file with a student column is refused whole and deleted, and no student value reaches any document', async () => {

@@ -1,8 +1,14 @@
 import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
 import { applyDueRemovals } from './commit-removal';
-import { commitImport } from './commit';
-import { acceptAll, person, startRoster, TERM_ID, worldWithDirectory } from './flow.helpers.fakes';
+import {
+  acceptAll,
+  person,
+  startRoster,
+  TERM_ID,
+  worldWithDirectory,
+  commitRoster,
+} from './flow.helpers.fakes';
 import { dueOf, emailIndexPath, emailKey, removalPath, sourcePath } from './paths';
 import { reinstateWorker } from './reinstate';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -24,11 +30,7 @@ const code = async (p: Promise<unknown>): Promise<string> => {
 async function roster(w: World, list: string[], confirm: Record<string, unknown> = {}) {
   const r = await startRoster(w, rowsOf(list));
   await acceptAll(w, r.importId);
-  const out = await commitImport(
-    w.admin,
-    { unitPath: UNIT_PATH, importId: r.importId, ...confirm },
-    w.deps,
-  );
+  const out = await commitRoster(w, r.importId, { ...confirm });
   return { r, out };
 }
 const running = (): World => {
@@ -96,11 +98,7 @@ it('handles a missing term, a missing source and a person with no account withou
   await acceptAll(w, r.importId);
   w.db.docs.delete(emailIndexPath(ORG, 'b@campus.test'));
   w.db.docs.delete(sourcePath(ORG, UNIT, TERM_ID, emailKey('c@campus.test')));
-  const out = await commitImport(
-    w.admin,
-    { unitPath: UNIT_PATH, importId: r.importId, confirmRemovals: 2, confirmRemovalsAgain: true },
-    w.deps,
-  );
+  const out = await commitRoster(w, r.importId, { confirmRemovals: 2, confirmRemovalsAgain: true });
   expect(out.stats).toMatchObject({ removed: 0, skipped: 1 });
 });
 it('fails closed when the term record is missing at removal time', async () => {
@@ -110,18 +108,7 @@ it('fails closed when the term record is missing at removal time', async () => {
   await acceptAll(w, r.importId);
   w.db.docs.delete(`orgs/${ORG}/terms/${TERM_ID}`);
   expect(
-    await code(
-      commitImport(
-        w.admin,
-        {
-          unitPath: UNIT_PATH,
-          importId: r.importId,
-          confirmRemovals: 1,
-          confirmRemovalsAgain: true,
-        },
-        w.deps,
-      ),
-    ),
+    await code(commitRoster(w, r.importId, { confirmRemovals: 1, confirmRemovalsAgain: true })),
   ).toBe('NOT_FOUND');
 });
 it('refuses a unit with more terms than it can check at removal time', async () => {
@@ -136,18 +123,7 @@ it('refuses a unit with more terms than it can check at removal time', async () 
       endsOn: '2000-01-02',
     });
   expect(
-    await code(
-      commitImport(
-        w.admin,
-        {
-          unitPath: UNIT_PATH,
-          importId: r.importId,
-          confirmRemovals: 1,
-          confirmRemovalsAgain: true,
-        },
-        w.deps,
-      ),
-    ),
+    await code(commitRoster(w, r.importId, { confirmRemovals: 1, confirmRemovalsAgain: true })),
   ).toBe('TERM_OVERLAP');
 });
 

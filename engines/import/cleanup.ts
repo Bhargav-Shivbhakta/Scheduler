@@ -4,6 +4,7 @@ import { purgeStaging } from './commit-final';
 import { destroyFile } from './destroy';
 import type { DestroyReason } from './destroy';
 import { loadJob, saveJob } from './job';
+import { deferJob, deferredUntil } from './defer';
 import { deletionBlocked, held } from './holds';
 import type { ImportDeps, ImportHold } from './ports';
 import { audit, event } from './trail';
@@ -23,9 +24,9 @@ export interface JobQuery {
   /** Jobs in `staging` or `review` whose `expiresAt` has passed. */
   expired(nowIso: string, limit: number): Promise<readonly JobRef[]>;
   /** Finished jobs (committed, refused, abandoned, failed) whose raw file is still recorded. */
-  filesLeft(limit: number): Promise<readonly JobRef[]>;
+  filesLeft(nowIso: string, limit: number): Promise<readonly JobRef[]>;
   /** Jobs left `committing` since before `olderThanIso`. */
-  stuck(olderThanIso: string, limit: number): Promise<readonly JobRef[]>;
+  stuck(olderThanIso: string, nowIso: string, limit: number): Promise<readonly JobRef[]>;
 }
 
 export interface SweepResult {
@@ -94,7 +95,8 @@ async function countResume(deps: ImportDeps, r: JobRef): Promise<boolean> {
     const job = await loadJob(s, r.orgId, r.unitId, r.importId);
     if (job.status !== 'committing') return false;
     const resumes = (job.resumes ?? 0) + 1;
-    saveJob(s, r.importId, { ...job, resumes }, 'system');
+    const wait = deferredUntil(s.now().getTime(), resumes - 1);
+    saveJob(s, r.importId, { ...job, resumes, deferredUntil: wait }, 'system');
     return resumes > MAX_RESUMES;
   });
 }
@@ -176,13 +178,15 @@ export async function sweepImports(
     const holds = await holdsOf(r);
     if (holds === null) t.unreadable++;
     else if (held(holds)) t.held++;
-    return holds !== null && !held(holds);
+    const ok = holds !== null && !held(holds);
+    if (!ok) await deferJob(deps, r, Date.parse(opts.nowIso));
+    return ok;
   };
   for (const r of await query.expired(opts.nowIso, opts.limit))
     if ((await allowed(r)) && (await abandon(deps, r))) t.abandoned++;
-  for (const r of await query.filesLeft(opts.limit))
+  for (const r of await query.filesLeft(opts.nowIso, opts.limit))
     if ((await allowed(r)) && (await deleteLeftFile(deps, r))) t.filesDeleted++;
-  for (const r of await query.stuck(opts.stuckAfterIso, opts.limit)) {
+  for (const r of await query.stuck(opts.stuckAfterIso, opts.nowIso, opts.limit)) {
     const outcome = await resume(deps, r);
     if (outcome === 'resumed') t.resumed++;
     if (outcome === 'failed') t.failed++;

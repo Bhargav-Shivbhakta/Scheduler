@@ -14,6 +14,7 @@ const PATHS = [
   'orgs/o1/units/u1/rosterSources/t1/members/k1',
   'orgs/o1/units/u1/removals/t1_p1',
   'orgs/o1/units/u1/removalsDue/t1_k1',
+  'orgs/o1/units/u1/removalState/t1',
   'orgs/o1/destructionRecords/d1',
   'orgs/o1/legalHolds/h1',
   'orgs/o1/people/p1/enrollments/off1',

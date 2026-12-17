@@ -121,11 +121,17 @@ export interface JobDoc {
   readonly removalKeys: readonly string[];
   /** People on the term's previous roster (for the 10% confirmation threshold). */
   readonly previousRoster: number;
+  /** People in a roster file who are not yet on this term's roster (for the add confirmation). */
+  readonly additions: number;
   readonly commit: CommitStats;
   readonly refusal: string | null;
   readonly createdAt: string;
   /** Cleared (null) when the job reaches a final state, so the sweep never sees it again. */
   readonly expiresAt: string | null;
+  /** The sweep skips this job until then: held, unreadable holds or a failed resume (T-61 (6)). */
+  readonly deferredUntil: string;
+  /** How many times the sweep deferred this job (sets the backoff). */
+  readonly deferrals?: number;
   /** How many times the sweep resumed a stuck commit. */
   readonly resumes?: number;
   readonly updatedAt: string;

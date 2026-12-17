@@ -1,6 +1,5 @@
 import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
 import {
   acceptAll,
   auditActions,
@@ -9,6 +8,7 @@ import {
   startRoster,
   startSchedule,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { emailIndexPath, hashId } from './paths';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -22,7 +22,7 @@ export async function commitRows(
 ) {
   const r = await startRoster(w, rows, extra);
   expect(await acceptAll(w, r.importId)).toBe(0);
-  return commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId, ...confirm }, w.deps);
+  return commitRoster(w, r.importId, { ...confirm });
 }
 const pidOf = (w: World, email: string): string =>
   (w.db.at<{ pid: string }>(emailIndexPath(ORG, email)) as { pid: string }).pid;
@@ -35,7 +35,7 @@ async function withSchedule(): Promise<World> {
     lecture('1002', { 6: 'TTh', 7: '01:00 PM', 8: '02:15 PM', 5: '0023456' }),
   ]);
   await acceptAll(w, r.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   return w;
 }
 
@@ -66,7 +66,7 @@ it('pages the audit person IDs ten to an entry', async () => {
     ids.map((id, i) => lecture(String(3000 + i), { 5: id })),
   );
   await acceptAll(w, r.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   const hosts = w.db
     .under(`orgs/${ORG}/audit/`)
     .map((p) => w.db.at(p) as { action: string; subjectIds: string[]; after: { role: string } })
@@ -110,7 +110,7 @@ it('a person without an account yet is counted, not written', async () => {
         Promise.resolve({ value: { added: 0, changed: 0, unchanged: 0 }, audit: [], events: [] }),
     },
   };
-  const out = await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, deps);
+  const out = await commitRoster({ ...w, deps }, r.importId);
   expect(out.stats.skipped).toBe(1);
   expect(w.db.at(emailIndexPath(ORG, 'one@campus.test'))).toBeUndefined();
 });
@@ -135,7 +135,7 @@ it('a skipped roster person is not written', async () => {
     },
     w.deps,
   );
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   expect(w.db.at(emailIndexPath(ORG, 'one@campus.test'))).toBeDefined();
   expect(hashId('x', 'y')).toHaveLength(29);
 });

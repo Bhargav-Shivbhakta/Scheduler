@@ -13,8 +13,10 @@ import {
 } from './import-handlers';
 import {
   DUE_REMOVALS_SCHEDULE,
+  HOLD_SYNC_SCHEDULE,
   IMPORT_SWEEP_SCHEDULE,
   runDueRemovals,
+  runHoldSync,
   runImportSweep,
 } from './import-jobs';
 import { realDueSource, realImportDeps, realJobQuery } from './import-wiring';
@@ -69,4 +71,9 @@ export const importSweep = onSchedule(IMPORT_SWEEP_SCHEDULE, async () => {
 /** Finishes roster removals that waited for their term to start (T-46). */
 export const importDueRemovals = onSchedule(DUE_REMOVALS_SCHEDULE, async () => {
   await runDueRemovals(realImportDeps(), realDueSource(), new Date());
+});
+
+/** Holds raw import files that a legal hold covers, and releases the ones it no longer covers. */
+export const importObjectHolds = onSchedule(HOLD_SYNC_SCHEDULE, async () => {
+  await runHoldSync(realImportDeps(), new Date());
 });

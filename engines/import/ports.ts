@@ -25,6 +25,7 @@ export interface ImportTx {
     field: string,
     equals: string,
     limit: number,
+    afterId?: string,
   ): Promise<{ id: string; data: T }[]>;
   listMemberships(
     orgId: string,
@@ -49,7 +50,29 @@ export interface ImportRuntime {
 /** Private file storage under the organization's prefix. No client can read it. */
 export interface FileStore {
   /** Size and content type as stored, or undefined when there is no such object. */
-  stat(ref: string): Promise<{ readonly size: number; readonly contentType: string } | undefined>;
+  stat(
+    ref: string,
+  ): Promise<
+    | { readonly size: number; readonly contentType: string; readonly temporaryHold: boolean }
+    | undefined
+  >;
+  /**
+   * Sets or clears the object's temporary hold. Storage lifecycle rules and `remove` never delete
+   * an object under a temporary hold. A missing object is an error.
+   */
+  setHold(ref: string, on: boolean): Promise<void>;
+  /** One page of every object in the import bucket, oldest name first. */
+  list(
+    pageToken: string | null,
+    limit: number,
+  ): Promise<{
+    readonly objects: readonly {
+      readonly ref: string;
+      readonly createdAt: string;
+      readonly temporaryHold: boolean;
+    }[];
+    readonly next: string | null;
+  }>;
   read(ref: string): Promise<Uint8Array>;
   /** A V4 signed PUT URL for exactly this object: size and content type are fixed by the URL. */
   signUpload(
@@ -60,6 +83,7 @@ export interface FileStore {
       readonly expiresInSeconds: number;
     },
   ): Promise<string>;
+  /** Deletes the object. An object under a temporary hold is NOT deleted: this throws. */
   remove(ref: string): Promise<void>;
 }
 

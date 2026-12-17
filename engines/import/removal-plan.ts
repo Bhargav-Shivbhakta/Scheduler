@@ -22,7 +22,7 @@ export async function planRemovals(
   s: ImportScope,
   at: { orgId: string; unitId: string; termId: string },
   staged: readonly Staged[],
-): Promise<{ keys: string[]; previous: number }> {
+): Promise<{ keys: string[]; previous: number; added: number }> {
   const present = new Set((staged as readonly RosterPerson[]).map((p) => p.emailLower));
   const members = await s.tx.list<SourceDoc>(
     sourcesOf(at.orgId, at.unitId, at.termId),
@@ -33,5 +33,9 @@ export async function planRemovals(
   const keys = members.filter((m) => !present.has(m.data.emailLower)).map((m) => m.id);
   if (keys.length > MAX_REMOVALS)
     throw new ImportError('TOO_MANY_REMOVALS', 'Too many people would be removed.');
-  return { keys, previous: members.length };
+  const known = new Set(members.map((m) => m.data.emailLower));
+  const added = (staged as readonly RosterPerson[]).filter(
+    (p) => !p.skipped && !known.has(p.emailLower),
+  ).length;
+  return { keys, previous: members.length, added };
 }

@@ -1,7 +1,7 @@
 import { findFacultyIds } from './faculty-ids';
 import { findForbiddenFiles } from './forbidden-files';
 import { findForbiddenWords } from './forbidden-words';
-import { findMembershipPaths } from './membership-writes';
+import { findMembershipHelperWrites, findMembershipPaths } from './membership-writes';
 import type { RepoFile, Violation } from './types';
 
 /** design-system/ is a generated snapshot: only the scan-everything checks read it. */
@@ -12,7 +12,11 @@ export function runChecks(files: readonly RepoFile[]): Violation[] {
   for (const file of files) {
     for (const check of SCAN_EVERYTHING) out.push(...check(file));
     if (!file.path.startsWith('design-system/'))
-      out.push(...findForbiddenWords(file), ...findMembershipPaths(file));
+      out.push(
+        ...findForbiddenWords(file),
+        ...findMembershipPaths(file),
+        ...findMembershipHelperWrites(file),
+      );
   }
   return out;
 }

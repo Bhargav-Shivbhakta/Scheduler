@@ -47,11 +47,38 @@ export class FakeFiles implements FileStore {
     const f = this.files.get(ref);
     return f === undefined ? Promise.reject(new Error('NO_FILE')) : Promise.resolve(f);
   }
-  stat(ref: string): Promise<{ size: number; contentType: string } | undefined> {
+  /** Objects under a temporary hold: `remove` refuses them, as Cloud Storage does. */
+  readonly held = new Set<string>();
+  readonly created = new Map<string, string>();
+  stat(
+    ref: string,
+  ): Promise<{ size: number; contentType: string; temporaryHold: boolean } | undefined> {
     const f = this.files.get(ref);
     if (f === undefined) return Promise.resolve(undefined);
     const type = this.types.get(ref) ?? (f[0] === 0x50 && f[1] === 0x4b ? XLSX : 'text/csv');
-    return Promise.resolve({ size: f.length, contentType: type });
+    return Promise.resolve({
+      size: f.length,
+      contentType: type,
+      temporaryHold: this.held.has(ref),
+    });
+  }
+  setHold(ref: string, on: boolean): Promise<void> {
+    if (!this.files.has(ref)) return Promise.reject(new Error('NOT_FOUND'));
+    if (on) this.held.add(ref);
+    else this.held.delete(ref);
+    return Promise.resolve();
+  }
+  list(token: string | null, limit: number) {
+    const names = [...this.files.keys()].sort().filter((n) => token === null || n > token);
+    const page = names.slice(0, limit);
+    return Promise.resolve({
+      objects: page.map((ref) => ({
+        ref,
+        createdAt: this.created.get(ref) ?? '2027-01-10T12:00:00.000Z',
+        temporaryHold: this.held.has(ref),
+      })),
+      next: names.length > limit ? (page[page.length - 1] as string) : null,
+    });
   }
   signUpload(
     ref: string,
@@ -63,6 +90,7 @@ export class FakeFiles implements FileStore {
   }
   remove(ref: string): Promise<void> {
     if (this.failRemove) return Promise.reject(new Error('STORAGE_DOWN'));
+    if (this.held.has(ref)) return Promise.reject(new Error('OBJECT_HELD'));
     this.files.delete(ref);
     this.removed.push(ref);
     this.onRemove?.();

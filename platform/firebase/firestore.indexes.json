@@ -117,6 +117,10 @@
         {
           "fieldPath": "expiresAt",
           "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "deferredUntil",
+          "order": "ASCENDING"
         }
       ]
     },
@@ -131,6 +135,10 @@
         {
           "fieldPath": "fileRef",
           "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "deferredUntil",
+          "order": "ASCENDING"
         }
       ]
     },
@@ -144,6 +152,10 @@
         },
         {
           "fieldPath": "updatedAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "deferredUntil",
           "order": "ASCENDING"
         }
       ]

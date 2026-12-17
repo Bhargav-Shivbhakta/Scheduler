@@ -29,8 +29,12 @@ function importTx(t: FirestoreDocTx) {
     set: (path: string, data: object) => t.set(path, data),
     delete: (path: string) => t.delete(path),
     list: (path: string, limit: number) => t.listPage(path, { limit }),
-    listWhere: (path: string, field: string, equals: string, limit: number) =>
-      t.listPage(path, { where: { field, equals }, limit }),
+    listWhere: (path: string, field: string, equals: string, limit: number, afterId?: string) =>
+      t.listPage(path, {
+        where: { field, equals },
+        limit,
+        ...(afterId === undefined ? {} : { afterId }),
+      }),
     listMemberships: (orgId: string, pid: string) => t.listMemberships(orgId, pid),
   } as never;
 }
@@ -91,6 +95,7 @@ export function realJobQuery(): JobQuery {
         .collectionGroup('imports')
         .where('status', '==', q.status)
         .where(q.field, q.op, q.value)
+        .where('deferredUntil', '<=', q.notDeferredAt)
         .limit(q.limit)
         .get();
       return snap.docs.map((d) => d.ref.path);
@@ -111,23 +116,33 @@ export function realHoldsSource(): HoldsSource {
 }
 
 const DUE = /^orgs\/([^/]+)\/units\/([^/]+)\/removalsDue\/[^/]+$/;
-/** Parked removals whose term has started: one query on `dueOn` (single-field exemption). */
+/** Parked removals whose term has started: `dueOn <= today`, ordered, a page at a time. */
 export function realDueSource(): DueSource {
   const db = database();
   return {
-    async due(todayIso, limit) {
-      const snap = await db
+    async due(todayIso, limit, after) {
+      const base = db
         .collectionGroup('removalsDue')
         .where('dueOn', '<=', todayIso)
-        .limit(limit)
-        .get();
-      return snap.docs.flatMap((d) => {
+        .orderBy('dueOn')
+        .orderBy(FieldPath.documentId());
+      const [dueOn, path] = after === null ? [] : after.split('|');
+      const query =
+        dueOn === undefined || path === undefined ? base : base.startAfter(dueOn, db.doc(path));
+      const snap = await query.limit(limit).get();
+      const terms = snap.docs.flatMap((d) => {
         const m = DUE.exec(d.ref.path);
         const termId = d.data()['termId'];
         return m === null || typeof termId !== 'string'
           ? []
           : [{ orgId: m[1] as string, unitId: m[2] as string, termId }];
       });
+      const last = snap.docs[snap.docs.length - 1];
+      const next =
+        snap.docs.length < limit || last === undefined
+          ? null
+          : `${String(last.data()['dueOn'])}|${last.ref.path}`;
+      return { terms, next };
     },
   };
 }

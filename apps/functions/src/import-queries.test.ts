@@ -10,6 +10,7 @@ interface Row {
   readonly expiresAt: string | null;
   readonly fileRef: string | null;
   readonly updatedAt: string;
+  readonly deferredUntil: string;
 }
 const path = (n: string) => `orgs/o1/units/u1/imports/${n}`;
 
@@ -25,6 +26,7 @@ class FakeStore implements JobStore {
         const v = r[q.field];
         return v !== null && (q.op === '<' ? v < q.value : v > q.value);
       })
+      .filter((r) => r.deferredUntil <= q.notDeferredAt)
       .sort((a, b) => a.path.localeCompare(b.path));
     return Promise.resolve(hit.slice(0, q.limit).map((r) => r.path));
   }
@@ -35,6 +37,7 @@ const finished = (i: number): Row => ({
   expiresAt: null,
   fileRef: null,
   updatedAt: '2027-01-01T00:00:00.000Z',
+  deferredUntil: '',
 });
 const NOW = '2027-03-01T00:00:00.000Z';
 
@@ -68,8 +71,8 @@ it('[R-IMP-019] left-over files and stuck commits are found the same way, each b
   const fresh: Row = { ...stuck, path: path('fresh'), updatedAt: '2027-03-01T00:00:00.000Z' };
   const rows = [...Array.from({ length: 250 }, (_, i) => finished(i)), left, stuck, fresh];
   const q = jobQuery(new FakeStore(rows));
-  expect((await q.filesLeft(200)).map((r) => r.importId)).toEqual(['left']);
-  expect((await q.stuck('2027-02-15T00:00:00.000Z', 200)).map((r) => r.importId)).toEqual([
+  expect((await q.filesLeft(NOW, 200)).map((r) => r.importId)).toEqual(['left']);
+  expect((await q.stuck('2027-02-15T00:00:00.000Z', NOW, 200)).map((r) => r.importId)).toEqual([
     'stuck',
   ]);
 });
@@ -108,4 +111,25 @@ it('[R-IMP-019] the sweep over finished jobs only finds nothing to do', async ()
     resumed: 0,
     failed: 0,
   });
+});
+
+it('[R-IMP-019] more than 200 held or blocked jobs never hide a job that can be swept', async () => {
+  const later = '2027-03-02T00:00:00.000Z';
+  const blocked = (i: number): Row => ({
+    ...finished(i),
+    path: path(`b${String(i).padStart(4, '0')}`),
+    status: 'review',
+    expiresAt: '2027-02-01T00:00:00.000Z',
+    deferredUntil: later,
+  });
+  const free: Row = { ...blocked(0), path: path('zzz'), deferredUntil: '' };
+  const rows = [...Array.from({ length: 300 }, (_, i) => blocked(i)), free];
+  const found = await jobQuery(new FakeStore(rows)).expired(NOW, 200);
+  expect(found.map((r) => r.importId)).toEqual(['zzz']);
+  const files = rows.map((r) => ({ ...r, status: 'committed', fileRef: 'orgs/o1/imports/u1/f' }));
+  expect(await jobQuery(new FakeStore(files)).filesLeft(NOW, 200)).toHaveLength(1);
+  const stuck = rows.map((r) => ({ ...r, status: 'committing' }));
+  expect(
+    await jobQuery(new FakeStore(stuck)).stuck('2027-04-01T00:00:00.000Z', NOW, 200),
+  ).toHaveLength(1);
 });

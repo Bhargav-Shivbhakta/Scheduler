@@ -22,12 +22,15 @@ export const ABANDON_DAYS = 7;
 export const MAX_REMOVALS = 2_000;
 /** Second confirmation when removals exceed 10% of the roster or 20 people. */
 export const REMOVAL_PERCENT = 10;
+/** A roster commit that adds more than this many people, or over half the roster, needs the typed count (T-61 (2)). */
+export const ADDITION_COUNT = 25;
+export const ADDITION_PERCENT = 50;
 export const REMOVAL_COUNT = 20;
 export const PURGE_DOCS_PER_TX = 400;
 export const MAX_TERMS = 100;
 export const MAX_BUSY_BLOCKS = 300;
 export const SUBJECTS_PER_ENTRY = 10;
 export const IMPORT_CATEGORY = 'imports';
-export const MAX_ENROLLMENTS = 500;
+export const ENROLLMENT_PAGE = 100;
 /** Retention category of a worker's own enrollment record (T-54 (14)); the org's schedule gives its days. */
 export const ENROLLMENT_CATEGORY = 'enrollment';

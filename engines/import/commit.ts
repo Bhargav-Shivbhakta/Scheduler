@@ -9,6 +9,7 @@ import { destroyFile } from './destroy';
 import { ImportError, invalid } from './errors';
 import { finalStep, purgeStaging } from './commit-final';
 import { loadJob, requireStatus, saveJob } from './job';
+import { requireAdditionConfirmation } from './commit-additions';
 import { REMOVAL_COUNT, REMOVAL_PERCENT, REMOVALS_PER_STEP } from './limits';
 import { requireId } from './paths';
 import type { ImportDeps } from './ports';
@@ -21,6 +22,10 @@ export interface CommitInput {
   /** The admin types the number of people who will lose access (0 or more). */
   readonly confirmRemovals?: number;
   readonly confirmRemovalsAgain?: boolean;
+  /** A roster commit needs the admin to tick the attestation (ATTESTATION_TEXT). */
+  readonly attestStudentEmployees?: boolean;
+  /** The typed number of people being added, when it is over the threshold. */
+  readonly confirmAdditions?: number;
 }
 
 export interface CommitResult {
@@ -133,6 +138,7 @@ async function begin(
     if (job.issues.some((i) => i.status === 'open' && i.severity !== 'info'))
       throw new ImportError('OPEN_ISSUES', 'Fix or accept every issue before committing.');
     requireRemovalConfirmation(job, input);
+    await requireAdditionConfirmation(s, ctx, at, job, input);
     const next = { ...job, status: 'committing' as const };
     saveJob(s, at.importId, next, ctx.pid);
     return next;

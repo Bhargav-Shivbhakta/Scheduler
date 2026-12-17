@@ -41,3 +41,26 @@ it('[R-IMP-014] a missing, slow or wrong lifecycle rule fails the check', () => 
 it('[R-IMP-014] open access fails the check', () => {
   expect(bucketProblems({ ...committed, iamConfiguration: {} })).toHaveLength(2);
 });
+
+it('[R-IMP-014] CORS must exist, name https app origins only, allow PUT only and two headers only', () => {
+  const rule = (o: Partial<NonNullable<BucketFacts['cors']>[number]>) => ({
+    cors: [{ ...committed.cors?.[0], ...o }],
+  });
+  expect(bucketProblems({ ...committed, cors: undefined })).toHaveLength(1);
+  expect(bucketProblems({ ...committed, cors: [] })).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ origin: ['*'] }) })).toHaveLength(1);
+  expect(
+    bucketProblems({ ...committed, ...rule({ origin: ['https://*.example.edu'] }) }),
+  ).toHaveLength(1);
+  expect(
+    bucketProblems({ ...committed, ...rule({ origin: ['http://app.example.edu'] }) }),
+  ).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ origin: [] }) })).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ method: ['PUT', 'GET'] }) })).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ method: [] }) })).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ method: ['put'] }) })).toEqual([]);
+  expect(
+    bucketProblems({ ...committed, ...rule({ responseHeader: ['Authorization'] }) }),
+  ).toHaveLength(1);
+  expect(bucketProblems({ ...committed, ...rule({ responseHeader: undefined }) })).toEqual([]);
+});

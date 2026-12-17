@@ -1,5 +1,6 @@
 import { csvOf, put, ROSTER_HEADER, SCHEDULE_HEADER, sched } from './fixtures.fakes';
 import { applyFix } from './fix';
+import { commitImport } from './commit';
 import { listIssues } from './issues';
 import { startImport } from './start';
 import type { StartResult } from './start';
@@ -122,3 +123,20 @@ export const auditActions = (w: World): string[] =>
     .under(`orgs/${ORG}/audit/`)
     .map((p) => (w.db.at(p) as { action: string }).action)
     .sort();
+
+/** Commits an import with the roster attestation and the typed add count already given. */
+export async function commitRoster(
+  w: World,
+  importId: string,
+  extra: Record<string, unknown> = {},
+) {
+  const job = w.db.at<{ additions?: number }>(`${UNIT_PATH}/imports/${importId}`);
+  const input = {
+    unitPath: UNIT_PATH,
+    importId,
+    attestStudentEmployees: true,
+    confirmAdditions: job?.additions ?? 0,
+    ...extra,
+  };
+  return commitImport(w.admin, input, w.deps);
+}

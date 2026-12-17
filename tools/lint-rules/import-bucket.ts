@@ -14,6 +14,11 @@ export interface BucketFacts {
       readonly condition?: { readonly age?: number };
     }[];
   };
+  readonly cors?: readonly {
+    readonly origin?: readonly string[];
+    readonly method?: readonly string[];
+    readonly responseHeader?: readonly string[];
+  }[];
   readonly iamConfiguration?: {
     readonly uniformBucketLevelAccess?: { readonly enabled?: boolean };
     readonly publicAccessPrevention?: string;
@@ -21,6 +26,25 @@ export interface BucketFacts {
 }
 
 export const MAX_LIFECYCLE_DAYS = 7;
+const CORS_HEADERS = new Set(['content-type', 'x-goog-content-length-range']);
+
+/** Browser uploads need CORS; it must name the app's own origins, allow PUT only, and no other headers (T-61). */
+function corsProblems(cors: BucketFacts['cors']): string[] {
+  if (cors === undefined || cors.length === 0)
+    return ['a CORS rule for the app origins is required'];
+  const problems: string[] = [];
+  for (const rule of cors) {
+    const origins = rule.origin ?? [];
+    if (origins.length === 0 || origins.some((o) => !o.startsWith('https://') || o.includes('*')))
+      problems.push("CORS origins must be the app's https origins, never a wildcard");
+    const methods = rule.method ?? [];
+    if (methods.length === 0 || methods.some((m) => m.toUpperCase() !== 'PUT'))
+      problems.push('CORS methods must be PUT only');
+    if ((rule.responseHeader ?? []).some((h) => !CORS_HEADERS.has(h.toLowerCase())))
+      problems.push('CORS headers must be Content-Type and x-goog-content-length-range only');
+  }
+  return problems;
+}
 
 export function bucketProblems(bucket: BucketFacts): string[] {
   const problems: string[] = [];
@@ -41,5 +65,5 @@ export function bucketProblems(bucket: BucketFacts): string[] {
     problems.push('uniform bucket-level access must be on');
   if (bucket.iamConfiguration?.publicAccessPrevention !== 'enforced')
     problems.push('public access prevention must be enforced');
-  return problems;
+  return [...problems, ...corsProblems(bucket.cors)];
 }

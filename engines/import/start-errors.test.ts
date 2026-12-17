@@ -118,3 +118,63 @@ it('[R-IMP-014] someone who is not a unit admin cannot make the engine delete a 
   expect(await code(startImport(host, input, w.deps))).toBe('NOT_AUTHORIZED');
   expect(w.files.files.size).toBe(1);
 });
+
+it('[R-IMP-014] a request with a bad unit path still deletes the uploads of a unit the caller administers', async () => {
+  const w = worldWithDirectory();
+  const fileRef = put(w.files, good(), 'up5');
+  const input = { unitPath: 'nonsense', kind: 'schedule', fileRef, termId: TERM_ID, term: TERM };
+  expect(await code(startImport(w.admin, input, w.deps))).not.toBe('none');
+  expect(w.files.files.size).toBe(0);
+  expect(records(w)).toHaveLength(1);
+});
+it('[R-IMP-014] an upload under a unit the caller does not administer is never deleted', async () => {
+  const w = worldWithDirectory();
+  const mine = put(w.files, good(), 'up6');
+  const theirs = `orgs/${ORG}/imports/u2/up7`;
+  w.files.files.set(theirs, good());
+  const input = {
+    unitPath: UNIT_PATH,
+    kind: 'schedule',
+    fileRef: mine,
+    hostsFileRef: theirs,
+    termId: '../x',
+    term: TERM,
+  };
+  expect(await code(startImport(w.admin, input, w.deps))).toBe('INVALID_INPUT');
+  expect(w.files.files.has(mine)).toBe(false);
+  expect(w.files.files.has(theirs)).toBe(true);
+});
+it('[R-IMP-014] a request that is not an object, or names no valid upload, deletes nothing and fails plainly', async () => {
+  const w = worldWithDirectory();
+  put(w.files, good(), 'up8');
+  for (const raw of [
+    null,
+    'x',
+    { unitPath: UNIT_PATH, fileRef: 5, hostsFileRef: 'orgs/o1/imports/u1/../x' },
+  ])
+    expect(await code(startImport(w.admin, raw, w.deps))).not.toBe('none');
+  expect(w.files.files.size).toBe(1);
+});
+
+it('[R-IMP-014] a failed destruction-record write never hides the error or stops the other files being deleted', async () => {
+  const w = worldWithDirectory();
+  const fileRef = put(w.files, new Uint8Array([97, 0, 98]), 'up9');
+  const hostsFileRef = hostsFile(w);
+  let calls = 0;
+  const inner = w.deps.runtime;
+  const runtime = {
+    transact: <T>(fn: Parameters<typeof inner.transact<T>>[0]): Promise<T> =>
+      ++calls === 1 ? inner.transact(fn) : Promise.reject(new Error('STORE_DOWN')),
+  };
+  const input = {
+    unitPath: UNIT_PATH,
+    kind: 'schedule',
+    fileRef,
+    hostsFileRef,
+    termId: TERM_ID,
+    term: TERM,
+  };
+  expect(await code(startImport(w.admin, input, { ...w.deps, runtime }))).toBe('BAD_FILE');
+  expect(w.files.files.size).toBe(0);
+  expect(records(w)).toEqual([]);
+});

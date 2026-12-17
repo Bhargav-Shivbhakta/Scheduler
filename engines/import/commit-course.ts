@@ -79,6 +79,7 @@ function offeringDoc(
   at: string,
 ) {
   const roomText = row.room;
+  const noEvents = row.noEvents || existing?.['noEvents'] === true;
   return {
     ...existing,
     orgId: job.orgId,
@@ -95,7 +96,9 @@ function offeringDoc(
     locationId: roomText === null ? null : hashId('l', roomText.toLowerCase()),
     enrollment: row.enrollment,
     mode: row.online ? 'online' : 'in_person',
-    noEvents: row.noEvents || existing?.['noEvents'] === true,
+    noEvents,
+    /** No host yet (an accepted unmatched instructor): no event can be made until one is set. */
+    hostsPending: hostIds.length === 0 && !noEvents,
     updatedAt: at,
     updatedBy: 'system',
   };

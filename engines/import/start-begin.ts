@@ -31,10 +31,12 @@ function newJob(s: ImportScope, ctx: Ctx, p: Pre): JobDoc {
     issues: [],
     removalKeys: [],
     previousRoster: 0,
+    additions: 0,
     commit: { next: 0, added: 0, changed: 0, unchanged: 0, removed: 0, skipped: 0, unmatched: 0 },
     refusal: null,
     createdAt: at.toISOString(),
     expiresAt: new Date(at.getTime() + ABANDON_DAYS * 86_400_000).toISOString(),
+    deferredUntil: '',
     updatedAt: at.toISOString(),
     updatedBy: ctx.pid,
   };
@@ -110,7 +112,7 @@ async function accept(
   const plan =
     kind === 'roster'
       ? await planRemovals(s, { orgId, unitId, termId }, out.staged)
-      : { keys: [], previous: 0 };
+      : { keys: [], previous: 0, added: 0 };
   const counts = countsOf(kind, out);
   saveNew(s, importId, {
     ...base,
@@ -119,6 +121,7 @@ async function accept(
     issues: out.issues,
     removalKeys: plan.keys,
     previousRoster: plan.previous,
+    additions: plan.added,
   });
   await audit(s, orgId, {
     actorId: ctx.pid,

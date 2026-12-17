@@ -1,3 +1,4 @@
+import { releaseForDeletion } from './object-holds';
 import { jobPath, destructionPath } from './paths';
 import type { ImportDeps } from './ports';
 import type { JobDoc } from './types';
@@ -21,6 +22,7 @@ export async function destroyFile(
     return job?.fileRef ?? null;
   });
   if (ref === null) return;
+  await releaseForDeletion(deps, { orgId, unitId }, ref);
   await deps.files.remove(ref);
   await deps.runtime.transact(async (s) => {
     const job = await s.tx.get<JobDoc>(jobPath(orgId, unitId, importId));

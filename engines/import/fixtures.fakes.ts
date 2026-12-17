@@ -74,10 +74,23 @@ export interface XlsxOptions {
   /** Cells at these "row,col" positions get a formula (cached value included). */
   readonly formulas?: readonly string[];
   readonly inline?: boolean;
+  /** Cells at these "row,col" positions are Excel dates: the text is a serial number, style 1 is a date. */
+  readonly dates?: readonly string[];
+  /** Custom number format for style 1 (default: built-in format 14). */
+  readonly dateFormat?: string;
   readonly extraParts?: Record<string, string>;
   readonly method?: number;
   /** Part names left out of the archive. */
   readonly omit?: readonly string[];
+}
+
+function stylesXml(format: string | undefined): string {
+  const fmt =
+    format === undefined
+      ? '<numFmts count="0"/>'
+      : `<numFmts count="1"><numFmt numFmtId="164" formatCode="${format}"/></numFmts>`;
+  const id = format === undefined ? 14 : 164;
+  return `<?xml version="1.0"?><styleSheet>${fmt}<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="${id}"/></cellXfs></styleSheet>`;
 }
 
 /** A minimal generated workbook: one sheet, shared strings, optional formula cells. */
@@ -88,6 +101,7 @@ export function xlsxOf(rows: readonly (readonly string[])[], o: XlsxOptions = {}
       .map((text, ci) => {
         const ref = `${letters(ci)}${ri + 1}`;
         if (o.formulas?.includes(`${ri},${ci}`)) return `<c r="${ref}"><f>1+1</f><v>2</v></c>`;
+        if (o.dates?.includes(`${ri},${ci}`)) return `<c r="${ref}" s="1"><v>${text}</v></c>`;
         if (text === '') return `<c r="${ref}"/>`;
         if (o.inline === true)
           return `<c r="${ref}" t="inlineStr"><is><t>${esc(text)}</t></is></c>`;
@@ -102,6 +116,7 @@ export function xlsxOf(rows: readonly (readonly string[])[], o: XlsxOptions = {}
     'xl/workbook.xml': '<workbook/>',
     'xl/worksheets/sheet1.xml': sheet,
     'xl/sharedStrings.xml': strings,
+    ...(o.dates === undefined ? {} : { 'xl/styles.xml': stylesXml(o.dateFormat) }),
     ...o.extraParts,
   };
   const kept = Object.fromEntries(

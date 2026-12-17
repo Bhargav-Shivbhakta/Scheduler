@@ -12,6 +12,7 @@ import {
   startSchedule,
   TERM_ID,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import { listIssues } from './issues';
 import { offeringIdOf } from './commit-course';
@@ -83,7 +84,7 @@ it('writes an in-person lecture with no room and an ONLINE one with no location'
     lecture('2', { 9: 'ONLINE', 10: '10' }),
   ]);
   await acceptAll(w, r.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  await commitRoster(w, r.importId);
   expect(w.db.at(`${UNIT_PATH}/offerings/${offeringIdOf(TERM_ID, 'c|2')}`)).toMatchObject({
     locationId: null,
     mode: 'online',
@@ -118,7 +119,7 @@ it('skips a roster step whose people were all skipped', async () => {
     { unitPath: UNIT_PATH, importId: r.importId, issueId: issue.id, fix: { type: 'skip_row' } },
     w.deps,
   );
-  const out = await commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId }, w.deps);
+  const out = await commitRoster(w, r.importId);
   expect(out.stats).toMatchObject({ added: 0, skipped: 0 });
 });
 it('records identity audit entries that carry no before or after', async () => {

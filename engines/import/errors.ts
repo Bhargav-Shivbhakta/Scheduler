@@ -13,7 +13,9 @@ export type ImportErrorCode =
   | 'OPEN_ISSUES'
   | 'REMOVALS_NOT_CONFIRMED'
   | 'SECOND_CONFIRMATION_REQUIRED'
-  | 'TOO_MANY_REMOVALS';
+  | 'TOO_MANY_REMOVALS'
+  | 'ATTESTATION_REQUIRED'
+  | 'ADDITIONS_NOT_CONFIRMED';
 
 /** A typed import failure; the message is a plain sentence and never carries file contents. */
 export class ImportError extends Error {

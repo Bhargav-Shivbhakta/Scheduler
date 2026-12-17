@@ -11,6 +11,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'orgId',
   'orgPath',
   'from',
+  'failures',
   'personId',
   'status',
   'category',

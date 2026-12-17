@@ -1,7 +1,13 @@
 import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
-import { commitImport } from './commit';
-import { acceptAll, person, startRoster, TERM_ID, worldWithDirectory } from './flow.helpers.fakes';
+import {
+  acceptAll,
+  person,
+  startRoster,
+  TERM_ID,
+  worldWithDirectory,
+  commitRoster,
+} from './flow.helpers.fakes';
 import { emailIndexPath, emailKey, personPath, removalPath, sourcePath } from './paths';
 import { previewRemovals } from './preview';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -27,11 +33,7 @@ const code = async (p: Promise<unknown>): Promise<string> => {
 async function roster(w: World, list: string[], confirm: Record<string, unknown> = {}) {
   const r = await startRoster(w, rowsOf(list));
   await acceptAll(w, r.importId);
-  const out = await commitImport(
-    w.admin,
-    { unitPath: UNIT_PATH, importId: r.importId, ...confirm },
-    w.deps,
-  );
+  const out = await commitRoster(w, r.importId, { ...confirm });
   return { r, out };
 }
 const running = (): World => {
@@ -50,8 +52,7 @@ it('shows who would lose access and needs the typed count before anyone does', a
     needsSecondConfirmation: true,
     people: [{ personId: pid(w, 'b@campus.test'), displayName: 'Test b' }],
   });
-  const commit = (extra: object) =>
-    commitImport(w.admin, { unitPath: UNIT_PATH, importId: r.importId, ...extra }, w.deps);
+  const commit = (extra: object) => commitRoster(w, r.importId, { ...extra });
   expect(await code(commit({}))).toBe('REMOVALS_NOT_CONFIRMED');
   expect(await code(commit({ confirmRemovals: 2 }))).toBe('REMOVALS_NOT_CONFIRMED');
   expect(membership(w, 'b@campus.test').active).toBe(true);
@@ -161,15 +162,9 @@ it('asks for a second confirmation over 20 people, or over 10% of the roster', a
     count: 21,
     needsSecondConfirmation: true,
   });
-  expect(
-    await code(
-      commitImport(
-        big.admin,
-        { unitPath: UNIT_PATH, importId: r21.importId, confirmRemovals: 21 },
-        big.deps,
-      ),
-    ),
-  ).toBe('SECOND_CONFIRMATION_REQUIRED');
+  expect(await code(commitRoster(big, r21.importId, { confirmRemovals: 21 }))).toBe(
+    'SECOND_CONFIRMATION_REQUIRED',
+  );
 });
 it('a removal needs no confirmation when nobody is removed', async () => {
   const w = running();

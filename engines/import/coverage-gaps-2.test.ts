@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { sweepImports } from './cleanup';
 import type { JobQuery } from './cleanup';
-import { commitImport } from './commit';
 import { applyFix } from './fix';
 import { csvOf, put, SCHEDULE_HEADER } from './fixtures.fakes';
 import {
@@ -13,6 +12,7 @@ import {
   startRoster,
   startSchedule,
   worldWithDirectory,
+  commitRoster,
 } from './flow.helpers.fakes';
 import type { World } from './testing.fakes';
 import { listIssues } from './issues';
@@ -78,7 +78,7 @@ it('[R-IMP-013] the removal preview skips a person whose records are gone', asyn
   const rows = [...person('A', 'a@campus.test'), ...person('B', 'b@campus.test')];
   const first = await startRoster(w, rows);
   await acceptAll(w, first.importId);
-  await commitImport(w.admin, { unitPath: UNIT_PATH, importId: first.importId }, w.deps);
+  await commitRoster(w, first.importId);
   const again = await startRoster(w, person('A', 'a@campus.test'));
   const pid = (w.db.at<{ pid: string }>(emailIndexPath(ORG, 'b@campus.test')) as { pid: string })
     .pid;
