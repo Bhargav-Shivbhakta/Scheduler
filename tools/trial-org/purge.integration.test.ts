@@ -40,8 +40,27 @@ class FakePort implements PurgePort {
   legalHold() {
     return this.hold ? Promise.resolve(true) : Promise.resolve(false);
   }
-  deleteTenantData() {
-    return Promise.resolve({ authUsers: 4, tokens: 6, objects: 0 });
+  readonly deletedUids: (readonly string[])[] = [];
+  readonly deletedSends: (readonly string[])[] = [];
+  authUidsOf() {
+    return Promise.resolve(['u-1', 'u-2', 'u-3', 'u-4']);
+  }
+  deleteAuthUsers(uids: readonly string[]) {
+    this.deletedUids.push(uids);
+    return Promise.resolve(uids.length);
+  }
+  allowHmacs() {
+    return Promise.resolve(['h1', 'h2']);
+  }
+  deleteLinkSends(hmacs: readonly string[]) {
+    this.deletedSends.push(hmacs);
+    return Promise.resolve(hmacs.length);
+  }
+  countDevices() {
+    return Promise.resolve(6);
+  }
+  deleteObjects() {
+    return Promise.resolve(2);
   }
   writeDestruction(_id: string, record: Record<string, number | string>) {
     this.written.push(record);
@@ -56,7 +75,6 @@ const sizes = {
   'orgs/sdsu-trial/people': 4,
   'orgs/sdsu-trial/audit': PAGE * 2 + 5,
   'orgs/sdsu-trial/outbox': PAGE,
-  'system/trialLinkSends': 7,
 };
 const run = (p: PurgePort, extra = {}) =>
   purgeTrialOrg(p, {
@@ -83,10 +101,14 @@ it('[R-PRV-033] deletes every collection in pages of 300, the tenant data and th
     people: 4,
     audit: PAGE * 2 + 5,
     outbox: PAGE,
-    trialLinkSends: 7,
+    linkSends: 2,
     authUsers: 4,
-    tokens: 6,
+    devices: 6,
+    objects: 2,
   });
+  // Only this org's own Auth users and link-send records are deleted, never the whole tenant.
+  expect(p.deletedUids).toEqual([['u-1', 'u-2', 'u-3', 'u-4']]);
+  expect(p.deletedSends).toEqual([['h1', 'h2']]);
   expect([...p.left.values()].every((v) => v === 0)).toBe(true);
   expect(p.orgDeleted).toBe(true);
   expect(p.written).toHaveLength(Object.keys(counts).length);

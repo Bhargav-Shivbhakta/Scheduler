@@ -58,7 +58,6 @@ const TRIAL_MESSAGES: Record<TrialRefusalCode, string> = {
   TRIAL_GATE_INCOMPLETE: 'The trial gate is not complete.',
   OWNER_ONLY_WORKER: 'The owner may take part only as an ISA.',
   NOT_TRIAL_ORG: 'This is only for trial organizations.',
-  MFA_ENROLL_REQUIRED: 'Set up your phone as a second step to sign in with this role.',
 };
 
 function exactKeys(data: unknown, keys: readonly string[]): Record<string, unknown> {

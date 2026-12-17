@@ -113,7 +113,10 @@ export function makeWorld(): World {
     afterCommit: (fn) => void hooks.push(fn),
     now: () => new Date(Date.parse(T0) + offset),
     newId: () => `id${String(++n).padStart(3, '0')}`,
+    ownerPepper: 'fake-owner-pepper',
   };
+  // The owner list must exist or every non-worker grant is refused (fails closed, R-ACC-023).
+  store.seed('system/platformOwners', { uids: [], testerEmailHmacs: ['not-anyone'] });
   const run = async <T>(fn: (d: IdentityDeps) => Promise<T>): Promise<T> => {
     try {
       const result = await fn(deps);

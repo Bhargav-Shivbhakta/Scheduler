@@ -70,10 +70,14 @@ jobs:
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
       # Runtime settings for the functions (read from the .env file for this project at deploy time).
       - name: Write the functions environment
+        env:
+          TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+          TRIAL_ORG_ID: ${{ vars.TRIAL_ORG_ID }}
         run: |
           {
             echo "QUARTERS_ENV=staging"
-            echo "TRIAL_TENANT_ID=${{ vars.TRIAL_TENANT_ID }}"
+            echo "TRIAL_TENANT_ID=${TRIAL_TENANT_ID}"
+            echo "TRIAL_ORG_ID=${TRIAL_ORG_ID}"
           } > "apps/functions/.env.${PROJECT_ID}"
       # Every predeploy runs tools/deploy/require-target.mjs first. No hosting target is listed.
       - name: Deploy functions, rules and indexes to staging

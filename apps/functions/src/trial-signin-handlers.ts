@@ -5,8 +5,9 @@ import {
   type RuntimeEnv,
   type SignInDecision,
   type TrialSignInEvent,
+  TrialRefusal,
 } from '@scheduler/engine-identity';
-import { writeTrail } from './audit-trail';
+import { writeTrail, type HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
 
 /** The only project the trial may run in (P-65); production is never on this list. */
@@ -19,14 +20,32 @@ export interface TrialSignInRuntime {
   readonly tenantId: string;
   readonly quartersEnv: string;
   readonly projectId: string;
+  /** `TRIAL_ORG_ID`: when set, the tenant must resolve to exactly this org. */
+  readonly orgId?: string;
 }
 
 /** `beforeEmailSent`: nothing is sent unless this returns (R-SEC-063, R-SEC-064). */
 // @rule R-SEC-063
 export function trialEmailSend(event: EmailSendEvent, t: TrialSignInRuntime): Promise<void> {
-  return t.runtime.transact((deps) =>
-    checkEmailSend(event, { tx: deps.tx, now: deps.now, pepper: t.pepper, tenantId: t.tenantId }),
-  );
+  return t.runtime.transact(async (deps) => {
+    if (t.tenantId !== '' && event.tenantId === t.tenantId) await requireStaging(deps, t);
+    await checkEmailSend(event, {
+      tx: deps.tx,
+      now: deps.now,
+      pepper: t.pepper,
+      tenantId: t.tenantId,
+    });
+  });
+}
+
+/** No link is sent unless this runtime, this project and `system/environment` all say staging. */
+async function requireStaging(deps: HandlerDeps, t: TrialSignInRuntime): Promise<void> {
+  const doc = await deps.tx.get<{ kind?: unknown }>('system/environment');
+  const ok =
+    t.quartersEnv === 'staging' &&
+    STAGING_PROJECTS.includes(t.projectId) &&
+    doc?.kind === 'staging';
+  if (!ok) throw new TrialRefusal('ORG_INACTIVE');
 }
 
 /** `beforeUserSignedIn` for the trial tenant; the first binding is audited (R-SEC-004). */
@@ -43,7 +62,11 @@ export function trialSignIn(
       stagingProjects: STAGING_PROJECTS,
       environmentKind: typeof doc?.kind === 'string' ? doc.kind : undefined,
     };
-    const decision = await beforeTrialSignIn(event, { pepper: t.pepper, env }, deps);
+    const decision = await beforeTrialSignIn(
+      event,
+      { pepper: t.pepper, env, ...(t.orgId === undefined ? {} : { orgId: t.orgId }) },
+      deps,
+    );
     await writeTrail(deps, decision.orgId, { audit: decision.audit, events: [] });
     return decision;
   });

@@ -13,7 +13,7 @@ const code = (name: string): string =>
 it('[R-PRV-033] only the trial-admin workflow names the trial org or its tool; no other workflow can purge it', () => {
   for (const name of readdirSync(DIR)) {
     if (name === 'trial-admin.yml') continue;
-    expect(code(name), name).not.toMatch(/sdsu-trial|trial-org\/cli|TRIAL_ORG_ID|DELETE SDSU/);
+    expect(code(name), name).not.toMatch(/sdsu-trial|trial-org\/cli|DELETE SDSU/);
   }
 });
 
@@ -32,7 +32,10 @@ it('[R-SEC-067] trial-admin signs in with Workload Identity, has no key or secre
   const text = code('trial-admin.yml');
   expect(text).toMatch(/uses:\s*google-github-actions\/auth@[0-9a-f]{40}\s/);
   expect(text).toContain('workload_identity_provider: ${{ vars.WIF_PROVIDER }}');
-  expect(text).not.toMatch(/credentials_json|FIREBASE_TOKEN|\$\{\{\s*secrets\./);
+  expect(text).not.toMatch(/credentials_json|FIREBASE_TOKEN/);
+  // Only the two environment secrets of staging-admin; nothing else may come from `secrets`.
+  const used = [...text.matchAll(/\$\{\{\s*secrets\.(\w+)/g)].map((m) => m[1]);
+  expect(used.sort()).toEqual(['PLATFORM_OWNER_SDSU_EMAIL', 'TRIAL_LINK_PEPPER']);
   const run = text.slice(text.indexOf('run: |'));
   expect(run).not.toContain('${{');
   expect(text).toMatch(/CONFIRM: \$\{\{ inputs\.confirm \}\}/);
@@ -42,4 +45,23 @@ it('[R-PRV-033] the tool takes the confirm text from the environment, defaults t
   const cli = readFileSync(new URL('../trial-org/cli.ts', import.meta.url), 'utf8');
   expect(cli).toContain("env['CONFIRM'] ?? ''");
   expect(cli).toContain('productionRefusals(guardEnv)');
+});
+
+it('[R-SEC-066] the staging check refuses a build that points at another project or turns Microsoft sign-in on', () => {
+  const check = readFileSync(
+    new URL('../../apps/web/scripts/check-staging.ts', import.meta.url),
+    'utf8',
+  );
+  expect(check).toContain("url.includes('scheduler-9f248')");
+  expect(check).toContain('VITE_TRIAL_MICROSOFT');
+});
+
+it('[R-SEC-067] workflows pass the trial tenant ID only as an environment variable, never inside a shell script', () => {
+  for (const name of ['deploy-staging.yml', 'trial-admin.yml']) {
+    const uses = code(name)
+      .split('\n')
+      .filter((l) => /vars\.TRIAL(_REHEARSAL)?_TENANT_ID/.test(l));
+    expect(uses.length, name).toBeGreaterThan(0);
+    for (const line of uses) expect(line, name).toMatch(/^\s+TRIAL_TENANT_ID: \$\{\{/);
+  }
 });

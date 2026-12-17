@@ -89,13 +89,13 @@ async function ensurePerson(
 export async function ensureRole(
   deps: IdentityDeps,
   path: string,
-  who: { orgId: string; pid: string },
+  who: { orgId: string; pid: string; emailLower?: string },
   role: UnitRole,
   actor: string,
 ): Promise<UnitRole[] | null> {
   const current = await deps.tx.get<MembershipDoc>(path);
   if (current?.active && current.roles.includes(role)) return null;
-  await requireNotOwnerRole(deps, who.orgId, who.pid, role);
+  await requireNotOwnerRole(deps, who.orgId, who.pid, role, who.emailLower);
   const at = deps.now().toISOString();
   const roles = [...new Set([...(current?.active ? current.roles : []), role])];
   deps.tx.set(path, {
@@ -129,7 +129,8 @@ export async function grantRole(
   for (const row of rows) {
     const { pid, isNew } = await ensurePerson(deps, path.orgId, row, ctx.pid);
     const mPath = membershipPath(path.orgId, path.unitId, pid);
-    const roles = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
+    const who = { orgId: path.orgId, pid, emailLower: row.emailLower };
+    const roles = await ensureRole(deps, mPath, who, role, ctx.pid);
     const roleChanged = roles !== null;
     const where = { unitId: path.unitId, personId: pid };
     if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));

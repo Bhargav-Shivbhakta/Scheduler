@@ -10,8 +10,9 @@ import {
   withdrawOverCap,
 } from '@scheduler/engine-booking';
 import type { SweepCursor } from '@scheduler/engine-booking';
-import { resolvePlatformOwner, resolveSessionChecked } from '@scheduler/engine-identity';
-import type { Ctx } from '@scheduler/engine-identity';
+import { refuseInTrial, resolvePlatformOwner } from '@scheduler/engine-identity';
+import type { Ctx, OrgDoc } from '@scheduler/engine-identity';
+import { sessionWithTrialOff } from './trial-features';
 import type { BookingRuntimes } from './booking-handlers';
 
 /** Every over-20 callable has the same shape: one path, then the engine's own (strictly parsed) input. */
@@ -23,12 +24,16 @@ function split(data: unknown, key: string): { path: string; rest: Record<string,
 }
 
 const session = (rawToken: unknown, rt: BookingRuntimes): Promise<Ctx> =>
-  rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+  rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps, 'overCap'));
 
 /** `overcap.switch`: platform owner only, on the university's written instruction (R-HRS-055). */
 export async function overCapSwitch(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
   const { path: orgId, rest } = split(data, 'orgId');
-  const owner = await rt.identity.transact((deps) => resolvePlatformOwner(rawToken, deps));
+  const owner = await rt.identity.transact(async (deps) => {
+    const org = await deps.tx.get<OrgDoc>(`orgs/${orgId}`);
+    refuseInTrial(org, 'overCap');
+    return resolvePlatformOwner(rawToken, deps);
+  });
   return setOverCapSwitch(owner, orgId, rest, rt.booking);
 }
 

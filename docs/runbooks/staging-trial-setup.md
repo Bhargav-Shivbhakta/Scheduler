@@ -30,7 +30,9 @@ and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
 7. IAM & Admin → **Audit Logs** → filter "Cloud Firestore API" (`datastore.googleapis.com`) → tick
    the row → in the side panel tick **Data Read** and **Data Write** → Save. (Gate item 9, TR-19.)
 8. Secret Manager → **Create secret** `TRIAL_LINK_PEPPER`. Value: 32 random characters from a
-   password generator. Do not write it anywhere else. (Functions bind it; create it by hand.)
+   password generator. Do not write it anywhere else. (Every function binds it; create it by hand.)
+9. Backups: Firestore → Disaster recovery. Confirm no backup schedule exists for the staging
+   database, or that every backup expires within 30 days (the notice promises 30).
 
 ## B. Workload Identity (IAM & Admin)
 
@@ -43,9 +45,11 @@ and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
    - Attribute mapping: `google.subject=assertion.sub`, `attribute.repository=assertion.repository`,
      `attribute.ref=assertion.ref`
    - Attribute condition:
-     `assertion.repository == 'Bhargav-Shivbhakta/scheduler' && assertion.ref == 'refs/heads/main'`
+     `assertion.repository == 'Bhargav-Shivbhakta/Scheduler' && assertion.ref == 'refs/heads/main'`
+     The repository name is case-sensitive: `Scheduler` with a capital S, exactly as GitHub shows it.
+     With any other spelling every deploy is refused.
 3. Service Accounts → `staging-deployer` → Principals with access → **Grant access**. Principal:
-   `principalSet://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/attribute.repository/Bhargav-Shivbhakta/scheduler`
+   `principalSet://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/attribute.repository/Bhargav-Shivbhakta/Scheduler`
    Role: **Workload Identity User**.
 4. Copy the provider's full name (`projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github-actions`).
 
@@ -100,11 +104,18 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
 
 ## H. Create the trial org, then add testers
 
-1. GitHub → Settings → Environments → add `staging-admin` with you as required reviewer. Add the
+1. GitHub → Settings → Environments → add `staging-admin` with you as required reviewer. In that
+   environment add two **secrets**: `TRIAL_LINK_PEPPER` (the same value as in step A8) and
+   `PLATFORM_OWNER_SDSU_EMAIL` (your own @sdsu.edu address). The `bootstrap` run stores only the
+   HMAC of that address in `system/platformOwners.testerEmailHmacs`; until it has run, **every**
+   role other than worker is refused in every organization, and trial gate item 9 stays shut.
+   Also create a second Identity Platform tenant `sdsu-trial-rehearsal` (same settings as A3) and
+   add the repository variables `TRIAL_REHEARSAL_TENANT_ID`, `TRIAL_ORG_ID` (`sdsu-trial`) and
+   `DATA_ACCESS_LOGS_ON` (the date you switched on step A7, e.g. `2026-12-18`). Add the
    repository variables `TRIAL_TENANT_ID` (from step A3), `TRIAL_STARTS`, `TRIAL_ENDS` (ISO times,
    at most 120 days apart), `OPERATOR_NAME`, `PRIVACY_CONTACT`, `FUNCTIONS_URL`, `UNIVERSITY_NAME`.
 2. Actions → `trial-admin` → run `bootstrap`, then `seed` (approve `staging-admin` each time). Then
-   run `bootstrap`, `seed` with **rehearsal** ticked to make the copy org, and `purge` with
+   run `bootstrap`, `seed` with **rehearsal** ticked to make the copy org in the rehearsal tenant, and `purge` with
    **rehearsal** ticked and `confirm` = `DELETE SDSU (trial)` (gate item: purge rehearsed).
 3. Enter the gate dates (chair told, shadow confirmed) and add each tester with the date their
    consent arrived: `trialAdmin.setGateDate`, `trialAdmin.add` (and `trialAdmin.list/setRoles`).

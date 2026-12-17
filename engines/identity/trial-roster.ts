@@ -3,7 +3,7 @@ import { membershipChangedEvent } from './membership-event';
 import { membershipPath, orgPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import { TrialRefusal } from './trial-errors';
-import { normalizeSdsuEmail } from './trial-email';
+import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import {
   metaPath,
   parseGrants,
@@ -77,7 +77,9 @@ export async function setTesterRoles(
     const a = entry(owner, 'trialAdmin.refuseOwnerRole', orgPath(orgId), { role: 'refused' }, at);
     return { value: { changed: false, refused: 'OWNER_ONLY_WORKER' }, audit: [a], events: [] };
   }
-  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, email));
+  const index = await deps.tx.get<{ pid: string }>(
+    emailIndexPath(orgId, emailHmac(cfg.pepper, email)),
+  );
   const person = index ? await deps.tx.get<PersonDoc>(personPath(orgId, index.pid)) : undefined;
   if (!index || person?.status !== 'active') throw invalidInput('That tester does not exist.');
   await requireUnits(deps, orgId, grants);

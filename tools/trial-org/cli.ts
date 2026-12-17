@@ -1,5 +1,6 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { credentialProject } from './credential';
 import { firestorePurgePort } from './firestore-port';
 import { CONFIRM_TEXT, productionRefusals, STAGING_PROJECT, type TrialToolEnv } from './guards';
 import { purgeTrialOrg } from './purge';
@@ -18,7 +19,8 @@ async function main(argv: readonly string[], env = process.env): Promise<number>
   const kind = (await db.doc('system/environment').get()).data()?.['kind'] as string | undefined;
   const guardEnv: TrialToolEnv = {
     projectId,
-    credentialProjectId: env['GOOGLE_CLOUD_PROJECT'] ?? projectId,
+    // From the credential file itself: a project set in the environment proves nothing.
+    credentialProjectId: credentialProject(env) ?? '',
     environmentKind: command === 'bootstrap' && kind === undefined ? 'staging' : kind,
     emulatorHost: env['FIRESTORE_EMULATOR_HOST'],
     live: flags.includes('--live'),

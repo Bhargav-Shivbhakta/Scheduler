@@ -1,4 +1,5 @@
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { PurgePort } from './purge';
 
@@ -35,9 +36,8 @@ export function firestorePurgePort(db: Firestore, tenant: TenantInfo): PurgePort
       const anyHold = await db.collection(`${orgPath}/legalHolds`).limit(1).get();
       return hold.exists || !anyHold.empty;
     },
-    async deleteTenantData() {
-      return { authUsers: await deleteTenantUsers(tenant.tenantId), tokens: 0, objects: 0 };
-    },
+    ...ownData(db, tenant),
+    ...ownRecords(db),
     async writeDestruction(id, record) {
       await db.doc(`system/trialDestruction/records/${id}`).set(record);
     },
@@ -47,14 +47,81 @@ export function firestorePurgePort(db: Firestore, tenant: TenantInfo): PurgePort
   };
 }
 
-/** Deletes every Auth user of the trial tenant, 1000 at a time; returns how many. */
-async function deleteTenantUsers(tenantId: string): Promise<number> {
+/** Deletes exactly these Auth users of the trial tenant, 1000 at a time; returns how many existed. */
+async function deleteUsers(tenantId: string, uids: readonly string[]): Promise<number> {
   const tenantAuth = getAuth().tenantManager().authForTenant(tenantId);
-  let total = 0;
-  for (;;) {
-    const page = await tenantAuth.listUsers(1000);
-    if (page.users.length === 0) return total;
-    await tenantAuth.deleteUsers(page.users.map((u) => u.uid));
-    total += page.users.length;
+  let deleted = 0;
+  for (let i = 0; i < uids.length; i += 1000) {
+    const result = await tenantAuth.deleteUsers(uids.slice(i, i + 1000) as string[]);
+    deleted += result.successCount;
   }
+  return deleted;
+}
+
+/** Export and upload files live in the private buckets under the org's ID; count then delete. */
+async function deleteOrgObjects(orgId: string, env: NodeJS.ProcessEnv): Promise<number> {
+  let n = 0;
+  for (const name of [env['REPORTS_BUCKET'], env['IMPORT_BUCKET']]) {
+    if (name === undefined || name === '') continue;
+    for (const prefix of [`orgs/${orgId}/`, `${orgId}/`]) {
+      const [files] = await getStorage().bucket(name).getFiles({ prefix });
+      await Promise.all(files.map((f) => f.delete({ ignoreNotFound: true })));
+      n += files.length;
+    }
+  }
+  return n;
+}
+
+/** What the purge reads from the org's own data: its people, allow list and devices, and its files. */
+function ownData(
+  db: Firestore,
+  tenant: TenantInfo,
+): Pick<PurgePort, 'authUidsOf' | 'deleteAuthUsers'> {
+  return {
+    async authUidsOf(orgPath) {
+      const people = await db.collection(`${orgPath}/people`).select('authUid').get();
+      return people.docs.flatMap((d) => {
+        const uid = (d.data() as { authUid?: unknown }).authUid;
+        return typeof uid === 'string' && uid !== '' ? [uid] : [];
+      });
+    },
+    async deleteAuthUsers(uids) {
+      return deleteUsers(tenant.tenantId, uids);
+    },
+  };
+}
+
+/** The link-send records of the org's own allow list, its devices and its files. */
+function ownRecords(
+  db: Firestore,
+): Pick<PurgePort, 'allowHmacs' | 'deleteLinkSends' | 'countDevices' | 'deleteObjects'> {
+  return {
+    async allowHmacs(orgPath) {
+      const refs = await db.collection(`${orgPath}/trialAllow`).select().get();
+      return refs.docs.map((d) => d.id);
+    },
+    async deleteLinkSends(hmacs) {
+      let n = 0;
+      for (const id of hmacs) {
+        const ref = db.doc(`system/trialLinkSends/${id}`);
+        if ((await ref.get()).exists) {
+          await ref.delete();
+          n += 1;
+        }
+      }
+      return n;
+    },
+    async countDevices(orgPath) {
+      let n = 0;
+      const people = await db.collection(`${orgPath}/people`).select().get();
+      for (const person of people.docs) {
+        const devices = await person.ref.collection('devices').count().get();
+        n += devices.data().count;
+      }
+      return n;
+    },
+    async deleteObjects(orgId) {
+      return deleteOrgObjects(orgId, process.env);
+    },
+  };
 }

@@ -68,6 +68,8 @@ export interface BookingRuntimes {
 }
 
 /** Who is calling, resolved in its own transaction; the claim itself retries on its own. */
+import { sessionWithTrialOff } from './trial-features';
+
 function session(rawToken: unknown, rt: BookingRuntimes): Promise<Ctx> {
   return rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
 }
@@ -84,12 +86,14 @@ const slotOf = (data: unknown): string => onlyField(data, 'slotPath');
 
 /** Callable `slots.claim`: one slot, only for the caller's own live hold (R-CLM-037). */
 export async function slotsClaim(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
-  return claimSlot(await session(rawToken, rt), slotOf(data), rt.booking, { ownHoldOnly: true });
+  const ctx = await rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps));
+  return claimSlot(ctx, slotOf(data), rt.booking, { ownHoldOnly: true });
 }
 
 /** Callable `slots.claimAny`: the server picks a free slot of the event (R-CLM-036). */
 export async function slotsClaimAny(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
-  return claimAny(await session(rawToken, rt), onlyField(data, 'eventPath'), rt.booking);
+  const ctx = await rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps));
+  return claimAny(ctx, onlyField(data, 'eventPath'), rt.booking);
 }
 
 /** Callable `events.assignments`: a unit admin's audited read (R-SEC-053). */

@@ -133,7 +133,7 @@ interface Fresh {
 }
 
 async function create(owner: PlatformCtx, f: Fresh, deps: IdentityDeps) {
-  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(f.orgId, f.email));
+  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(f.orgId, f.hmac));
   const allowed = await deps.tx.get<{ active?: boolean }>(allowPath(f.orgId, f.hmac));
   if (index && allowed?.active === true)
     return { value: { pid: index.pid, existing: true }, audit: [], events: [] };
@@ -157,7 +157,7 @@ async function create(owner: PlatformCtx, f: Fresh, deps: IdentityDeps) {
     updatedBy: owner.uid,
   };
   deps.tx.set(personPath(f.orgId, pid), person);
-  deps.tx.set(emailIndexPath(f.orgId, f.email), { pid, createdAt: f.at });
+  deps.tx.set(emailIndexPath(f.orgId, f.hmac), { pid, createdAt: f.at });
   deps.tx.set(allowPath(f.orgId, f.hmac), { pid, active: true, createdAt: f.at });
   deps.tx.set(metaPath(f.orgId), { pids: [...pids, pid] });
   const events = writeGrants(owner, f, pid, deps);

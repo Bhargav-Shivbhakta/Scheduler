@@ -25,6 +25,13 @@ if (!legal.draft)
   problems.push('legal.draft is false: the staging build must carry the draft banner');
 if (!Object.values(files).some((f) => f.includes('Draft — not for use with real data')))
   problems.push('draft banner missing');
+// The build must point at the staging project, and "Sign in with Microsoft" stays off (TR-8)
+// until SDSU IT's written approval is a decision row.
+const url = process.env['VITE_FUNCTIONS_URL'] ?? '';
+if (!url.includes('scheduler-9f248'))
+  problems.push('VITE_FUNCTIONS_URL is not the staging project');
+const microsoft = process.env['VITE_TRIAL_MICROSOFT'] ?? '';
+if (microsoft !== '' && microsoft !== '0') problems.push('VITE_TRIAL_MICROSOFT must be off');
 for (const p of problems) console.error(`staging check: ${p}`);
 if (problems.length > 0) process.exit(1);
 console.log('staging check: ok (real back end, no mock code, draft banner shown)');

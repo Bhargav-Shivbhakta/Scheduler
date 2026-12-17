@@ -5,6 +5,8 @@ import type { OrgDoc } from './types';
 export interface TrialGateDoc {
   readonly purgeRehearsedAt?: string;
   readonly dataAccessLogsOnAt?: string;
+  /** When the bootstrap wrote the owner's address list (P-67, L17-1). */
+  readonly ownerListSetAt?: string;
 }
 
 export const TRIAL_GATE_PATH = 'system/trialGate';
@@ -28,6 +30,6 @@ export function trialGateMissing(org: OrgDoc, gate: TrialGateDoc | undefined, no
   const future = org.trialEndsAt instanceof Date && org.trialEndsAt.getTime() > now.getTime();
   if (!dates || !future || !dated(gate?.purgeRehearsedAt)) missing.push(5);
   if (placeholder(org.operatorName) || placeholder(org.privacyContact)) missing.push(8);
-  if (!dated(gate?.dataAccessLogsOnAt)) missing.push(9);
+  if (!dated(gate?.dataAccessLogsOnAt) || !dated(gate?.ownerListSetAt)) missing.push(9);
   return missing;
 }

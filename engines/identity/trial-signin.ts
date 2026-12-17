@@ -1,5 +1,4 @@
 import { compactClaims } from './claims';
-import { isPrivileged, withoutPrivileged } from './mfa';
 import { emailIndexPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { SignInDecision } from './signin';
@@ -7,7 +6,7 @@ import { TrialRefusal } from './trial-errors';
 import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import { allowPath, linkExpired, linkSendsPath, type SendsDoc } from './trial-link';
 import { requireTrialSignIn, type RuntimeEnv } from './trial-org';
-import type { AuditEntry, OrgDoc, PersonDoc, UnitRole } from './types';
+import type { AuditEntry, OrgDoc, PersonDoc } from './types';
 
 /** What the trial blocking sign-in needs from the Identity Platform event, as plain data. */
 export interface TrialSignInEvent {
@@ -19,14 +18,12 @@ export interface TrialSignInEvent {
   readonly emailVerified: boolean;
   /** `tid` claim of a Microsoft sign-in; the server compares it, never the client's parameter. */
   readonly microsoftTid?: unknown;
-  /** True when the account has an enrolled second factor (SMS). */
-  readonly secondFactorEnrolled?: boolean;
-  /** Present when this sign-in itself used the second factor. */
-  readonly secondFactor?: string;
 }
 
 export interface TrialSignInConfig {
   readonly pepper: string;
+  /** The trial org's ID: the org found by tenant must be this one, never any org by tenant alone. */
+  readonly orgId?: string;
   readonly env: RuntimeEnv;
 }
 
@@ -61,6 +58,8 @@ export async function beforeTrialSignIn(
   const found = await deps.tx.findOne<OrgDoc>('orgs', 'ssoTenantId', String(event?.tenantId ?? ''));
   if (found?.data.kind !== 'trial' || found.data.signInMode !== 'trial_sdsu')
     throw new TrialRefusal('WRONG_ACCOUNT');
+  if (cfg.orgId !== undefined && cfg.orgId !== '' && found.id !== cfg.orgId)
+    throw new TrialRefusal('WRONG_ACCOUNT');
   requireTrialSignIn(found.data, cfg.env, deps.now());
   const email = normalizeSdsuEmail(event.email);
   if (email === undefined || event.emailVerified !== true || !event.authUid)
@@ -82,7 +81,7 @@ async function bindTester(
   const listed = await deps.tx.get<{ active?: boolean }>(allowPath(orgId, hmac));
   const index =
     listed?.active === true
-      ? await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, email))
+      ? await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, hmac))
       : undefined;
   const person = index ? await deps.tx.get<PersonDoc>(personPath(orgId, index.pid)) : undefined;
   if (!index || person?.status !== 'active') throw new TrialRefusal('NOT_ON_ROSTER');
@@ -98,15 +97,9 @@ async function bindTester(
     lastActiveAt: now,
     updatedAt: now.toISOString(),
   });
-  requireMfaFor(memberships, event);
-  const mfa = typeof event.secondFactor === 'string' && event.secondFactor !== '';
-  const kept = mfa
-    ? memberships
-    : memberships.map((m) => ({
-        ...m,
-        data: { ...m.data, roles: withoutPrivileged(m.data.roles) },
-      }));
-  const claims = compactClaims({ orgId, pid: index.pid, oa: false, mfa }, kept);
+  // Sign-in never needs a factor (nobody could enrol one). Host and unit_admin only work in a
+  // session whose ID token shows an SMS second factor; the server checks that on every callable.
+  const claims = compactClaims({ orgId, pid: index.pid, oa: false }, memberships);
   const audit = first ? [bindingAudit(orgId, index.pid, now)] : [];
   return { orgId, pid: index.pid, claims, audit };
 }
@@ -120,18 +113,4 @@ function bindingAudit(orgId: string, pid: string, at: Date): AuditEntry {
     after: { subject: 'email' },
     at: at.toISOString(),
   };
-}
-
-/**
- * Testers who hold `host` or `unit_admin` need an SMS second factor (R-SEC-068). One who has not
- * enrolled one is sent to enrollment before any session is issued; workers never need one.
- */
-// @rule R-SEC-068
-function requireMfaFor(
-  memberships: readonly { data: { active: boolean; roles: readonly UnitRole[] } }[],
-  event: TrialSignInEvent,
-): void {
-  const privileged = memberships.some((m) => m.data.active && m.data.roles.some(isPrivileged));
-  if (privileged && event.secondFactorEnrolled !== true)
-    throw new TrialRefusal('MFA_ENROLL_REQUIRED');
 }

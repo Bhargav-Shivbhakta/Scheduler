@@ -25,10 +25,10 @@ import type {
   ReportingErrorCode,
   ShiftSource,
 } from '@scheduler/engine-reporting';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
-import type { Ctx } from '@scheduler/engine-identity';
+import type { Ctx, TrialOffFeature } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
 import type { Runtime } from './identity-handlers';
+import { sessionWithTrialOff } from './trial-features';
 import { boundOverCapSource } from './reports-overcap-source';
 
 /** One report transaction: Booking's scope plus the Hours view of the same transaction. */
@@ -66,8 +66,8 @@ export function reportsCallableCode(error: unknown) {
   return callableCode(error);
 }
 
-const session = (rawToken: unknown, rt: ReportRuntimes): Promise<Ctx> =>
-  rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+const session = (rawToken: unknown, rt: ReportRuntimes, feature?: TrialOffFeature): Promise<Ctx> =>
+  rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps, feature));
 
 const unitName = async (s: ReportScope, path: string): Promise<string> => {
   const doc = await s.tx.get<{ name?: unknown }>(path);
@@ -95,7 +95,7 @@ export async function reportsWeeklySummaryCsv(
   data: unknown,
   rt: ReportRuntimes,
 ) {
-  const ctx = await session(rawToken, rt);
+  const ctx = await session(rawToken, rt, 'csvExport');
   const deps = { source: rt.source, copy: rt.copy, fileId: rt.newId() };
   const file = unwrapRead(await rt.report.transact((s) => weeklySummaryCsv(ctx, data, s, deps)));
   return publishExport(file, rt.store, () => new Date());

@@ -2,7 +2,8 @@ import { beforeEach, expect, it } from 'vitest';
 import { eraseTester, erasePending } from './trial-erase';
 import { removeTester } from './trial-remove';
 import type { World } from './testing.fakes';
-import { ORG, cfg, owner, seedTester, trialWorld } from './trial-testing.fakes';
+import { emailHmac } from './trial-email';
+import { ORG, PEPPER, cfg, owner, seedTester, trialWorld } from './trial-testing.fakes';
 
 let w: World;
 const EMAIL = 'leaver@sdsu.edu';
@@ -17,10 +18,10 @@ beforeEach(async () => {
 it('[R-ACC-022] erasing a removed tester deletes person, email index, allow entry, memberships and the erase record, keeping counts only', async () => {
   expect(await w.run((d) => erasePending(ORG, d))).toEqual(['p1']);
   const out = await w.run((d) => eraseTester(ORG, 'p1', d));
-  expect(out?.counts).toEqual({ people: 1, memberships: 1, index: 3 });
+  expect(out?.counts).toEqual({ people: 1, memberships: 1, index: 2 });
   for (const gone of [
     'people/p1',
-    `emailIndex/${EMAIL}`,
+    `emailIndex/${emailHmac(PEPPER, EMAIL)}`,
     'trialErase/p1',
     'units/u1/memberships/p1',
   ])

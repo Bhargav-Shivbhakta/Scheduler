@@ -44,12 +44,12 @@ export async function removeTester(
   const email = normalizeSdsuEmail(input?.email);
   if (email === undefined || typeof input.erase !== 'boolean')
     throw invalidInput('The request is not valid.');
-  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, email));
+  const hmac = emailHmac(cfg.pepper, email);
+  const index = await deps.tx.get<{ pid: string }>(emailIndexPath(orgId, hmac));
   const person = index ? await deps.tx.get<PersonDoc>(personPath(orgId, index.pid)) : undefined;
   if (!index || person?.status !== 'active')
     return { value: { removed: false }, audit: [], events: [] };
   const at = deps.now().toISOString();
-  const hmac = emailHmac(cfg.pepper, email);
   const events = await closeAll(actor, orgId, index.pid, deps, at);
   deps.tx.set(personPath(orgId, index.pid), {
     ...person,

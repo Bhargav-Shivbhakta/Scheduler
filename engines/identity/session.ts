@@ -57,6 +57,15 @@ export interface SessionOptions {
   readonly skipTrialNotice?: boolean;
 }
 
+/**
+ * In a trial org only an SMS second factor in the ID token counts (`firebase.sign_in_second_factor`
+ * is `phone`); a custom `mfa` claim or an IdP value is never trusted there (R-SEC-068).
+ */
+// @rule R-SEC-068
+function hasSessionMfa(org: OrgDoc, token: VerifiedToken): boolean {
+  return org.kind === 'trial' ? token.secondFactor === 'phone' : hasMfa(org, mfaEvidenceOf(token));
+}
+
 async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOptions): Promise<Ctx> {
   const { orgId, pid } = token;
   if (typeof orgId !== 'string' || typeof pid !== 'string')
@@ -72,7 +81,7 @@ async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOpti
   const memberships = await deps.tx.listMemberships(orgId, pid);
   const units: Record<string, readonly UnitRole[]> = {};
   for (const m of memberships) if (m.data.active) units[m.unitId] = m.data.roles;
-  if (hasMfa(org, mfaEvidenceOf(token))) return { orgId, pid, oa: person.orgAdmin, units };
+  if (hasSessionMfa(org, token)) return { orgId, pid, oa: person.orgAdmin, units };
   const stripped = org.kind === 'trial' ? withoutTrialPrivileged(units) : withoutAdminRoles(units);
   const mfaRequired = stripped.removed || person.orgAdmin;
   return { orgId, pid, oa: false, units: stripped.units, mfaRequired };

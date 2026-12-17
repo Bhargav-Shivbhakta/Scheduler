@@ -1,3 +1,4 @@
+import './global-options';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import type { BlockingFunction } from 'firebase-functions/v1';
 import type { FunctionsErrorCode } from 'firebase-functions/v2/https';

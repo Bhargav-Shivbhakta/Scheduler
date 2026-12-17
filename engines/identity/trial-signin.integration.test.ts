@@ -161,3 +161,10 @@ it('[R-PRV-032] an end date more than 120 days after the start is refused', asyn
   setOrg({ trialStartsAt: start, trialEndsAt: new Date(start.getTime() + 120 * 86_400_000) });
   expect(await codeOf(attempt(event()))).toBe('OK');
 });
+
+it('[R-PRV-032] the org found by tenant must be the configured trial org; another org on the same tenant is refused', async () => {
+  const run = (orgId: string) =>
+    w.run((d) => beforeTrialSignIn(event(), { pepper: PEPPER, env: STAGING, orgId }, d));
+  expect(await codeOf(run(ORG))).toBe('OK');
+  expect(await codeOf(run('someOtherOrg'))).toBe('WRONG_ACCOUNT');
+});

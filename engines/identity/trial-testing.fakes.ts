@@ -56,6 +56,7 @@ export function trialWorld(orgExtra: object = {}): World {
   w.store.seed(TRIAL_GATE_PATH, {
     purgeRehearsedAt: '2026-01-03',
     dataAccessLogsOnAt: '2026-01-03',
+    ownerListSetAt: '2026-01-03',
   });
   return w;
 }
@@ -68,6 +69,8 @@ export function seedTester(
   roles: string[] = ['worker'],
 ): void {
   person(w, ORG, pid, email);
+  w.store.docs.delete(`orgs/${ORG}/emailIndex/${email}`);
+  w.store.seed(`orgs/${ORG}/emailIndex/${emailHmac(PEPPER, email)}`, { pid });
   member(w, ORG, 'u1', pid, roles);
   w.store.seed(allowPath(ORG, emailHmac(PEPPER, email)), { pid, active: true, createdAt: T0 });
   const meta = w.store.docs.get(metaPath(ORG)) as { pids: string[] } | undefined;

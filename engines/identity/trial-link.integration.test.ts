@@ -33,6 +33,7 @@ it('[R-SEC-063] no email goes to an unlisted SDSU address, and two different unl
   expect(a).toEqual({ code: 'NOT_ON_ROSTER', detail: undefined, cap: false });
   expect(b).toEqual(a);
   expect([...w.store.docs.keys()].filter((k) => k.startsWith('system/'))).toEqual([
+    'system/platformOwners',
     'system/trialGate',
   ]);
 });

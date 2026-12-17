@@ -71,12 +71,18 @@ describe('features that stay off in a trial', () => {
 
 describe('trial gate items', () => {
   const now = new Date('2026-01-05T10:00:00.000Z');
-  const gate = { purgeRehearsedAt: '2026-01-03', dataAccessLogsOnAt: '2026-01-03' };
+  const gate = {
+    purgeRehearsedAt: '2026-01-03',
+    dataAccessLogsOnAt: '2026-01-03',
+    ownerListSetAt: '2026-01-03',
+  };
   it('[R-PRV-032] lists exactly the items that do not hold, and a placeholder operator never passes', () => {
     expect(trialGateMissing(org(), gate, now)).toEqual([]);
     expect(trialGateMissing(org({ privacyContact: '{PRIVACY_CONTACT}' }), gate, now)).toEqual([8]);
     expect(trialGateMissing(org({ operatorName: '  ' }), gate, now)).toEqual([8]);
     expect(trialGateMissing(org(), {}, now)).toEqual([5, 9]);
+    const noOwners = { ...gate, ownerListSetAt: undefined };
+    expect(trialGateMissing(org(), noOwners, now)).toEqual([9]);
     expect(trialGateMissing(org({ trialEndsAt: now }), gate, now)).toEqual([5]);
   });
 });

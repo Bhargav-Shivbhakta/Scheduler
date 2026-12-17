@@ -4713,10 +4713,10 @@
   severity: critical
   status: implemented
 - id: R-SEC-068
-  rule: "In the trial tenant every tester who holds host or unit_admin must have an SMS second factor: sign-in is refused with MFA_ENROLL_REQUIRED until one is enrolled, a session without a second-factor claim carries neither role and the server refuses their callables, and workers sign in with the email link alone."
+  rule: "In a trial org host and unit_admin roles work only in a session whose ID token shows firebase.sign_in_second_factor = phone: sign-in itself never needs a factor (so one can be enrolled), every callable checks the token on the server, a custom mfa claim is never trusted, and workers are unaffected."
   source: "system-design-pack.md#security-rules"
   decision: T-75
-  design: ["requireMfaFor", "withoutTrialPrivileged", "trialSignInClaims"]
+  design: ["hasSessionMfa", "withoutTrialPrivileged"]
   verify_by: [integration]
   severity: critical
   status: implemented
@@ -4726,6 +4726,30 @@
   decision: T-75
   design: ["mockClock", "e2e/mock-now.ts"]
   verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-ACC-023
+  rule: "The owner's own address is checked against system/platformOwners.testerEmailHmacs on every role grant in every organization, and the check fails closed: when the list is missing or empty, or the pepper is missing, every grant other than worker is refused; the bootstrap writes the list from the owner's address as an HMAC only."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-78
+  design: ["requireNotOwnerRole", "bootstrapOrg provisionOwner"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-024
+  rule: "No document ID, log line or audit entry in the trial holds a tester's email address: the email index, allow list and link-send records are keyed by HMAC."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-78
+  design: ["emailIndexPath(orgId, hmac)"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-025
+  rule: "A missed deletion deadline raises an alert: a failed erase, an erase past its 7-day deadline, and a purge not run 5 days after trialEndsAt."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-78
+  design: ["runTrialAlerts", "eraseOverdue", "purgeOverdue"]
+  verify_by: [integration]
   severity: major
   status: implemented
 - id: R-ACC-020

@@ -66,12 +66,17 @@ jobs:
           ACTION: ${{ inputs.action }}
           CONFIRM: ${{ inputs.confirm }}
           REHEARSAL: ${{ inputs.rehearsal }}
-          TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+          # A rehearsal uses its own Identity Platform tenant (sdsu-trial-rehearsal), never the real one.
+          TRIAL_TENANT_ID: ${{ inputs.rehearsal && vars.TRIAL_REHEARSAL_TENANT_ID || vars.TRIAL_TENANT_ID }}
           TRIAL_ORG_ID: ${{ inputs.rehearsal && 'rehearsal-sdsu-trial' || 'sdsu-trial' }}
           TRIAL_STARTS: ${{ vars.TRIAL_STARTS }}
           TRIAL_ENDS: ${{ vars.TRIAL_ENDS }}
           OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
           PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+          DATA_ACCESS_LOGS_ON: ${{ vars.DATA_ACCESS_LOGS_ON }}
+          # The two environment secrets of `staging-admin`; only the HMAC of the owner address is stored.
+          PLATFORM_OWNER_SDSU_EMAIL: ${{ secrets.PLATFORM_OWNER_SDSU_EMAIL }}
+          TRIAL_LINK_PEPPER: ${{ secrets.TRIAL_LINK_PEPPER }}
         run: |
           flags=""
           if [ "$REHEARSAL" = "true" ]; then flags="--rehearsal"; fi

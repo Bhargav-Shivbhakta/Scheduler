@@ -2,7 +2,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import type { BlockingFunction } from 'firebase-functions/v1';
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity';
 import { beforeEmailSent } from 'firebase-functions/v2/identity';
-import { defineSecret } from 'firebase-functions/params';
+import { trialPepper } from './trial-pepper';
 import { callableCode } from './identity-handlers';
 import {
   trialAcknowledge,
@@ -13,13 +13,16 @@ import {
   trialAdminRemove,
   trialAdminSetRoles,
 } from './trial-handlers';
+import type { TrialSignInEvent } from '@scheduler/engine-identity';
 import { trialEmailSend, trialSignIn, type TrialSignInRuntime } from './trial-signin-handlers';
-import { runTrialErase, runTrialLapse } from './trial-jobs';
+import { createTrialErasePort } from './trial-erase-port';
+import { logger } from 'firebase-functions';
+import { runTrialAlerts, runTrialErase, runTrialLapse } from './trial-jobs';
 import { realRuntime } from './wiring';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
-export const trialPepper: ReturnType<typeof defineSecret> = defineSecret('TRIAL_LINK_PEPPER');
+export { trialPepper };
 
 /** Identity Platform tenant ID of the trial; empty on projects that have no trial tenant. */
 const trialTenantId = (): string => process.env['TRIAL_TENANT_ID'] ?? '';
@@ -32,6 +35,7 @@ const trialRuntime = (): TrialSignInRuntime => ({
   tenantId: trialTenantId(),
   quartersEnv: process.env['QUARTERS_ENV'] ?? '',
   projectId: process.env['GCLOUD_PROJECT'] ?? '',
+  orgId: process.env['TRIAL_ORG_ID'] ?? '',
 });
 
 async function guard<T>(work: () => Promise<T>): Promise<T> {
@@ -43,23 +47,33 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * The sign-in method of a blocking event is the suffix of its event type
+ * (`...user.beforeSignIn:emailLink`, `...:microsoft.com`). `credential` is null for an email link
+ * (firebase-functions `parseAuthCredential`), so it must never be read for the method.
+ */
+export function signInMethodOf(event: Pick<AuthBlockingEvent, 'eventType'>): string {
+  const at = event.eventType.indexOf(':');
+  return at < 0 ? '' : event.eventType.slice(at + 1);
+}
+
+/** The trial sign-in input from a real blocking event. */
+export function trialEventOf(event: AuthBlockingEvent): TrialSignInEvent {
+  const profile = (event.additionalUserInfo?.profile ?? {}) as Record<string, unknown>;
+  return {
+    tenantId: event.data?.tenantId ?? '',
+    authUid: event.data?.uid ?? '',
+    signInMethod: signInMethodOf(event),
+    email: event.data?.email,
+    emailVerified: event.data?.emailVerified === true,
+    microsoftTid: profile['tid'],
+  };
+}
+
 /** Session claims for a trial-tenant sign-in, or undefined when the event is not for the trial tenant. */
 export async function trialSignInClaims(event: AuthBlockingEvent) {
   if (!isTrialTenant(event.data?.tenantId)) return undefined;
-  const profile = (event.additionalUserInfo?.profile ?? {}) as Record<string, unknown>;
-  const decision = await trialSignIn(
-    {
-      tenantId: event.data?.tenantId ?? '',
-      authUid: event.data?.uid ?? '',
-      signInMethod: event.credential?.signInMethod ?? '',
-      email: event.data?.email,
-      emailVerified: event.data?.emailVerified === true,
-      microsoftTid: profile['tid'],
-      secondFactorEnrolled: (event.data?.multiFactor?.enrolledFactors?.length ?? 0) > 0,
-    },
-    trialRuntime(),
-  );
-  return decision.claims;
+  return (await trialSignIn(trialEventOf(event), trialRuntime())).claims;
 }
 
 /** Runs before Firebase sends a sign-in link: no email goes to an unlisted address (R-SEC-063). */
@@ -113,9 +127,7 @@ export const trialDaily = onSchedule(
   async () => {
     const rt = realRuntime();
     await runTrialLapse(rt, cfg());
-    const db = getFirestore();
-    await runTrialErase(rt, {
-      deletePersonTree: (orgId, pid) => db.recursiveDelete(db.doc(`orgs/${orgId}/people/${pid}`)),
-    });
+    const erased = await runTrialErase(rt, createTrialErasePort(getFirestore(), trialTenantId()));
+    await runTrialAlerts(rt, erased, (m, d) => logger.error(m, d));
   },
 );

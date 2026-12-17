@@ -7,11 +7,7 @@ export interface Destruction {
   readonly pid: string;
   readonly at: string;
   /** Counts only: no name, address or ID number is ever kept (R-ACC-022). */
-  readonly counts: {
-    readonly people: number;
-    readonly memberships: number;
-    readonly index: number;
-  };
+  readonly counts: Readonly<Record<string, number>>;
 }
 export const destructionPath = (orgId: string, pid: string): string =>
   `orgs/${orgId}/trialDestruction/${pid}`;
@@ -34,6 +30,7 @@ export async function eraseTester(
   orgId: string,
   pid: string,
   deps: IdentityDeps,
+  removed: Readonly<Record<string, number>> = {},
 ): Promise<Destruction | undefined> {
   const rec = await deps.tx.get<EraseRecord>(erasePath(orgId, pid));
   if (rec === undefined) return undefined;
@@ -41,16 +38,42 @@ export async function eraseTester(
   for (const m of memberships) deps.tx.delete(membershipPath(orgId, m.unitId, pid));
   const person = await deps.tx.get(personPath(orgId, pid));
   if (person !== undefined) deps.tx.delete(personPath(orgId, pid));
-  deps.tx.delete(emailIndexPath(orgId, rec.emailLower));
-  deps.tx.delete(allowPath(orgId, rec.hmac));
+  // Counted from what exists before anything is deleted (R-ACC-022).
+  const index = await deps.tx.get(emailIndexPath(orgId, rec.hmac));
+  const allow = await deps.tx.get(allowPath(orgId, rec.hmac));
+  if (index !== undefined) deps.tx.delete(emailIndexPath(orgId, rec.hmac));
+  if (allow !== undefined) deps.tx.delete(allowPath(orgId, rec.hmac));
   deps.tx.delete(erasePath(orgId, pid));
   const queue = await deps.tx.get<{ pids: readonly string[] }>(eraseQueuePath(orgId));
   deps.tx.set(eraseQueuePath(orgId), { pids: (queue?.pids ?? []).filter((p) => p !== pid) });
   const out: Destruction = {
     pid,
     at: deps.now().toISOString(),
-    counts: { people: person === undefined ? 0 : 1, memberships: memberships.length, index: 3 },
+    counts: {
+      people: person === undefined ? 0 : 1,
+      memberships: memberships.length,
+      index: (index === undefined ? 0 : 1) + (allow === undefined ? 0 : 1),
+      ...removed,
+    },
   };
   deps.tx.set(destructionPath(orgId, pid), { at: out.at, ...out.counts, org: orgPath(orgId) });
   return out;
+}
+
+/** Queued erases whose 7-day deadline has passed: each one is an alert (L17-6, R-ACC-025). */
+// @rule R-ACC-025
+export async function eraseOverdue(orgId: string, deps: IdentityDeps): Promise<string[]> {
+  const late: string[] = [];
+  for (const pid of await erasePending(orgId, deps)) {
+    const rec = await deps.tx.get<EraseRecord>(erasePath(orgId, pid));
+    if (rec !== undefined && Date.parse(rec.dueBy) < deps.now().getTime()) late.push(pid);
+  }
+  return late;
+}
+
+/** The purge is overdue when 5 days have passed since `trialEndsAt` and the org still exists. */
+// @rule R-ACC-025
+export const PURGE_ALERT_DAYS = 5;
+export function purgeOverdue(endsAt: Date | null | undefined, now: Date): boolean {
+  return endsAt instanceof Date && now.getTime() - endsAt.getTime() > PURGE_ALERT_DAYS * 86_400_000;
 }

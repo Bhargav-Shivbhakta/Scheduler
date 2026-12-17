@@ -8,8 +8,7 @@ export type TrialRefusalCode =
   | 'TRIAL_NOTICE_REQUIRED'
   | 'TRIAL_GATE_INCOMPLETE'
   | 'OWNER_ONLY_WORKER'
-  | 'NOT_TRIAL_ORG'
-  | 'MFA_ENROLL_REQUIRED';
+  | 'NOT_TRIAL_ORG';
 
 /** Typed refusal for the trial sign-in and the tester admin. The message never holds an address. */
 export class TrialRefusal extends Error {

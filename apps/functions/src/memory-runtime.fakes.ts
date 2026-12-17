@@ -54,6 +54,7 @@ export class MemoryRuntime implements Runtime {
       afterCommit: (fn) => void hooks.push(fn),
       now: () => new Date(AT),
       newId: () => `n${String(++this.n).padStart(3, '0')}`,
+      ownerPepper: 'fake-owner-pepper',
     };
     return fn(deps).then(async (result) => {
       // Like the store: a create of an existing document fails the whole transaction.
@@ -186,6 +187,6 @@ export function seedRuntime(rt: MemoryRuntime): void {
     active: true,
     ...stamp,
   });
-  rt.put('system/platformOwners', { uids: ['owner'] });
+  rt.put('system/platformOwners', { uids: ['owner'], testerEmailHmacs: ['not-anyone'] });
   seedTokens(rt);
 }

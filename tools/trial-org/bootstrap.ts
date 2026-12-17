@@ -1,10 +1,10 @@
-import { trialDatesValid } from '@scheduler/engine-identity';
+import { emailHmac, normalizeSdsuEmail, trialDatesValid } from '@scheduler/engine-identity';
 
 /** The few Firestore calls the setup commands need, so a test can supply an in-memory one. */
 export interface DocStore {
   doc(path: string): {
     get(): Promise<{ exists: boolean }>;
-    set(data: object): Promise<unknown>;
+    set(data: object, options?: { merge: boolean }): Promise<unknown>;
   };
 }
 
@@ -38,6 +38,8 @@ export async function bootstrapOrg(
     !trialDatesValid({ trialStartsAt: starts, trialEndsAt: ends }, (i.now ?? (() => new Date()))())
   )
     throw new Error('the trial dates are not valid (at most 120 days)');
+  for (const name of ['PLATFORM_OWNER_SDSU_EMAIL', 'DATA_ACCESS_LOGS_ON', 'TRIAL_LINK_PEPPER'])
+    need(i.env, name);
   const out: Record<string, string> = {};
   out['environment'] = await once(db, 'system/environment', { kind: 'staging' });
   out['org'] = await once(db, `orgs/${i.orgId}`, {
@@ -59,7 +61,33 @@ export async function bootstrapOrg(
     operatorName: need(i.env, 'OPERATOR_NAME'),
     privacyContact: need(i.env, 'PRIVACY_CONTACT'),
   });
+  Object.assign(out, await provisionOwner(db, i));
   return out;
+}
+
+/**
+ * The owner's own address, as an HMAC, goes into `system/platformOwners.testerEmailHmacs` (P-67,
+ * R-ACC-023) and the dates trial gate item 9 needs go into `system/trialGate`. Only the HMAC is
+ * stored, never the address. Safe to repeat: the same input writes the same list.
+ */
+// @rule R-ACC-023
+async function provisionOwner(db: DocStore, i: BootstrapInput): Promise<Record<string, string>> {
+  const owner = normalizeSdsuEmail(need(i.env, 'PLATFORM_OWNER_SDSU_EMAIL').trim().toLowerCase());
+  if (owner === undefined)
+    throw new Error('PLATFORM_OWNER_SDSU_EMAIL must be an @sdsu.edu address');
+  const logsOn = new Date(need(i.env, 'DATA_ACCESS_LOGS_ON'));
+  const now = (i.now ?? (() => new Date()))();
+  if (Number.isNaN(logsOn.getTime()) || logsOn.getTime() > now.getTime())
+    throw new Error('DATA_ACCESS_LOGS_ON must be a date that has passed');
+  const hmac = emailHmac(need(i.env, 'TRIAL_LINK_PEPPER'), owner);
+  await db.doc('system/platformOwners').set({ testerEmailHmacs: [hmac] }, { merge: true });
+  await db
+    .doc('system/trialGate')
+    .set(
+      { ownerListSetAt: now.toISOString(), dataAccessLogsOnAt: logsOn.toISOString() },
+      { merge: true },
+    );
+  return { owners: 'set', gate: 'set' };
 }
 
 /** One demo unit and one term, with no names, no students and no exams; the trial adds classes by hand. */

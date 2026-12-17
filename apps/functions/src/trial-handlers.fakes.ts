@@ -23,7 +23,7 @@ function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean
     updatedAt: 'x',
     updatedBy: 'x',
   });
-  rt.put(`${T}/emailIndex/${email}`, { pid });
+  rt.put(`${T}/emailIndex/${emailHmac(PEPPER, email)}`, { pid });
 }
 function trialMember(rt: MemoryRuntime, pid: string, roles: string[]) {
   rt.put(`${UNIT}/memberships/${pid}`, { orgId: 'orgT', personId: pid, roles, active: true });
@@ -35,7 +35,7 @@ const token = (rt: MemoryRuntime, name: string, pid: string, authAgoSec = 60) =>
     orgId: 'orgT',
     pid,
     tenantId: 'sdsu-trial',
-    secondFactor: 'totp',
+    secondFactor: 'phone',
   });
 
 function seedOrg(rt: MemoryRuntime): void {
@@ -58,7 +58,11 @@ function seedOrg(rt: MemoryRuntime): void {
   });
   rt.put(UNIT, { name: 'Unit', status: 'active', createdAt: 'x', updatedAt: 'x', updatedBy: 'x' });
   rt.put(`${T}/terms/t1`, { name: 'Spring' });
-  rt.put('system/trialGate', { purgeRehearsedAt: '2026-01-03', dataAccessLogsOnAt: '2026-01-03' });
+  rt.put('system/trialGate', {
+    purgeRehearsedAt: '2026-01-03',
+    dataAccessLogsOnAt: '2026-01-03',
+    ownerListSetAt: '2026-01-03',
+  });
   rt.put('system/platformOwners', {
     uids: ['owner'],
     testerEmailHmacs: [emailHmac(PEPPER, 'owner.me@sdsu.edu')],

@@ -48,6 +48,12 @@ export function trialAcknowledge(rawToken: unknown, data: unknown, runtime: Runt
 export async function trialOrgId(
   deps: Parameters<Parameters<Runtime['transact']>[0]>[0],
 ): Promise<string> {
+  const fixed = process.env['TRIAL_ORG_ID'] ?? '';
+  if (fixed !== '') {
+    const org = await deps.tx.get<OrgDoc>(`orgs/${fixed}`);
+    if (org?.kind !== 'trial') throw new TrialRefusal('NOT_TRIAL_ORG');
+    return fixed;
+  }
   const found = await deps.tx.findOne<OrgDoc>('orgs', 'slug', TRIAL_SLUG);
   if (found?.data.kind !== 'trial') throw new TrialRefusal('NOT_TRIAL_ORG');
   return found.id;

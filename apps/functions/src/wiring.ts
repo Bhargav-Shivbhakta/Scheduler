@@ -23,6 +23,7 @@ export function realRuntime(): Runtime {
           afterCommit,
           now: () => new Date(),
           newId: () => randomUUID().replaceAll('-', ''),
+          ownerPepper: process.env['TRIAL_LINK_PEPPER'],
         });
       });
       // Best effort: tokensValidAfter already rejects old tokens if a revoke fails.
