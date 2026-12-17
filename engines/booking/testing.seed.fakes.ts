@@ -19,6 +19,7 @@ export const emptyBooking = (over: Record<string, unknown> = {}) => ({
   enrolledOfferingIds: [],
   pendingSurveyCount: 0,
   activeHold: null,
+  pending: [],
   holdsDayKey: null,
   holdsToday: 0,
   version: 1,

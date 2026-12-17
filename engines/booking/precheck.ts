@@ -28,6 +28,11 @@ export async function requireOpenAndFree(
     throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
   }
   if (slot.state !== 'open') return;
+  const requestHeld = slot.heldRequestId !== undefined && Date.parse(slot.holdUntil ?? '') > now;
+  if (requestHeld) {
+    const api = API_CODE_FOR_REASON.HOLD_BY_OTHER;
+    throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
+  }
   const heldByOther = assignment.holdBy !== null && assignment.holdBy !== pid;
   const stillHeld = slot.holdUntil === null || Date.parse(slot.holdUntil) > now;
   if (ownHoldOnly && !(assignment.holdBy === pid && stillHeld))

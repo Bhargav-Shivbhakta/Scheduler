@@ -9,6 +9,7 @@ import {
 import type { EventStatus, OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
 import { ledgerView } from '../hours';
 import { parseAssignment, parseBooking, parseSlot } from './docs';
+import { loadFlags } from './flags';
 import { invalidInput, recordInvalid, viaRules, BookingError } from './errors';
 import {
   assignmentPathOf,
@@ -51,6 +52,8 @@ export interface Env {
   readonly ceilingMinutes: number | undefined;
   readonly timeZone: string;
   readonly surveysEnabled: boolean;
+  /** Over-limit requests are possible only when the university has switched them on (R-HRS-055). */
+  readonly overCapEnabled: boolean;
   /** The slot's offering as it is now: its term and its current hosts (R-STF-007). */
   readonly offering: { readonly termId: string; readonly hostIds: readonly string[] };
 }
@@ -108,19 +111,12 @@ async function loadOrg(tx: BookingTx, orgId: string, unitId: string) {
     'unit policy',
   );
   const ceiling = org['hourCeilingMinutes'] as number | undefined;
-  const flags = asRecord(await tx.get<unknown>(`orgs/${orgId}/flags/current`));
-  if (
-    flags !== undefined &&
-    flags['surveysEnabled'] !== undefined &&
-    typeof flags['surveysEnabled'] !== 'boolean'
-  )
-    throw recordInvalid('feature flags');
   return {
     timeZone: zone,
     ceilingMinutes: ceiling,
     orgPolicy: viaRules(() => validateOrgPolicy(pick(orgDoc, ORG_KEYS), ceiling)),
     unitPolicy: viaRules(() => validateUnitPolicy(pick(unitDoc, UNIT_KEYS))),
-    surveysEnabled: flags?.['surveysEnabled'] === true,
+    ...(await loadFlags(tx, orgId)),
   };
 }
 

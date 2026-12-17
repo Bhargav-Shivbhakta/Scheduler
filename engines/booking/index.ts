@@ -38,3 +38,29 @@ export type {
 } from './admin-reads';
 export { claimAny } from './claim-any';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
+export { requestOverCap } from './overcap/create';
+export type { RequestResult } from './overcap/create';
+export { confirmOverCap } from './overcap/confirm';
+export { withdrawOverCap } from './overcap/withdraw';
+export type { RequestEnd } from './overcap/withdraw';
+export { decideOverCap } from './overcap/decide';
+export type { DecisionResult } from './overcap/decide';
+export { getOverCapRequest, listOverCapRequests } from './overcap/reads';
+export type { RequestPage, RequestQuery, RequestView } from './overcap/reads';
+export { sweepOverCapRequests } from './overcap/sweep';
+export type { SweepCursor, SweepOutcome } from './overcap/sweep';
+export { DECLINE_REASONS, REQUEST_REASONS, REQUEST_STATES, VOID_REASONS } from './overcap/types';
+export type {
+  DeclineReason,
+  PendingRef,
+  RequestDoc,
+  RequestReason,
+  RequestState,
+  VoidReason,
+} from './overcap/types';
+export {
+  COORDINATOR_CONFIRMATION_TEXT,
+  COORDINATOR_TEXT_VERSION,
+  WORKER_CONFIRMATION_TEXT,
+  WORKER_TEXT_VERSION,
+} from './overcap/text';

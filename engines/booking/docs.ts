@@ -2,6 +2,7 @@ import { validateBusyBlock } from '../rules';
 import type { BusyBlock } from '../rules';
 import { recordInvalid, viaRules } from './errors';
 import { SLOT_STATES } from './types';
+import type { PendingRef } from './overcap/types';
 import type { AssignmentDoc, BookedSlot, BookingDoc, SlotDoc, SlotState } from './types';
 import { asRecord, isId } from './validate';
 
@@ -23,6 +24,7 @@ export function parseSlot(raw: unknown): SlotDoc {
     isIso(s['endsAt']) &&
     strings(s['locationIds']) &&
     (s['holdUntil'] === null || isIso(s['holdUntil'])) &&
+    (s['heldRequestId'] === undefined || isId(s['heldRequestId'])) &&
     isCount(s['creditMinutes']) &&
     isCount(s['version']);
   if (!ok) throw recordInvalid('slot');
@@ -60,6 +62,21 @@ function parseBooked(raw: unknown): BookedSlot {
   return raw as BookedSlot;
 }
 
+const ORIGINS: readonly unknown[] = ['claim', 'event_moved'];
+
+function parsePendingRef(raw: unknown): PendingRef {
+  const r = asRecord(raw);
+  const booked = parseBooked(raw);
+  const ok =
+    r !== undefined &&
+    typeof r['requestPath'] === 'string' &&
+    typeof r['weekKey'] === 'string' &&
+    isCount(r['expiresAt']) &&
+    ORIGINS.includes(r['origin']);
+  if (!ok) throw recordInvalid('booking');
+  return { ...booked, ...(r as unknown as PendingRef) };
+}
+
 function parseHold(raw: unknown): BookingDoc['activeHold'] {
   if (raw === null) return null;
   const h = asRecord(raw);
@@ -79,6 +96,7 @@ export function parseBooking(raw: unknown): BookingDoc {
     isCount(b['pendingSurveyCount']) &&
     isCount(b['holdsToday']) &&
     isCount(b['version']) &&
+    Array.isArray(b['pending']) &&
     (b['holdsDayKey'] === null || typeof b['holdsDayKey'] === 'string');
   if (!ok) throw recordInvalid('booking');
   const assignments = (b['assignments'] as unknown[]).map(parseBooked);
@@ -86,5 +104,6 @@ export function parseBooking(raw: unknown): BookingDoc {
     viaRules(() => validateBusyBlock(x)),
   );
   const activeHold = parseHold(b['activeHold']);
-  return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold };
+  const pending = (b['pending'] as unknown[]).map(parsePendingRef);
+  return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold, pending };
 }

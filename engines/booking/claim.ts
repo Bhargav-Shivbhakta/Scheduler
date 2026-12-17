@@ -1,10 +1,13 @@
 import { addWork } from '../hours';
 import type { Ctx } from '../identity';
+import { holdsSlot } from './held';
 import { requireNotHost } from './host-check';
 import { requireOpenAndFree } from './precheck';
 import { takeClaimAttempt } from './rate-limit';
 import { requireEligible, eligibilityInput } from './eligibility';
-import { BookingError } from './errors';
+import { needsReason, planRequest } from './overcap/plan';
+import { withoutMarker } from './overcap/slot';
+import { expireStaleHold } from './overcap/stale';
 import { checkCtx, requireUnitRole } from './guard';
 import { loadEnv, loadPerson } from './load';
 import type { Env, PersonState } from './load';
@@ -24,9 +27,6 @@ export interface SlotResult {
   /** True when the call found the slot already in the asked state and wrote nothing. */
   readonly existing: boolean;
 }
-
-const held = (env: Env, pid: string): boolean =>
-  env.assignment.assigneeId === pid && ['assigned', 'checked_in'].includes(env.slot.state);
 
 function bookedSlot(env: Env): BookedSlot {
   return {
@@ -53,10 +53,10 @@ function withClaim(env: Env, p: PersonState, at: string): BookingDoc {
   };
 }
 
-function claimedSlot(env: Env, at: string): SlotDoc {
+export function claimedSlot(env: Env, at: string): SlotDoc {
   requireTransition(env.slot.state, 'assigned');
   return {
-    ...env.slot,
+    ...withoutMarker(env.slot),
     state: 'assigned',
     holdUntil: null,
     version: env.slot.version + 1,
@@ -65,7 +65,7 @@ function claimedSlot(env: Env, at: string): SlotDoc {
   };
 }
 
-async function trailClaim(
+export async function trailClaim(
   deps: Parameters<typeof writeTrail>[0],
   env: Env,
   slot: SlotDoc,
@@ -140,7 +140,7 @@ export async function claimOnce(
   requireUnitRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'worker');
   await requireOpenAndFree(scope.tx, slotPath, ctx.pid, nowMs(scope.now), ownHoldOnly);
   const env = await loadEnv(scope.tx, slotPath);
-  if (held(env, ctx.pid))
+  if (holdsSlot(env, ctx.pid))
     return {
       slotPath,
       state: env.slot.state,
@@ -152,11 +152,9 @@ export async function claimOnce(
   const person = await loadPerson(scope.tx, env, ctx.pid);
   const now = nowMs(scope.now);
   const verdict = requireEligible(eligibilityInput(env, person, { now, surveyGate: true }));
-  if (verdict.needsOverCapRequest)
-    throw new BookingError(
-      'NEEDS_OVER_CAP_REQUEST',
-      'This claim needs a coordinator request first.',
-    );
+  // Over the soft limit: the worker's own numbers come back, nothing is held (R-HRS-021).
+  if (verdict.needsOverCapRequest) throw needsReason(await planRequest(scope, env, person, now));
+  await expireStaleHold(scope, env, now);
   return writeClaim(scope, env, person, now);
 }
 

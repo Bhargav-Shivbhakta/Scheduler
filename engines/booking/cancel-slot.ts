@@ -2,7 +2,8 @@ import { requireTransition } from './lifecycle';
 import { loadBooking } from './load';
 import type { Env } from './load';
 import type { TxScope } from './ports';
-import { releaseAssignment } from './release';
+import { voidRequest } from './overcap/void';
+import { releaseAssignment } from './release-assignment';
 import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
 import type { SlotOutcome } from './held';
 import type { SlotDoc } from './types';
@@ -17,6 +18,11 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
   const now = nowMs(scope.now);
   if (isTaken(env)) {
     const p = await loadBooking(scope.tx, env, assigneeOf(env));
+    const waiting = p.booking.pending.find((r) => r.slotPath === env.slotPath);
+    if (waiting !== undefined)
+      return (await voidRequest(scope, waiting.requestPath, 'event_cancelled'))
+        ? 'released'
+        : 'skipped';
     const noticeMinutes = noticeOf(bookedOf(p, env.slotPath), now);
     await releaseAssignment(scope, {
       env,

@@ -4,13 +4,16 @@ import { bookedOf, noticeOf } from './held';
 import { loadBooking, loadEnv } from './load';
 import { bookingCollectionOf, parsePersonPath, parseUnitPath } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
-import { releaseAssignment } from './release';
+import { voidRequest } from './overcap/void';
+import { releaseAssignment } from './release-assignment';
 import { withRetry } from './retry';
 import { nowMs } from './validate';
 
 export interface RemovalOutcome {
   readonly released: number;
   readonly skipped: number;
+  /** Open requests ended as voided (R-HRS-058). */
+  readonly voided: number;
 }
 
 const SYSTEM = 'system';
@@ -23,6 +26,13 @@ async function futureSlots(scope: TxScope, orgId: string, pid: string, unitId: s
   return [
     ...new Set(found.filter((a) => a.unitId === unitId && a.startsAt > now).map((a) => a.slotPath)),
   ];
+}
+
+/** Request paths of the person's open requests in this unit, from their booking records. */
+async function requestsIn(scope: TxScope, orgId: string, pid: string, unitId: string) {
+  const records = await scope.tx.list<unknown>(bookingCollectionOf(orgId, pid));
+  const found = records.flatMap((r) => parseBooking(r.data).pending);
+  return [...new Set(found.filter((r) => r.unitId === unitId).map((r) => r.requestPath))];
 }
 
 // @rule R-CLM-034, R-DRP-013
@@ -68,5 +78,11 @@ export async function releaseAllForPerson(
   for (const path of paths) {
     if (await withRetry(runtime, (scope) => releaseOne(scope, path, pid))) released += 1;
   }
-  return { released, skipped: paths.length - released };
+  const open = await withRetry(runtime, (scope) => requestsIn(scope, orgId, pid, unit.unitId));
+  let voided = 0;
+  for (const path of open) {
+    if (await withRetry(runtime, (scope) => voidRequest(scope, path, 'roster_removed')))
+      voided += 1;
+  }
+  return { released, skipped: paths.length - released, voided };
 }

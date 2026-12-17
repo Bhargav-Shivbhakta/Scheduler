@@ -1,24 +1,25 @@
 import { checkEligibility, weekKeyFor } from '../rules';
 import type { Eligibility } from '../rules';
-import { moveWork } from '../hours';
 import { eligibilityInput } from './eligibility';
 import { viaRules } from './errors';
 import { loadEnv, loadPerson } from './load';
-import type { BookingState, Env, PersonState } from './load';
+import type { Env, PersonState } from './load';
 import type { TxScope } from './ports';
-import { releaseAssignment } from './release';
+import { releaseAssignment } from './release-assignment';
 import { cancelSlot } from './cancel-slot';
+import { keepAndMove } from './change-keep';
+import { startMovedRequest } from './overcap/moved';
+import { voidRequest } from './overcap/void';
 import { keepCheckedIn } from './kept-checked-in';
 import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
 import type { SlotOutcome } from './held';
-import { writeTrail } from './trail';
+import type { PendingRef } from './overcap/types';
 import type { BookedSlot, ReleaseReason } from './types';
-import { iso, nowMs } from './validate';
+import { NO_CLAIM_CAPS } from './no-caps';
+import { requestPathOf } from './paths';
+import { nowMs } from './validate';
 
 const SYSTEM = 'system';
-
-/** Claim caps limit new claims only; an admin recheck turns them off (T-37, R-EXM-039). */
-const NO_CLAIM_CAPS = { weeklyClaimCap: 1_000_000, dailyShiftCap: 1_000_000 } as const;
 
 /**
  * Why the worker no longer fits, as a fixed reason code, or null when they still do. The weekly
@@ -58,84 +59,6 @@ function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eli
   return checkEligibility({ ...input, unitPolicy: { ...input.unitPolicy, ...NO_CLAIM_CAPS } });
 }
 
-function movedBooking(p: BookingState, env: Env, booked: BookedSlot, version: number) {
-  const { slot } = env;
-  const next: BookedSlot = {
-    ...booked,
-    startsAt: Date.parse(slot.startsAt),
-    endsAt: Date.parse(slot.endsAt),
-    minutes: slot.creditMinutes,
-    eventVersion: version,
-  };
-  const assignments = p.booking.assignments.map((a) => (a.slotPath === env.slotPath ? next : a));
-  return { next, assignments };
-}
-
-async function keepAndMove(
-  scope: TxScope,
-  env: Env,
-  p: BookingState,
-  booked: BookedSlot,
-  version: number,
-): Promise<SlotOutcome> {
-  const now = nowMs(scope.now);
-  const { next, assignments } = movedBooking(p, env, booked, version);
-  const doc = {
-    ...p.booking,
-    assignments,
-    version: p.booking.version + 1,
-    updatedAt: iso(now),
-    updatedBy: SYSTEM,
-  };
-  scope.tx.set(p.bookingPath, doc);
-  const deps = { auditTx: scope.auditTx, now: scope.now, newId: scope.newId, actorId: SYSTEM };
-  await moveWork(
-    scope.tx,
-    p.personPath,
-    env.slotPath,
-    booked.startsAt,
-    next.startsAt,
-    next.minutes,
-    deps,
-  );
-  const same =
-    next.startsAt === booked.startsAt &&
-    next.endsAt === booked.endsAt &&
-    next.minutes === booked.minutes;
-  if (same) return 'kept';
-  await trailMove(deps, env, p.pid, {
-    before: booked.minutes,
-    after: next.minutes,
-    notice: noticeOf({ ...booked, startsAt: Math.min(booked.startsAt, next.startsAt) }, now),
-  });
-  return 'moved';
-}
-
-async function trailMove(
-  deps: Parameters<typeof writeTrail>[0],
-  env: Env,
-  pid: string,
-  m: { before: number; after: number; notice: number },
-): Promise<void> {
-  await writeTrail(deps, env.ref.orgId, {
-    actorId: SYSTEM,
-    action: 'slot.moved',
-    target: env.slotPath,
-    subjectId: pid,
-    before: { minutes: m.before },
-    after: {
-      state: env.slot.state,
-      version: env.slot.version,
-      minutes: m.after,
-      noticeMinutes: m.notice,
-    },
-    event: {
-      type: 'slot.moved',
-      payload: { path: env.slotPath, personId: pid, minutes: m.after, noticeMinutes: m.notice },
-    },
-  });
-}
-
 /**
  * Flow 8 step 2 for one slot of a moved event: against the new time the worker's conflicts and
  * hour limits are checked again. A worker who still fits keeps the slot (hours move to the right
@@ -148,10 +71,20 @@ async function trailMove(
 export async function recheckSlot(scope: TxScope, env: Env, version: number): Promise<SlotOutcome> {
   if (!isTaken(env)) return 'skipped';
   const p = await loadPerson(scope.tx, env, assigneeOf(env));
+  const waiting = p.booking.pending.find((r) => r.slotPath === env.slotPath);
+  if (waiting !== undefined) return changedWhileWaiting(scope, waiting, version);
   const booked = bookedOf(p, env.slotPath);
   if (booked.eventVersion >= version) return 'skipped';
   const now = nowMs(scope.now);
-  const reason = now >= env.event.startsAt ? null : lostBecause(recheck(env, p, booked, now));
+  const verdict = now >= env.event.startsAt ? null : recheck(env, p, booked, now);
+  // Over the soft limit but under the hard one: ask the worker first, release if no request can be made.
+  if (
+    verdict?.ok &&
+    verdict.needsOverCapRequest &&
+    (await startMovedRequest(scope, env, p, booked, now))
+  )
+    return 'requested';
+  const reason = verdict === null ? null : lostBecause(verdict);
   if (reason === null) return keepAndMove(scope, env, p, booked, version);
   // Notice counts from the earlier of the old and the new start, whichever the worker lost.
   const earliest = {
@@ -173,6 +106,23 @@ export async function recheckSlot(scope: TxScope, env: Env, version: number): Pr
   return 'released';
 }
 
+/** A slot held for an open request: the event changed, so the request ends as voided (R-HRS-058). */
+async function voidHeld(scope: TxScope, env: Env): Promise<SlotOutcome> {
+  const cause = env.event.cancelling ? 'event_cancelled' : 'event_moved';
+  const path = requestPathOf(env.unitPath, env.slot.heldRequestId as string);
+  return (await voidRequest(scope, path, cause)) ? 'released' : 'skipped';
+}
+
+/** A kept assignment still waiting on a request: the same version is a retry, a newer one voids it. */
+async function changedWhileWaiting(
+  scope: TxScope,
+  waiting: PendingRef,
+  version: number,
+): Promise<SlotOutcome> {
+  if (waiting.eventVersion >= version) return 'skipped';
+  return (await voidRequest(scope, waiting.requestPath, 'event_moved')) ? 'released' : 'skipped';
+}
+
 /** One slot of a `changing` event, in its own transaction; skipped when the event moved on. */
 export async function processSlot(
   scope: TxScope,
@@ -182,5 +132,6 @@ export async function processSlot(
   const env = await loadEnv(scope.tx, slotPath);
   if (env.event.status !== 'changing' || env.event.version !== version) return 'skipped';
   if (env.slot.state === 'checked_in') return keepCheckedIn(scope, env, version);
+  if (env.slot.heldRequestId !== undefined) return voidHeld(scope, env);
   return env.event.cancelling ? cancelSlot(scope, env) : recheckSlot(scope, env, version);
 }

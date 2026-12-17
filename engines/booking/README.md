@@ -6,7 +6,7 @@ Booking owns slots and claims. The per-person booking record is the single seria
 
 ## Public interface
 
-Only `index.ts` is public. Every input is validated; a refusal throws `BookingError` with a code (`INVALID_INPUT`, `SLOT_TAKEN`, `NOT_ELIGIBLE` with `.reason` from Rules, `HOUR_CAP_HARD`, `NEEDS_OVER_CAP_REQUEST`, `EVENT_NOT_LOCKED`, `EVENT_STARTED`, `EVENT_CHANGING`, `HOLD_NOT_ALLOWED`, `SLOT_STATE`, `BOOKING_RECORD_MISSING`, `RECORD_INVALID`, `BUSY_RETRY`). Transactions come from the caller as a `BookingRuntime` (`transact`, `isContention`, `sleep`, `random`); `transact` must run ONE attempt, because Booking retries itself.
+Only `index.ts` is public. Every input is validated; a refusal throws `BookingError` with a code (`INVALID_INPUT`, `SLOT_TAKEN`, `NOT_ELIGIBLE` with `.reason` from Rules, `HOUR_CAP_HARD`, `HOUR_CAP_SOFT`, `NEEDS_HOUR_REASON` (carries `details`: the worker's own numbers), `NEEDS_WORKER_RECONFIRM`, `OVER_CAP_TOO_LATE`, `OVER_CAP_NOT_APPROVABLE`, `ALLOCATION_TOO_LOW`, `REQUEST_ALREADY_PENDING`, `REQUEST_EXPIRED`, `REQUEST_NOT_PENDING`, `REQUEST_NOT_FOUND`, `STALE_VERSION`, `SELF_DECISION`, `EVENT_NOT_LOCKED`, `EVENT_STARTED`, `EVENT_CHANGING`, `HOLD_NOT_ALLOWED`, `SLOT_STATE`, `BOOKING_RECORD_MISSING`, `RECORD_INVALID`, `BUSY_RETRY`). Transactions come from the caller as a `BookingRuntime` (`transact`, `isContention`, `sleep`, `random`); `transact` must run ONE attempt, because Booking retries itself.
 
 | Function | What |
 | --- | --- |
@@ -17,17 +17,18 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 | `releaseSlot(ctx, slotPath, runtime)` | The assignee drops: slot to `open`, assignment cleared, booking and ledger reduced, a `drops` record (late flag), `slot.released`. Dropping a slot you do not hold returns its state. |
 | `holdSlot(ctx, slotPath, runtime)` | A 2-minute hold (`slot.held`), only where Rules `checkHold` allows. |
 | `applyEventChange(eventPath, version, deps)` | Consumer of `event.changed` / `event.cancelling`: per slot, keeps, moves or releases assignees (`slot.moved`, `slot.unassigned`), then Calendar `completeChange` and `markProcessed`. `deps` is the runtime plus `domainEventId`. |
+| `requestOverCap`, `confirmOverCap`, `withdrawOverCap`, `decideOverCap`, `getOverCapRequest`, `listOverCapRequests`, `sweepOverCapRequests` | Over-20 requests (T2-008, P-40, folder `overcap/`). A claim over the soft limit (flag `overCapRequestsEnabled`, off by default) returns `NEEDS_HOUR_REASON` with the worker's own numbers and holds nothing; the second call (`textVersion: 'worker-v1'`, exact `maxGradingMinutes`, fixed reason codes, no free text) creates the request, holds the slot with an opaque `heldRequestId` marker and `holdUntil = min(now+24h, start-24h)`, and writes nothing to `private/assignment`. A coordinator approves (`coordinator-v1`, re-runs every claim check but the soft limit, lowers the allocation through Hours) or declines (fixed reasons). `confirmOverCap` answers the worker's Keep or reconfirm; `withdrawOverCap` also releases a kept slot. `sweepOverCapRequests` expires requests at their time and sends the halfway reminder (5-minute job). Reads write a named disclosure record; no one reads a request from a browser. |
 | `releaseAllForPerson(personPath, unitPath, runtime)` | Roster removal: releases future slots of the person in the unit. |
 | `createSlotPort(clock)` / `createBookingPort(clock)` | Calendar's `SlotPort` (`createSlots`, `openSlots`, `copyEventToSlots`) and `BookingPort` (`replaceOwnBusy`, `heldSlotsOverlapping`). |
 | `canTransition`, `requireTransition`, `TRANSITIONS` | The slot lifecycle table (7 states). |
 
 ## Events emitted
 
-`slot.claimed`, `slot.released`, `slot.held`, `slot.unassigned`, `slot.moved`. Category `bookings`; the allow-list is `allowBookingField` (IDs, states, minutes, reason codes; no busy data).
+`slot.claimed`, `slot.released`, `slot.held`, `slot.unassigned`, `slot.moved`, `slot.reopened`, and `overcap.requested`, `overcap.awaitingWorker`, `overcap.confirmed`, `overcap.reconfirmed`, `overcap.approved`, `overcap.declined`, `overcap.expired`, `overcap.withdrawn`, `overcap.voided`, `overcap.reminder`, `overcap.notApprovable`, `overcap.reconfirmNeeded` (category `hours`, IDs and minutes only). Category `bookings`; the allow-list is `allowBookingField` (IDs, states, minutes, reason codes; no busy data).
 
 ## Data owned
 
-`orgs/{o}/units/{u}/events/{e}/slots/{s}`, `.../slots/{s}/private/assignment`, `orgs/{o}/people/{p}/booking/{termId}`, `orgs/{o}/units/{u}/drops/{id}`. Writes the ledger only through Hours. Reads the organization, profile (time zone), policies, offering, event and memberships.
+`orgs/{o}/units/{u}/events/{e}/slots/{s}`, `.../slots/{s}/private/assignment`, `orgs/{o}/people/{p}/booking/{termId}`, `orgs/{o}/units/{u}/drops/{id}`, `orgs/{o}/units/{u}/overcapRequests/{id}` (server-only; the booking record gains `pending`). Reads the flag at `orgs/{o}/flags/current`. Writes the ledger only through Hours. Reads the organization, profile (time zone), policies, offering, event and memberships.
 
 ## Invariants
 
@@ -44,7 +45,7 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 
 ## Rule status
 
-Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038, and (round 3) R-EXM-039, R-CLM-038.
+Implemented: R-EXM-003, R-EXM-018, R-EXM-025, R-STF-007, R-STF-010, R-CLM-013, R-CLM-016, R-CLM-018, R-CLM-019, R-CLM-020, R-CLM-023, R-DRP-004, R-DRP-005, R-DRP-010, R-DRP-011, R-HRS-016, R-SRV-014, R-SEC-020, R-PERF-004, R-CLM-032, R-CLM-033, R-CLM-034, R-STF-017, R-DRP-013 and (round 2) R-SEC-052, R-SEC-053, R-CLM-035, R-CLM-036, R-CLM-037, R-EXM-036, R-EXM-037, R-EXM-038, and (round 3) R-EXM-039, R-CLM-038, and (T2-008) R-HRS-019, R-HRS-021, R-HRS-027, R-HRS-031, R-HRS-032, R-HRS-052 to R-HRS-058, R-PRV-031.
 
 Stay `designed`, and why:
 - R-CLM-021, R-CLM-022, R-HRS-034: the unit and integration tests exist, but the rule also lists a load test (one worker, many concurrent claims across events); not written yet.
@@ -53,7 +54,8 @@ Stay `designed`, and why:
 - R-CLM-002, R-CLM-017, R-SRV-011: need a rules test or end-to-end screens (listing open slots).
 - R-EXM-022, R-EXM-026: verified by a lint check that belongs to `tools/lint-rules`.
 - R-EXM-005, R-EXM-015, R-EXM-019, R-ACC-011, R-CLM-001, R-CLM-008, R-CLM-014, R-DRP-003, R-DRP-007..009: need Notifications, Attendance or Feedback.
-- R-HRS-019: over-20 requests, task T2-008.
+- R-HRS-020, R-HRS-022, R-HRS-024, R-HRS-026, R-HRS-030: the rule text differs from P-40 or the no-free-text rule (see HANDOFF); rule text was not changed.
+- R-HRS-023, R-HRS-028, R-HRS-029, R-HRS-035: need Notifications or screens.
 
 ## Known gaps
 
@@ -65,3 +67,5 @@ Stay `designed`, and why:
 
 - R-CLM-016 stays `designed`: its unit and 12-worker emulator proofs pass, but its `load` proof is the 300-worker race on the staging Firebase project (T-38).
 - R-CLM-038 stays `designed` with R-CLM-016 until the 300-worker staging load test passes (T-39).
+- Over-20 callables are not yet wired in `apps/functions`; `bookingCallableCode` must also pass `error.details` so `NEEDS_HOUR_REASON` reaches the worker.
+- One pending request per week is checked inside the term's booking record only.

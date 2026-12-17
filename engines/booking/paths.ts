@@ -67,3 +67,16 @@ export const membershipPathOf = (orgId: string, unitId: string, pid: string): st
 export const isSlotId = (id: unknown): id is string => isId(id) && /^s[1-9]\d{0,3}$/.test(id);
 export const rateLimitPathOf = (orgId: string, pid: string): string =>
   `orgs/${orgId}/people/${pid}/claimRate/current`;
+
+const REQUEST =
+  /^orgs\/([A-Za-z0-9_-]{1,64})\/units\/([A-Za-z0-9_-]{1,64})\/overcapRequests\/([A-Za-z0-9_-]{1,64})$/;
+
+export const requestsOf = (unitPath: string): string => `${unitPath}/overcapRequests`;
+export const requestPathOf = (unitPath: string, id: string): string =>
+  `${requestsOf(unitPath)}/${id}`;
+
+/** `orgs/{o}/units/{u}/overcapRequests/{id}`, or INVALID_INPUT. */
+export function parseRequestPath(path: unknown): { orgId: string; unitId: string; id: string } {
+  const [orgId, unitId, id] = match(REQUEST, path, 'request') as [string, string, string];
+  return { orgId, unitId, id };
+}

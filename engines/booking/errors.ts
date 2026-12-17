@@ -11,7 +11,18 @@ export type BookingErrorCode =
   | 'EVENT_STARTED'
   | 'EVENT_CHANGING'
   | 'HOUR_CAP_HARD'
-  | 'NEEDS_OVER_CAP_REQUEST'
+  | 'HOUR_CAP_SOFT'
+  | 'NEEDS_HOUR_REASON'
+  | 'NEEDS_WORKER_RECONFIRM'
+  | 'OVER_CAP_TOO_LATE'
+  | 'OVER_CAP_NOT_APPROVABLE'
+  | 'ALLOCATION_TOO_LOW'
+  | 'REQUEST_ALREADY_PENDING'
+  | 'REQUEST_EXPIRED'
+  | 'REQUEST_NOT_PENDING'
+  | 'REQUEST_NOT_FOUND'
+  | 'STALE_VERSION'
+  | 'SELF_DECISION'
   | 'HOLD_NOT_ALLOWED'
   | 'SLOT_STATE'
   | 'BUSY_RETRY'
@@ -24,12 +35,20 @@ export type BookingReason = EligibilityReason | 'NO_PENDING_SURVEY' | 'OUTSIDE_W
 export class BookingError extends Error {
   readonly code: BookingErrorCode;
   readonly reason: string | undefined;
+  /** Numbers and times the caller needs to answer (the worker's own, never another person's). */
+  readonly details: Readonly<Record<string, number | string>> | undefined;
 
-  constructor(code: BookingErrorCode, message: string, reason?: string) {
+  constructor(
+    code: BookingErrorCode,
+    message: string,
+    reason?: string,
+    details?: Readonly<Record<string, number | string>>,
+  ) {
     super(message);
     this.name = 'BookingError';
     this.code = code;
     this.reason = reason;
+    this.details = details;
   }
 }
 

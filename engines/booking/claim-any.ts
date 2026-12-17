@@ -4,7 +4,7 @@ import { parseAssignment, parseSlot } from './docs';
 import { BookingError, invalidInput, isBookingError } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
 import { assignmentPathOf, parseEventPath, slotsOf, unitPathOf } from './paths';
-import type { BookingRuntime, SnapshotReader } from './ports';
+import type { BookingRuntime, SnapshotReader, TxScope } from './ports';
 import { takeClaimAttempt } from './rate-limit';
 import { nowMs } from './validate';
 
@@ -52,14 +52,18 @@ function unit(random: () => number): number {
   return r;
 }
 
-type Attempt = { won: SlotResult } | { lost: boolean };
+type Attempt<T> = { won: T } | { lost: boolean };
 
 /** One try at one slot, with no waiting and no retry; the next slot is the retry. */
-async function tryOne(who: ReturnType<typeof checkCtx>, path: string, runtime: BookingRuntime) {
+async function tryOne<T>(
+  path: string,
+  runtime: BookingRuntime,
+  attempt: (slotPath: string, scope: TxScope) => Promise<T>,
+): Promise<Attempt<T>> {
   try {
-    return { won: await runtime.transact((scope) => claimOnce(who, path, scope)) } as Attempt;
+    return { won: await runtime.transact((scope) => attempt(path, scope)) };
   } catch (error) {
-    if (runtime.isContention(error)) return { lost: false } as Attempt;
+    if (runtime.isContention(error)) return { lost: false };
     const taken = isBookingError(error) && error.code === 'SLOT_TAKEN';
     if (taken || (isBookingError(error) && error.reason === 'HOLD_BY_OTHER')) return { lost: true };
     throw error;
@@ -67,21 +71,18 @@ async function tryOne(who: ReturnType<typeof checkCtx>, path: string, runtime: B
 }
 
 /**
- * "A spot in this event" (T-36): lists the open, unheld slots, tries them in a random order with
- * the single-slot claim, moves on at once when one is taken or contended (no back-off), lists
- * again once, and returns SLOT_TAKEN only after that second look found nothing left to try. A
- * slot the caller holds is tried first. Contention on every remaining slot gives BUSY_RETRY.
+ * Tries the open, unheld slots of an event one by one with `attempt` (T-36): a random order, the
+ * caller's own hold first, moving on at once when a slot is taken or contended (no back-off),
+ * listing again once, and SLOT_TAKEN only after that second look found nothing left to try.
+ * Contention on every remaining slot gives BUSY_RETRY.
  */
 // @rule R-CLM-036
-export async function claimAny(
-  ctx: unknown,
+export async function tryEachSlot<T>(
+  who: ReturnType<typeof checkCtx>,
   eventPath: string,
   runtime: BookingRuntime,
-): Promise<SlotResult> {
-  const who = checkCtx(ctx);
-  const ref = parseEventPath(eventPath);
-  requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
-  await takeClaimAttempt(who, runtime);
+  attempt: (slotPath: string, scope: TxScope) => Promise<T>,
+): Promise<T> {
   const lost = new Set<string>();
   let contended = new Set<string>();
   const list = () => runtime.snapshot((r) => listCandidates(r, eventPath, who.pid, nowMs(r.now)));
@@ -92,7 +93,7 @@ export async function claimAny(
       found.filter((x) => !lost.has(x.path)),
       runtime.random,
     )) {
-      const r = await tryOne(who, c.path, runtime);
+      const r = await tryOne(c.path, runtime, attempt);
       if ('won' in r) return r.won;
       if (r.lost) {
         lost.add(c.path);
@@ -104,6 +105,20 @@ export async function claimAny(
   if (contended.size > 0 && stillOpen(contended, await list()).size > 0)
     throw new BookingError('BUSY_RETRY', 'Very high demand. Try again.');
   throw new BookingError('SLOT_TAKEN', 'Every spot in this event is taken.');
+}
+
+/** `slots.claimAny`: "a spot in this event", claimed with the single-slot claim. */
+// @rule R-CLM-036
+export async function claimAny(
+  ctx: unknown,
+  eventPath: string,
+  runtime: BookingRuntime,
+): Promise<SlotResult> {
+  const who = checkCtx(ctx);
+  const ref = parseEventPath(eventPath);
+  requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
+  await takeClaimAttempt(who, runtime);
+  return tryEachSlot(who, eventPath, runtime, (path, scope) => claimOnce(who, path, scope));
 }
 
 /** Only the contended slots that are still on the list of open candidates. */

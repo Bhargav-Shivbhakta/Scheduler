@@ -2,6 +2,10 @@ import { recordInvalid } from './errors';
 import type { BookingState, Env } from './load';
 import type { BookedSlot } from './types';
 
+/** The caller already holds this slot (assigned or checked in to them). */
+export const holdsSlot = (env: Env, pid: string): boolean =>
+  env.assignment.assigneeId === pid && isTaken(env);
+
 export const isTaken = (env: Env): boolean => ['assigned', 'checked_in'].includes(env.slot.state);
 
 /** The worker who holds a taken slot; a taken slot with no assignee is a broken record. */
@@ -20,4 +24,4 @@ export function bookedOf(p: BookingState, slotPath: string): BookedSlot {
 export const noticeOf = (booked: BookedSlot, now: number): number =>
   Math.max(0, Math.floor((booked.startsAt - now) / 60_000));
 
-export type SlotOutcome = 'released' | 'moved' | 'kept' | 'skipped';
+export type SlotOutcome = 'released' | 'moved' | 'kept' | 'requested' | 'skipped';

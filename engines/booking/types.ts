@@ -1,4 +1,5 @@
 import type { BusyBlock } from '../rules';
+import type { PendingRef } from './overcap/types';
 
 /** The seven slot states of the lifecycle (design pack, "Slot lifecycle"). */
 export const SLOT_STATES = [
@@ -23,6 +24,11 @@ export interface SlotDoc {
   readonly locationIds: readonly string[];
   /** When a survey hold ends (UTC ISO), or null; an expired hold reads as open. */
   readonly holdUntil: string | null;
+  /**
+   * Set while an over-limit request holds the slot: only an opaque request ID, never a person or a
+   * reason (R-PRV-031). The hold ends at `holdUntil`; a marker past it reads as open.
+   */
+  readonly heldRequestId?: string;
   readonly creditMinutes: number;
   /** Grows by one on every write Booking makes to this slot. */
   readonly version: number;
@@ -60,6 +66,8 @@ export interface BookingDoc {
   readonly enrolledOfferingIds: readonly string[];
   readonly pendingSurveyCount: number;
   readonly activeHold: { readonly slotPath: string; readonly until: number } | null;
+  /** Requests that hold or awaited this person's slots; they count for caps and conflicts. */
+  readonly pending: readonly PendingRef[];
   readonly holdsDayKey: string | null;
   readonly holdsToday: number;
   readonly version: number;

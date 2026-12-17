@@ -117,6 +117,7 @@ export function workerDocs(w: string): Doc[] {
         enrolledOfferingIds: [],
         pendingSurveyCount: 0,
         activeHold: null,
+        pending: [],
         holdsDayKey: null,
         holdsToday: 0,
         version: 1,

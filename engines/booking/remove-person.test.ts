@@ -36,8 +36,8 @@ describe('releaseAllForPerson (1/2)', () => {
   it('[R-DRP-013] frees every future slot the person holds in the unit, in one transaction per slot', async () => {
     const w = await twoSlots();
     const before = w.attempts;
-    expect(await run(w)).toEqual({ released: 2, skipped: 0 });
-    expect(w.attempts - before).toBe(1 + 2);
+    expect(await run(w)).toEqual({ released: 2, skipped: 0, voided: 0 });
+    expect(w.attempts - before).toBe(1 + 2 + 1); // the list, one per slot, then the open requests
     for (const p of [slotPath(1), slotPath(1, 'e2')])
       expect(w.store.at(p)).toMatchObject({ state: 'open' });
     expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: null });
@@ -52,7 +52,7 @@ describe('releaseAllForPerson (1/2)', () => {
     const w = await twoSlots();
     await run(w);
     const commits = w.store.commits.length;
-    expect(await run(w)).toEqual({ released: 0, skipped: 0 });
+    expect(await run(w)).toEqual({ released: 0, skipped: 0, voided: 0 });
     expect(w.store.commits.length).toBe(commits);
   });
 
@@ -66,7 +66,7 @@ describe('releaseAllForPerson (1/2)', () => {
     };
     w.store.seed(bookingOf('w1'), { ...doc, assignments: [...doc.assignments, foreign] });
     w.clock = START + DAY;
-    expect(await run(w)).toEqual({ released: 1, skipped: 0 });
+    expect(await run(w)).toEqual({ released: 1, skipped: 0, voided: 0 });
     expect(w.store.at(slotPath(1))).toMatchObject({ state: 'assigned' });
     expect(w.store.at(slotPath(1, 'e2'))).toMatchObject({ state: 'open' });
     expect(w.store.at(bookingOf('w1'))).toMatchObject({
@@ -93,7 +93,7 @@ describe('releaseAllForPerson (2/2)', () => {
         endsAt: iso(START + 2 * DAY + 3_600_000),
       }),
     );
-    expect(await run(w)).toEqual({ released: 0, skipped: 2 });
+    expect(await run(w)).toEqual({ released: 0, skipped: 2, voided: 0 });
     expect(w.store.at(slotPath(1, 'e2'))).toMatchObject({ state: 'checked_in' });
   });
 
@@ -102,6 +102,6 @@ describe('releaseAllForPerson (2/2)', () => {
     expect(await codeOf(run(w, 'orgs/o1/people'))).toBe('INVALID_INPUT');
     expect(await codeOf(run(w, personOf('w1'), 'orgs/o1/units'))).toBe('INVALID_INPUT');
     expect(await codeOf(run(w, personOf('w1'), 'orgs/o2/units/u1'))).toBe('INVALID_INPUT');
-    expect(await run(w)).toEqual({ released: 0, skipped: 0 });
+    expect(await run(w)).toEqual({ released: 0, skipped: 0, voided: 0 });
   });
 });
