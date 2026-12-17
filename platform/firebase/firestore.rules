@@ -88,6 +88,40 @@ service cloud.firestore {
         allow read: if isSelf(o, p);
         allow write: if false;
       }
+
+      // Notification preferences: the person reads their own; only a function writes them.
+      match /prefs/{id} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      // The pointer to the person's calendar feed token hash: never readable from a client.
+      match /feed/{id} {
+        allow read, write: if false;
+      }
+    }
+
+    // Notifications are server-only: the outbox, its fan-out jobs and alert markers,
+    // the organization's quiet-hours setting and the calendar feed token hashes.
+    match /orgs/{o}/outbox/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/notificationJobs/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/alertMarks/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/notificationSettings/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-NOT-013
+    match /orgs/{o}/calendarFeeds/{hash} {
+      allow read, write: if false;
     }
 
     // Memberships: the person themself and the unit admin of that unit (R-ACC-004, R-SEC-024).
