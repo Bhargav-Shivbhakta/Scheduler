@@ -76,7 +76,7 @@ export async function requireFirstRequest(scope: TxScope, env: Env, pid: string)
 }
 
 /** Requests exist only where the university switched them on; otherwise HOUR_CAP_SOFT (R-HRS-055). */
-// @rule R-HRS-055
+// @rule R-HRS-055, R-HRS-064
 export function requireEnabled(env: Env): void {
   if (!env.overCapEnabled)
     throw new BookingError(

@@ -30,7 +30,13 @@ export async function trailRequest(scope: TxScope, orgId: string, t: RequestTrai
     after: { state: r.state, version: r.version, minutes: r.requestedMinutes, ...t.extra },
     event: {
       type: `overcap.${t.name}`,
-      payload: { path: t.requestPath, personId: r.personId, unitId: r.unitId, state: r.state },
+      payload: {
+        path: t.requestPath,
+        personId: r.personId,
+        unitId: r.unitId,
+        state: r.state,
+        ...(r.endReason === null ? {} : { reason: r.endReason }),
+      },
     },
   });
 }

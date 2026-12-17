@@ -1,7 +1,7 @@
 import { emit } from '../../audit';
 import { noticeOf } from '../held';
 import { recordInvalid } from '../errors';
-import { holdPathOf } from '../paths';
+import { holdPathOf, requesterPathOf } from '../paths';
 import { requireTransition } from '../lifecycle';
 import type { Env, BookingState } from '../load';
 import type { TxScope } from '../ports';
@@ -68,6 +68,11 @@ function reopenHeld(a: EndArgs, id: string): void {
   );
 }
 
+/** A request the system ended does not use up the worker's one request for the event (R-HRS-063). */
+function forgetRequester(a: EndArgs): void {
+  a.scope.tx.delete(requesterPathOf(a.env.eventPath, a.request.personId));
+}
+
 /** A kept assignment nobody confirmed (admin move) is released, never as a drop (R-HRS-052). */
 async function releaseKept(a: EndArgs): Promise<void> {
   const ref = a.person.booking.pending.find((r) => r.requestPath === a.requestPath);
@@ -110,8 +115,10 @@ export async function endRequest(a: EndArgs): Promise<RequestDoc> {
     version: a.request.version + 1,
   };
   a.scope.tx.set(a.requestPath, request);
-  if (a.request.origin === 'claim') reopenHeld(a, id);
-  else await releaseKept(a);
+  if (a.request.origin === 'claim') {
+    reopenHeld(a, id);
+    if (a.state === 'voided') forgetRequester(a);
+  } else await releaseKept(a);
   const orgId = a.env.ref.orgId;
   await trailRequest(a.scope, orgId, {
     actorId: a.actorId,

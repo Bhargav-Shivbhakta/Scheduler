@@ -1543,6 +1543,14 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-HRS-064
+  rule: "Switching the over-20 feature off voids every open request with reason `switch_off`, paged and idempotent, and approval is refused while the feature is off."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap switch"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"

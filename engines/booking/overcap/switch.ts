@@ -108,7 +108,7 @@ async function voidAll(runtime: BookingRuntime, orgId: string) {
  * released with `hours_limit`, workers and coordinators get events), and approval refuses while
  * off. The caller resolves the platform owner first (Identity `resolvePlatformOwner`).
  */
-// @rule R-HRS-055
+// @rule R-HRS-055, R-HRS-064
 export async function setOverCapSwitch(
   owner: unknown,
   orgId: unknown,

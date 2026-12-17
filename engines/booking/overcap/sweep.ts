@@ -82,7 +82,7 @@ function checkPage(options: { after?: SweepCursor; limit?: number }) {
  * its own transaction and a repeat changes nothing twice. One bounded page of each state per call;
  * `next` continues where a full page stopped, and is null when nothing is left.
  */
-// @rule R-HRS-052
+// @rule R-HRS-052, R-HRS-060
 export async function sweepOverCapRequests(
   unitPath: string,
   runtime: BookingRuntime,

@@ -23,3 +23,13 @@ export const TOO_LOW_WORKER_TEXT =
   "Your coordinator can't approve this request in this department, because of how your hours are split between appointments. It stays open until {date, time}. You don't need to do anything.";
 export const NOT_APPROVABLE_TEXT =
   "Your coordinator can't approve this request in this department, because of how your hours are split between appointments. You don't need to do anything.";
+
+/**
+ * Why a request ended when the feature was switched off (Legal T2-008 round 3, M3). Notifications
+ * sends the worker's text for `overcap.voided` with `reason: 'switch_off'` and one coordinator
+ * notice per unit; neither names a person or an hours figure.
+ */
+export const SWITCH_OFF_WORKER_TEXT =
+  'Your request for approval has ended because over-20 requests were turned off for your university. This was not a decline and does not count as a drop. To take this shift, ask your coordinator to lower your grading hours first.';
+export const SWITCH_OFF_COORDINATOR_TEXT =
+  'Open requests for approval in your department ended because over-20 requests were turned off for your university.';

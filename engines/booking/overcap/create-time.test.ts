@@ -18,16 +18,7 @@ import {
 import { requestOverCap } from './create';
 import { decideOverCap } from './decide';
 import { withdrawOverCap } from './withdraw';
-import {
-  ADMIN,
-  ask,
-  DECLINE,
-  doc,
-  moveEvent,
-  numbersOf,
-  overWorld,
-  reasonInput,
-} from './testing.fakes';
+import { ADMIN, ask, DECLINE, doc, numbersOf, overWorld, reasonInput } from './testing.fakes';
 
 const w1 = ctxOf('w1');
 
@@ -183,7 +174,6 @@ const endings: [string, (w: ReturnType<typeof overWorld>, path: string) => Promi
   ['withdrawn', (w, path) => withdrawOverCap(ctxOf('w1'), path, w.runtime)],
   ['declined', (w, path) => decideOverCap(ADMIN, path, DECLINE, 1, w.runtime)],
   ['expired', async (w) => void (w.clock = NOW + DAY)],
-  ['voided', (w) => moveEvent(w, 0, 60)],
 ];
 for (const [name, end] of endings) {
   it(`[R-HRS-063] once a request is ${name}, a new request for the same event is refused`, async () => {

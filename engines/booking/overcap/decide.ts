@@ -106,7 +106,7 @@ async function decideOnce(ctx: Ctx, path: string, d: Decision, version: number, 
  * adds the slot's work and assigns the slot. A decline reopens the slot with a fixed code. Each
  * call writes a named disclosure record.
  */
-// @rule R-HRS-053
+// @rule R-HRS-053, R-HRS-059
 export async function decideOverCap(
   ctx: unknown,
   requestPath: string,

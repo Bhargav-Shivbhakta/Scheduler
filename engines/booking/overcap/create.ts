@@ -23,6 +23,7 @@ import { trailRequest } from './trail';
 import { WORKER_TEXT_VERSION } from './text';
 import type { PendingRef, RequestDoc } from './types';
 import { requesterPathOf, requestPathOf } from '../paths';
+import { HOURS_CATEGORY } from '../../hours';
 
 export interface RequestResult {
   readonly requestPath: string;
@@ -104,7 +105,13 @@ async function write(scope: TxScope, env: Env, p: PersonState, doc: RequestDoc, 
   const requestId = path.split('/').pop() as string;
   writeSlotHold(scope, env, { now, holderId: p.pid, until, requestId });
   scope.tx.set(path, doc);
-  scope.tx.set(requesterPathOf(env.eventPath, p.pid), { requestId: path.split('/').pop() });
+  // The one-request-per-event marker, kept under the hours retention and legal holds (R-HRS-063).
+  scope.tx.set(requesterPathOf(env.eventPath, p.pid), {
+    requestId,
+    createdAt: iso(now),
+    categories: [HOURS_CATEGORY],
+    subjectIds: [p.pid],
+  });
   scope.tx.set(
     p.bookingPath,
     withPending(p.booking, pendingRef(env, doc, path, 'claim'), now, p.pid),
