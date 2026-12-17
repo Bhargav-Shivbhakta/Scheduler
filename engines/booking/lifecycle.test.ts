@@ -13,10 +13,11 @@ const ALLOWED: [SlotState, SlotState][] = [
   ['assigned', 'no_show'],
   ['assigned', 'cancelled'],
   ['checked_in', 'completed'],
+  ['no_show', 'checked_in'],
 ];
 
 describe('slot lifecycle table', () => {
-  it('[R-EXM-025] allows exactly the nine moves of the seven-state diagram and refuses every other pair', () => {
+  it('[R-EXM-025] allows exactly the ten moves of the seven-state diagram (nine plus no_show to checked_in, T2-011) and refuses every other pair', () => {
     expect(SLOT_STATES).toHaveLength(7);
     for (const from of SLOT_STATES) {
       for (const to of SLOT_STATES) {
@@ -27,9 +28,9 @@ describe('slot lifecycle table', () => {
     expect(Object.values(TRANSITIONS).flat()).toHaveLength(ALLOWED.length);
   });
 
-  it('[R-EXM-025] has no way out of a finished slot', () => {
-    for (const end of ['completed', 'no_show', 'cancelled'] as const)
-      expect(TRANSITIONS[end]).toEqual([]);
+  it('[R-EXM-025] has no way out of a finished slot, except back from no_show to checked_in', () => {
+    for (const end of ['completed', 'cancelled'] as const) expect(TRANSITIONS[end]).toEqual([]);
+    expect(TRANSITIONS.no_show).toEqual(['checked_in']);
   });
 
   it('[R-EXM-025] throws SLOT_STATE for a move outside the table and allows one inside it', () => {

@@ -29,6 +29,10 @@ export interface SlotDoc {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
+  /** Failed close-out attempts (Attendance sweep); absent until the first failure. */
+  readonly closeOutAttempts?: number;
+  /** True once the sweep gave up on this slot; the sweep query filters on it, so it is required. */
+  readonly closeOutBlocked: boolean;
 }
 
 /** `.../slots/{s}/private/assignment`: who holds or has held the slot. */

@@ -22,6 +22,7 @@ export default defineConfig({
         'engines/calendar/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
         'engines/hours/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
         'engines/booking/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
+        'engines/attendance/**': { lines: 100, functions: 100, branches: 100, statements: 100 },
       },
     },
   },

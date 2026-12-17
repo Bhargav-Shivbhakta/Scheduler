@@ -53,3 +53,4 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 25. **Use the design system, don't rebuild it.** Extend a component when it lacks a feature; never copy its markup into a new component. Glass surfaces use `GlassSurface` and the glass tokens. (T3-001 H1, M5)
 26. **One-line labels.** Navigation and button labels never wrap at any width; assert it. (T3-001 H3)
 27. **Approved copy is used word for word** from the strings file and the Legal review that approved it. (T3-001)
+32. **Optional fields that a query filters on must be required in the type and the parser.** A query on a missing field skips the document (Firestore `==`, `!=` and ordering all do), so the document silently vanishes from the sweep. Make the field non-optional in the type, reject a document without it in the parser (fail closed), and set it in every writer. (T-50, T2-011)

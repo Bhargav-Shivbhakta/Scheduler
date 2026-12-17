@@ -4,6 +4,7 @@
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
   "references": [
+    { "path": "../../engines/attendance" },
     { "path": "../../engines/audit" },
     { "path": "../../engines/booking" },
     { "path": "../../engines/calendar" },
