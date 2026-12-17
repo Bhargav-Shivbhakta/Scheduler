@@ -101,13 +101,25 @@ async function closeOutOne(
   log: CloseOutLog,
 ): Promise<void> {
   try {
-    if ((await recordNoCheckIn(runtime, row.eventPath, row.personId)) === 'recorded')
-      out.recorded += 1;
+    const result = await recordNoCheckIn(runtime, row.eventPath, row.personId);
+    if (result === 'recorded') out.recorded += 1;
+    if (result === 'stuck') await stuckRow(runtime, row, out, log);
   } catch (error) {
     out.failed += 1;
     log('close-out: worker failed', { path: row.eventPath, error: codeOf(error) });
     await countFailure(runtime, row, log);
   }
+}
+
+async function stuckRow(
+  runtime: BookingRuntime,
+  row: DueWorker,
+  out: { failed: number },
+  log: CloseOutLog,
+): Promise<void> {
+  out.failed += 1;
+  log('close-out: worker stuck', { path: row.eventPath });
+  await countFailure(runtime, row, log);
 }
 
 async function countFailure(runtime: BookingRuntime, row: DueWorker, log: CloseOutLog) {

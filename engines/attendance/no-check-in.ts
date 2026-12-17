@@ -9,7 +9,13 @@ import { writeTrail } from './trail';
 import { CONFIRM_WINDOW_MS, CONTEST_WINDOW_MS } from './types';
 import { iso, nowMs, requireId } from './validate';
 
-export type CloseOutResult = 'recorded' | 'skipped';
+/**
+ * `stuck` is a row the sweep will see again and can never finish (the booking record does not
+ * match the slot, or the record is settled while the slot is still `assigned`); the job counts it
+ * toward the blocked flag (T-50). `skipped` is a plain no-op that leaves the sweep for good or
+ * for now (not yet due, or the slot already moved on).
+ */
+export type CloseOutResult = 'recorded' | 'skipped' | 'stuck';
 
 async function recordOnce(scope: TxScope, eventPath: string, pid: string): Promise<CloseOutResult> {
   const ref = parseEventPath(eventPath);
@@ -19,7 +25,8 @@ async function recordOnce(scope: TxScope, eventPath: string, pid: string): Promi
   const slot = await findSlot(scope.tx, eventPath, pid);
   const existing = await loadCheckin(scope.tx, ref, pid);
   const settled = existing?.status === 'present' || existing?.status === 'no_check_in';
-  if (slot === undefined || slot.state !== 'assigned' || settled) return 'skipped';
+  if (slot === undefined || (slot.state === 'assigned' && settled)) return 'stuck';
+  if (slot.state !== 'assigned') return 'skipped';
   moveWorkerSlot(scope.tx, slot, 'no_show', scope.now);
   const at = iso(now);
   const target = checkinPathOf(ref, pid);

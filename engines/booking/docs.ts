@@ -24,7 +24,8 @@ export function parseSlot(raw: unknown): SlotDoc {
     strings(s['locationIds']) &&
     (s['holdUntil'] === null || isIso(s['holdUntil'])) &&
     isCount(s['creditMinutes']) &&
-    isCount(s['version']);
+    isCount(s['version']) &&
+    typeof s['closeOutBlocked'] === 'boolean';
   if (!ok) throw recordInvalid('slot');
   return raw as SlotDoc;
 }

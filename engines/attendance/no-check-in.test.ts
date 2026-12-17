@@ -93,12 +93,12 @@ describe('recordNoCheckIn (2)', () => {
 });
 
 describe('recordNoCheckIn (3)', () => {
-  it('skips a worker with no slot, no booking record or a slot that is not assigned (cancelled)', async () => {
+  it('[R-CHK-015] a worker with no slot or no booking record is stuck; a slot that is not assigned (cancelled) is skipped', async () => {
     const w = makeWorld();
     w.clock = AFTER;
-    expect(await record(w, 'w9')).toBe('skipped');
+    expect(await record(w, 'w9')).toBe('stuck');
     w.store.seed('orgs/o1/people/w9/booking/t1', { ...w.store.at('orgs/o1/people/w1/booking/t1') });
-    expect(await record(w, 'w9')).toBe('skipped');
+    expect(await record(w, 'w9')).toBe('stuck');
     w.store.seed(slotPath(2), { ...w.store.at(slotPath(2)), state: 'cancelled' });
     expect(await record(w, 'w2')).toBe('skipped');
     expect(w.store.at(slotPath(2))?.['state']).toBe('cancelled');

@@ -1,44 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { closeOutAttendance } from './close-out';
-import type { CloseOutSource, DueWorker } from './close-out';
-import { END, EVENT_PATH, MIN, makeWorld, slotPath } from './testing.fakes';
+import { END, MIN, makeWorld, slotPath } from './testing.fakes';
 import type { World } from './testing.fakes';
+import { storeSource } from './testing.sweep.fakes';
 
 const AFTER = END + 15 * MIN;
 const LIMITS = { pageSize: 2, maxPages: 2 };
 const STUCK = ['w1', 'w2', 'w3', 'w4', 'w5'];
 const WORKERS = [...STUCK, 'w6', 'w7'];
-
-/** Reads the fake store the way the real query does: assigned, not blocked, in slot order. */
-function storeSource(w: World): CloseOutSource {
-  const slots = () =>
-    w.store
-      .paths(`${EVENT_PATH}/slots/`)
-      .filter((p) => /\/s\d+$/.test(p))
-      .map((p) => ({ p, slot: w.store.at(p) }));
-  return {
-    dueWorkers: (_by, after, limit) => {
-      const open = slots().filter(
-        ({ p, slot }) =>
-          slot?.['state'] === 'assigned' &&
-          slot['closeOutBlocked'] !== true &&
-          (after === undefined || p > after),
-      );
-      const page = open.slice(0, limit);
-      const rows: DueWorker[] = page.map(({ p }) => ({
-        eventPath: EVENT_PATH,
-        personId: `w${p.slice(p.lastIndexOf('/') + 2)}`,
-        slotPath: p,
-      }));
-      const last = page[page.length - 1];
-      return Promise.resolve(
-        page.length === limit && last !== undefined ? { rows, next: last.p } : { rows },
-      );
-    },
-    blockedCount: () =>
-      Promise.resolve(slots().filter(({ slot }) => slot?.['closeOutBlocked'] === true).length),
-  };
-}
 
 function stuckWorld(): World {
   const w = makeWorld(WORKERS);

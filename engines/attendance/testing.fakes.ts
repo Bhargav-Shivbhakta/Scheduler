@@ -77,6 +77,7 @@ export function seedWorld(store: FakeStore, workers: string[]): void {
       locationIds: ['r1'],
       holdUntil: null,
       creditMinutes: 60,
+      closeOutBlocked: false,
       version: 2,
       createdAt: iso(START - 86_400_000),
       updatedAt: iso(START - 86_400_000),
