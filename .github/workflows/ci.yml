@@ -64,7 +64,7 @@ jobs:
           name: reports-rules
           path: reports/vitest-rules.json
 
-  # The 60-worker emulator race (~12 min): main, nightly, and PRs touching booking, hours, rules or platform/firebase.
+  # The 60-worker emulator race (~12 min): main, nightly, and PRs touching booking, hours, rules, calendar, identity, platform/firebase, apps/functions, tools/rule-inspector, workflows, or root package files.
   load-race:
     runs-on: ubuntu-latest
     outputs:
@@ -78,8 +78,8 @@ jobs:
       - id: scope
         if: github.event_name == 'pull_request'
         run: |
-          if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD \
-            | grep -Eq '^(engines/(booking|hours|rules)/|platform/firebase/)'; then
+          if git diff --no-renames --name-only "${{ github.event.pull_request.base.sha }}" HEAD \
+            | grep -Eq '^(apps/functions/|engines/(booking|hours|rules|calendar|identity)/|platform/firebase/|tools/rule-inspector/|\.github/workflows/|package\.json$|pnpm-lock\.yaml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -182,6 +182,8 @@ jobs:
   # Rule Inspector with every test report merged: every tagged test must have run and passed.
   rule-inspector:
     needs: [check, rules-tests, a11y, load-race]
+    # Never skipped: it must fail when a needed job failed or the load-race scope step errored.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
