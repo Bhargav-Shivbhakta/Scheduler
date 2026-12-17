@@ -125,3 +125,19 @@ it('a chosen person who is missing or not active is refused', async () => {
       ),
     ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
 });
+
+it('a row shorter than the header is skipped, not read as a match', async () => {
+  const w = makeWorld();
+  await hosts(w, [[ID], ['', '', 'extra'], ['0000002', 'prof.two@campus.test']]);
+  expect(w.directory.registered).toEqual([{ facultyId: '0000002', email: 'prof.two@campus.test' }]);
+});
+
+it('reads the columns in either order, and a row that stops before the ID is skipped', async () => {
+  const w = makeWorld();
+  await start(w, 'hosts', [
+    ['University Email', 'Faculty ID'],
+    ['prof.one@campus.test'],
+    ['prof.two@campus.test', '0000002'],
+  ]);
+  expect(w.directory.registered).toEqual([{ facultyId: '0000002', email: 'prof.two@campus.test' }]);
+});
