@@ -95,7 +95,7 @@ it('[R-HRS-053] a coordinator can never decide their own request, and the refusa
   expect((await decide(w, r.requestPath, APPROVE, 1, other)).state).toBe('approved');
 });
 
-it('[R-HRS-026] only a unit admin of the slot’s unit may decide: hosts, workers, other units and other orgs are refused and audited', async () => {
+it('only a unit admin of the slot’s unit may decide: hosts, workers, other units and other orgs are refused and audited', async () => {
   const w = overWorld();
   const r = await ask(w);
   const callers: Ctx[] = [
