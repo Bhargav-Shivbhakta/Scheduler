@@ -3,7 +3,9 @@
 This file lets any person or AI pick up the project with no access to the original chat.
 Keep it current: the Documentation team updates it at the end of every work session.
 
-Last updated: 2026-12-15 (America/Los_Angeles)
+Last updated: 2026-12-16 (America/Los_Angeles)
+
+T2-013 Reporting: built on `phase2/t2-013-reporting`, draft PR open; next is fresh-session verification and Legal review of the code (`docs/legal/reviews/2026-12-16-T2-013-as-built-needed.md`). Month-end reminder wording is pending Legal.
 
 ## 1. What this project is
 

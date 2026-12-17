@@ -25,7 +25,10 @@ export { allowAttendanceField } from './trail';
 export { parseQrPayload } from './code';
 export {
   ATTENDANCE_CATEGORY,
+  CLOSE_OUT_DELAY_MS,
   CONFIRM_REASONS,
+  CONFIRM_WINDOW_MS,
+  CONTEST_WINDOW_MS,
   CONTEST_REASONS,
   CORRECTION_OUTCOMES,
   CORRECTION_REASONS,

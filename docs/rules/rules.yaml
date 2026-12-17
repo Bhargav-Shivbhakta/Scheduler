@@ -4019,3 +4019,139 @@
   verify_by: [e2e]
   severity: major
   status: specified
+- id: R-RPT-001
+  rule: "A pay period splits at month end: a Monday–Sunday week crossing a month boundary yields two parts, each summarised and reported separately."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-50
+  design: ["Reporting.summaryPeriods"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-002
+  rule: "Ledger weeks (weekKeyFor) are never split by a pay-period part; the 20-hour rule is computed on whole weeks."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-50
+  design: ["Reporting.summaryPeriods"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-RPT-003
+  rule: "A weekly summary reads only the named unit; other units, other orgs and summary or export documents are never readable from the browser."
+  source: "system-design-pack.md#security-rules"
+  decision: T-20
+  design: ["reports.weeklySummary, firestore.rules"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-RPT-004
+  rule: "A summary read commits its audit entry before any data is returned; a failed audit write returns no data (fail closed)."
+  source: "system-design-pack.md#security-rules"
+  decision: T-22
+  design: ["trail.logRead, unwrapRead"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-005
+  rule: "A person with slots in several units appears in a unit's summary only with that unit's slots; other-unit work, appointments and dates never appear."
+  source: "plan-and-spec.md#privacy"
+  decision: T-35
+  design: ["Reporting.weeklySummary"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-006
+  rule: "The ready notice is emitted once per unit and period part, carries no hours, names or student data, and links to the summary."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-48
+  design: ["Reporting.runReadyJob, report.weeklySummaryReady"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-RPT-007
+  rule: "A CSV export neutralises formula-leading cells, is served by a private signed URL of at most 15 minutes, requires an acknowledgement, and the file is deleted after 24 hours with a destruction audit entry."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["Reporting.weeklySummaryCsv, deleteExpiredExports"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-008
+  rule: "The punch note lists the shift's scheduled times in the unit's time zone in the fixed format."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["Reporting.shiftNote"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-RPT-009
+  rule: "The punch note says the times are scheduled and carries the copy line to punch the times actually worked."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["Reporting.shiftNote, pack copy"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-RPT-010
+  rule: "Every summary and CSV carries the notice that it is not the official time record."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["Reporting.weeklySummary notice"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-RPT-011
+  rule: "A worker can read only their own summary; it is the same content as the unit view for that person and the read is audited."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["Reporting.mySummary"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-RPT-012
+  rule: "No consumer other than the summary callables reads check-in or attendance data for reports; nothing is sent to an HR system."
+  source: "system-design-pack.md#engines"
+  decision: T-52
+  design: ["structure scan"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-013
+  rule: "A summary read records a disclosure naming the actor, unit, period and each person whose record is shown, with purpose timesheet_review."
+  source: "system-design-pack.md#security-rules"
+  decision: T-22
+  design: ["Audit.recordRead"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-RPT-014
+  rule: "Org admins, hosts and workers other than the person themself are refused per-person rows; an org admin sees unit totals only."
+  source: "system-design-pack.md#security-rules"
+  decision: T-52
+  design: ["Reporting.orgUnitTotals, roleError"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-RPT-015
+  rule: "A part is ready 24 hours after it closes (month-end parts no later than the end of the deadline day); rows still within the confirm or contest window say they can still change, and later changes post an updated notice."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-51
+  design: ["Reporting.partReadyAt, noteSummaryUpdated"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-RPT-016
+  rule: "Summary rows show display labels for statuses and correction codes; internal status names are never shown."
+  source: "plan-and-spec.md#timesheets"
+  decision: T-52
+  design: ["ReportCopy.statusLabels"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-RPT-017
+  rule: "The pay period and timesheet deadline day are org settings, validated, defaulting to calendar month and day 1; an optional month-end reminder is off by default."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-51
+  design: ["Reporting.validateReportingPolicy"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
