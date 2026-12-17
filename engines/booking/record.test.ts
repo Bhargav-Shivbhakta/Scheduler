@@ -67,6 +67,7 @@ it('[R-IMP-015] replaces only busyIntervals and enrolledOfferingIds of an existi
       activeHold: { slotPath: 'x', until: 5 },
       holdsDayKey: '2027-01-05',
       holdsToday: 1,
+      pending: [],
       version: 4,
       updatedAt: '2027-01-01T00:00:00.000Z',
       updatedBy: 'p1',
@@ -118,7 +119,15 @@ it('a new record carries an empty `pending` list, which Booking requires on ever
   const none = { busyIntervals: [], enrolledOfferingIds: [] };
   const made = await createBookingRecord(s, PERSON, 't1', none, at);
   expect((made as unknown as { pending: unknown[] }).pending).toEqual([]);
-  const waiting = [{ slotPath: 'x' }];
+  const waiting = [
+    {
+      ...claim,
+      requestPath: 'orgs/o1/units/u1/overcapRequests/r1',
+      weekKey: '2027-W02',
+      expiresAt: 3,
+      origin: 'claim',
+    },
+  ];
   s.docs.set(PATH, { ...made, pending: waiting });
   const again = await createBookingRecord(s, PERSON, 't1', none, at);
   expect((again as unknown as { pending: unknown[] }).pending).toEqual(waiting);
