@@ -132,4 +132,6 @@ export interface ImportDeps {
    */
   readonly holds: (orgId: string, unitId: string) => Promise<readonly ImportHold[]>;
   readonly identity: IdentityPort;
+  /** Ops alert (logged as an error and watched); optional so engine tests need no logger. */
+  readonly alert?: (message: string, detail: Record<string, string>) => void;
 }

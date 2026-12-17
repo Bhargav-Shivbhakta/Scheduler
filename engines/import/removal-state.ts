@@ -17,6 +17,7 @@ interface At {
 }
 
 /** True when this unit and term's due removals were blocked after repeated failures. */
+// @rule R-IMP-023
 export function removalsBlocked(deps: ImportDeps, at: At): Promise<boolean> {
   return deps.runtime.transact(async (s) => {
     const state = await s.tx.get<StateDoc>(removalStatePath(at.orgId, at.unitId, at.termId));
@@ -28,6 +29,7 @@ export function removalsBlocked(deps: ImportDeps, at: At): Promise<boolean> {
  * Counts one failed run for this unit and term. The third in a row blocks it, with an audit
  * entry and an ops event, so other units keep running. Returns true when it is now blocked.
  */
+// @rule R-IMP-023
 export function recordRemovalFailure(deps: ImportDeps, at: At): Promise<boolean> {
   return deps.runtime.transact(async (s) => {
     const path = removalStatePath(at.orgId, at.unitId, at.termId);

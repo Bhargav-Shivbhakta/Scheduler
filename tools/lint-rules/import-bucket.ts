@@ -46,6 +46,7 @@ function corsProblems(cors: BucketFacts['cors']): string[] {
   return problems;
 }
 
+// @rule R-IMP-028
 export function bucketProblems(bucket: BucketFacts): string[] {
   const problems: string[] = [];
   if (bucket.versioning?.enabled !== false) problems.push('object versioning must be off');

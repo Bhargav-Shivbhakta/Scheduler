@@ -17,6 +17,7 @@ function world(holds: readonly { category?: string }[]) {
       get: () => Promise.resolve(undefined),
       set: (p: string, d: object) => written.set(p, d),
       delete: () => undefined,
+      listWhere: () => Promise.resolve([]),
     },
     auditTx: {
       get: () => Promise.resolve(undefined),
@@ -36,7 +37,7 @@ function world(holds: readonly { category?: string }[]) {
   return { gcs, deps, written };
 }
 
-it('[R-IMP-019] the hourly job holds the file, so the 7-day lifecycle rule cannot delete it', async () => {
+it('[R-IMP-020] the hourly job holds the file, so the 7-day lifecycle rule cannot delete it', async () => {
   const { gcs, deps } = world([{ category: 'imports' }]);
   gcs.put(REF, 'a,b\n', 'text/csv', gcs.nowMs - 8 * DAY);
   await syncObjectHolds(deps, new Date(gcs.nowMs).toISOString());
@@ -44,7 +45,7 @@ it('[R-IMP-019] the hourly job holds the file, so the 7-day lifecycle rule canno
   expect(gcs.objects.has(REF)).toBe(true);
   expect(HOLD_SYNC_SCHEDULE).toBe('every 1 hours');
 });
-it('[R-IMP-019] after the hold ends the file is released, then deleted with a destruction record', async () => {
+it('[R-IMP-020] after the hold ends the file is released, then deleted with a destruction record', async () => {
   const held = world([{}]);
   held.gcs.put(REF, 'a,b\n', 'text/csv', held.gcs.nowMs - 3 * DAY);
   const at = new Date(held.gcs.nowMs).toISOString();
@@ -56,7 +57,7 @@ it('[R-IMP-019] after the hold ends the file is released, then deleted with a de
   expect(held.gcs.objects.size).toBe(0);
   expect([...held.written.keys()].some((k) => k.includes('destruction'))).toBe(true);
 });
-it('[R-IMP-019] a failing hold sync is logged as an alert, never thrown', async () => {
+it('[R-IMP-020] a failing hold sync is logged as an alert, never thrown', async () => {
   const { deps } = world([]);
   const broken = {
     ...deps,

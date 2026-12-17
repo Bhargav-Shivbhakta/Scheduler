@@ -29,12 +29,43 @@ interface Where {
   readonly unitId: string;
 }
 
+/** Raises an ops alert; with no alert wired nothing is lost, the object simply stays (T-64). */
+function alert(deps: ImportDeps, message: string, reason: DiscardReason): void {
+  deps.alert?.(message, { reason });
+}
+
+/** The destruction record is written BEFORE the delete, so a failed write keeps the file. */
+function record(deps: ImportDeps, where: Where, ref: string, reason: DiscardReason) {
+  return deps.runtime.transact((s) => {
+    s.tx.set(destructionPath(where.orgId, hashId('u', ref)), {
+      orgId: where.orgId,
+      unitId: where.unitId,
+      kind: 'import_file',
+      reason,
+      at: s.now().toISOString(),
+    });
+    return Promise.resolve();
+  });
+}
+
+/** A file that could not be deleted must not have a record saying it was (best effort). */
+function unrecord(deps: ImportDeps, where: Where, ref: string): Promise<void> {
+  return deps.runtime
+    .transact((s) => {
+      s.tx.delete(destructionPath(where.orgId, hashId('u', ref)));
+      return Promise.resolve();
+    })
+    .catch(() => undefined);
+}
+
 /**
  * Deletes uploaded files that no job record points to (an error before or while a job was
  * written, or the faculty file once it has been matched) and writes a destruction record for
- * each, with no personal data. A storage failure never hides the original error: the bucket's
- * 7-day lifecycle rule is the backstop (L-1).
+ * each, with no personal data. A storage failure never hides the original error. A record that
+ * cannot be written is an ops alert and the object is KEPT, so the hourly job or the 7-day
+ * lifecycle rule destroys it later with its record (T-64, L-1).
  */
+// @rule R-IMP-027
 export async function discardUploads(
   deps: ImportDeps,
   where: Where,
@@ -43,23 +74,18 @@ export async function discardUploads(
 ): Promise<void> {
   for (const ref of refs) {
     try {
+      await record(deps, where, ref, reason);
+    } catch {
+      alert(deps, 'ALERT import destruction record failed; file kept', reason);
+      continue;
+    }
+    try {
       if (reason !== 'lifecycle') await releaseForDeletion(deps, where, ref);
       await deps.files.remove(ref);
     } catch {
-      continue;
+      await unrecord(deps, where, ref);
+      alert(deps, 'ALERT import file could not be deleted; it stays for the next run', reason);
     }
-    await deps.runtime
-      .transact((s) => {
-        s.tx.set(destructionPath(where.orgId, hashId('u', ref)), {
-          orgId: where.orgId,
-          unitId: where.unitId,
-          kind: 'import_file',
-          reason,
-          at: s.now().toISOString(),
-        });
-        return Promise.resolve();
-      })
-      .catch(() => undefined);
   }
 }
 

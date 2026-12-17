@@ -17,7 +17,7 @@ const offering = (w: ReturnType<typeof worldWithDirectory>, nbr: string) =>
     `${UNIT_PATH}/offerings/${offeringIdOf(TERM_ID, `c|${nbr}`)}`,
   );
 
-it('[R-IMP-011] an accepted unmatched instructor commits with hostsPending, and a host clears it', async () => {
+it('[R-IMP-024] an accepted unmatched instructor commits with hostsPending, and a host clears it', async () => {
   const w = worldWithDirectory();
   const r = await startSchedule(w, [lecture('1', { 5: '0099999' }), lecture('2')]);
   const list = await listIssues(w.admin, UNIT_PATH, r.importId, w.deps);
@@ -28,7 +28,7 @@ it('[R-IMP-011] an accepted unmatched instructor commits with hostsPending, and 
   expect(offering(w, '2')).toMatchObject({ hostsPending: false });
   expect(offering(w, '2')?.hostIds).toHaveLength(1);
 });
-it('[R-IMP-011] a course marked as having no events is not pending a host', async () => {
+it('[R-IMP-024] a course marked as having no events is not pending a host', async () => {
   const w = worldWithDirectory();
   const r = await startSchedule(w, [lecture('1', { 5: '' })]);
   const issue = (await listIssues(w.admin, UNIT_PATH, r.importId, w.deps)).issues.find(

@@ -16,6 +16,7 @@ export const deferredUntil = (nowMs: number, deferrals: number): string =>
  * Pushes a held or blocked job out of the sweep queries, so such jobs can never fill a page
  * ahead of work that can be done. A job that has gone is ignored.
  */
+// @rule R-IMP-022
 export async function deferJob(
   deps: ImportDeps,
   r: { orgId: string; unitId: string; importId: string },

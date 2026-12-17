@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { matchesCatalog } from '../audit';
 import { adminCancelEvent, adminUpdateEvent, completeChange, findStuckChanges } from './admin';
 import { createEvent } from './create';
 import { lockDue } from './lock';
@@ -80,6 +81,59 @@ it('[R-EXM-016] Booking completes a change: changing becomes locked, once, at th
   expect(done.event).toMatchObject({ status: 'locked', changingSince: null, version: 4 });
   expect(await codeOf(run(w, () => completeChange(path, 3, w.deps)))).toBe('VERSION_CONFLICT');
   expect(await codeOf(run(w, () => completeChange(path, 4, w.deps)))).toBe('INVALID_INPUT');
+});
+
+const reopened = (w: World) =>
+  w.store
+    .paths('orgs/orgA/domainEvents/')
+    .map((p) => w.store.at<{ type: string; payload: Record<string, unknown> }>(p))
+    .filter((e) => e?.type === 'slot.reopened')
+    .map((e) => e?.payload);
+
+const slotIds = (w: World, path: string) =>
+  w.store
+    .paths(`${path}/slots/`)
+    .map((p) => p.split('/').pop() as string)
+    .sort();
+const setState = (w: World, path: string, id: string, state: string) =>
+  w.store.seed(`${path}/slots/${id}`, { ...w.store.at(`${path}/slots/${id}`), state });
+
+it('[R-EXM-016] [R-NOT-036] a completed change re-announces only the slots it created or freed, once, and none for a cancellation', async () => {
+  const w = makeWorld();
+  const path = await locked(w);
+  const [first, second] = slotIds(w, path) as [string, string];
+  setState(w, path, first, 'assigned');
+  await change(w, path, shift);
+  setState(w, path, first, 'open'); // freed by the change
+  await run(w, () => completeChange(path, 3, w.deps));
+  const slots = reopened(w);
+  expect(slots).toHaveLength(1);
+  expect(slots[0]).toMatchObject({ path: `${path}/slots/${first}`, unitId: 'u1', version: 4 });
+  expect(matchesCatalog('slot.reopened', slots[0])).toBe(true);
+  expect(String(slots[0]?.['path'])).not.toContain(second);
+  expect(w.store.at(path)).not.toHaveProperty('openBefore');
+  expect(await codeOf(run(w, () => completeChange(path, 3, w.deps)))).toBe('VERSION_CONFLICT');
+  expect(reopened(w)).toHaveLength(1);
+  await run(w, () => adminCancelEvent(admin, path, 'other', 4, w.deps));
+  await run(w, () => completeChange(path, 5, w.deps));
+  expect(reopened(w)).toHaveLength(1);
+});
+
+it('[R-EXM-016] [R-NOT-036] a change that frees nothing announces nothing, and a missing "open before" list announces every open slot', async () => {
+  const w = makeWorld();
+  const path = await locked(w);
+  await change(w, path, shift);
+  expect(w.store.at<{ openBefore: string[] }>(path)?.openBefore).toEqual(slotIds(w, path));
+  await run(w, () => completeChange(path, 3, w.deps));
+  expect(reopened(w)).toHaveLength(0);
+  const other = makeWorld();
+  const again = await locked(other);
+  await change(other, again, shift);
+  const stored = other.store.at<Record<string, unknown>>(again) ?? {};
+  const legacy = Object.fromEntries(Object.entries(stored).filter(([k]) => k !== 'openBefore'));
+  other.store.seed(again, legacy);
+  await run(other, () => completeChange(again, 3, other.deps));
+  expect(reopened(other)).toHaveLength(slotIds(other, again).length);
 });
 
 it('a cancellation completes as cancelled', async () => {

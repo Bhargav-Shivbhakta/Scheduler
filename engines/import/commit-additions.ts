@@ -19,7 +19,7 @@ export function needsAdditionConfirmation(job: JobDoc): boolean {
  * A roster commit makes workers of everyone in the file, so the admin first attests it lists
  * hired student employees, and types the count when it adds many (T-61 (2)). Both are audited.
  */
-// @rule R-IMP-013
+// @rule R-IMP-026
 export async function requireAdditionConfirmation(
   s: ImportScope,
   ctx: Ctx,

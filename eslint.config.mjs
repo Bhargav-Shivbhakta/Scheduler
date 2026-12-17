@@ -30,6 +30,12 @@ const zones = [
     from: ['./engines', './packs', './apps'],
     message: 'Platform imports nothing of ours; apps are the composition root (R-CODE-006).',
   },
+  {
+    // @rule R-NOT-033
+    target: engines.filter((o) => o !== 'notifications').map((o) => `./engines/${o}`),
+    from: './engines/notifications',
+    message: 'No engine depends on Notifications; it only consumes their events (R-NOT-033).',
+  },
   ...engines.map((name) => ({
     target: [
       './apps',
@@ -90,8 +96,30 @@ export default tseslint.config(
     },
   },
   byName(['**/*.{ts,tsx,js,mjs}'], [], 'Import engines only through their index.ts (R-CODE-008).'),
+  {
+    files: ['engines/**'],
+    ignores: ['engines/notifications/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            deepEngine,
+            {
+              group: ['@scheduler/engine-notifications'],
+              message: 'No engine depends on Notifications (R-NOT-033).',
+            },
+            {
+              group: ['@scheduler/pack-*', '@scheduler/web', '@scheduler/functions'],
+              message: 'Engines never import packs or apps (R-CODE-007).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   byName(
-    ['engines/**'],
+    ['engines/notifications/**'],
     ['@scheduler/pack-*', '@scheduler/web', '@scheduler/functions'],
     'Engines never import packs or apps (R-CODE-007).',
   ),

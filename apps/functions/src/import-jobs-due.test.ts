@@ -66,7 +66,7 @@ function pagedSource(
   };
 }
 
-it('[R-IMP-019] due removals run once per unit and term, reading every page', async () => {
+it('[R-IMP-023] due removals run once per unit and term, reading every page', async () => {
   const source = pagedSource(['bad', 'u2', 'u3'], 450);
   state.failing.add('bad');
   const logged: string[] = [];
@@ -77,7 +77,7 @@ it('[R-IMP-019] due removals run once per unit and term, reading every page', as
   expect(out).toEqual({ removed: 4, failed: 1, blocked: 0 });
   expect(logged).toEqual(['due removals failed']);
 });
-it('[R-IMP-019] a unit that fails three runs in a row is blocked with an ops alert, and the others keep running', async () => {
+it('[R-IMP-023] a unit that fails three runs in a row is blocked with an ops alert, and the others keep running', async () => {
   const source = pagedSource(['bad', 'u2'], 1);
   state.failing.add('bad');
   const logged: string[] = [];
@@ -91,7 +91,7 @@ it('[R-IMP-019] a unit that fails three runs in a row is blocked with an ops ale
   expect(fourth).toMatchObject({ failed: 0, blocked: 1 });
   expect(state.applied).toContain('u2');
 });
-it('[R-IMP-019] a success ends the streak of failures', async () => {
+it('[R-IMP-023] a success ends the streak of failures', async () => {
   state.failing.add('bad');
   const source = pagedSource(['bad'], 1);
   await runDueRemovals(deps, source, NOW, () => undefined);
@@ -100,7 +100,7 @@ it('[R-IMP-019] a success ends the streak of failures', async () => {
   await runDueRemovals(deps, source, NOW, () => undefined);
   expect(state.failures.has('bad')).toBe(false);
 });
-it('[R-IMP-019] logging uses console.error by default', async () => {
+it('[R-IMP-023] logging uses console.error by default', async () => {
   state.failing.add('bad');
   const seen: unknown[] = [];
   const original = console.error;

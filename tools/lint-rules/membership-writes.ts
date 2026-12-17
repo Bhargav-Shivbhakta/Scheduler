@@ -11,6 +11,9 @@ export const READ_ONLY_PATH_FILES: ReadonlySet<string> = new Set([
   'engines/booking/paths.ts',
   'engines/hours/paths.ts',
   'engines/hours/reads.ts',
+  'engines/reporting/org-totals.ts',
+  'engines/reporting/testing.reports.seed.ts',
+  'engines/reporting/unit-reports.ts',
 ]);
 /** A path or template that names the memberships collection. */
 const MEMBERSHIP_PATH = /memberships\s*(?:\/|`|'|")/;
@@ -45,6 +48,7 @@ const WRITE = /\.(?:set|update|delete|create)\(/;
  * directly or through a variable it was assigned to. It is a line-level check: it cannot follow
  * a path passed through a function call, which stays an accepted risk (T-61 (7), L1).
  */
+// @rule R-ACC-017
 export function findMembershipHelperWrites(file: RepoFile): Violation[] {
   if (file.text === null || !ENGINE_SOURCE.test(file.path)) return [];
   const lines = file.text.split('\n');

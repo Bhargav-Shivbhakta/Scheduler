@@ -13,7 +13,7 @@ const jobKey = (id: string) => `${UNIT_PATH}/imports/${id}`;
 const job = (w: World, id: string) => w.db.at<JobDoc>(jobKey(id)) as JobDoc;
 const at = (ms: number) => new Date(ms).toISOString();
 
-it('[R-IMP-019] the backoff is one hour, doubling, never more than 24 hours', () => {
+it('[R-IMP-022] the backoff is one hour, doubling, never more than 24 hours', () => {
   expect([0, 1, 2, 3, 4, 5, 50].map((n) => backoffMs(n) / HOUR)).toEqual([1, 2, 4, 8, 16, 24, 24]);
   expect(DEFER_MAX_MS).toBe(24 * HOUR);
 });
@@ -46,7 +46,7 @@ function storeQuery(w: World): JobQuery {
   };
 }
 
-it('[R-IMP-019] a held job is deferred one hour, then two, then four, up to a day', async () => {
+it('[R-IMP-022] a held job is deferred one hour, then two, then four, up to a day', async () => {
   const w = worldWithDirectory();
   const r = await startSchedule(w);
   const held: ImportDeps = { ...w.deps, holds: () => Promise.resolve([{ category: 'imports' }]) };
@@ -72,7 +72,7 @@ it('[R-IMP-019] a held job is deferred one hour, then two, then four, up to a da
   expect(seen).toEqual([1, 2, 4, 8, 16, 24, 24]);
   expect(job(w, r.importId).deferrals).toBe(7);
 });
-it('[R-IMP-019] a job whose holds cannot be read is deferred the same way', async () => {
+it('[R-IMP-022] a job whose holds cannot be read is deferred the same way', async () => {
   const w = worldWithDirectory();
   const r = await startSchedule(w);
   const down: ImportDeps = { ...w.deps, holds: () => Promise.reject(new Error('DOWN')) };
@@ -85,7 +85,7 @@ it('[R-IMP-019] a job whose holds cannot be read is deferred the same way', asyn
   expect(res.unreadable).toBe(1);
   expect(job(w, r.importId).deferredUntil).toBe(at(now + HOUR));
 });
-it('[R-IMP-019] more than 200 blocked jobs cannot starve a job that can be swept', async () => {
+it('[R-IMP-022] more than 200 blocked jobs cannot starve a job that can be swept', async () => {
   const w = worldWithDirectory();
   const r = await startSchedule(w);
   const base = job(w, r.importId);

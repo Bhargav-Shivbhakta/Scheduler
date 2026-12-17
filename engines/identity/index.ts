@@ -18,6 +18,8 @@ export { closeMembership } from './close-role';
 export type { CloseScope, RoleCloseResult } from './close-role';
 export { setGradingDefault } from './grading-default';
 export type { GradingChange } from './grading-default';
+export { membershipChangedEvent } from './membership-event';
+export type { MembershipChangedInput } from './membership-event';
 export { releaseOnRemoval } from './removal';
 export type { RemovalResult } from './removal';
 export { deriveHostsFromSchedule, upsertPeopleFromRoster } from './roster';

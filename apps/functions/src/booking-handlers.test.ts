@@ -20,6 +20,8 @@ function probe() {
         tx: {
           get: (path: string) => {
             calls.push(path);
+            // A removal first looks for its saved plan (none yet), then reads the person's bookings.
+            if (path.includes('/removalPlans/')) return Promise.resolve(undefined);
             return Promise.reject(new Error('stop'));
           },
           list: (path: string) => {
@@ -78,13 +80,19 @@ describe('consumeDomainEvent', () => {
 
   it('routes a person leaving a unit to the roster release and ignores everything else', async () => {
     const { runtime, calls } = probe();
-    const payload = { personId: 'p1', unitId: 'u1', active: false };
+    const payload = { personId: 'p1', unitId: 'u1', active: false, previousRoles: ['worker'] };
     await expect(
       consumeDomainEvent('o1', 'd2', { type: 'membership.changed', payload }, runtime),
     ).rejects.toThrow();
-    expect(calls[0]).toContain('orgs/o1/people/p1');
+    expect(calls.at(-1)).toContain('orgs/o1/people/p1');
+  });
+});
+
+describe('consumeDomainEvent (no role lost)', () => {
+  it('ignores a membership change that loses no worker role, and everything else', async () => {
+    const payload = { personId: 'p1', unitId: 'u1', active: false, previousRoles: ['worker'] };
     const quiet = probe();
-    const demoted = { personId: 'p1', unitId: 'u1', active: true, roles: ['host'] };
+    const demoted = { ...payload, active: true, roles: ['host'] };
     await expect(
       consumeDomainEvent(
         'o1',
@@ -95,6 +103,8 @@ describe('consumeDomainEvent', () => {
     ).rejects.toThrow();
     for (const doc of [
       { type: 'membership.changed', payload: { ...payload, active: true } },
+      { type: 'membership.changed', payload: { ...payload, previousRoles: [], roles: ['host'] } },
+      { type: 'membership.changed', payload: { ...payload, previousRoles: undefined } },
       { type: 'membership.changed', payload: { ...payload, active: true, roles: ['worker'] } },
       { type: 'person.added', payload: {} },
       { type: 'membership.changed' },
@@ -110,13 +120,17 @@ describe('membership.changed as Identity emits it (T-37)', () => {
 
   it('releases when the full roles list no longer has worker, and keeps slots when it does', async () => {
     const lost = probe();
-    const payload = { ...base, roles: ['host', 'unit_admin'] };
+    const payload = {
+      ...base,
+      roles: ['host', 'unit_admin'],
+      previousRoles: ['worker', 'unit_admin'],
+    };
     await expect(
       consumeDomainEvent('o1', 'd5', { type: 'membership.changed', payload }, lost.runtime),
     ).rejects.toThrow();
-    expect(lost.calls[0]).toContain('orgs/o1/people/p1');
+    expect(lost.calls.at(-1)).toContain('orgs/o1/people/p1');
     const kept = probe();
-    const still = { ...base, roles: ['worker', 'unit_admin'] };
+    const still = { ...base, roles: ['worker', 'unit_admin'], previousRoles: ['unit_admin'] };
     expect(
       await consumeDomainEvent(
         'o1',

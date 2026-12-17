@@ -98,7 +98,7 @@ export interface AuditEntry {
 /** Domain event shape shared by every engine (`orgs/{o}/domainEvents/{id}`). */
 export interface DomainEvent {
   readonly id: string;
-  readonly type: 'person.added' | 'person.removed' | 'membership.changed';
+  readonly type: 'person.added' | 'person.removed' | 'membership.changed' | 'orgAdmin.changed';
   readonly payload: Readonly<Record<string, unknown>>;
   readonly at: string;
 }

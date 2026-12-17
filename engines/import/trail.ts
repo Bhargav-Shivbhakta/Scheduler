@@ -33,6 +33,8 @@ const FIELDS: ReadonlySet<string> = new Set([
   'after',
   'reason',
   'roles',
+  'previousRoles',
+  'termId',
   'role',
   'active',
   'name',

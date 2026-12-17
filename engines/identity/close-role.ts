@@ -1,7 +1,8 @@
 import { invalidInput } from './errors';
 import { requireRole } from './guards';
+import { membershipChangedEvent } from './membership-event';
 import { makeEvent } from './people';
-import { membershipPath, parseUnitPath, personPath } from './paths';
+import { membershipPath, orgPath, parseUnitPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import { closeWholeMembership } from './removal';
 import type { RemovalResult } from './removal';
@@ -42,6 +43,27 @@ interface Kept {
   readonly path: string;
 }
 
+/** `membership.changed` through Identity's typed builder: roles after, roles before, and the term. */
+function changed(
+  where: Record<string, string>,
+  roles: readonly UnitRole[],
+  previousRoles: readonly UnitRole[],
+  deps: IdentityDeps,
+): DomainEvent {
+  const { orgId, unitId, personId, termId } = where as Record<string, string>;
+  return membershipChangedEvent(
+    {
+      orgPath: orgPath(orgId as string),
+      unitId: unitId as string,
+      personId: personId as string,
+      roles,
+      previousRoles,
+      ...(termId === undefined ? {} : { termId }),
+    },
+    deps,
+  );
+}
+
 /** The last role is gone: the membership closes like a removal, and so does the person if it was their last unit. */
 async function closeLast(
   ctx: Ctx,
@@ -55,11 +77,8 @@ async function closeLast(
   };
   const ids = { orgId, unitId, pid: personId };
   const personRemoved = await closeWholeMembership(ctx, ids, p.current, p.person, deps);
-  const events = [makeEvent(deps, 'membership.changed', { ...p.where, roles: [], active: false })];
-  if (personRemoved)
-    events.push(
-      makeEvent(deps, 'person.removed', { ...p.where, orgPath: `orgs/${p.where['orgId']}` }),
-    );
+  const events = [changed(p.where, [], p.current.roles, deps)];
+  if (personRemoved) events.push(makeEvent(deps, 'person.removed', { orgId, unitId, personId }));
   return { personRemoved, events };
 }
 
@@ -75,7 +94,7 @@ function keepOpen(ctx: Ctx, p: Kept, deps: IdentityDeps, at: string): DomainEven
   });
   const uid = person.authUid;
   if (uid !== null) deps.afterCommit(() => deps.auth.revokeRefreshTokens(uid));
-  return [makeEvent(deps, 'membership.changed', { ...where, roles: rolesLeft, active: true })];
+  return [changed(where, rolesLeft, current.roles, deps)];
 }
 
 export async function closeMembership(

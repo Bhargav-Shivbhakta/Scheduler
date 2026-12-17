@@ -10,6 +10,8 @@
     { "path": "./engines/booking" },
     { "path": "./engines/hours" },
     { "path": "./engines/import" },
+    { "path": "./engines/notifications" },
+    { "path": "./engines/reporting" },
     { "path": "./engines/rules" },
     { "path": "./engines/audit" },
     { "path": "./platform/firebase" },

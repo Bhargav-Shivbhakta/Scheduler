@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { hostConfirm } from './host-confirm';
 import { qrPayloadOf } from './code';
 import { EVENT_PATH, checkinOf, ctxOf, makeWorld } from './testing.fakes';
+import { ATTENDANCE_FILES } from './privacy-files.fakes';
 
 const ROOT = join(__dirname, '..', '..');
 function walk(dir: string, out: string[] = []): string[] {
@@ -22,7 +23,9 @@ describe('privacy of attendance records', () => {
   it('[R-CHK-019] no other engine or function reads a missing check-in or the check-in records', () => {
     const others = [
       ...sources('engines').filter((p) => !p.includes('/engines/attendance/')),
-      ...sources('apps/functions/src').filter((p) => !p.includes('/attendance-')),
+      ...sources('apps/functions/src').filter(
+        (p) => !ATTENDANCE_FILES.some((a) => p.endsWith(`/${a}`)),
+      ),
     ];
     for (const file of others) {
       const text = readFileSync(file, 'utf8');

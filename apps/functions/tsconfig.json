@@ -12,8 +12,12 @@
     { "path": "../../engines/audit" },
     { "path": "../../engines/booking" },
     { "path": "../../engines/calendar" },
+    { "path": "../../engines/hours" },
     { "path": "../../engines/identity" },
     { "path": "../../engines/import" },
+    { "path": "../../engines/notifications" },
+    { "path": "../../engines/reporting" },
+    { "path": "../../packs/proctoring" },
     { "path": "../../platform/firebase" }
   ]
 }

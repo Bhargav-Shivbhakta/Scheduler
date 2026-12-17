@@ -60,6 +60,11 @@ const STUDENT_LEVEL = new Set([
 
 const isGpa = (w: string): boolean => w === 'gpa' || w.endsWith('gpa') || w.startsWith('gpa');
 
+/** Student words, spelled out or abbreviated (T-64). */
+const STUDENT_ABBREVIATIONS = new Set(['stu', 'stdnt', 'pupil', 'pupils']);
+const isStudentWord = (w: string): boolean =>
+  w.startsWith('student') || STUDENT_ABBREVIATIONS.has(w);
+
 const NUMBER_WORDS = new Set(['no', 'nbr', 'num', 'nr']);
 
 /**
@@ -114,7 +119,7 @@ const ID_NAMES = new Set([
 function familyOf(header: string, n: string): RefusalCategory | null {
   const w = words(header);
   const pair = (a: string, b: string) => w.some((x, i) => x === a && w[i + 1] === b);
-  const studentWith = w.some((x) => x.startsWith('student')) && w.some((x) => ID_WORDS.has(x));
+  const studentWith = w.some(isStudentWord) && w.some((x) => ID_WORDS.has(x));
   if (studentWith || w.some((x) => ID_NAMES.has(x)) || pair('sdsu', 'id') || pair('red', 'id'))
     return 'student_id';
   if (w.includes('ssn') || n.includes('socialsecurity')) return 'student_id';
@@ -129,7 +134,7 @@ function familyOf(header: string, n: string): RefusalCategory | null {
  */
 function studentWord(kind: ImportKind, header: string): RefusalCategory | null {
   const w = words(header);
-  if (!w.some((x) => x.startsWith('student'))) return null;
+  if (!w.some(isStudentWord)) return null;
   if (kind !== 'roster') return 'student_level';
   return w.includes('name') && w.every((x) => NAME_WORDS.has(x)) ? null : 'student_level';
 }

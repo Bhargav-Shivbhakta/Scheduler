@@ -41,7 +41,7 @@ const finished = (i: number): Row => ({
 });
 const NOW = '2027-03-01T00:00:00.000Z';
 
-it('[R-IMP-019] an abandoned job is still found behind more than 200 finished jobs', async () => {
+it('[R-IMP-022] an abandoned job is still found behind more than 200 finished jobs', async () => {
   const waiting: Row = {
     ...finished(0),
     path: path('zzz'),
@@ -55,7 +55,7 @@ it('[R-IMP-019] an abandoned job is still found behind more than 200 finished jo
   expect(found).toEqual([{ orgId: 'o1', unitId: 'u1', importId: 'zzz' }]);
   expect(store.asked.every((q) => q.status === 'staging' || q.status === 'review')).toBe(true);
 });
-it('[R-IMP-019] left-over files and stuck commits are found the same way, each by its own status', async () => {
+it('[R-IMP-022] left-over files and stuck commits are found the same way, each by its own status', async () => {
   const left: Row = {
     ...finished(1),
     path: path('left'),
@@ -76,7 +76,7 @@ it('[R-IMP-019] left-over files and stuck commits are found the same way, each b
     'stuck',
   ]);
 });
-it('[R-IMP-019] a limit is shared across statuses and a path that is not a job is ignored', async () => {
+it('[R-IMP-022] a limit is shared across statuses and a path that is not a job is ignored', async () => {
   const mk = (status: string, n: string): Row => ({
     ...finished(0),
     path: path(n),
@@ -95,7 +95,7 @@ it('[R-IMP-019] a limit is shared across statuses and a path that is not a job i
   expect(store.asked.at(-1)?.status).toBe('staging');
   expect(await q.expired(NOW, 4)).toHaveLength(3);
 });
-it('[R-IMP-019] the sweep over finished jobs only finds nothing to do', async () => {
+it('[R-IMP-022] the sweep over finished jobs only finds nothing to do', async () => {
   const store = new FakeStore([finished(1), finished(2)]);
   const deps = {} as ImportDeps;
   const res = await sweepImports(deps, jobQuery(store), {
@@ -113,7 +113,7 @@ it('[R-IMP-019] the sweep over finished jobs only finds nothing to do', async ()
   });
 });
 
-it('[R-IMP-019] more than 200 held or blocked jobs never hide a job that can be swept', async () => {
+it('[R-IMP-022] more than 200 held or blocked jobs never hide a job that can be swept', async () => {
   const later = '2027-03-02T00:00:00.000Z';
   const blocked = (i: number): Row => ({
     ...finished(i),

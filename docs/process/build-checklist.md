@@ -37,8 +37,23 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
 24. **Optional fields that a query filters on must be required in the type and the parser.** A query on a missing field skips the document (Firestore `==`, `!=` and ordering all do), so the document silently vanishes from the sweep. Make the field non-optional in the type, reject a document without it in the parser (fail closed), and set it in every writer. (T-50, T2-011)
-25. **Every error path deletes uploaded files.** Each error in a call that takes an upload deletes the file and writes a destruction record, including errors that leave no job. Test one per error. (Legal T2-009 L-1)
-26. **Sweep queries filter before `limit`.** Filter on status and date in the query, with a composite index, so finished items cannot fill the page. Test with more finished items than the limit. (T2-009 H3)
-27. **No per-process caches of matching data.** Faculty IDs, emails and similar data used for matching live only inside one request. (T2-009 H1)
-28. **A storage lifecycle rule must not delete what a legal hold protects.** A bucket lifecycle rule ignores our holds: set a GCS temporary hold on every object a hold covers, keep it in step with an audited job, and test with a fake bucket as strict as the real one. (T2-009 H1)
-29. **Queries for work must skip items that are deferred or blocked.** Store `deferredUntil` (backoff) or a blocked flag, filter on it in the query before `limit`, add the index, and test with more blocked items than the page size. (T2-009 M4)
+
+## Isolation and upstream contracts
+25. **One bad record never stops the others.** Every job, message, event, organization and device in a loop is caught on its own, counted, and reported with an ops alert that names no person; the scheduled functions that run side by side do not share one try block. Add a test with one poisoned item and the rest delivered. (T2-010 H2)
+26. **Do not fake what the real emitter produces.** A test of a consumer feeds it the events the real upstream engine wrote (Booking, Calendar), not hand-written copies; a hand-faked event can hide a missing emit. Where the upstream engine is not built yet, say so in the report and state the assumed payload. (T2-010 H1)
+27. **No secrets in URL paths.** A token in a path lands in platform request logs, which the app cannot redact. If it cannot be moved out of the path, say so in the rule text and keep the rule `designed` until the go-live rewrite. (T2-010 H3, Legal L10-5)
+28. **Key a notice on what was lost, not on what is absent.** A notice keyed on "role X absent" fires for people who never had it; key it on "role X lost" (carry the previous roles on the event) and test every grant path. (T2-010 L10-10)
+29. **Fan-out fairness spans pages.** Release every message of one fan-out together, after the last page is queued; a page that is sent before the next is queued gives the first recipients a head start. Test with more recipients than one page. (T2-010 L10-12)
+30. **A shared event has one typed builder.** Every emit of an event that another engine keys on goes through one builder whose type requires the field the consumer decides on (for example `previousRoles`); the generic emitter refuses that event type, and the catalog lists the field as required. (T2-010 round 5, Legal L10-10)
+31. **A retried run reports what it planned, not what it did last.** Save the plan in the first transaction and mark each step in the transaction that does it, so a retry after a failure part-way still reports the whole outcome and never a step that did not happen. Test a failure mid-run. (T2-010 round 5)
+32. **A fact lookup for a required notice fails closed.** A missing or unreadable source never becomes "None" or an empty value; dead-letter it at consumption with an ops alert and throw at send time. (T2-010 round 5, L10-16)
+
+## Queries
+33. **A filter or list can reveal what a row would not.** Check that what a query selects on or filters by is allowed to be known by the caller: a list of "workers over the limit across all units" shows, by its membership alone, that a worker has hours elsewhere, even when every row shows only this unit's numbers. Select on this unit's own documents only. (T2-013 round 2, T-60)
+
+## Imports and storage
+34. **Every error path deletes uploaded files.** Each error in a call that takes an upload deletes the file and writes a destruction record, including errors that leave no job. Test one per error. (Legal T2-009 L-1)
+35. **Sweep queries filter before `limit`.** Filter on status and date in the query, with a composite index, so finished items cannot fill the page. Test with more finished items than the limit. (T2-009 H3)
+36. **No per-process caches of matching data.** Faculty IDs, emails and similar data used for matching live only inside one request. (T2-009 H1)
+37. **A storage lifecycle rule must not delete what a legal hold protects.** A bucket lifecycle rule ignores our holds: set a GCS temporary hold on every object a hold covers, keep it in step with an audited job, and test with a fake bucket as strict as the real one. (T2-009 H1)
+38. **Queries for work must skip items that are deferred or blocked.** Store `deferredUntil` (backoff) or a blocked flag, filter on it in the query before `limit`, add the index, and test with more blocked items than the page size. (T2-009 M4)

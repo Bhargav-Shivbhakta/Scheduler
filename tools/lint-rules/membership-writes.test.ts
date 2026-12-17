@@ -43,13 +43,16 @@ it('allows only the named read-only path helpers', () => {
     'engines/booking/paths.ts',
     'engines/hours/paths.ts',
     'engines/hours/reads.ts',
+    'engines/reporting/org-totals.ts',
+    'engines/reporting/testing.reports.seed.ts',
+    'engines/reporting/unit-reports.ts',
   ]);
 });
 
 const helper = (text: string | null, path = 'engines/booking/load.ts') =>
   findMembershipHelperWrites({ path, text });
 
-it('[R-ACC-006] a membership path from a read-only helper reaching a write call is flagged, directly or by variable', () => {
+it('[R-ACC-017] a membership path from a read-only helper reaching a write call is flagged, directly or by variable', () => {
   expect(helper('tx.set(membershipPathOf(o, u, p), {});')).toHaveLength(1);
   expect(helper('await tx.delete(\n  membershipPathOf(o, u, p),\n);')).toHaveLength(1);
   expect(helper('const path = membershipPathOf(o, u, p);\ntx.update(path, {});')[0]?.line).toBe(2);
@@ -57,7 +60,7 @@ it('[R-ACC-006] a membership path from a read-only helper reaching a write call 
     helper('const path: string = membershipPathOf(o, u, p);\ntx.create( path , {});'),
   ).toHaveLength(1);
 });
-it('[R-ACC-006] reads through the helper, tests and Identity are fine', () => {
+it('[R-ACC-017] reads through the helper, tests and Identity are fine', () => {
   expect(helper('const m = await tx.get(membershipPathOf(o, u, p));')).toEqual([]);
   expect(helper('const path = membershipPathOf(o, u, p);\nawait tx.get(path);')).toEqual([]);
   expect(helper('tx.set(membershipPathOf(o, u, p), {});', 'engines/booking/load.test.ts')).toEqual(

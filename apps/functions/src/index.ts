@@ -37,6 +37,7 @@ import {
   unitsCreate,
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
+export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
 import { toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
@@ -180,4 +181,6 @@ export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
 
-export { imports, importSweep, importDueRemovals } from './import-callables';
+export { imports, importSweep, importDueRemovals, importObjectHolds } from './import-callables';
+// Notifications (T2-010): preferences, calendar feed, event consumer and the scheduled jobs.
+export * from './notifications-functions';

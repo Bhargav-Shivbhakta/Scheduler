@@ -109,10 +109,16 @@ export async function slotsHold(rawToken: unknown, data: unknown, rt: BookingRun
   return holdSlot(await session(rawToken, rt), slotOf(data), rt.booking);
 }
 
-/** A person who left the unit, or whose roles no longer include `worker`, keeps no future slots. */
+/**
+ * A person who HELD the worker role and left the unit, or whose roles no longer include it, keeps
+ * no future slots. A grant to someone who never held it (a professor imported, an admin appointed)
+ * is not a loss (Legal L10-10); an event without `previousRoles` is not treated as one.
+ */
 function losesWorkerRole(p: Record<string, unknown>): boolean {
   const roles = p['roles'];
-  return p['active'] === false || (Array.isArray(roles) && !roles.includes('worker'));
+  const before = p['previousRoles'];
+  const held = Array.isArray(before) && before.includes('worker');
+  return held && (p['active'] === false || (Array.isArray(roles) && !roles.includes('worker')));
 }
 
 interface DomainEventDoc {
@@ -147,6 +153,7 @@ export async function consumeDomainEvent(
       `orgs/${orgId}/people/${String(p['personId'])}`,
       `orgs/${orgId}/units/${String(p['unitId'])}`,
       runtime,
+      { eventKey: id, closedTermId: typeof p['termId'] === 'string' ? p['termId'] : 'current' },
     );
     return 'applied';
   }

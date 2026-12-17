@@ -1,6 +1,6 @@
 import { discardUploads } from './uploads';
 import { deletionBlocked, held } from './holds';
-import { hashId } from './paths';
+import { hashId, jobsOf } from './paths';
 import type { ImportDeps, ImportHold } from './ports';
 import { audit } from './trail';
 
@@ -39,10 +39,27 @@ async function trail(
 }
 
 /**
+ * True while a job still points to the file (for example one waiting in `review`): that job's
+ * own commit, abandonment or sweep deletes the file and writes the one record, so the hourly
+ * job leaves it alone (T-64).
+ */
+async function jobUses(
+  deps: ImportDeps,
+  at: { orgId: string; unitId: string },
+  ref: string,
+): Promise<boolean> {
+  const found = await deps.runtime.transact((s) =>
+    s.tx.listWhere(jobsOf(at.orgId, at.unitId), 'fileRef', ref, 1),
+  );
+  return found.length > 0;
+}
+
+/**
  * Before the engine deletes an object it has decided no hold covers: clears a temporary hold
  * that is still on it (the hourly job may not have released it yet), and audits the release.
  * `force` is for refused and failed uploads, which are deleted even under a hold (Legal Q1).
  */
+// @rule R-IMP-020
 export async function releaseForDeletion(
   deps: ImportDeps,
   at: { orgId: string; unitId: string },
@@ -55,6 +72,7 @@ export async function releaseForDeletion(
 }
 
 /** Sets the temporary hold on a file the moment the engine first sees it, if a hold covers its unit. */
+// @rule R-IMP-020
 export async function holdIfCovered(
   deps: ImportDeps,
   at: { orgId: string; unitId: string },
@@ -86,7 +104,7 @@ function shouldHold(deps: ImportDeps, cache: UnitHolds, o: string, u: string): P
  * age is deleted here instead, with a destruction record, so no object disappears unrecorded.
  * Holds that cannot be read count as holds (fail closed).
  */
-// @rule R-IMP-019
+// @rule R-IMP-020
 export async function syncObjectHolds(deps: ImportDeps, nowIso: string): Promise<HoldSyncResult> {
   const out = { held: 0, released: 0, deleted: 0 };
   const cache: UnitHolds = new Map();
@@ -108,7 +126,7 @@ export async function syncObjectHolds(deps: ImportDeps, nowIso: string): Promise
         out.released++;
       }
       const old = Date.parse(nowIso) - Date.parse(o.createdAt) >= SELF_DELETE_DAYS * DAY_MS;
-      if (!hold && old) {
+      if (!hold && old && !(await jobUses(deps, at, o.ref))) {
         await discardUploads(deps, at, [o.ref], 'lifecycle');
         out.deleted++;
       }

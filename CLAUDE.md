@@ -27,6 +27,7 @@ Every task follows: **spec → build → verify → CEO review**.
 - Give each agent only its task spec and the files it touches.
 - Builders self-check against `docs/process/build-checklist.md` before asking for verification; verifiers start from it. Add every new kind of finding to it.
 - Legal pre-reviews each task spec before the build starts, and the CTO folds the required changes into the spec.
+- Every task spec has a "Small behaviours" section taken from `docs/product/feature-details.md`: expiry and timeouts, empty, loading, offline and error states, double taps and retries, two devices, time-zone and week or month boundaries, races with other users, what each role sees, what is audited, and limits. Each behaviour gets a test, and the verifier checks every one (CEO direction, 2026-12-16).
 
 Full team list and model assignments: `docs/process/teams-and-workflow.md`.
 

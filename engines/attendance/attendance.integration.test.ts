@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { matchesCatalog } from '../audit';
+import type { CatalogEventType } from '../audit';
 import { checkIn, closeOutAttendance, contest, correct, currentCode, hostConfirm } from './index';
 import {
   END,
@@ -19,6 +21,12 @@ const HOST = ctxOf('h1', 'host');
 const show = (w: World, pid: string) => currentCode(HOST, EVENT_PATH, pid, w.deps);
 const enter = (w: World, pid: string, code: string) =>
   checkIn(ctxOf(pid), EVENT_PATH, code, w.deps);
+/** The real event's payload must carry exactly the fields the shared catalog lists (T-51). */
+const inCatalog = (w: World, type: CatalogEventType) =>
+  eventDocs(w.store)
+    .filter((e) => e['type'] === type)
+    .every((e) => matchesCatalog(type, e['payload'])) &&
+  eventDocs(w.store).some((e) => e['type'] === type);
 const everything = (w: World) => JSON.stringify([...w.store.docs.entries()]);
 
 describe('check-in flow (integration)', () => {
@@ -99,6 +107,7 @@ describe('check-in flow (integration, 2)', () => {
   it('[R-CHK-014] when a phone fails, the host marks the worker present with their own timestamp', async () => {
     const w = makeWorld();
     await hostConfirm(HOST, EVENT_PATH, ['w2'], 'device_problem', w.deps);
+    expect(inCatalog(w, 'attendance.checkedIn')).toBe(true);
     expect(w.store.at(checkinOf('w2'))).toMatchObject({ status: 'present', method: 'host' });
     expect(w.store.at(checkinOf('w2'))?.['hostConfirmedAt']).toBe(new Date(w.clock).toISOString());
     expect(w.store.at(slotPath(2))?.['state']).toBe('checked_in');
@@ -126,6 +135,7 @@ describe('check-in flow (integration, 2) (2)', () => {
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
     expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
     expect(eventDocs(w.store).filter((e) => e['type'] === 'attendance.noShow')).toHaveLength(1);
+    expect(inCatalog(w, 'attendance.noShow')).toBe(true);
   });
 });
 
@@ -146,5 +156,7 @@ describe('correction flow (integration)', () => {
     await correct(ctxOf('a1', 'unit_admin'), checkinOf('w1'), 'present', 'record_error', w.deps);
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
     expect(eventDocs(w.store).map((e) => e['type'])).toContain('attendance.corrected');
+    for (const type of ['attendance.contested', 'attendance.corrected'] as const)
+      expect(inCatalog(w, type), type).toBe(true);
   });
 });

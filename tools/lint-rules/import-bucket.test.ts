@@ -42,7 +42,7 @@ it('[R-IMP-014] open access fails the check', () => {
   expect(bucketProblems({ ...committed, iamConfiguration: {} })).toHaveLength(2);
 });
 
-it('[R-IMP-014] CORS must exist, name https app origins only, allow PUT only and two headers only', () => {
+it('[R-IMP-028] CORS must exist, name https app origins only, allow PUT only and two headers only', () => {
   const rule = (o: Partial<NonNullable<BucketFacts['cors']>[number]>) => ({
     cors: [{ ...committed.cors?.[0], ...o }],
   });

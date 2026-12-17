@@ -3,7 +3,9 @@
 This file lets any person or AI pick up the project with no access to the original chat.
 Keep it current: the Documentation team updates it at the end of every work session.
 
-Last updated: 2026-12-15 (America/Los_Angeles)
+Last updated: 2026-12-16 (America/Los_Angeles)
+
+T2-013 Reporting: built on `phase2/t2-013-reporting` (draft PR #13). Legal build review done, no High (`docs/legal/reviews/T2-013-reporting.md`); round-2 rulings are decision T-60 and are built. Next: fresh-session verification of round 2. Carried: the send-time recipient check (L13-10) belongs to T2-010; paste `docs/legal/labor-relations-t2-013-section.md` into the packet when T2-008 merges.
 
 ## 1. What this project is
 
@@ -97,6 +99,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] HR: confirm the CSU workweek start day (CEO believes Monday; the contract text said Sunday) and the pay-period cut-off (CEO: month end, report by the 1st, P-51) [CEO]
 - [ ] Lawyer (from T2-013 pre-review): SDSU's FERPA notice covers coordinators reviewing ISA time; may a department use the platform's scheduled-shift record when approving PeopleSoft time, and must ISAs be told in writing [CEO]
 - [ ] Before go-live (from T2-010 reviews): keep the calendar-feed token out of Cloud Run and Hosting request logs; email provider DPA, US processing, sub-processor list, tracking off; feed-link warning in the UI [CTO]
+- [ ] Before go-live (from T2-010 round 5, T-62): the failed-message monitoring alert must cover every required notice kind and be live before any organization goes `active` (L10-14); T2-009 passes `termId` on the closed-membership event and switches `identity/close-role.ts` to `membershipChangedEvent`; T2-008 emits `slot.holdEnded {path, state, reason}` when an over-20 hold ends; confirm the `orgs/{org}/legalHolds` storage path with Audit and keep a person's notices under a person hold in any category (Low) [CTO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
 

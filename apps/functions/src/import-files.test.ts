@@ -14,12 +14,12 @@ const make = () => {
   };
 };
 
-it('[R-IMP-014] reports the size, type and hold before any download', async () => {
+it('[R-IMP-028] reports the size, type and hold before any download', async () => {
   const { gcs, store } = make();
   gcs.put(REF, 'a,b\n1,2\n');
   expect(await store.stat(REF)).toEqual({ size: 8, contentType: 'text/csv', temporaryHold: false });
 });
-it('[R-IMP-014] a missing object is undefined, any other failure is thrown', async () => {
+it('[R-IMP-028] a missing object is undefined, any other failure is thrown', async () => {
   const { gcs, store } = make();
   expect(await store.stat(REF)).toBeUndefined();
   const broken = fileStore(() => ({
@@ -29,7 +29,7 @@ it('[R-IMP-014] a missing object is undefined, any other failure is thrown', asy
   }));
   await expect(broken.stat(REF)).rejects.toThrow('DOWN');
 });
-it('[R-IMP-014] odd metadata fails closed', async () => {
+it('[R-IMP-028] odd metadata fails closed', async () => {
   const { gcs, store } = make();
   gcs.put(REF, 'x');
   const odd = fileStore(() => ({
@@ -42,7 +42,7 @@ it('[R-IMP-014] odd metadata fails closed', async () => {
   expect(meta).toMatchObject({ contentType: '', temporaryHold: false });
   expect((await store.stat(REF))?.size).toBe(1);
 });
-it('[R-IMP-014] reads and removes through the dedicated bucket', async () => {
+it('[R-IMP-028] reads and removes through the dedicated bucket', async () => {
   const { gcs, store } = make();
   gcs.put(REF, 'abc');
   expect(new TextDecoder().decode(await store.read(REF))).toBe('abc');
@@ -50,7 +50,7 @@ it('[R-IMP-014] reads and removes through the dedicated bucket', async () => {
   await store.remove(REF);
   expect(gcs.objects.size).toBe(0);
 });
-it('[R-IMP-014] the signed upload address is a V4 PUT with a fixed type, a size range and a short life', async () => {
+it('[R-IMP-028] the signed upload address is a V4 PUT with a fixed type, a size range and a short life', async () => {
   const { gcs, store } = make();
   const url = await store.signUpload(REF, {
     maxBytes: 5_242_880,
@@ -59,7 +59,7 @@ it('[R-IMP-014] the signed upload address is a V4 PUT with a fixed type, a size 
   });
   expect(url).toBe(`https://storage.test/${REF}?exp=${gcs.nowMs + 600_000}`);
 });
-it('[R-IMP-014] the default clock is the real one', async () => {
+it('[R-IMP-028] the default clock is the real one', async () => {
   const gcs = new FakeGcsBucket();
   gcs.nowMs = Date.now();
   const url = await fileStore(() => gcs).signUpload(REF, {
@@ -70,7 +70,7 @@ it('[R-IMP-014] the default clock is the real one', async () => {
   expect(url).toContain('exp=');
 });
 
-it('[R-IMP-019] an object under a temporary hold cannot be removed, and the lifecycle rule skips it', async () => {
+it('[R-IMP-020] an object under a temporary hold cannot be removed, and the lifecycle rule skips it', async () => {
   const { gcs, store } = make();
   const old = gcs.nowMs - 10 * 86_400_000;
   gcs.put(REF, 'a', 'text/csv', old);
@@ -82,11 +82,11 @@ it('[R-IMP-019] an object under a temporary hold cannot be removed, and the life
   await store.setHold(REF, false);
   expect(gcs.runLifecycle(gcs.nowMs, 7)).toEqual([REF]);
 });
-it('[R-IMP-019] setting a hold on an object that is not there fails, as it does in storage', async () => {
+it('[R-IMP-020] setting a hold on an object that is not there fails, as it does in storage', async () => {
   const { store } = make();
   await expect(store.setHold(REF, true)).rejects.toMatchObject({ code: 404 });
 });
-it('[R-IMP-019] the object listing pages through every object with its age and hold', async () => {
+it('[R-IMP-020] the object listing pages through every object with its age and hold', async () => {
   const { gcs, store } = make();
   for (const n of ['a', 'b', 'c']) gcs.put(`orgs/o1/imports/u1/${n}`, n);
   await store.setHold('orgs/o1/imports/u1/b', true);
@@ -98,7 +98,7 @@ it('[R-IMP-019] the object listing pages through every object with its age and h
   expect(two.objects.map((o) => o.ref)).toEqual(['orgs/o1/imports/u1/c']);
   expect(two.next).toBeNull();
 });
-it('[R-IMP-014] the strict bucket refuses a signed link that is not a V4 PUT with a type and a size range', () => {
+it('[R-IMP-028] the strict bucket refuses a signed link that is not a V4 PUT with a type and a size range', () => {
   const { gcs } = make();
   const file = gcs.file(REF);
   const ok = {

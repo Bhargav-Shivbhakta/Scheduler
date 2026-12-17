@@ -12,8 +12,12 @@
     "@scheduler/engine-audit": "workspace:*",
     "@scheduler/engine-booking": "workspace:*",
     "@scheduler/engine-calendar": "workspace:*",
+    "@scheduler/engine-hours": "workspace:*",
     "@scheduler/engine-identity": "workspace:*",
     "@scheduler/engine-import": "workspace:*",
+    "@scheduler/engine-notifications": "workspace:*",
+    "@scheduler/engine-reporting": "workspace:*",
+    "@scheduler/pack-proctoring": "workspace:*",
     "@scheduler/platform-firebase": "workspace:*",
     "firebase-admin": "13.10.0",
     "firebase-functions": "6.6.0"

@@ -83,6 +83,7 @@ export function realImportDeps(): ImportDeps {
     files: realFileStore(),
     holds: legalHolds(realHoldsSource()),
     identity: identityPort,
+    alert: (message, detail) => console.error(message, detail),
   };
 }
 

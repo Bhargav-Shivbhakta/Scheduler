@@ -123,6 +123,7 @@ async function hostIdsOf(
 /** Offerings and their rooms, matched on the natural key, so a re-import changes in place (R-IMP-018). */
 // @rule R-IMP-018
 // @rule R-IMP-007
+// @rule R-IMP-024
 export async function offeringsStep(env: StepEnv, index: number): Promise<StepTally> {
   const { s, job, importId } = env;
   const at = s.now().toISOString();

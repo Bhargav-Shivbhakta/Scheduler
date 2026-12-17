@@ -1,6 +1,7 @@
 import { requireRole } from './guards';
+import { membershipChangedEvent } from './membership-event';
 import { makeEvent } from './people';
-import { membershipPath, parseUnitPath, personPath } from './paths';
+import { membershipPath, orgPath, parseUnitPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { Ctx, MembershipDoc, PersonDoc, Written } from './types';
 import { requireId } from './validate';
@@ -41,6 +42,17 @@ export async function closeWholeMembership(
   return personRemoved;
 }
 
+function removalEntry(ctx: Ctx, path: string, before: MembershipDoc, at: string) {
+  return {
+    actorId: ctx.pid,
+    action: 'roster.remove',
+    target: path,
+    before,
+    after: { active: false },
+    at,
+  };
+}
+
 /**
  * Closes a person's membership in a unit. Tokens are invalidated at once (`tokensValidAfter`,
  * refresh tokens revoked) so no action succeeds after removal; the person is removed from the
@@ -72,19 +84,13 @@ export async function releaseOnRemoval(
     deps,
   );
   const payload = { orgId, unitId, personId: pid };
-  const events = [makeEvent(deps, 'membership.changed', { ...payload, roles: [], active: false })];
-  if (personRemoved)
-    events.push(makeEvent(deps, 'person.removed', { ...payload, orgPath: `orgs/${orgId}` }));
-  const at = deps.now().toISOString();
-  const audit = [
-    {
-      actorId: ctx.pid,
-      action: 'roster.remove',
-      target: path,
-      before: current,
-      after: { active: false },
-      at,
-    },
+  const events = [
+    membershipChangedEvent(
+      { orgPath: orgPath(orgId), unitId, personId: pid, roles: [], previousRoles: current.roles },
+      deps,
+    ),
   ];
+  if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
+  const audit = [removalEntry(ctx, path, current, deps.now().toISOString())];
   return { value: { removed: true, personRemoved }, audit, events };
 }

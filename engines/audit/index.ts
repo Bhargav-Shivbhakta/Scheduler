@@ -3,6 +3,8 @@ export type { EngineInfo } from './engine-info';
 export { AuditError, isAuditError } from './errors';
 export type { AuditErrorCode } from './errors';
 export type { AuditEntry, ChangeEntry, DomainEvent, ReadEntry } from './entry';
+export { EVENT_OPTIONAL_FIELDS, EVENT_PAYLOAD_FIELDS, matchesCatalog } from './event-catalog';
+export type { CatalogEventType } from './event-catalog';
 export { emit, record } from './record';
 export { markProcessed } from './marks';
 export { recordRead, withAuditedRead } from './read';
@@ -16,7 +18,7 @@ export {
   RECIPIENT_KINDS,
 } from './disclosure';
 export type { Disclosure, DisclosureBasis, DisclosurePurpose, RecipientKind } from './disclosure';
-export { AUDIT_CATEGORY, planPurge } from './retention';
+export { AUDIT_CATEGORY, cleanHold, planPurge } from './retention';
 export type { LegalHold, PurgeCandidate, RetentionPolicy } from './retention';
 export { DENIED_STEMS } from './sanitize';
 export type {

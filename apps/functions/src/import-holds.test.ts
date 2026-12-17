@@ -14,10 +14,10 @@ const source = (all: readonly HoldDoc[], calls: (string | null)[] = []): HoldsSo
   },
 });
 
-it('[R-IMP-019] no holds means none', async () => {
+it('[R-IMP-029] no holds means none', async () => {
   expect(await legalHolds(source([]))('o1', 'u1')).toEqual([]);
 });
-it('[R-IMP-019] org, unit and subject holds apply to the unit; another unit\u2019s hold does not', async () => {
+it('[R-IMP-029] org, unit and subject holds apply to the unit; another unit\u2019s hold does not', async () => {
   const holds = await legalHolds(
     source([
       doc(1, { category: 'imports' }),
@@ -29,7 +29,7 @@ it('[R-IMP-019] org, unit and subject holds apply to the unit; another unit\u201
   )('o1', 'u1');
   expect(holds).toEqual([{ category: 'imports' }, { category: 'hours' }, { subjectId: 'p1' }, {}]);
 });
-it('[R-IMP-019] pages through every hold, never stopping at the first page', async () => {
+it('[R-IMP-029] pages through every hold, never stopping at the first page', async () => {
   const all = Array.from({ length: HOLD_PAGE * 2 + 5 }, (_, i) => doc(i, { category: 'c' }));
   const calls: (string | null)[] = [];
   const holds = await legalHolds(source(all, calls))('o1', 'u1');
@@ -37,17 +37,17 @@ it('[R-IMP-019] pages through every hold, never stopping at the first page', asy
   expect(calls).toHaveLength(3);
   expect(calls[0]).toBeNull();
 });
-it('[R-IMP-019] a full last page is followed by one more read', async () => {
+it('[R-IMP-029] a full last page is followed by one more read', async () => {
   const all = Array.from({ length: HOLD_PAGE }, (_, i) => doc(i));
   const calls: (string | null)[] = [];
   expect(await legalHolds(source(all, calls))('o1', 'u1')).toHaveLength(HOLD_PAGE);
   expect(calls).toHaveLength(2);
 });
-it('[R-IMP-019] more holds than the limit is an error, never a silent cut-off', async () => {
+it('[R-IMP-029] more holds than the limit is an error, never a silent cut-off', async () => {
   const all = Array.from({ length: MAX_HOLDS + 1 }, (_, i) => doc(i));
   await expect(legalHolds(source(all))('o1', 'u1')).rejects.toThrow('TOO_MANY_HOLDS');
 });
-it('[R-IMP-019] a read that fails fails the whole call', async () => {
+it('[R-IMP-029] a read that fails fails the whole call', async () => {
   const failing: HoldsSource = { page: () => Promise.reject(new Error('STORE_DOWN')) };
   await expect(legalHolds(failing)('o1', 'u1')).rejects.toThrow('STORE_DOWN');
 });

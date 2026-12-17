@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 
 const script = readFileSync(new URL('../deploy/deploy.sh', import.meta.url), 'utf8');
 
-it('[R-IMP-014] the deploy script cannot run without a bucket name, and checks the live bucket before deploying', () => {
+it('[R-IMP-028] the deploy script cannot run without a bucket name, and checks the live bucket before deploying', () => {
   expect(script).toContain('set -euo pipefail');
   expect(script).toContain(': "${IMPORT_BUCKET:?');
   const check = script.indexOf('deploy:check-import-bucket --bucket "$IMPORT_BUCKET"');

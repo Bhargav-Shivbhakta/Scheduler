@@ -87,3 +87,16 @@ it('[R-IMP-012] real class numbers and sections in mapped columns pass', () => {
     findRefusal('schedule', ['A', 'Class Nbr'], rowsOf(vals), new Map([[1, 'classNbr']])),
   ).toBeNull();
 });
+
+it('[R-IMP-012] abbreviated student words are student words: Stu ID, Stdnt Nbr, Pupil ID', () => {
+  for (const kind of ['schedule', 'enrollment', 'roster'] as const) {
+    expect(refusedHeader(kind, 'Stu ID')).toBe('student_id');
+    expect(refusedHeader(kind, 'Stdnt Nbr')).toBe('student_id');
+    expect(refusedHeader(kind, 'Pupil ID')).toBe('student_id');
+    expect(refusedHeader(kind, 'Pupil Email')).toBe('student_id');
+  }
+  expect(refusedHeader('schedule', 'Stu Count')).toBe('student_level');
+  expect(refusedHeader('roster', 'Pupil Name')).toBe('student_level');
+  expect(refusedHeader('roster', 'Stu')).toBe('student_level');
+  expect(refusedHeader('schedule', 'Study Room')).toBeNull();
+});

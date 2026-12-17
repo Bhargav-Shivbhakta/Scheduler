@@ -63,4 +63,4 @@ Source: `docs/architecture/system-design-pack.md`.
 - A roster commit needs `attestStudentEmployees`, and `confirmAdditions` (the typed number) when it adds more than 25 people or more than 50% of the current roster.
 - Jobs carry `deferredUntil` (1 hour, doubling to 24 hours); a unit whose due removals fail 3 times is blocked (`removalState`) until ops clears it. See `docs/runbooks/import-bucket.md`.
 - An offering committed with an unmatched instructor has `hostsPending: true`; Calendar must not create an event for it until a host is set.
-- Behaviours added in round 4 have no rule ID yet (CTO to assign): temporary holds, attestation and addition confirmation, `deferredUntil`, blocked removals, `hostsPending`.
+- Rule IDs for the round-4 behaviours: R-IMP-020 to R-IMP-029 and R-ACC-017 (decision T-64). `hostsPending` is set here but enforced by Calendar later (R-IMP-025, designed).

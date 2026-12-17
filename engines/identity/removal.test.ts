@@ -20,12 +20,23 @@ beforeEach(() => {
   seedWorld(w);
 });
 
+/** Mirrors `membership.changed` in the Audit event catalog (apps/functions checks them together). */
+const MEMBERSHIP_FIELDS = ['active', 'orgId', 'personId', 'previousRoles', 'roles', 'unitId'];
+
 describe('releaseOnRemoval', () => {
   it('[R-ACC-011] closes the last membership and emits membership.changed and person.removed', async () => {
     const out = await w.run((d) => releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d));
     expect(out.value).toEqual({ removed: true, personRemoved: true });
     expect(out.events.map((e) => e.type)).toEqual(['membership.changed', 'person.removed']);
     expect(out.events[0]?.payload).toMatchObject({ unitId: 'u1', personId: 'pw1', active: false });
+    // The payload carries the roles the person held, so consumers can tell a real loss (T-58).
+    expect(out.events[0]?.payload).toMatchObject({ previousRoles: ['worker'], roles: [] });
+    expect(Object.keys(out.events[0]?.payload ?? {}).sort()).toEqual(MEMBERSHIP_FIELDS);
+    expect(Object.keys(out.events[1]?.payload ?? {}).sort()).toEqual([
+      'orgId',
+      'personId',
+      'unitId',
+    ]);
     expect(out.audit[0]).toMatchObject({ action: 'roster.remove', actorId: 'pu1' });
     expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({
       active: false,
@@ -100,11 +111,11 @@ describe('releaseOnRemoval (2)', () => {
   });
 });
 
-it('[R-ACC-016] releaseOnRemoval emits person.removed with orgPath and personId only for the last membership', async () => {
+it('[R-ACC-016] releaseOnRemoval emits person.removed with orgId and personId only for the last membership', async () => {
   member(w, 'orgA', 'u2', 'pw1', ['worker']);
   const first = await w.run((d) => releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d));
   expect(first.events.map((e) => e.type)).toEqual(['membership.changed']);
   const u2: Ctx = { ...admin, units: { u2: ['unit_admin'] } };
   const last = await w.run((d) => releaseOnRemoval(u2, 'orgs/orgA/units/u2', 'pw1', d));
-  expect(last.events[1]?.payload).toMatchObject({ orgPath: 'orgs/orgA', personId: 'pw1' });
+  expect(last.events[1]?.payload).toMatchObject({ orgId: 'orgA', personId: 'pw1' });
 });
