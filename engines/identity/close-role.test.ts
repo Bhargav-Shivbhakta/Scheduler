@@ -90,3 +90,13 @@ it('needs a unit admin of that unit', async () => {
       'NOT_AUTHORIZED',
     );
 });
+
+it('[R-ACC-016] person.removed carries orgPath and personId when the last membership closes, and not while another is open', async () => {
+  member(w, 'orgA', 'u2', 'pw1', ['worker']);
+  const first = await w.run((d) => closeMembership(admin, U1, 'pw1', worker, d));
+  expect(first.events.map((e) => e.type)).toEqual(['membership.changed']);
+  const u2: Ctx = { ...admin, units: { u2: ['unit_admin'] } };
+  const last = await w.run((d) => closeMembership(u2, 'orgs/orgA/units/u2', 'pw1', worker, d));
+  expect(last.events.map((e) => e.type)).toEqual(['membership.changed', 'person.removed']);
+  expect(last.events[1]?.payload).toMatchObject({ orgPath: 'orgs/orgA', personId: 'pw1' });
+});

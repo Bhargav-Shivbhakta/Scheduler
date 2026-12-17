@@ -56,7 +56,10 @@ async function closeLast(
   const ids = { orgId, unitId, pid: personId };
   const personRemoved = await closeWholeMembership(ctx, ids, p.current, p.person, deps);
   const events = [makeEvent(deps, 'membership.changed', { ...p.where, roles: [], active: false })];
-  if (personRemoved) events.push(makeEvent(deps, 'person.removed', p.where));
+  if (personRemoved)
+    events.push(
+      makeEvent(deps, 'person.removed', { ...p.where, orgPath: `orgs/${p.where['orgId']}` }),
+    );
   return { personRemoved, events };
 }
 

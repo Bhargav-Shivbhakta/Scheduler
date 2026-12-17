@@ -206,6 +206,14 @@
   verify_by: [unit, integration, rules-test]
   severity: critical
   status: implemented
+- id: R-ACC-016
+  rule: "When a person's last active membership in an organization closes, Identity emits person.removed {orgPath, personId} in the same transaction; it is never emitted while another membership is still open."
+  source: "decisions/README.md#T-51"
+  decision: T-51
+  design: ["Identity.releaseOnRemoval", "Identity.closeMembership"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-IMP-001
   rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
   source: "plan-and-spec.md#data-sources-and-imports"

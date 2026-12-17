@@ -99,3 +99,12 @@ describe('releaseOnRemoval (2)', () => {
     );
   });
 });
+
+it('[R-ACC-016] releaseOnRemoval emits person.removed with orgPath and personId only for the last membership', async () => {
+  member(w, 'orgA', 'u2', 'pw1', ['worker']);
+  const first = await w.run((d) => releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d));
+  expect(first.events.map((e) => e.type)).toEqual(['membership.changed']);
+  const u2: Ctx = { ...admin, units: { u2: ['unit_admin'] } };
+  const last = await w.run((d) => releaseOnRemoval(u2, 'orgs/orgA/units/u2', 'pw1', d));
+  expect(last.events[1]?.payload).toMatchObject({ orgPath: 'orgs/orgA', personId: 'pw1' });
+});

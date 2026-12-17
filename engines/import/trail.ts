@@ -9,6 +9,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'termId',
   'unitId',
   'orgId',
+  'orgPath',
   'personId',
   'status',
   'category',

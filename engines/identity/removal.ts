@@ -73,7 +73,8 @@ export async function releaseOnRemoval(
   );
   const payload = { orgId, unitId, personId: pid };
   const events = [makeEvent(deps, 'membership.changed', { ...payload, roles: [], active: false })];
-  if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
+  if (personRemoved)
+    events.push(makeEvent(deps, 'person.removed', { ...payload, orgPath: `orgs/${orgId}` }));
   const at = deps.now().toISOString();
   const audit = [
     {
