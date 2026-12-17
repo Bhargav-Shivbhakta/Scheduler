@@ -1,3 +1,4 @@
+import type { UnitHours } from '../api/types';
 import { Notice } from '../app/Notice';
 import { useApp } from '../app/ctx';
 import { useLoad } from '../app/hooks';
@@ -26,14 +27,40 @@ export function Hours() {
       <dl className="app-stack">
         <Row term={S.hours.grading} value={formatHours(h.allocatedMinutes)} />
         <Row term={S.hours.proctoring} value={formatHours(h.proctoringMinutes)} />
-        <Row term={S.hours.total} value={formatHours(totalMinutes(h))} />
+        <Row
+          term={h.units.length > 1 ? S.hours.totalAll : S.hours.total}
+          value={formatHours(totalMinutes(h))}
+        />
         <Row
           term={fmt(S.hours.remaining, { limit: formatHours(h.limitMinutes) })}
           value={formatHours(remaining)}
         />
       </dl>
+      {h.units.length > 1 ? <UnitBreakdown units={h.units} /> : null}
       {notice === null ? null : <Notice kind="error">{notice}</Notice>}
       <p className="app-muted">{S.hours.note}</p>
+    </section>
+  );
+}
+
+function UnitBreakdown({ units }: { readonly units: readonly UnitHours[] }) {
+  return (
+    <section className="app-stack" aria-labelledby="hours-units-h">
+      <h3 className="sc-heading" id="hours-units-h">
+        {S.hours.byUnit}
+      </h3>
+      <ul className="app-stack app-plain">
+        {units.map((u) => (
+          <li key={u.unit.id} className="app-text">
+            {fmt(S.hours.unitLine, {
+              unit: u.unit.name,
+              grading: formatHours(u.allocatedMinutes),
+              proctoring: formatHours(u.proctoringMinutes),
+            })}
+          </li>
+        ))}
+      </ul>
+      <p className="app-muted">{S.hours.unitsNote}</p>
     </section>
   );
 }

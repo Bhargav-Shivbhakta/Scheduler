@@ -27,6 +27,9 @@ function makeCall(transport: Transport): Call {
 }
 
 /**
+ * `slots.claim` is the callable for Booking's `claimAny` (decision T-47): the browser names the
+ * exam by its full path and the server picks the slot. The browser never names a slot to claim.
+ *
  * Claims with the server's own contract: every attempt, including an automatic retry after
  * BUSY_RETRY, counts against 10 attempts per 10 seconds, so the client can never beat the limit.
  */
@@ -40,8 +43,13 @@ function makeClaim(call: Call, deps: ClientDeps) {
     if (wait > 0) return Promise.reject(new ApiError('RATE_LIMITED', { retryAfterMs: wait }));
     return call('slots.claim', input);
   };
-  return async (eventPath: string, overCap?: OverCapConfirm, onRetry?: () => void) => {
-    const input = overCap === undefined ? { eventPath } : { eventPath, overCap };
+  return async (eventPath: string, options: ClaimOptions = {}, onRetry?: () => void) => {
+    const { overCap, notEnrolledConfirmed } = options;
+    const input: Input<'slots.claim'> = {
+      eventPath,
+      ...(overCap === undefined ? {} : { overCap }),
+      ...(notEnrolledConfirmed === true ? { notEnrolledConfirmed } : {}),
+    };
     for (let attempt = 0; ; attempt += 1) {
       try {
         return await attemptOnce(input);
@@ -56,12 +64,20 @@ function makeClaim(call: Call, deps: ClientDeps) {
   };
 }
 
+export interface ClaimOptions {
+  readonly overCap?: OverCapConfirm;
+  /** The worker confirmed they are not enrolled in this exam's course this term (P-42). */
+  readonly notEnrolledConfirmed?: true;
+}
+
 export function createClient(deps: ClientDeps) {
   const call = makeCall(deps.transport);
   return {
     listOpen: () => call('slots.listOpen', {}),
     listMine: () => call('slots.listMine', {}),
     claim: makeClaim(call, deps),
+    resolveMove: (input: Input<'slots.resolveMove'>) => call('slots.resolveMove', input),
+    contest: (slotPath: string) => call('attendance.contest', { slotPath }),
     drop: (slotPath: string) => call('slots.drop', { slotPath }),
     hold: (slotPath: string) => call('slots.hold', { slotPath }),
     busyList: () => call('busy.list', {}),

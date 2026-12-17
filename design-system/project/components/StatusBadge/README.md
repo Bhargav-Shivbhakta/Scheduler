@@ -14,3 +14,4 @@ Beside a slot or an exam name, once per item. Locked means nobody can change the
 - Do keep the word. Colour is never the only signal.
 - Don't invent new statuses or recolour existing ones.
 - Don't stack two badges on one item.
+- `label`: replaces the badge words, for copy Legal has approved (the icon and colour stay those of `status`).

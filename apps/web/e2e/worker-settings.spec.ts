@@ -4,12 +4,15 @@ import { failNext, goTo, openApp, S } from './helpers';
 test('required notices are always on and cannot be switched off', async ({ page }) => {
   await openApp(page, '/prefs');
   for (const label of [
-    'urgentStaffing',
     'examChanged',
+    'shiftReleased',
     'overCapDecision',
     'allocationChange',
+    'checkinRecords',
+    'accessChange',
+    'urgentStaffing',
   ] as const) {
-    const box = page.getByRole('checkbox', { name: new RegExp(S.prefs.types[label]) });
+    const box = page.getByRole('checkbox', { name: S.prefs.types[label] });
     await expect(box).toBeChecked();
     await expect(box).toBeDisabled();
   }

@@ -46,3 +46,16 @@ For the real backend set `VITE_API_MODE=http` and `VITE_FUNCTIONS_URL`. The sign
 - `SlotCard` hard-codes "Claim slot" and "slots left". Worker screens need "Claim a spot" (T-36), so the exam card is built from the same card classes, `Button` and `StatusBadge`. Suggested fix: a `claimLabel` prop.
 - No `Select` component: the weekday picker uses `<select class="sc-input">` with the design system's field classes.
 - Geist is not loaded (Google Fonts would be a third-party request); the system font stack applies.
+
+## Round 2 (verifier, Legal and CEO changes)
+
+- **Design system changes** (update the live design-system artifact to match; all under `design-system/project/`):
+  - `components/bundle.js`, `components/bundle.css`, `components/index.d.ts`: `SlotCard` gets `actions` (the action slot: label, handler, `disabled`, `variant`, `ariaLabel`), `place` (pin icon, text, Map link), `courseCode` and `courseTone` (chip and left stripe), `children`, optional `slotsLeft` and `room`, and `statusLabel`; `StatusBadge` gets `label`; new `pin` and `external` icons; new `.sc-card__place`, `.sc-card__map`, `.sc-card--course`, `.sc-chip` styles. The old `onClaim` still works.
+  - `components/SlotCard/README.md`, `components/StatusBadge/README.md`: documented.
+  - `tokens.json`: one new token, `course-placeholder` (placeholder until the course palette is approved). `--course-1` to `--course-8` fall back to it.
+- **Tabs and menus** use Lucide icons inlined from `lucide-static@0.469.0` (`src/app/icon-data.ts`), drawn in `currentColor`, always with a word. Labels are one line ("Check-in", "Hours"); `wrappedLabels` in `e2e/layout-checks.ts` asserts it at all 13 viewports.
+- **Location** comes from the organization's locations data (`ExamLocation` with `mapUrl` on each exam and slot; the mock has `LOCATIONS`). **Course colour** slot is `courseTone(courseCode)` (stable hash, 1 to 8).
+- **Added callables (assumptions):** `slots.resolveMove` (keep with the over-20 confirmation, or release), `attendance.contest` (ask for a correction), `slots.listMine` also returns `outcomes`; `slots.claim` takes `notEnrolledConfirmed` and may answer `NOT_ENROLLED_CONFIRMATION_REQUIRED` (P-42); `slots.listOpen` returns the worker's `units` and a `unit` on each exam; `hours.mine` returns `units` (P-43); `overCap.confirmationTextVersion` is sent and checked (C-13); a request is cancelled with `slots.drop`; a slot may carry `change` (P-44).
+- **Mock switches:** `mockScenario=outcomes|nocheckin|moved|changed|enrolment`, `mockAccount=<address>` (`isa@example.edu` is the only rostered account; other `@example.edu` accounts get `NOT_ON_ROSTER`; anything else gets `WRONG_ACCOUNT`).
+- **Open for Legal or the CEO:** the privacy, FERPA and accessibility pages are marked `legal.draft` ("draft pending Legal"); `{operator}`, `{university}` and `{privacyContact}` use placeholders in `strings.json` under `legal`; copy with no Legal text yet: `enrol.*`, `filters.*`, `hours.byUnit`/`unitLine`/`unitsNote`/`totalAll`, `slots.changed*`, `slots.correctionSent`, `overcap.released`/`withdrawn`. C-15 (urgent staffing alerts stay unmutable) waits for the CEO.
+- Sign-in sessions live in memory only (checklist 24); the theme and the last exam filter are the only things kept on the device.

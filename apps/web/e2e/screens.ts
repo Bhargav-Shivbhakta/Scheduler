@@ -1,6 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { card, claimIn, goTo, S } from './helpers';
 
+/** Opens the app with every extra state on My slots: ended requests, a missed check-in, a moved shift. */
+export const ALL_STATES =
+  'mockScenario=outcomes&mockScenario=nocheckin&mockScenario=moved&mockScenario=changed';
+
 export interface ScreenCase {
   readonly name: string;
   readonly hash: string;
@@ -16,7 +20,30 @@ export const SCREENS: readonly ScreenCase[] = [
     hash: '/exams',
     prepare: async (page) => {
       await claimIn(page, 'Midterm 1, CS 150').click();
-      await expect(page.getByRole('heading', { name: /Ask your coordinator/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Ask for approval/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'exams filtered by department and class',
+    hash: '/exams',
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Mathematics', exact: true }).click();
+      await page.getByRole('button', { name: 'MATH 252', exact: true }).click();
+      await expect(page.getByRole('group', { name: S.filters.courses })).toBeVisible();
+    },
+  },
+  {
+    name: 'not enrolled confirmation',
+    hash: '/exams',
+    prepare: async (page) => {
+      await page.getByRole('button', { name: S.filters.all, exact: true }).click();
+      await page.evaluate(() =>
+        (
+          window as unknown as { __schedulerMock: { state: { confirmedCourses: Set<string> } } }
+        ).__schedulerMock.state.confirmedCourses.clear(),
+      );
+      await claimIn(page, 'Midterm, CS 210').click();
+      await expect(page.getByRole('heading', { name: /not enrolled in CS 210/ })).toBeVisible();
     },
   },
   {
@@ -36,6 +63,14 @@ export const SCREENS: readonly ScreenCase[] = [
       await expect(page.getByText(S.slots.late)).toBeVisible();
     },
   },
+  {
+    name: 'moved shift keep or release',
+    hash: '/slots',
+    prepare: async (page) => {
+      await page.getByRole('button', { name: S.overcap.moveKeep }).click();
+      await expect(page.getByRole('heading', { name: /Ask for approval/ })).toBeVisible();
+    },
+  },
   { name: 'check in', hash: '/checkin' },
   { name: 'my hours', hash: '/hours' },
   { name: 'more', hash: '/more' },
@@ -51,10 +86,18 @@ export const SCREENS: readonly ScreenCase[] = [
     },
   },
   { name: 'exam from a notification link', hash: '/exams/e1' },
+  { name: 'privacy notice', hash: '/privacy' },
+  { name: 'FERPA rights', hash: '/ferpa' },
+  { name: 'accessibility statement', hash: '/accessibility' },
 ];
 
 /** Shows a screen. State from earlier screens stays, as it does for a real person. */
 export async function showScreen(page: Page, screen: ScreenCase): Promise<void> {
+  if (screen.hash === '/exams') {
+    // Start from the default list: forget the remembered filter and leave the screen first.
+    await page.evaluate(() => localStorage.removeItem('scheduler.filter'));
+    await goTo(page, '/more');
+  }
   await goTo(page, screen.hash);
   await expect(page.locator('h1')).toBeVisible();
   await expect(page.getByText(S.app.loading, { exact: true })).toHaveCount(0);

@@ -46,6 +46,16 @@ it('uses only known placeholders', () => {
     'day',
     'start',
     'end',
+    'operator',
+    'university',
+    'privacyContact',
+    'building',
+    'what',
+    'place',
+    'course',
+    'grading',
+    'confirmBy',
+    'contestBy',
   ]);
   for (const [path, text] of all) {
     for (const m of text.matchAll(/\{(\w+)\}/g))

@@ -8,11 +8,16 @@ const REASONS = Object.keys(S.errors.reasons);
 
 it.each(ALL)('[R-UX-011] %s has its own plain sentence, never the raw code', (code) => {
   const text = errorMessage(code);
-  expect(text).toBe((S.errors as Record<string, unknown>)[code]);
+  const template = (S.errors as unknown as Record<string, string>)[code] ?? '';
+  expect(text).toBe(template.replace(' of {limit}', ''));
   expect(text).not.toContain(code);
   expect(text).not.toMatch(/[A-Z]{3,}_[A-Z_]+/);
   expect(text).toMatch(/[.]$/);
   expect(text).not.toContain('!');
+});
+
+it('[R-UX-011] HOUR_CAP_SOFT names the limit when the server sends it', () => {
+  expect(errorMessage('HOUR_CAP_SOFT', undefined, 1200)).toContain('weekly limit of 20 hours,');
 });
 
 it.each(REASONS)('[R-UX-011] reason %s is a plain sentence', (reason) => {

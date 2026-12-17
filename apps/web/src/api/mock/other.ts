@@ -78,3 +78,13 @@ export function rotateToken(state: MockState): Output<'calendar.rotateToken'> {
   const token = `t${state.nextId++}x${Math.floor(Math.random() * 1e9).toString(36)}`;
   return { url: `https://scheduler.example.invalid/ics/${token}` };
 }
+
+/** Asks for a correction of a missing check-in; the slot stays as it is until the coordinator decides. */
+export function contest(
+  state: MockState,
+  input: Input<'attendance.contest'>,
+): Output<'attendance.contest'> {
+  const slot = state.mine.find((s) => s.slotPath === input.slotPath && s.state === 'no_checkin');
+  if (slot === undefined) throw new ApiError('SLOT_STATE');
+  return { slotPath: slot.slotPath };
+}

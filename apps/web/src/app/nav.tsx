@@ -1,18 +1,26 @@
 import { S } from '../copy';
 import { GlassSurface } from '../ds';
+import { legalTitle } from '../screens/Legal';
+import { Icon, type IconName } from './Icon';
 
-export const ROUTES = [
-  { path: '/exams', label: S.nav.exams, title: S.exams.title },
-  { path: '/slots', label: S.nav.slots, title: S.slots.title },
-  { path: '/checkin', label: S.nav.checkin, title: S.checkin.title },
-  { path: '/hours', label: S.nav.hours, title: S.hours.title },
-  { path: '/more', label: S.nav.more, title: S.more.title },
-] as const;
+export const ROUTES: readonly {
+  readonly path: string;
+  readonly label: string;
+  readonly title: string;
+  readonly icon: IconName;
+}[] = [
+  { path: '/exams', label: S.nav.exams, title: S.exams.title, icon: 'exams' },
+  { path: '/slots', label: S.nav.slots, title: S.slots.title, icon: 'slots' },
+  { path: '/checkin', label: S.nav.checkin, title: S.checkin.title, icon: 'checkin' },
+  { path: '/hours', label: S.nav.hours, title: S.hours.title, icon: 'hours' },
+  { path: '/more', label: S.nav.more, title: S.more.title, icon: 'more' },
+];
 
 const SUB_TITLES: Readonly<Record<string, string>> = {
   '/busy': S.busy.title,
   '/prefs': S.prefs.title,
   '/calendar': S.calendar.title,
+  ...legalTitle,
 };
 
 export function titleFor(path: string): string {
@@ -37,7 +45,8 @@ function Links({ path }: { readonly path: string }) {
             href={`#${r.path}`}
             aria-current={r.path === active ? 'page' : undefined}
           >
-            {r.label}
+            <Icon name={r.icon} size={20} />
+            <span className="app-link__text">{r.label}</span>
           </a>
         </li>
       ))}
@@ -48,7 +57,7 @@ function Links({ path }: { readonly path: string }) {
 // @rule R-UX-015
 export function Sidebar({ path, org }: { readonly path: string; readonly org: string }) {
   return (
-    <div className="app-sidebar">
+    <GlassSurface as="aside" strength="strong" className="app-sidebar">
       <p className="sc-heading">{S.app.name}</p>
       <p className="app-muted">{org}</p>
       <nav aria-label={S.nav.label}>
@@ -56,7 +65,7 @@ export function Sidebar({ path, org }: { readonly path: string; readonly org: st
           <Links path={path} />
         </ul>
       </nav>
-    </div>
+    </GlassSurface>
   );
 }
 

@@ -1,12 +1,14 @@
 import { ApiError } from '../errors';
 import type { Input, ListOpenResult, MySlot, Output, OverCapNumbers } from '../types';
-import type { ExamRecord, MockState } from './state';
+import { CONFIRMATION_TEXT_VERSION } from '../types';
+import { UNITS, type ExamRecord, type MockState } from './state';
 
 const HOUR = 3_600_000;
 const WINDOW = 72 * HOUR;
 
 export function listOpen(state: MockState): ListOpenResult {
   return {
+    units: UNITS,
     exams: state.exams.filter((r) => r.exam.spotsLeft > 0).map((r) => r.exam),
     surveysEnabled: state.surveysEnabled,
     pendingSurveys: state.pendingSurveys,
@@ -38,7 +40,8 @@ function assign(record: ExamRecord, state: MockState, requested: boolean): MySlo
     title: exam.title,
     startsAt: exam.startsAt,
     endsAt: exam.endsAt,
-    room: exam.room,
+    courseCode: exam.courseCode,
+    location: exam.location,
     state: requested ? 'requested' : 'assigned',
     lateFrom: new Date(Date.parse(exam.startsAt) - 24 * HOUR).toISOString(),
   };
@@ -71,6 +74,10 @@ export function claim(
     record.exam.spotsLeft = 0;
     throw new ApiError('SLOT_TAKEN', { similar: similar.map((r) => r.exam) });
   }
+  if (input.notEnrolledConfirmed === true) state.confirmedCourses.add(record.exam.courseCode);
+  if (!state.confirmedCourses.has(record.exam.courseCode)) {
+    throw new ApiError('NOT_ENROLLED_CONFIRMATION_REQUIRED');
+  }
   if (record.behavior === 'overcap') return overCap(record, state, input, now);
   const slot = assign(record, state, false);
   return { slotPath: slot.slotPath, state: 'assigned', existing: false };
@@ -84,7 +91,10 @@ function overCap(
 ): Output<'slots.claim'> {
   const numbers = overCapNumbers(record, state, now);
   if (input.overCap === undefined) throw new ApiError('NEEDS_HOUR_REASON', { overCap: numbers });
-  if (input.overCap.confirmedMaxGradingMinutes > numbers.newGradingMaxMinutes) {
+  if (
+    input.overCap.confirmationTextVersion !== CONFIRMATION_TEXT_VERSION ||
+    input.overCap.confirmedMaxGradingMinutes > numbers.newGradingMaxMinutes
+  ) {
     throw new ApiError('INVALID_INPUT');
   }
   const slot = assign(record, state, true);
@@ -109,7 +119,8 @@ export function drop(
   state.mine = state.mine.filter((s) => s !== slot);
   const record = state.exams.find((r) => r.exam.eventPath === slot.eventPath);
   if (record !== undefined) record.exam.spotsLeft += 1;
-  return { slotPath: slot.slotPath, late: now >= Date.parse(slot.lateFrom) };
+  const late = slot.state !== 'requested' && now >= Date.parse(slot.lateFrom);
+  return { slotPath: slot.slotPath, late };
 }
 
 export function hold(
@@ -126,4 +137,25 @@ export function hold(
     throw new ApiError('HOLD_NOT_ALLOWED', { reason: 'OUTSIDE_WINDOW' });
   }
   return { holdUntil: new Date(now + 2 * 60_000).toISOString() };
+}
+
+/** A moved shift: releasing is never a late drop; keeping asks for approval like a claim. */
+export function resolveMove(
+  state: MockState,
+  input: Input<'slots.resolveMove'>,
+): Output<'slots.resolveMove'> {
+  const slot = state.mine.find((s) => s.slotPath === input.slotPath && s.state === 'moved');
+  if (slot === undefined) throw new ApiError('SLOT_STATE');
+  if (input.choice === 'release') {
+    state.mine = state.mine.filter((s) => s !== slot);
+    return { slotPath: slot.slotPath, state: 'released' };
+  }
+  if (input.overCap.confirmationTextVersion !== CONFIRMATION_TEXT_VERSION) {
+    throw new ApiError('INVALID_INPUT');
+  }
+  const request = { expiresAt: slot.move?.decideBy ?? slot.startsAt, approvable: true };
+  state.mine = state.mine.map((s) =>
+    s === slot ? { ...s, state: 'requested' as const, request } : s,
+  );
+  return { slotPath: slot.slotPath, state: 'requested' };
 }

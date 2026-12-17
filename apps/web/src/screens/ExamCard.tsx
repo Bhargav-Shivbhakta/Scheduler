@@ -1,8 +1,9 @@
-import { useId } from 'react';
 import type { OpenExam } from '../api/types';
 import { errorMessage } from '../api/errors';
-import { fmt, S, spotsLeft } from '../copy';
-import { Button, StatusBadge } from '../ds';
+import { courseTone } from '../course';
+import { fmt, S } from '../copy';
+import { SlotCard, type SlotCardAction } from '../ds';
+import { placeOf } from './place';
 import { whenOf } from './claim-flow';
 
 interface Props {
@@ -14,40 +15,39 @@ interface Props {
   readonly onHold?: (exam: OpenExam) => void;
 }
 
-/** An open exam. Built from the design system's card classes; the label is "Claim a spot". */
-export function ExamCard({ exam, tz, busy, onClaim, onHold }: Props) {
-  const headId = useId();
-  const eligible = exam.eligibility.ok;
+function actionsOf({ exam, busy, onClaim, onHold }: Props): SlotCardAction[] {
+  const claim: SlotCardAction = {
+    label: busy ? S.exams.claiming : S.exams.claim,
+    ariaLabel: fmt(S.exams.claimLabel, { title: exam.title }),
+    disabled: !exam.eligibility.ok || busy || exam.spotsLeft <= 0,
+    onClick: () => onClaim(exam),
+  };
+  if (onHold === undefined || exam.holdSlotPath === null) return [claim];
+  return [
+    claim,
+    { label: S.hold.button, variant: 'secondary', disabled: busy, onClick: () => onHold(exam) },
+  ];
+}
+
+/** An open exam on the design system's SlotCard. The list only holds open exams, so no badge. */
+export function ExamCard(props: Props) {
+  const { exam, tz, onHold } = props;
   const reason = exam.eligibility.ok ? '' : errorMessage('NOT_ELIGIBLE', exam.eligibility.reason);
+  const holdable = onHold !== undefined && exam.holdSlotPath !== null;
   return (
-    <article className="sc-card" aria-labelledby={headId}>
-      <div className="sc-card__head">
-        <h3 className="sc-card__title" id={headId}>
-          {exam.title}
-        </h3>
-        <StatusBadge status="open" />
-      </div>
-      <p className="sc-card__meta">{whenOf(exam, tz)}</p>
-      <p className="sc-card__meta">
-        {exam.room} · <strong>{spotsLeft(exam.spotsLeft)}</strong>
-      </p>
-      {eligible ? null : <p className="sc-card__meta">{fmt(S.exams.ineligible, { reason })}</p>}
-      <Button
-        block
-        disabled={!eligible || busy || exam.spotsLeft <= 0}
-        aria-label={fmt(S.exams.claimLabel, { title: exam.title })}
-        onClick={() => onClaim(exam)}
-      >
-        {busy ? S.exams.claiming : S.exams.claim}
-      </Button>
-      {onHold === undefined || exam.holdSlotPath === null ? null : (
-        <>
-          <p className="sc-card__meta">{S.hold.note}</p>
-          <Button variant="secondary" block disabled={busy} onClick={() => onHold(exam)}>
-            {S.hold.button}
-          </Button>
-        </>
+    <SlotCard
+      name={exam.title}
+      when={whenOf(exam, tz)}
+      place={placeOf(exam.location)}
+      slotsLeft={exam.spotsLeft}
+      courseCode={exam.courseCode}
+      courseTone={courseTone(exam.courseCode)}
+      actions={actionsOf(props)}
+    >
+      {exam.eligibility.ok ? null : (
+        <p className="sc-card__meta">{fmt(S.exams.ineligible, { reason })}</p>
       )}
-    </article>
+      {holdable ? <p className="sc-card__meta">{S.hold.note}</p> : null}
+    </SlotCard>
   );
 }

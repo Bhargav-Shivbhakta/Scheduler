@@ -1,0 +1,77 @@
+import { expect, it } from 'vitest';
+import { make, E } from './test-kit';
+
+const confirm = {
+  reasonCode: 'other',
+  otherCampusJob: 'no',
+  confirmedMaxGradingMinutes: 720,
+  confirmationTextVersion: 'worker-v1',
+} as const;
+
+type Mine = { slots: { slotPath: string; state: string }[]; outcomes: { kind: string }[] };
+const mine = async (s: ReturnType<typeof make>) => (await s.call('slots.listMine', {})) as Mine;
+
+it('lists ended over-20 requests, a missed check-in and a moved shift when asked to', async () => {
+  const server = make({ scenarios: ['outcomes', 'nocheckin', 'moved'] });
+  const data = await mine(server);
+  expect(data.outcomes.map((o) => o.kind)).toEqual(['approved', 'declined', 'expired']);
+  expect(data.slots.map((s) => s.state)).toEqual(expect.arrayContaining(['no_checkin', 'moved']));
+});
+
+it('releasing a moved shift removes it and is not a late drop', async () => {
+  const server = make({ scenarios: ['moved'] });
+  const slotPath = `${E}/mv/slots/mine`;
+  expect(await server.call('slots.resolveMove', { slotPath, choice: 'release' })).toEqual({
+    slotPath,
+    state: 'released',
+  });
+  expect((await mine(server)).slots.some((s) => s.slotPath === slotPath)).toBe(false);
+});
+
+it('keeping a moved shift asks for approval and needs the known wording version', async () => {
+  const server = make({ scenarios: ['moved'] });
+  const slotPath = `${E}/mv/slots/mine`;
+  const stale = { ...confirm, confirmationTextVersion: 'worker-v0' };
+  await expect(
+    server.call('slots.resolveMove', { slotPath, choice: 'keep', overCap: stale }),
+  ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  const kept = await server.call('slots.resolveMove', {
+    slotPath,
+    choice: 'keep',
+    overCap: confirm,
+  });
+  expect(kept).toEqual({ slotPath, state: 'requested' });
+});
+
+it('refuses to resolve a shift that was not moved', async () => {
+  const server = make();
+  await expect(
+    server.call('slots.resolveMove', { slotPath: `${E}/m1/slots/mine`, choice: 'release' }),
+  ).rejects.toMatchObject({ code: 'SLOT_STATE' });
+});
+
+it('accepts a correction request only for a missed check-in', async () => {
+  const server = make({ scenarios: ['nocheckin'] });
+  const slotPath = `${E}/n1/slots/mine`;
+  expect(await server.call('attendance.contest', { slotPath })).toEqual({ slotPath });
+  await expect(
+    server.call('attendance.contest', { slotPath: `${E}/m1/slots/mine` }),
+  ).rejects.toMatchObject({ code: 'SLOT_STATE' });
+});
+
+it('refuses an over-20 request that carries a wording version it does not know', async () => {
+  const server = make();
+  const stale = { ...confirm, confirmationTextVersion: 'worker-v0' };
+  await expect(
+    server.call('slots.claim', { eventPath: `${E}/e2`, overCap: stale }),
+  ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+});
+
+it('cancelling a request is never a late drop', async () => {
+  const server = make();
+  await server.call('slots.claim', { eventPath: `${E}/e2`, overCap: confirm });
+  const data = await mine(server);
+  const requested = data.slots.find((s) => s.state === 'requested');
+  const r = await server.call('slots.drop', { slotPath: requested?.slotPath });
+  expect(r).toMatchObject({ late: false });
+});

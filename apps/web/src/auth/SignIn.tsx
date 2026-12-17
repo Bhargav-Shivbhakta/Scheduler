@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { Notice } from '../app/Notice';
 import { S } from '../copy';
 import { Button, NavBar } from '../ds';
+import { LegalLinks, noticeText } from '../screens/Legal';
+import { SignInOutcome } from './SignInOutcome';
 import { SignInError, type SignInFailure } from './session';
 
 interface Props {
   readonly onSignIn: () => Promise<void>;
   readonly notice: 'expired' | 'inactive' | undefined;
+  /** Ends the university sign-in that did not lead to a dashboard. */
+  readonly onSignOut: () => void;
 }
 
 const failureText = (f: SignInFailure): string => S.signin[f];
 
-export function SignIn({ onSignIn, notice }: Props) {
+export function SignIn({ onSignIn, notice, onSignOut }: Props) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<SignInFailure | undefined>(undefined);
   const start = () => {
@@ -21,6 +25,13 @@ export function SignIn({ onSignIn, notice }: Props) {
       .catch((e: unknown) => setFailure(e instanceof SignInError ? e.failure : 'FAILED'))
       .finally(() => setBusy(false));
   };
+  if (failure === 'NOT_ON_ROSTER' || failure === 'WRONG_ACCOUNT') {
+    const leave = () => {
+      onSignOut();
+      setFailure(undefined);
+    };
+    return <SignInOutcome failure={failure} busy={busy} onSignOut={leave} onSignInAgain={start} />;
+  }
   return (
     <>
       <NavBar title={S.signin.title} />
@@ -33,6 +44,8 @@ export function SignIn({ onSignIn, notice }: Props) {
           <Button block onClick={start} disabled={busy}>
             {busy ? S.signin.working : S.signin.button}
           </Button>
+          <p className="app-muted">{noticeText()}</p>
+          <LegalLinks />
         </div>
       </main>
     </>

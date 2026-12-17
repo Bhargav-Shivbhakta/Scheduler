@@ -24,7 +24,12 @@ export function sessionStatus(session: Session, now: number): SessionStatus {
   return 'active';
 }
 
-export type SignInFailure = 'NOT_ON_ROSTER' | 'ORG_INACTIVE' | 'FAILED';
+/**
+ * Why sign-in did not finish. `NOT_ON_ROSTER` is the one answer for every university account that
+ * is not on an active roster, and `WRONG_ACCOUNT` for any non-university account (P-44). Neither
+ * says anything about who else is or is not on a roster.
+ */
+export type SignInFailure = 'NOT_ON_ROSTER' | 'WRONG_ACCOUNT' | 'ORG_INACTIVE' | 'FAILED';
 
 export class SignInError extends Error {
   readonly failure: SignInFailure;

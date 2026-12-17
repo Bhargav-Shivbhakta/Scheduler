@@ -85,3 +85,24 @@ export async function smallTargets(page: Page, min: number): Promise<string[]> {
     return out;
   }, min);
 }
+
+/** Tab, sidebar and button labels that break onto more than one line (they must stay on one). */
+export async function wrappedLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const sel = '.sc-tabbar .app-link__text, .app-sidebar .app-link__text, button.sc-btn';
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+      if (el.getBoundingClientRect().width === 0) continue;
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        if ((n.textContent ?? '').trim() === '') continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of Array.from(range.getClientRects())) tops.add(Math.round(r.top / 4));
+      }
+      if (tops.size > 1) out.push(`"${(el.textContent ?? '').trim().slice(0, 40)}" wraps`);
+    }
+    return out;
+  });
+}

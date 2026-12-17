@@ -66,9 +66,10 @@ it('sends the over-20 confirmation with the retry too', async () => {
     reasonCode: 'other',
     otherCampusJob: 'no',
     confirmedMaxGradingMinutes: 600,
+    confirmationTextVersion: 'worker-v1',
   } as const;
   const { client, calls } = setup((n) => (n === 1 ? new ApiError('BUSY_RETRY') : ok));
-  await client.claim('e', confirm);
+  await client.claim('e', { overCap: confirm });
   expect(calls).toEqual([
     { eventPath: 'e', overCap: confirm },
     { eventPath: 'e', overCap: confirm },

@@ -33,6 +33,9 @@ export function failureError(f: Failure, state: MockState): ApiError {
   if ((f.code === 'NEEDS_HOUR_REASON' || f.code === 'NEEDS_OVER_CAP_REQUEST') && first) {
     return new ApiError(f.code, { overCap: overCapNumbers(first, state, Date.now()) });
   }
+  if (f.code === 'HOUR_CAP_SOFT') {
+    return new ApiError(f.code, { limitMinutes: state.hours.limitMinutes });
+  }
   const reason = f.reason ?? defaultReason(f.code);
   return reason === undefined ? new ApiError(f.code) : new ApiError(f.code, { reason });
 }

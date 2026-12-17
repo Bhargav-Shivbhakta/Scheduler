@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import type { BusyBlock, HoursSummary, MySlot, OverCapNumbers } from '../api/types';
+import {
+  CONFIRMATION_TEXT_VERSION,
+  type BusyBlock,
+  type HoursSummary,
+  type MySlot,
+  type OverCapNumbers,
+} from '../api/types';
 import { S } from '../copy';
 import { parseBusy, describeBusy, stripId, type BusyForm } from './busy-model';
 import { codeProblem, openForCheckIn } from './checkin-model';
@@ -21,7 +27,7 @@ it('[R-HRS-002] shows no message at 20 hours or less', () => {
 
 it('[R-HRS-002] shows a sentence with the numbers one minute over', () => {
   expect(hoursNotice(hours(840, 361))).toBe(
-    'Your allocated grading plus proctoring is 20 hours 1 minutes this week, which is over the limit of 20 hours. Talk to your coordinator.',
+    'Your allocated grading plus proctoring comes to 20 hours 1 minutes this week, above the 20 hours limit. Ask your coordinator to adjust it. Record every hour you actually work, so all of it is paid.',
   );
 });
 
@@ -53,7 +59,8 @@ const slot = (patch: Partial<MySlot>): MySlot => ({
   title: 't',
   startsAt: '2026-12-16T18:00:00Z',
   endsAt: '2026-12-16T20:00:00Z',
-  room: 'r',
+  courseCode: 'CS 1',
+  location: { building: 'b', room: 'r', mapUrl: 'https://maps.example.invalid/' },
   state: 'assigned',
   lateFrom: '2026-12-15T18:00:00Z',
   ...patch,
@@ -135,4 +142,11 @@ it('describes blocks and strips ids for undo', () => {
     startMinute: 540,
     endMinute: 630,
   });
+});
+
+it('C-13: the over-20 confirmation text is pinned to wording version worker-v1', () => {
+  expect(CONFIRMATION_TEXT_VERSION).toBe('worker-v1');
+  expect(S.overcap.confirmText).toBe(
+    'I will grade no more than {max} for {unit} in the week of {week}, so my total stays within {limit}. If I end up working more, I will tell my coordinator so all my hours are recorded and paid.',
+  );
 });

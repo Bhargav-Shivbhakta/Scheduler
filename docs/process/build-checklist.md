@@ -43,6 +43,9 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 26. **No sensitive data in the browser.** Codes, calendar links and tokens stay in memory, never in the address, storage or console. Logs carry an event name and a typed code only. (T3-001)
 27. **Disabled means a sentence.** A disabled button always has words nearby that say why. A visible button label must be part of its accessible name. (T3-001)
 28. **Permissions on a tap.** Notifications, camera and install prompts start only from a tap, never on load. (T3-001)
+29. **Same answer for every account.** A sign-in refusal says the same words and returns the same response for every account in that class, and never names or hints at anyone else; test two different accounts side by side. (T3-001 P-44)
+30. **Generated assets stay generated.** App icons come from the `icons` script and the design system's source SVG; a test fails if a committed PNG differs from what the script produces. (T3-001 P-45)
+31. **Placeholders are named.** Anything waiting for approved designs (course colours) uses a token whose name says placeholder, so nobody mistakes it for the final palette. (T3-001)
 
 
 ## Screens

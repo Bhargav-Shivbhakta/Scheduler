@@ -2,6 +2,7 @@ import { Busy } from '../screens/Busy';
 import { Calendar } from '../screens/Calendar';
 import { CheckIn } from '../screens/CheckIn';
 import { Hours } from '../screens/Hours';
+import { isLegalPath, LegalPage } from '../screens/Legal';
 import { More } from '../screens/More';
 import { MySlots } from '../screens/MySlots';
 import { OpenExams } from '../screens/OpenExams';
@@ -12,6 +13,7 @@ import { Prefs } from '../screens/Prefs';
 export function Screen({ path }: { readonly path: string }) {
   const exam = /^\/exams\/([\w-]+)$/.exec(path);
   if (exam?.[1] !== undefined) return <OpenExams key={path} eventId={exam[1]} />;
+  if (isLegalPath(path)) return <LegalPage path={path} />;
   switch (path) {
     case '/slots':
       return <MySlots />;

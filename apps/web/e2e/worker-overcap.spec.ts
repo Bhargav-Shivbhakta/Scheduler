@@ -6,7 +6,7 @@ const TITLE = 'Midterm 1, CS 150';
 test("[R-UX-006] the warning is a sentence with the person's own numbers", async ({ page }) => {
   await openApp(page);
   await claimIn(page, TITLE).click();
-  const sheet = page.getByRole('region', { name: /Ask your coordinator to approve/ });
+  const sheet = page.getByRole('region', { name: /Ask for approval/ });
   await expect(sheet).toContainText(
     'This would bring you to 22 hours this week (14 hours grading allocated + 8 hours proctoring). The limit is 20 hours.',
   );
@@ -56,7 +56,7 @@ test('cancelling the request leaves the exam unclaimed', async ({ page }) => {
   await openApp(page);
   await claimIn(page, TITLE).click();
   await page.getByRole('button', { name: S.overcap.cancel }).click();
-  await expect(page.getByRole('heading', { name: /Ask your coordinator/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Ask for approval/ })).toHaveCount(0);
   await expect(claimIn(page, TITLE)).toBeEnabled();
 });
 
@@ -87,6 +87,6 @@ for (const code of [
     await page.getByRole('checkbox', { name: S.overcap.confirmLabel }).check();
     await failNext(page, 'slots.claim', code);
     await page.getByRole('button', { name: S.overcap.send }).click();
-    await expect(page.getByRole('alert')).toHaveText(S.errors[code]);
+    await expect(page.getByRole('alert')).toHaveText(S.errors[code].replace('{limit}', '20 hours'));
   });
 }

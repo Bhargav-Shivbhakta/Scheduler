@@ -4,7 +4,10 @@ import { useApp } from '../app/ctx';
 import { useLoad } from '../app/hooks';
 import { fmt, S } from '../copy';
 import { useClaimFlow, type ClaimFlow, type Message } from './claim-flow';
+import { EnrolmentSheet } from './EnrolmentSheet';
+import { ExamFilters } from './ExamFilters';
 import { ExamList, SimilarExams } from './ExamList';
+import { applyFilter, coursesIn, effectiveFilter, useFilter } from './filter';
 import { useHold } from './hold';
 import { OverCapFlow } from './OverCapFlow';
 
@@ -22,25 +25,78 @@ function Messages({ items }: { readonly items: readonly (Message | undefined)[] 
   );
 }
 
-function OverCapPanel({ flow, tz }: { readonly flow: ClaimFlow; readonly tz: string }) {
+function Panels({ flow, tz }: { readonly flow: ClaimFlow; readonly tz: string }) {
   const state = flow.overCap;
-  if (state === undefined) return null;
   return (
-    <OverCapFlow
-      title={state.exam.title}
-      numbers={state.numbers}
-      tz={tz}
-      busy={flow.busy !== null}
-      onSend={(confirm) => void flow.claim(state.exam, confirm)}
-      onCancel={flow.cancelOverCap}
-    />
+    <>
+      {flow.enrolment === undefined ? null : (
+        <EnrolmentSheet
+          exam={flow.enrolment}
+          onConfirm={flow.confirmEnrolment}
+          onCancel={flow.cancelEnrolment}
+        />
+      )}
+      {state === undefined ? null : (
+        <OverCapFlow
+          title={state.exam.title}
+          numbers={state.numbers}
+          tz={tz}
+          busy={flow.busy !== null}
+          onSend={(confirm) => void flow.claim(state.exam, confirm)}
+          onCancel={flow.cancelOverCap}
+        />
+      )}
+    </>
   );
 }
 
-const filterExams = (data: ListOpenResult | undefined, eventId: string | undefined) =>
-  (data?.exams ?? []).filter(
-    (e) => eventId === undefined || e.eventPath.endsWith(`/events/${eventId}`),
+function SurveyNotice({ n }: { readonly n: number }) {
+  const text = n === 1 ? S.hold.pendingSurveys_one : S.hold.pendingSurveys_other;
+  return <Notice kind="info">{fmt(text, { n })}</Notice>;
+}
+
+interface BodyProps {
+  readonly data: ListOpenResult | undefined;
+  readonly eventId: string | undefined;
+  readonly flow: ClaimFlow;
+  readonly tz: string;
+  readonly onHold: ((exam: ListOpenResult['exams'][number]) => void) | undefined;
+}
+
+function Body({ data, eventId, flow, tz, onHold }: BodyProps) {
+  const [stored, setFilter] = useFilter();
+  const all = data?.exams ?? [];
+  const units = data?.units ?? [];
+  const filter = effectiveFilter(stored, units, all);
+  const deepLink = eventId !== undefined;
+  const shown = deepLink
+    ? all.filter((e) => e.eventPath.endsWith(`/events/${eventId}`))
+    : applyFilter(all, filter);
+  const nothingMatches = !deepLink && all.length > 0 && shown.length === 0;
+  return (
+    <>
+      {deepLink || units.length === 0 ? null : (
+        <ExamFilters
+          units={units}
+          courses={coursesIn(all, filter.unit)}
+          filter={filter}
+          onChange={setFilter}
+        />
+      )}
+      {nothingMatches ? <p className="app-text">{S.filters.none}</p> : null}
+      {nothingMatches ? null : (
+        <ExamList
+          exams={shown}
+          tz={tz}
+          busyPath={flow.busy}
+          deepLink={deepLink}
+          onClaim={(x) => void flow.claim(x)}
+          onHold={onHold}
+        />
+      )}
+    </>
   );
+}
 
 /** Open exams, or one exam when the person arrives from a notification link (R-UX-002). */
 export function OpenExams({ eventId }: { readonly eventId?: string }) {
@@ -58,16 +114,13 @@ export function OpenExams({ eventId }: { readonly eventId?: string }) {
   return (
     <>
       <Messages items={[failed, flow.message, hold.message]} />
-      {surveyHold ? (
-        <Notice kind="info">{fmt(S.hold.pendingSurveys, { n: data.pendingSurveys })}</Notice>
-      ) : null}
-      <OverCapPanel flow={flow} tz={tz} />
-      <ExamList
-        exams={filterExams(data, eventId)}
+      {surveyHold ? <SurveyNotice n={data.pendingSurveys} /> : null}
+      <Panels flow={flow} tz={tz} />
+      <Body
+        data={data}
+        eventId={eventId}
+        flow={flow}
         tz={tz}
-        busyPath={flow.busy}
-        deepLink={eventId !== undefined}
-        onClaim={(x) => void flow.claim(x)}
         onHold={surveyHold ? (x) => void hold.hold(x) : undefined}
       />
       {flow.similar === undefined ? null : (

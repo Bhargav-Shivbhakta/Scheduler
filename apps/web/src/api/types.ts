@@ -1,5 +1,9 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
 
+import type { HoursByUnit, OverCapConfirm, OverCapNumbers, Unit } from './types-hours';
+
+export * from './types-hours';
+
 export const ERROR_CODES = [
   'NOT_AUTHORIZED',
   'INVALID_INPUT',
@@ -27,16 +31,16 @@ export const ERROR_CODES = [
   'SESSION_EXPIRED',
   'BOOKING_RECORD_MISSING',
   'SLOT_STATE',
+  'NOT_ENROLLED_CONFIRMATION_REQUIRED',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
 
-export const OVER_CAP_REASONS = [
-  'no_grading_assigned',
-  'grading_moved_to_other_week',
-  'supervisor_reduced_grading',
-  'other',
-] as const;
-export type OverCapReason = (typeof OVER_CAP_REASONS)[number];
+/** From the organization's locations data, resolved by the server for each exam. */
+export interface ExamLocation {
+  readonly building: string;
+  readonly room: string;
+  readonly mapUrl: string;
+}
 
 export interface OpenExam {
   readonly eventPath: string;
@@ -45,12 +49,16 @@ export interface OpenExam {
   readonly title: string;
   readonly startsAt: string;
   readonly endsAt: string;
-  readonly room: string;
+  readonly unit: Unit;
+  readonly courseCode: string;
+  readonly location: ExamLocation;
   readonly spotsLeft: number;
   readonly eligibility: { readonly ok: true } | { readonly ok: false; readonly reason: string };
 }
 
 export interface ListOpenResult {
+  /** The worker's own units, even those with nothing open. Never anyone else's. */
+  readonly units: readonly Unit[];
   readonly exams: readonly OpenExam[];
   readonly surveysEnabled: boolean;
   readonly pendingSurveys: number;
@@ -62,32 +70,30 @@ export interface MySlot {
   readonly title: string;
   readonly startsAt: string;
   readonly endsAt: string;
-  readonly room: string;
-  readonly state: 'assigned' | 'checked_in' | 'held' | 'requested';
+  readonly courseCode: string;
+  readonly location: ExamLocation;
+  readonly state: 'assigned' | 'checked_in' | 'held' | 'requested' | 'no_checkin' | 'moved';
   /** From this time a drop counts as late. */
   readonly lateFrom: string;
   readonly holdUntil?: string;
   readonly request?: { readonly expiresAt: string; readonly approvable: boolean };
+  /** The exam's time or room changed after the worker claimed it; the details above are the new ones. */
+  readonly change?: {
+    readonly what: 'time' | 'room' | 'both';
+    readonly noticeUrl: string;
+  };
+  /** state `no_checkin`: the times by which a professor can mark the worker present or a correction can be asked for. */
+  readonly noCheckin?: { readonly confirmBy: string; readonly contestBy: string };
+  /** state `moved`: an admin move now takes the worker over the limit; keep (ask) or release. */
+  readonly move?: { readonly decideBy: string; readonly numbers: OverCapNumbers };
 }
 
-export interface HoursSummary {
-  readonly weekStart: string;
-  readonly allocatedMinutes: number;
-  readonly proctoringMinutes: number;
-  readonly limitMinutes: number;
-}
-
-export interface OverCapNumbers extends HoursSummary {
-  readonly thisShiftMinutes: number;
-  readonly newGradingMaxMinutes: number;
-  readonly unitLabel: string;
-  readonly expiresAt: string;
-}
-
-export interface OverCapConfirm {
-  readonly reasonCode: OverCapReason;
-  readonly otherCampusJob: 'yes' | 'no';
-  readonly confirmedMaxGradingMinutes: number;
+/** How an earlier over-20 request ended; shown once on My slots. */
+export interface RequestOutcome {
+  readonly id: string;
+  readonly kind: 'approved' | 'declined' | 'expired';
+  readonly title: string;
+  readonly maxMinutes?: number;
 }
 
 export type BusyInput =
@@ -102,7 +108,15 @@ export type BusyBlock = BusyInput & { readonly id: string };
 
 export const PREF_TYPES = {
   optional: ['slotsOpen', 'slotReopened', 'examReminder', 'weeklySummary'],
-  required: ['urgentStaffing', 'examChanged', 'overCapDecision', 'allocationChange'],
+  required: [
+    'examChanged',
+    'shiftReleased',
+    'overCapDecision',
+    'allocationChange',
+    'checkinRecords',
+    'accessChange',
+    'urgentStaffing',
+  ],
 } as const;
 export type PrefType = (typeof PREF_TYPES.optional)[number];
 export interface Prefs {
@@ -112,9 +126,13 @@ export interface Prefs {
 
 export interface Contracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
-  'slots.listMine': { in: Record<string, never>; out: { slots: readonly MySlot[] } };
+  'slots.listMine': {
+    in: Record<string, never>;
+    out: { slots: readonly MySlot[]; outcomes: readonly RequestOutcome[] };
+  };
+  /** `slots.claim` is Booking's `claimAny`: the server picks the slot, the browser names the exam. */
   'slots.claim': {
-    in: { eventPath: string; overCap?: OverCapConfirm };
+    in: { eventPath: string; overCap?: OverCapConfirm; notEnrolledConfirmed?: true };
     out: {
       slotPath: string;
       state: 'assigned' | 'requested';
@@ -123,6 +141,13 @@ export interface Contracts {
     };
   };
   'slots.drop': { in: { slotPath: string }; out: { slotPath: string; late: boolean } };
+  /** Keep (with the over-20 confirmation) or release a shift an admin move put over the limit. */
+  'slots.resolveMove': {
+    in:
+      | { slotPath: string; choice: 'release' }
+      | { slotPath: string; choice: 'keep'; overCap: OverCapConfirm };
+    out: { slotPath: string; state: 'released' | 'requested' };
+  };
   'slots.hold': { in: { slotPath: string }; out: { holdUntil: string } };
   'busy.list': { in: Record<string, never>; out: { blocks: readonly BusyBlock[] } };
   'busy.add': { in: BusyInput; out: { block: BusyBlock; overlapsHeldSlot: boolean } };
@@ -131,7 +156,8 @@ export interface Contracts {
     in: { eventPath: string; code: string };
     out: { checkedInAt: string };
   };
-  'hours.mine': { in: Record<string, never>; out: HoursSummary };
+  'attendance.contest': { in: { slotPath: string }; out: { slotPath: string } };
+  'hours.mine': { in: Record<string, never>; out: HoursByUnit };
   'prefs.get': { in: Record<string, never>; out: Prefs };
   'prefs.update': { in: { muted: readonly PrefType[] }; out: Prefs };
   'calendar.rotateToken': { in: Record<string, never>; out: { url: string } };

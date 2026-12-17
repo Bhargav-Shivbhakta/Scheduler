@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { createClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { Transport } from '../api/transport';
+import { NavBar } from '../ds';
 import { SignIn } from '../auth/SignIn';
 import { themeFor, type AuthPort, type Mode } from '../auth/session';
 import { AppContext, type AppContextValue } from './ctx';
 import { useHashPath } from './hooks';
+import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
 import { Screen } from './routes';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
@@ -38,6 +40,19 @@ function useApi(transport: Transport, now: () => number, end: (n: EndNotice) => 
   }, [transport]);
 }
 
+function PublicLegal({ path }: { readonly path: LegalPath }) {
+  return (
+    <>
+      <NavBar title={legalTitle[path]} />
+      <main id="main" className="sc-page">
+        <div className="app-content">
+          <LegalPage path={path} />
+        </div>
+      </main>
+    </>
+  );
+}
+
 export function App({ auth, transport, now = Date.now }: AppDeps) {
   const guard = useSessionGuard(auth, now);
   const [mode, setModeState] = useState<Mode>(initialMode);
@@ -47,8 +62,15 @@ export function App({ auth, transport, now = Date.now }: AppDeps) {
   useEffect(() => {
     document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
   }, [session, mode]);
+  if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
   if (session === null) {
-    return <SignIn onSignIn={async () => guard.start(await auth.signIn())} notice={guard.notice} />;
+    return (
+      <SignIn
+        onSignIn={async () => guard.start(await auth.signIn())}
+        notice={guard.notice}
+        onSignOut={() => auth.signOut()}
+      />
+    );
   }
   const setMode = (m: Mode) => {
     window.localStorage.setItem(MODE_KEY, m);

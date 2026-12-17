@@ -8,7 +8,7 @@ test('a person on a roster signs in and sees open exams', async ({ page }) => {
   await expect(page.getByRole('heading', { name: S.exams.title, level: 1 })).toBeVisible();
 });
 
-for (const failure of ['NOT_ON_ROSTER', 'ORG_INACTIVE', 'FAILED'] as const) {
+for (const failure of ['ORG_INACTIVE', 'FAILED'] as const) {
   test(`sign-in refusal ${failure} shows its own sentence`, async ({ page }) => {
     await page.goto(`/?mockSignIn=${failure}`);
     await page.getByRole('button', { name: S.signin.button }).click();
@@ -30,12 +30,9 @@ test('SESSION_EXPIRED from any call sends the person back to sign in with a sent
 test('inactivity ends the session and says why', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {
-    const raw = JSON.parse(sessionStorage.getItem('scheduler.mock.session') ?? '{}') as Record<
-      string,
-      number
-    >;
-    raw['lastActiveAt'] = Date.now() - 13 * 3_600_000;
-    sessionStorage.setItem('scheduler.mock.session', JSON.stringify(raw));
+    const auth = (window as unknown as { __schedulerMockAuth: { touch: (at: number) => void } })
+      .__schedulerMockAuth;
+    auth.touch(Date.now() - 13 * 3_600_000);
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await expect(page.getByText(S.signin.inactive)).toBeVisible();
@@ -64,7 +61,7 @@ test('the claim button reads "Claim a spot" and a result says what was claimed',
   page,
 }) => {
   await openApp(page);
-  await expect(page.getByRole('button', { name: /^Claim a spot/ })).toHaveCount(5);
+  await expect(page.getByRole('button', { name: /^Claim a spot/ })).toHaveCount(6);
   await expect(card(page, 'Midterm, CS 210').getByRole('button')).toHaveText('Claim a spot');
   await claimIn(page, 'Midterm, CS 210').click();
   await expect(

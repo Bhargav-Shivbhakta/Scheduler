@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { axeViolations, findLayoutProblems, smallTargets, VIEWPORTS } from './layout-checks';
 import { openApp } from './helpers';
-import { SCREENS, showScreen } from './screens';
+import { ALL_STATES, SCREENS, showScreen } from './screens';
 
 // Each test visits every screen and runs axe on each, so it needs more than the default 30 s.
 test.describe.configure({ timeout: 120_000 });
@@ -13,7 +13,7 @@ for (const theme of THEMES) {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openApp(page, '/exams');
+    await openApp(page, '/exams', ALL_STATES);
     await page.evaluate((t) => {
       document.documentElement.dataset['theme'] = t;
     }, theme);
@@ -29,7 +29,7 @@ for (const vp of VIEWPORTS) {
     page,
   }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await openApp(page, '/exams');
+    await openApp(page, '/exams', ALL_STATES);
     for (const screen of SCREENS) {
       await showScreen(page, screen);
       expect(await findLayoutProblems(page), `${screen.name} layout`).toEqual([]);
@@ -39,7 +39,7 @@ for (const vp of VIEWPORTS) {
 
   test(`[R-UX-023] every interactive target is at least 44 px at ${vp.name}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await openApp(page, '/exams');
+    await openApp(page, '/exams', ALL_STATES);
     for (const screen of SCREENS) {
       await showScreen(page, screen);
       expect(await smallTargets(page, 44), `${screen.name} targets`).toEqual([]);
@@ -51,7 +51,7 @@ test('[R-A11Y-014] 200% zoom at 1280 width has no clipping, overflow or violatio
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/exams');
+  await openApp(page, '/exams', ALL_STATES);
   await page.evaluate(() => {
     document.documentElement.style.zoom = '2';
   });

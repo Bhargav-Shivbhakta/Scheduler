@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toApiError, type ApiError } from '../api/errors';
 import type { OpenExam, OverCapConfirm, OverCapNumbers } from '../api/types';
 import { useApp } from '../app/ctx';
@@ -22,53 +22,95 @@ export interface ClaimFlow {
   /** Set only after SLOT_TAKEN; an empty list means no similar exam is open. */
   readonly similar: readonly OpenExam[] | undefined;
   readonly overCap: OverCapState | undefined;
+  /** The exam whose "I'm not enrolled" confirmation is being asked (P-42). */
+  readonly enrolment: OpenExam | undefined;
   readonly claim: (exam: OpenExam, confirm?: OverCapConfirm) => Promise<void>;
   readonly cancelOverCap: () => void;
+  readonly confirmEnrolment: () => void;
+  readonly cancelEnrolment: () => void;
+}
+
+function useClaimState() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | undefined>(undefined);
+  const [similar, setSimilar] = useState<readonly OpenExam[] | undefined>(undefined);
+  const [overCap, setOverCap] = useState<OverCapState | undefined>(undefined);
+  const [enrolment, setEnrolment] = useState<OpenExam | undefined>(undefined);
+  return {
+    busy,
+    setBusy,
+    message,
+    setMessage,
+    similar,
+    setSimilar,
+    overCap,
+    setOverCap,
+    enrolment,
+    setEnrolment,
+  };
+}
+
+type ClaimState = ReturnType<typeof useClaimState>;
+
+/** What each refusal does on screen: ask a question, open the over-20 request, or say why. */
+function refuse(st: ClaimState, reload: () => void, error: ApiError, exam: OpenExam): void {
+  logEvent('CLAIM_REFUSED', error.code);
+  if (error.code === 'NOT_ENROLLED_CONFIRMATION_REQUIRED') return st.setEnrolment(exam);
+  const numbers = error.details.overCap;
+  if (numbers !== undefined && OVER_CAP_CODES.includes(error.code)) {
+    return st.setOverCap({ exam, numbers });
+  }
+  if (error.code === 'SLOT_TAKEN') {
+    st.setSimilar(error.details.similar ?? []);
+    reload();
+  }
+  st.setMessage({ kind: 'error', text: error.message });
 }
 
 /** One claim at a time. Results: assigned, full (with similar exams), busy, or a plain refusal. */
 export function useClaimFlow(reload: () => void): ClaimFlow {
   const { api, session } = useApp();
-  const tz = session.timeZone;
-  const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<Message | undefined>(undefined);
-  const [similar, setSimilar] = useState<readonly OpenExam[] | undefined>(undefined);
-  const [overCap, setOverCap] = useState<OverCapState | undefined>(undefined);
-
-  const fail = (error: ApiError, exam: OpenExam) => {
-    logEvent('CLAIM_REFUSED', error.code);
-    if (error.code === 'NEEDS_HOUR_REASON' || error.code === 'NEEDS_OVER_CAP_REQUEST') {
-      if (error.details.overCap !== undefined) {
-        setOverCap({ exam, numbers: error.details.overCap });
-        return;
-      }
-    }
-    if (error.code === 'SLOT_TAKEN') {
-      setSimilar(error.details.similar ?? []);
-      reload();
-    }
-    setMessage({ kind: 'error', text: error.message });
-  };
-
+  const st = useClaimState();
+  // Courses confirmed in this visit, so the same question is not asked twice (the server keeps it too).
+  const confirmed = useRef(new Set<string>());
   const claim = async (exam: OpenExam, confirm?: OverCapConfirm): Promise<void> => {
-    if (busy !== null) return;
-    setBusy(exam.eventPath);
-    setMessage(undefined);
-    setSimilar(undefined);
+    if (st.busy !== null) return;
+    st.setBusy(exam.eventPath);
+    st.setMessage(undefined);
+    st.setSimilar(undefined);
     try {
-      const retry = () => setMessage({ kind: 'info', text: S.exams.retrying });
-      const result = await api.claim(exam.eventPath, confirm, retry);
-      setOverCap(undefined);
-      setMessage({ kind: 'ok', text: claimedText(exam, result, tz) });
+      const retry = () => st.setMessage({ kind: 'info', text: S.exams.retrying });
+      const options = {
+        ...(confirm === undefined ? {} : { overCap: confirm }),
+        ...(confirmed.current.has(exam.courseCode) ? { notEnrolledConfirmed: true as const } : {}),
+      };
+      const result = await api.claim(exam.eventPath, options, retry);
+      st.setOverCap(undefined);
+      st.setMessage({ kind: 'ok', text: claimedText(exam, result, session.timeZone) });
       reload();
     } catch (e) {
-      fail(toApiError(e), exam);
+      refuse(st, reload, toApiError(e), exam);
     } finally {
-      setBusy(null);
+      st.setBusy(null);
     }
   };
-  return { busy, message, similar, overCap, claim, cancelOverCap: () => setOverCap(undefined) };
+  const confirmEnrolment = () => {
+    const exam = st.enrolment;
+    if (exam === undefined) return;
+    confirmed.current.add(exam.courseCode);
+    st.setEnrolment(undefined);
+    void claim(exam);
+  };
+  return {
+    ...st,
+    claim,
+    cancelOverCap: () => st.setOverCap(undefined),
+    confirmEnrolment,
+    cancelEnrolment: () => st.setEnrolment(undefined),
+  };
 }
+
+const OVER_CAP_CODES: readonly string[] = ['NEEDS_HOUR_REASON', 'NEEDS_OVER_CAP_REQUEST'];
 
 function claimedText(
   exam: OpenExam,

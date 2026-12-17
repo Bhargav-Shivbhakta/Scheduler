@@ -6,13 +6,13 @@ test('[R-UX-012] the product theme is the default and a university gets its own 
 }) => {
   await openApp(page, '/exams', 'mockOrg=default');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.evaluate(() => sessionStorage.clear());
   await page.goto('/?mockOrg=sdsu#/more');
   await page.getByRole('button', { name: S.signin.button }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'sdsu-light');
   await page.getByRole('button', { name: S.more.themeDark }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'sdsu-dark');
   await page.reload();
+  await page.getByRole('button', { name: S.signin.button }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'sdsu-dark');
 });
 

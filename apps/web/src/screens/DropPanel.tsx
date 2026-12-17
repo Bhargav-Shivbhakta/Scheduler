@@ -1,5 +1,5 @@
 import { fmt, S } from '../copy';
-import { Button } from '../ds';
+import { Button, GlassSurface } from '../ds';
 
 interface Props {
   readonly title: string;
@@ -13,8 +13,9 @@ interface Props {
 // @rule R-UX-009
 export function DropPanel({ title, late, busy, onConfirm, onCancel }: Props) {
   return (
-    <div
-      className="app-sheet app-stack"
+    <GlassSurface
+      strength="strong"
+      className="app-pad app-stack"
       role="group"
       aria-label={fmt(S.slots.confirmTitle, { title })}
     >
@@ -31,6 +32,6 @@ export function DropPanel({ title, late, busy, onConfirm, onCancel }: Props) {
       <Button variant="secondary" block onClick={onCancel}>
         {S.slots.cancel}
       </Button>
-    </div>
+    </GlassSurface>
   );
 }

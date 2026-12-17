@@ -5,6 +5,7 @@ import { useApp } from '../app/ctx';
 import { useAction, useLoad } from '../app/hooks';
 import { S } from '../copy';
 import { Button } from '../ds';
+import { IconLabel } from '../app/IconLabel';
 import { usePush } from './push';
 
 const pushText = {
@@ -19,7 +20,7 @@ function PushSection() {
   return (
     <section className="app-stack" aria-labelledby="push-h">
       <h2 className="sc-heading" id="push-h">
-        {S.prefs.pushTitle}
+        <IconLabel icon="bell">{S.prefs.pushTitle}</IconLabel>
       </h2>
       <p className="app-text">{pushText[push.state]}</p>
       {push.state === 'default' ? (
@@ -34,7 +35,9 @@ function PushSection() {
 function Required() {
   return (
     <fieldset className="app-fieldset">
-      <legend className="sc-heading">{S.prefs.required}</legend>
+      <legend className="sc-heading">
+        <IconLabel icon="bell">{S.prefs.required}</IconLabel>
+      </legend>
       {PREF_TYPES.required.map((t) => (
         <label key={t} className="sc-check">
           <input type="checkbox" checked disabled readOnly />
@@ -74,7 +77,9 @@ export function Prefs() {
       {p.action.error === undefined ? null : <Notice kind="error">{p.action.error.message}</Notice>}
       {p.saved && p.action.error === undefined ? <Notice kind="ok">{S.prefs.saved}</Notice> : null}
       <fieldset className="app-fieldset">
-        <legend className="sc-heading">{S.prefs.optional}</legend>
+        <legend className="sc-heading">
+          <IconLabel icon="bell">{S.prefs.optional}</IconLabel>
+        </legend>
         {PREF_TYPES.optional.map((t) => (
           <label key={t} className="sc-check">
             <input

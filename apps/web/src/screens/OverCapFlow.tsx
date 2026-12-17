@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import {
+  CONFIRMATION_TEXT_VERSION,
   OVER_CAP_REASONS,
   type OverCapConfirm,
   type OverCapNumbers,
   type OverCapReason,
 } from '../api/types';
 import { fmt, S } from '../copy';
-import { Button, WarningBanner } from '../ds';
+import { Button, GlassSurface, WarningBanner } from '../ds';
 import { formatDateTime } from '../time';
 import { confirmText, overCapWarning } from './overcap-text';
 
@@ -24,11 +25,13 @@ function Choice<T extends string>(props: {
   readonly name: string;
   readonly value: T | '';
   readonly options: readonly (readonly [T, string])[];
+  readonly help?: string;
   readonly onChange: (v: T) => void;
 }) {
   return (
     <fieldset className="app-fieldset">
       <legend>{props.legend}</legend>
+      {props.help === undefined ? null : <p className="app-muted">{props.help}</p>}
       {props.options.map(([value, label]) => (
         <label key={value} className="app-radio">
           <input
@@ -62,6 +65,7 @@ function AskStep(props: {
       />
       <Choice
         legend={S.overcap.campusLegend}
+        help={S.overcap.campusHelp}
         name="job"
         value={props.job}
         options={[
@@ -101,17 +105,34 @@ function ConfirmStep(props: {
   );
 }
 
+function confirmationOf(
+  reasonCode: OverCapReason,
+  otherCampusJob: 'yes' | 'no',
+  numbers: OverCapNumbers,
+): OverCapConfirm {
+  return {
+    reasonCode,
+    otherCampusJob,
+    confirmedMaxGradingMinutes: numbers.newGradingMaxMinutes,
+    confirmationTextVersion: CONFIRMATION_TEXT_VERSION,
+  };
+}
+
 export function OverCapFlow({ title, numbers, tz, busy, onSend, onCancel }: Props) {
   const [reason, setReason] = useState<OverCapReason | ''>('');
   const [job, setJob] = useState<'yes' | 'no' | ''>('');
   const [step, setStep] = useState<1 | 2>(1);
   const send = () => {
     if (reason === '' || job === '') return;
-    const max = numbers.newGradingMaxMinutes;
-    onSend({ reasonCode: reason, otherCampusJob: job, confirmedMaxGradingMinutes: max });
+    onSend(confirmationOf(reason, job, numbers));
   };
   return (
-    <section className="app-sheet app-stack" aria-labelledby="overcap-h">
+    <GlassSurface
+      as="section"
+      strength="strong"
+      className="app-pad app-stack"
+      aria-labelledby="overcap-h"
+    >
       <h2 className="sc-heading" id="overcap-h">
         {S.overcap.title}: {title}
       </h2>
@@ -130,6 +151,6 @@ export function OverCapFlow({ title, numbers, tz, busy, onSend, onCancel }: Prop
       <Button variant="secondary" block onClick={step === 2 ? () => setStep(1) : onCancel}>
         {step === 2 ? S.overcap.back : S.overcap.cancel}
       </Button>
-    </section>
+    </GlassSurface>
   );
 }

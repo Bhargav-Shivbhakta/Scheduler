@@ -14,5 +14,8 @@ const ds = window.Scheduler;
 // @rule R-UX-030
 // @rule R-UX-037
 
-export const { Button, GlassSurface, NavBar, StatusBadge, TextField, WarningBanner } = ds;
-export type { SlotStatus } from '../../../../design-system/project/components/index';
+export const { Button, GlassSurface, NavBar, SlotCard, StatusBadge, TextField, WarningBanner } = ds;
+export type {
+  SlotCardAction,
+  SlotStatus,
+} from '../../../../design-system/project/components/index';

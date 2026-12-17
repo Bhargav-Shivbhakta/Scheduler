@@ -1,4 +1,5 @@
 import { fmt, S } from '../copy';
+import { formatHours } from '../time';
 import { ERROR_CODES, type ErrorCode, type OpenExam, type OverCapNumbers } from './types';
 
 export interface ErrorDetails {
@@ -6,6 +7,8 @@ export interface ErrorDetails {
   readonly similar?: readonly OpenExam[];
   readonly retryAfterMs?: number;
   readonly overCap?: OverCapNumbers;
+  /** The weekly limit, for HOUR_CAP_SOFT's sentence. */
+  readonly limitMinutes?: number;
 }
 
 /** A typed API refusal. The message is a fixed plain sentence, never the raw code. */
@@ -14,7 +17,13 @@ export class ApiError extends Error {
   readonly details: ErrorDetails;
 
   constructor(code: ErrorCode, details: ErrorDetails = {}) {
-    super(withWait(code, errorMessage(code, details.reason), details.retryAfterMs));
+    super(
+      withWait(
+        code,
+        errorMessage(code, details.reason, details.limitMinutes),
+        details.retryAfterMs,
+      ),
+    );
     this.name = 'ApiError';
     this.code = code;
     this.details = details;
@@ -28,13 +37,18 @@ const isKnown = (code: string): code is ErrorCode =>
 
 /** Maps a server code (and optional reason) to its worker-facing sentence. */
 // @rule R-UX-011
-export function errorMessage(code: string, reason?: string): string {
+export function errorMessage(code: string, reason?: string, limitMinutes?: number): string {
   const table = S.errors as unknown as Readonly<Record<string, string>>;
   const reasons: Readonly<Record<string, string>> = S.errors.reasons;
   if (reason !== undefined && reasons[reason] !== undefined)
     return reasons[reason] ?? S.errors.UNKNOWN;
   const message = isKnown(code) ? table[code] : undefined;
-  return message ?? S.errors.UNKNOWN;
+  return withLimit(message ?? S.errors.UNKNOWN, limitMinutes);
+}
+
+function withLimit(text: string, limitMinutes: number | undefined): string {
+  if (limitMinutes === undefined) return text.replace(' of {limit}', '');
+  return fmt(text, { limit: formatHours(limitMinutes) });
 }
 
 /** Rate-limit refusals say how long to wait, in whole seconds, rounded up. */

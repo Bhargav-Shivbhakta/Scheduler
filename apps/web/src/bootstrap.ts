@@ -13,11 +13,13 @@ export interface Deps {
  * Wires the app. Until the Cloud Functions backend is deployed the mock server answers every
  * callable (VITE_API_MODE=mock, the default). Set VITE_API_MODE=http and VITE_FUNCTIONS_URL for
  * the real callables. The mock reads test switches from the page address: `mockFail`
- * (`slots.claim:SLOT_TAKEN:1`), `mockOrg=default`, `mockSurveys=1`, `mockSignIn=NOT_ON_ROSTER`.
+ * (`slots.claim:SLOT_TAKEN:1`), `mockOrg=default`, `mockSurveys=1`, `mockSignIn=ORG_INACTIVE`, `mockAccount=sam@example.edu` (not on a roster) or `mockAccount=sam@gmail.example` (not a university account).
  */
 export function createDeps(search: string = window.location.search): Deps {
   const params = new URLSearchParams(search);
+  const account = params.get('mockAccount');
   const auth = createMockAuth({
+    ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
     ...(params.get('mockSignIn') === null
       ? {}
@@ -27,8 +29,10 @@ export function createDeps(search: string = window.location.search): Deps {
     const baseUrl = String(import.meta.env['VITE_FUNCTIONS_URL'] ?? '');
     return { auth, transport: createHttpTransport({ baseUrl, getToken: () => auth.token() }) };
   }
+  (window as unknown as { __schedulerMockAuth?: unknown }).__schedulerMockAuth = auth;
   const transport = createMockServer({
     surveys: params.get('mockSurveys') === '1',
+    scenarios: params.getAll('mockScenario'),
     failures: params.getAll('mockFail'),
   });
   (window as unknown as { __schedulerMock?: unknown }).__schedulerMock = transport;

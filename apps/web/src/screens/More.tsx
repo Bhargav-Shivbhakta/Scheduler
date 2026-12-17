@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../app/ctx';
 import { S } from '../copy';
 import { Button } from '../ds';
+import { IconLabel } from '../app/IconLabel';
+import type { IconName } from '../app/Icon';
+import { contactText, LegalLinks } from './Legal';
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,7 +31,7 @@ function Appearance() {
   return (
     <section className="app-stack" aria-labelledby="look-h">
       <h2 className="sc-heading" id="look-h">
-        {S.more.theme}
+        <IconLabel icon="appearance">{S.more.theme}</IconLabel>
       </h2>
       <div className="app-row">
         <Button
@@ -51,7 +54,7 @@ function Install() {
   return (
     <section className="app-stack" aria-labelledby="install-h">
       <h2 className="sc-heading" id="install-h">
-        {S.more.install}
+        <IconLabel icon="phone">{S.more.install}</IconLabel>
       </h2>
       <p className="app-text">{S.more.installIos}</p>
       <p className="app-text">{S.more.installAndroid}</p>
@@ -64,29 +67,36 @@ function Install() {
   );
 }
 
-const LINKS = [
-  ['#/busy', S.more.busy],
-  ['#/prefs', S.more.prefs],
-  ['#/calendar', S.more.calendar],
-] as const;
+const LINKS: readonly (readonly [string, string, IconName])[] = [
+  ['#/busy', S.more.busy, 'busy'],
+  ['#/prefs', S.more.prefs, 'bell'],
+  ['#/calendar', S.more.calendar, 'calendar'],
+];
 
 export function More() {
   const { signOut } = useApp();
   return (
     <>
       <ul className="app-stack app-plain">
-        {LINKS.map(([href, label]) => (
+        {LINKS.map(([href, label, icon]) => (
           <li key={href}>
             <a className="app-link" href={href}>
-              {label}
+              <IconLabel icon={icon}>{label}</IconLabel>
             </a>
           </li>
         ))}
       </ul>
+      <section className="app-stack" aria-labelledby="about-h">
+        <h2 className="sc-heading" id="about-h">
+          {S.more.group}
+        </h2>
+        <LegalLinks />
+        <p className="app-muted">{contactText()}</p>
+      </section>
       <Appearance />
       <Install />
       <Button variant="secondary" block onClick={signOut}>
-        {S.signin.signOut}
+        <IconLabel icon="signOut">{S.signin.signOut}</IconLabel>
       </Button>
     </>
   );

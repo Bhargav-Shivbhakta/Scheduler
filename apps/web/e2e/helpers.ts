@@ -47,8 +47,9 @@ export function card(page: Page, title: string) {
 export const claimIn = (page: Page, title: string) =>
   page.getByRole('button', { name: `Claim a spot in ${title}` });
 
-/** Reloads the page. The mock session survives, and the mock server starts fresh. */
+/** Reloads the page. The session lives in memory only, so this signs in again; the mock server starts fresh. */
 export async function reload(page: Page): Promise<void> {
   await page.reload();
+  await page.getByRole('button', { name: S.signin.button }).click();
   await expect(page.getByRole('navigation', { name: S.nav.label }).first()).toBeAttached();
 }

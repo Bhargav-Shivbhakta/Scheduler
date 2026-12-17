@@ -14,7 +14,9 @@ const NOT_ERRORS_HERE = new Set(['SESSION_EXPIRED']);
 const CODES = [...ERROR_CODES, 'NETWORK'].filter((c) => !NOT_ERRORS_HERE.has(c));
 
 const expected = (code: string): string =>
-  code === 'RATE_LIMITED' ? `${S.errors.RATE_LIMITED} Try again in 3 seconds.` : text(code);
+  code === 'RATE_LIMITED'
+    ? `${S.errors.RATE_LIMITED} Try again in 3 seconds.`
+    : text(code).replace('{limit}', '20 hours');
 
 /** Loads a screen again with the next call of `name` failing, once per code. */
 async function eachLoadFailure(page: Page, name: string, from: string, to: string) {
@@ -38,6 +40,7 @@ test('[R-UX-011] open exams: claiming a spot', async ({ page }) => {
   await openApp(page, '/exams');
   for (const code of CODES) {
     if (code === 'NEEDS_HOUR_REASON' || code === 'NEEDS_OVER_CAP_REQUEST') continue;
+    if (code === 'NOT_ENROLLED_CONFIRMATION_REQUIRED') continue;
     const times = code === 'BUSY_RETRY' ? 3 : 1;
     await failNext(page, 'slots.claim', code, times);
     await claimIn(page, 'Midterm 2, CS 160').click();
@@ -57,7 +60,7 @@ test('[R-UX-011] open exams: a claim that needs approval opens the over-20 reque
     await failNext(page, 'slots.claim', code);
     await claimIn(page, 'Midterm 2, CS 160').click();
     await expect(
-      page.getByRole('heading', { name: /Ask your coordinator to approve: Midterm 2, CS 160/ }),
+      page.getByRole('heading', { name: /Ask for approval: Midterm 2, CS 160/ }),
     ).toBeVisible();
     await page.getByRole('button', { name: S.overcap.cancel }).click();
   }

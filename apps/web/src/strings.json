@@ -11,8 +11,8 @@
     "label": "Main menu",
     "exams": "Exams",
     "slots": "My slots",
-    "checkin": "Check in",
-    "hours": "My hours",
+    "checkin": "Check-in",
+    "hours": "Hours",
     "more": "More"
   },
   "signin": {
@@ -22,14 +22,17 @@
     "working": "Opening your university sign-in",
     "expired": "Your session ended. Sign in again.",
     "inactive": "You were signed out after a long time without activity. Sign in again.",
-    "NOT_ON_ROSTER": "We could not find you on a department roster. Contact your department coordinator.",
+    "NOT_ON_ROSTER": "You're not on a department roster yet. Contact your department coordinator to be added.",
     "ORG_INACTIVE": "Your university has not switched Scheduler on yet. Contact your department coordinator.",
     "FAILED": "Sign-in did not finish. Try again.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "notice": "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
+    "WRONG_ACCOUNT": "Use your official university account.",
+    "signInAgain": "Sign in again"
   },
   "exams": {
     "title": "Open exams",
-    "intro": "Claim a spot in an exam. The first eligible person to tap gets it.",
+    "intro": "Claim a spot in an exam. Spots go first come, first served: the first eligible claim we receive gets it. Claiming is always your choice.",
     "empty": "No open exams right now. New exams appear here when professors post them.",
     "claim": "Claim a spot",
     "claiming": "Claiming",
@@ -46,13 +49,16 @@
     "waitRetry": "Try again in {n} seconds.",
     "notFound": "That exam is not open any more.",
     "back": "See all open exams",
-    "waitOne": "Try again in {n} second."
+    "waitOne": "Try again in {n} second.",
+    "map": "Map",
+    "mapLabel": "Map of {building}"
   },
   "hold": {
     "button": "Hold a spot for 2 minutes",
     "note": "You have a survey to finish. A hold keeps this spot for you while you finish it. It does not remove the survey step.",
     "held": "Spot held until {time}. Finish your survey, then claim it.",
-    "pendingSurveys": "You have {n} survey waiting."
+    "pendingSurveys_one": "You have 1 survey waiting.",
+    "pendingSurveys_other": "You have {n} surveys waiting."
   },
   "slots": {
     "title": "My slots",
@@ -60,22 +66,34 @@
     "drop": "Drop this slot",
     "dropLabel": "Drop this slot: {title}",
     "confirmTitle": "Drop {title}?",
-    "confirmBody": "The spot reopens right away and eligible workers are alerted. You hold it until you confirm.",
-    "late": "This is less than 24 hours before the exam, so it is recorded as a late drop.",
+    "confirmBody": "The spot reopens right away and other eligible ISAs are alerted. You keep it until you confirm.",
+    "late": "This is less than 24 hours before the exam, so it is recorded as a late drop. Your coordinator can see late drops. A late drop does not stop you claiming other exams.",
     "confirm": "Drop slot",
     "cancel": "Keep slot",
     "dropped": "You dropped {title}.",
     "droppedLate": "You dropped {title}. It is recorded as a late drop.",
     "already": "You no longer hold {title}.",
-    "requested": "Waiting for your coordinator. Decision due by {time}. If no one decides, the spot reopens.",
+    "requested": "Waiting for your coordinator. Decision due by {time}. If no one decides, the spot reopens. You can cancel the request before then.",
     "notApprovable": "Your coordinator can't approve this request in this department, because of how your hours are split between appointments. It stays open until {time}. You don't need to do anything.",
-    "held": "Held for you until {time}"
+    "held": "Held for you until {time}",
+    "noCheckin": "No check-in recorded",
+    "noCheckinBody": "No check-in was recorded for {title}, {when}. If you were there, ask your professor to mark you present by {confirmBy}, or ask for a correction by {contestBy}. This is not a timesheet and does not replace any university process.",
+    "correct": "Ask for a correction",
+    "correctLabel": "Ask for a correction: {title}",
+    "correctionSent": "Your correction request for {title} was sent.",
+    "changed": "Changed",
+    "changedBody": "The {what} of this exam changed. Your spot stays. New details: {when}, {place}.",
+    "changeLink": "See the change notice",
+    "changeLinkLabel": "See the change notice for {title}",
+    "changedTime": "time",
+    "changedRoom": "room",
+    "changedBoth": "time and room"
   },
   "overcap": {
-    "title": "Ask your coordinator to approve",
-    "numbers": "This would bring you to {total} this week ({allocated} grading allocated + {proctoring} proctoring). The limit is {limit}. If you are not doing all your grading hours this week, ask your coordinator to approve.",
+    "title": "Ask for approval",
+    "numbers": "This would bring you to {total} this week ({allocated} grading allocated + {proctoring} proctoring). The limit is {limit}. If your grading for this week has been lowered, moved or not assigned, you can ask your coordinator to approve this exam. Your coordinator decides. You don't have to ask: you can choose another exam instead.",
     "reasonLegend": "Why is your grading lower this week?",
-    "campusLegend": "Do you have another campus job?",
+    "campusLegend": "Do you have another job on campus this week?",
     "yes": "Yes",
     "no": "No",
     "continue": "Continue",
@@ -90,8 +108,19 @@
       "supervisor_reduced_grading": "My supervisor reduced my grading",
       "other": "Another reason"
     },
-    "cancel": "Cancel request",
-    "expiry": "Your coordinator decides by {time}. If no one decides, the spot reopens."
+    "cancel": "Don't ask",
+    "expiry": "Your coordinator decides by {time}. If no one decides, the spot reopens.",
+    "campusHelp": "We ask everyone. Your coordinator sees only Yes or No, as a reminder to check your total hours across jobs. Don't add any other details.",
+    "withdraw": "Cancel request",
+    "approved": "Approved. Your grading this week is now {max}. Do not grade more than {max}. If you do, tell your coordinator so your hours are recorded and paid.",
+    "declined": "Your request for {title} was not approved. The spot has reopened. This does not affect your other claims.",
+    "expired": "No one decided your request for {title} in time, so the spot has reopened. This does not affect your other claims.",
+    "moveTitle": "{title} was moved, and it now takes you over {limit} this week",
+    "moveBody": "You can keep it and ask your coordinator to approve, or release it. Releasing is not a drop and is never recorded as a late drop. If you don't choose by {time}, it is released.",
+    "moveKeep": "Keep and ask for approval",
+    "moveRelease": "Release this exam",
+    "released": "You released {title}. This is not recorded as a late drop.",
+    "withdrawn": "Your request for {title} was cancelled. The spot has reopened."
   },
   "busy": {
     "title": "Busy times",
@@ -118,8 +147,8 @@
     "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
   },
   "checkin": {
-    "title": "Check in",
-    "intro": "Your professor shows you your own 6-digit code in person. Enter it here.",
+    "title": "Check-in",
+    "intro": "Your professor shows you your own 6-digit code in person. Enter it here. If the code doesn't work, or you can't use your phone, ask your professor to mark you present. There is no timer for that.",
     "empty": "Check-in opens 30 minutes before your exam. Your professor gives you your code in person.",
     "field": "Your 6-digit code",
     "help": "Digits only.",
@@ -134,17 +163,21 @@
   "hours": {
     "title": "My hours",
     "label": "This week's credit, not a timesheet",
-    "note": "This is credit the platform can see. It is not a timesheet. Record the hours you actually work in your employer's system.",
+    "note": "This is scheduled credit the platform can see. It is not a timesheet and does not include other campus jobs. Record every hour you actually work in your employer's timekeeping system, so all of it is paid.",
     "weekOf": "Week of {date}",
     "grading": "Grading allocated",
     "proctoring": "Proctoring claimed",
     "total": "Total",
-    "remaining": "Remaining under {limit}",
-    "over": "Your allocated grading plus proctoring is {total} this week, which is over the limit of {limit}. Talk to your coordinator."
+    "remaining": "Left before the {limit} limit (this platform only)",
+    "over": "Your allocated grading plus proctoring comes to {total} this week, above the {limit} limit. Ask your coordinator to adjust it. Record every hour you actually work, so all of it is paid.",
+    "totalAll": "Total across departments",
+    "byUnit": "By department",
+    "unitLine": "{unit}: grading {grading}, proctoring {proctoring}",
+    "unitsNote": "This split is only for you. Each department sees only its own numbers."
   },
   "prefs": {
     "title": "Notifications",
-    "intro": "Email always goes out too. Required notices cannot be switched off.",
+    "intro": "Required notices are about your own shifts, hours and records, and can't be switched off. They always come by email, and by push if you turn it on. If you switch a notice off, you get neither email nor push for it.",
     "optional": "You can switch these off",
     "required": "Required notices",
     "on": "On",
@@ -155,10 +188,13 @@
       "slotReopened": "A spot reopens",
       "examReminder": "Reminders before my exams",
       "weeklySummary": "Monday summary of my week",
-      "urgentStaffing": "Urgent staffing alerts",
       "examChanged": "My exam was moved or cancelled",
-      "overCapDecision": "Decisions on my over-20 requests",
-      "allocationChange": "Changes to my grading allocation"
+      "shiftReleased": "A shift of mine was released",
+      "overCapDecision": "My over-20 requests: reminders and decisions",
+      "allocationChange": "Changes to my grading allocation",
+      "checkinRecords": "Check-in records and corrections",
+      "accessChange": "Changes to my proctoring access",
+      "urgentStaffing": "Urgent staffing alerts (for your information; you never have to claim)"
     },
     "saved": "Saved.",
     "pushTitle": "Push notifications",
@@ -170,14 +206,14 @@
   },
   "calendar": {
     "title": "Calendar feed",
-    "intro": "A private link that shows your own claimed slots in Outlook, Google Calendar or Apple Calendar. Anyone with the link can see them, so keep it private.",
+    "intro": "A private link that shows your own claimed shifts in Outlook, Google Calendar or Apple Calendar. Anyone with this link can see your shifts, and your calendar app's provider will fetch it. Keep it private.",
     "none": "You have no calendar link yet.",
     "active": "Your calendar link is on.",
     "create": "Create calendar link",
     "rotate": "Make a new link",
     "revoke": "Turn off link",
     "urlLabel": "Your private calendar link",
-    "urlNote": "This is shown once. Copy it now. A new link stops the old one.",
+    "urlNote": "This is shown once. Copy it now. If the link may have been shared, make a new one: the old link stops working.",
     "copy": "Copy link",
     "copied": "Link copied.",
     "revoked": "Calendar link turned off."
@@ -193,7 +229,8 @@
     "installButton": "Install Scheduler",
     "theme": "Appearance",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "group": "About and privacy"
   },
   "errors": {
     "NOT_AUTHORIZED": "You can't do that here. If you think this is a mistake, contact your department coordinator.",
@@ -205,18 +242,18 @@
     "EVENT_CHANGING": "A coordinator is changing this exam. Try again in a moment.",
     "SLOT_TAKEN": "Someone else claimed that spot first.",
     "NOT_ELIGIBLE": "You can't claim this exam.",
-    "NEEDS_HOUR_REASON": "This would take you over the weekly limit. Ask your coordinator to approve it.",
-    "NEEDS_OVER_CAP_REQUEST": "This would take you over the weekly limit. Ask your coordinator to approve it.",
+    "NEEDS_HOUR_REASON": "This would take you over the weekly limit. You can ask your coordinator to approve it, or choose another exam.",
+    "NEEDS_OVER_CAP_REQUEST": "This would take you over the weekly limit. You can ask your coordinator to approve it, or choose another exam.",
     "HOUR_CAP_HARD": "Proctoring this exam would put your proctoring hours over the weekly limit, so it is not allowed.",
-    "HOUR_CAP_SOFT": "This would take you over the weekly limit with your grading hours. Your university does not allow approval requests yet.",
+    "HOUR_CAP_SOFT": "This would take you over the weekly limit of {limit}, counting your allocated grading. To claim it, ask your supervisor to lower your grading hours for this week first.",
     "OVER_CAP_TOO_LATE": "It's too close to the exam to request approval. Ask your coordinator to lower your grading hours for this week first.",
     "OVER_CAP_NOT_APPROVABLE": "Your coordinator can't approve this request in this department, because of how your hours are split between appointments.",
     "REQUEST_ALREADY_PENDING": "You already have an approval request open for this week. Wait for a decision first.",
     "REQUEST_EXPIRED": "That request has expired and the spot was released.",
     "REQUEST_NOT_PENDING": "That request has already been decided.",
-    "NEEDS_WORKER_RECONFIRM": "Your coordinator needs a lower grading amount. Check your request and confirm again.",
+    "NEEDS_WORKER_RECONFIRM": "Approving this would lower your grading more than you agreed to. Check the new numbers. You can confirm again or cancel the request. Either choice is fine.",
     "HOLD_NOT_ALLOWED": "You can't hold this spot.",
-    "CODE_INVALID": "That code is wrong or has expired. Ask your professor to show your code again.",
+    "CODE_INVALID": "That code is wrong or has expired. Ask your professor to show your code again, or to mark you present.",
     "RATE_LIMITED": "Too many tries. Wait a few seconds and try again.",
     "BUSY_RETRY": "Very high demand on this exam. Tap the button to try again.",
     "SESSION_EXPIRED": "Your session ended. Sign in again.",
@@ -230,11 +267,40 @@
       "WEEKLY_CAP": "You already hold the most shifts allowed this week.",
       "DAILY_CAP": "You already hold a shift that day, and only one is allowed.",
       "SURVEY_PENDING": "Finish your pending survey before you claim another exam.",
-      "NOT_MEMBER": "You are not an active member of this department's roster.",
+      "NOT_MEMBER": "You're not on this department's proctoring roster for this term. If this is a mistake, contact your coordinator.",
       "NO_PENDING_SURVEY": "You have no pending survey, so a hold is not available.",
       "OUTSIDE_WINDOW": "Holds are only available for exams within 72 hours.",
       "ALREADY_HOLDING": "You already hold one spot. Finish that claim first.",
       "DAILY_LIMIT": "You have used all 3 holds for today."
-    }
+    },
+    "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot."
+  },
+  "legal": {
+    "draft": "draft pending Legal",
+    "operator": "the Scheduler project team",
+    "university": "San Diego State University",
+    "privacyContact": "your department coordinator",
+    "group": "About and privacy",
+    "privacy": "Privacy notice",
+    "ferpa": "Your records and FERPA rights",
+    "accessibility": "Accessibility statement and reporting a barrier",
+    "contact": "Questions about your data: contact {privacyContact}",
+    "back": "Back",
+    "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
+    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details."
+  },
+  "enrol": {
+    "title": "Confirm you're not enrolled in {course} this semester",
+    "body": "You can't proctor an exam for a course you are taking. We ask once for each course each semester.",
+    "confirm": "I'm not enrolled — claim spot",
+    "cancel": "Cancel"
+  },
+  "filters": {
+    "label": "Filter exams",
+    "units": "Department",
+    "courses": "Class",
+    "all": "All",
+    "allClasses": "All classes",
+    "none": "No open exams match this filter. Choose All to see every open exam."
   }
 }
