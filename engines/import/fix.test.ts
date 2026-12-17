@@ -205,7 +205,7 @@ describe('column mapping fix', () => {
     const issue = before.issues.find((i) => i.code === 'MISSING_SECTION')!;
     expect(
       before.issues.find((i) => i.code === 'COLUMN_IGNORED' && i.column === 'J'),
-    ).toBeUndefined();
+    ).toBeDefined();
     const out = await fix(w, r.importId, issue.id, {
       type: 'map_column',
       column: 'J',

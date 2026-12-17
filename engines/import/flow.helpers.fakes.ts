@@ -87,3 +87,22 @@ export async function acceptAll(w: World, importId: string): Promise<number> {
 
 export const docsUnder = (w: World, prefix: string): string[] =>
   w.db.under(`orgs/${ORG}/${prefix}`);
+
+/** Runtime that fails the (n+1)th transaction from now, once, as a crash would. */
+export function crashAfter(w: World, n: number): World {
+  let left = n;
+  const inner = w.deps.runtime;
+  const runtime = {
+    transact: <T>(fn: Parameters<typeof inner.transact<T>>[0]): Promise<T> => {
+      if (left-- === 0) return Promise.reject(new Error('CRASH'));
+      return inner.transact(fn);
+    },
+  };
+  return { ...w, deps: { ...w.deps, runtime } };
+}
+
+export const auditActions = (w: World): string[] =>
+  w.db
+    .under(`orgs/${ORG}/audit/`)
+    .map((p) => (w.db.at(p) as { action: string }).action)
+    .sort();
