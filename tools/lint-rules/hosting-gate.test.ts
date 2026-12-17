@@ -19,9 +19,6 @@ function firebaseConfigs(dir = ROOT, out: string[] = []): string[] {
   return out;
 }
 
-const workflows = (): string[] =>
-  readdirSync(join(ROOT, '.github/workflows')).map((f) => read(`.github/workflows/${f}`));
-
 it('[R-SEC-060] every Firebase config in the repo that can deploy hosting runs a gate first', () => {
   const configs = firebaseConfigs();
   expect(configs).toContain('firebase.json');
@@ -33,18 +30,19 @@ it('[R-SEC-060] every Firebase config in the repo that can deploy hosting runs a
   }
 });
 
-const PLAIN_DEPLOY = /firebase(?:-tools(?:@[\d.]+)?)?\s+(?:--?[\w-]+(?:[ =]\S+)?\s+)*deploy\b/;
+const PLAIN_DEPLOY = /firebase(?:-tools(?:@\S+)?)?\s+(?:--?[\w-]+(?:[ =]\S+)?\s+)*deploy\b/;
 
 it('[R-SEC-060] the preview config is only ever deployed to a preview channel, never live', () => {
-  for (const text of workflows()) {
-    if (!text.includes(PREVIEW_CONFIG)) continue;
-    const joined = text.replace(/\\\n\s*/g, ' ');
-    expect(joined).toContain('hosting:channel:deploy');
-    expect(joined).not.toMatch(PLAIN_DEPLOY);
+  for (const name of readdirSync(join(ROOT, '.github/workflows'))) {
+    const joined = read(`.github/workflows/${name}`).replace(/\\\n\s*/g, ' ');
+    // Only the release workflow may run a plain deploy, and it uses the gated root config.
+    if (name !== 'deploy-web.yml') expect(joined, name).not.toMatch(PLAIN_DEPLOY);
+    if (joined.includes(PREVIEW_CONFIG)) expect(joined, name).toContain('hosting:channel:deploy');
   }
   const predeploy = (JSON.parse(read(PREVIEW_CONFIG)) as { hosting: { predeploy: string[] } })
     .hosting.predeploy;
-  expect(predeploy[0]).toContain("CEO_PREVIEW_CHANNEL === '1'");
+  expect(predeploy[0]).toBe('node ../../tools/deploy/require-preview-channel.mjs');
+  expect(read('tools/deploy/require-preview-channel.mjs')).toContain("CEO_PREVIEW_CHANNEL !== '1'");
 });
 
 it('[R-SEC-060] the plain-deploy pattern catches the usual spellings', () => {
