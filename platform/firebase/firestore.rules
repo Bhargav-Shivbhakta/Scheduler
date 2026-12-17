@@ -124,6 +124,12 @@ service cloud.firestore {
       match /exportRate/{id} {
         allow read, write: if false;
       }
+
+      // A note that a change released the person's spot: read only by the notice function.
+      // @rule R-API-016
+      match /releasedByChange/{id} {
+        allow read, write: if false;
+      }
     }
 
     // Notifications are server-only: the outbox, its fan-out jobs and alert markers,

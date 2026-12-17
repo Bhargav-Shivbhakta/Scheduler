@@ -1,3 +1,4 @@
+import { releasedByChange } from '@scheduler/engine-booking';
 import { parseEventPath } from '@scheduler/engine-calendar';
 import { IdentityError } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
@@ -35,13 +36,17 @@ async function roomName(r: Reader, orgId: string, ids: unknown): Promise<string>
   return typeof place?.name === 'string' ? place.name : '';
 }
 
-async function mayView(r: Reading, ctx: Ctx, eventPath: string, unitId: string) {
+/** Who may open the notice: a host of the event, a worker with a spot on it, or one it released. */
+async function viewerOf(r: Reading, ctx: Ctx, eventPath: string, unitId: string) {
   const event = await r.get<unknown>(eventPath);
-  if (event === undefined) return false;
+  if (event === undefined) return undefined;
   const roles = ctx.units[unitId] ?? [];
   const hosts = strings(rec(event, 'event')['hostIds'], 'event');
-  if (roles.includes('host') && hosts.includes(ctx.pid)) return true;
-  return roles.includes('worker') && (await isAssigned(r, eventPath, ctx.pid));
+  if (roles.includes('host') && hosts.includes(ctx.pid)) return { released: false };
+  if (!roles.includes('worker')) return undefined;
+  if (await isAssigned(r, eventPath, ctx.pid)) return { released: false };
+  const note = await releasedByChange(r, eventPath, ctx.pid);
+  return note === undefined ? undefined : { released: true };
 }
 
 /**
@@ -49,10 +54,12 @@ async function mayView(r: Reading, ctx: Ctx, eventPath: string, unitId: string) 
  * with a spot on it. Everyone else, and an unknown or never-changed event, gets the same refusal.
  * The answer is the course, the exam title and the old and new time and room, nothing else.
  */
-// @rule R-API-007
+// @rule R-API-007, R-API-016
 export async function noticesChange(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const eventPath = text(readInput(data, ['eventPath'])['eventPath']);
+  const asked = text(readInput(data, ['eventPath'])['eventPath']);
   const ctx = await startRead(rawToken, rt);
+  // The page knows only the unit and the event; the organization is always the caller's own.
+  const eventPath = asked.startsWith('units/') ? `orgs/${ctx.orgId}/${asked}` : asked;
   return rt.view(async (r) => {
     let ref;
     try {
@@ -60,7 +67,9 @@ export async function noticesChange(rawToken: unknown, data: unknown, rt: ApiRun
     } catch {
       throw refused();
     }
-    if (ref.orgId !== ctx.orgId || !(await mayView(r, ctx, eventPath, ref.unitId))) throw refused();
+    if (ref.orgId !== ctx.orgId) throw refused();
+    const viewer = await viewerOf(r, ctx, eventPath, ref.unitId);
+    if (viewer === undefined) throw refused();
     const last = await r.get<unknown>(`${eventPath}/private/lastChange`);
     if (last === undefined) throw refused();
     const change = rec(last, 'change');
@@ -78,6 +87,7 @@ export async function noticesChange(rawToken: unknown, data: unknown, rt: ApiRun
       title: str(facts.title, 'event'),
       was: await side(before),
       now: await side(after),
+      released: viewer.released,
     };
   });
 }

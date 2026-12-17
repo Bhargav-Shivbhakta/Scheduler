@@ -7,6 +7,7 @@ import { loadEnv, loadPerson } from './load';
 import type { Env, PersonState } from './load';
 import type { TxScope } from './ports';
 import { releaseAssignment } from './release-assignment';
+import { noteReleasedByChange } from './released-by-change';
 import { cancelSlot } from './cancel-slot';
 import { keepAndMove } from './change-keep';
 import { startMovedRequest } from './overcap/moved';
@@ -104,6 +105,7 @@ export async function recheckSlot(scope: TxScope, env: Env, version: number): Pr
     late: null,
     noticeMinutes,
   });
+  noteReleasedByChange(scope, env, p.pid, reason, now);
   return 'released';
 }
 

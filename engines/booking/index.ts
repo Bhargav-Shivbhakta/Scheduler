@@ -91,3 +91,5 @@ export { findWorkerSlot, moveWorkerSlot } from './set-attendance';
 export { MAX_CLOSE_OUT_ATTEMPTS, noteCloseOutFailure } from './close-out-block';
 export type { CloseOutNote } from './close-out-block';
 export type { AttendanceState, WorkerSlot } from './set-attendance';
+export { releasedByChange } from './released-by-change';
+export type { ReleasedNote } from './released-by-change';

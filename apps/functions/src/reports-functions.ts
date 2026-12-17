@@ -71,12 +71,15 @@ export const reports = {
     report(() => reportsMySummary(req.auth?.rawToken, req.data, runtimes())),
   ),
   myRecords: onCall(options, (req) =>
-    guardWith(apiCallableCode, () =>
-      reportsMyRecords(req.auth?.rawToken, req.data, {
-        ...realApiRuntimes(),
-        store: runtimes().store,
-        newId: newReportId,
-      }),
+    guardWith(
+      apiCallableCode,
+      () =>
+        reportsMyRecords(req.auth?.rawToken, req.data, {
+          ...realApiRuntimes(),
+          store: runtimes().store,
+          newId: newReportId,
+        }),
+      'reports-myRecords',
     ),
   ),
   coverage: onCall(options, (req) =>

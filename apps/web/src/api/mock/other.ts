@@ -123,10 +123,13 @@ export function changeNotice(
   state: MockState,
   input: Input<'notices.change'>,
 ): Output<'notices.change'> {
-  const slot = state.mine.find((s) => s.eventPath === input.eventPath && s.change !== undefined);
+  const asked = input.eventPath;
+  const slot = state.mine.find(
+    (s) => (s.eventPath === asked || s.eventPath.endsWith(`/${asked}`)) && s.change !== undefined,
+  );
   if (slot === undefined) throw new ApiError('NOT_AUTHORIZED');
   const side = { startsAt: slot.startsAt, endsAt: slot.endsAt, room: slot.location.room };
-  return { courseCode: slot.courseCode, title: slot.title, was: side, now: side };
+  return { courseCode: slot.courseCode, title: slot.title, was: side, now: side, released: false };
 }
 
 export function myRecords(): Output<'reports.myRecords'> {

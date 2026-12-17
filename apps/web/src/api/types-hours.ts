@@ -90,4 +90,6 @@ export interface ChangeNotice {
   readonly title: string;
   readonly was: NoticeSide;
   readonly now: NoticeSide;
+  /** True for a worker whose spot this change released (it was not a late drop). */
+  readonly released: boolean;
 }

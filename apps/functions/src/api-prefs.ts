@@ -51,7 +51,7 @@ export async function prefsGet(rawToken: unknown, data: unknown, rt: Notificatio
  * Callable `prefs.update`. The screen sends `{muted}`: only the four optional notices can be named,
  * so a required one is refused (P-60). Notifications' own full shape still works unchanged.
  */
-// @rule R-API-015
+// @rule R-API-015, R-API-017
 export async function prefsUpdateAny(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {
   const web = typeof data === 'object' && data !== null && 'muted' in data;
   if (!web) return prefsUpdate(rawToken, data, rt);

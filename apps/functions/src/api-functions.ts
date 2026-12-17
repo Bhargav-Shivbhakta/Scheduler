@@ -10,32 +10,33 @@ import { guardWith } from './guard-with';
 import { calendarCallableCode } from './calendar-handlers';
 
 const options = { enforceAppCheck: true } as const;
-const api = <T>(work: () => Promise<T>) => guardWith(apiCallableCode, work);
-const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
+const api = <T>(name: string, work: () => Promise<T>) => guardWith(apiCallableCode, work, name);
+const calendar = <T>(name: string, work: () => Promise<T>) =>
+  guardWith(calendarCallableCode, work, name);
 
 /** Deployed names: busy-list, busy-add, busy-remove. */
 export const busy = {
   list: onCall(options, (req) =>
-    api(() => busyList(req.auth?.rawToken, req.data, realApiRuntimes())),
+    api('busy-list', () => busyList(req.auth?.rawToken, req.data, realApiRuntimes())),
   ),
   add: onCall(options, (req) =>
-    calendar(() => busyAdd(req.auth?.rawToken, req.data, realCalendarRuntime())),
+    calendar('busy-add', () => busyAdd(req.auth?.rawToken, req.data, realCalendarRuntime())),
   ),
   remove: onCall(options, (req) =>
-    calendar(() => busyRemove(req.auth?.rawToken, req.data, realCalendarRuntime())),
+    calendar('busy-remove', () => busyRemove(req.auth?.rawToken, req.data, realCalendarRuntime())),
   ),
 };
 
 /** Deployed name: hours-mine (P-53). */
 export const hours = {
   mine: onCall(options, (req) =>
-    api(() => hoursMine(req.auth?.rawToken, req.data, realApiRuntimes())),
+    api('hours-mine', () => hoursMine(req.auth?.rawToken, req.data, realApiRuntimes())),
   ),
 };
 
 /** Deployed name: notices-change (C7). */
 export const notices = {
   change: onCall(options, (req) =>
-    api(() => noticesChange(req.auth?.rawToken, req.data, realApiRuntimes())),
+    api('notices-change', () => noticesChange(req.auth?.rawToken, req.data, realApiRuntimes())),
   ),
 };

@@ -260,7 +260,8 @@
     "theme": "Appearance",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "group": "About and privacy"
+    "group": "About and privacy",
+    "records": "Download my records"
   },
   "errors": {
     "NOT_AUTHORIZED": "You can't do that here. If you think this is a mistake, contact your department coordinator.",
@@ -353,5 +354,22 @@
     "copyLabel": "Copy punch note: {title}",
     "copied": "Copied",
     "none": "No claimed exams this week."
+  },
+  "notice": {
+    "title": "This exam has changed",
+    "body": "{course} {exam}. Was: {was}, {wasRoom}. Now: {now}, {nowRoom}.",
+    "released": "Your spot was released because of this change. It does not count as a late drop.",
+    "refused": "You can't view this notice.",
+    "back": "Back to my shifts"
+  },
+  "records": {
+    "title": "Download my records",
+    "intro": "Get a file of everything the app holds about you: your shifts, hours, check-ins, requests and \"not enrolled\" confirmations. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
+    "button": "Download my records",
+    "working": "Preparing your file",
+    "ready": "Your file is ready.",
+    "link": "Download {file}",
+    "wait": "You can download your records again in {seconds} seconds.",
+    "tooLarge": "Your records are too large to download here. Contact {privacyContact} and we will send them."
   }
 }

@@ -4523,7 +4523,7 @@
 - id: R-UX-053
   rule: "Every web callable name maps to one deployed Cloud Function (`group-key`), and the web table and the functions' exports are compared by a test, so a renamed function or a missing entry fails the build."
   source: "system-design-pack.md#api-contracts"
-  decision: T-74
+  decision: T-76
   design: ["web FUNCTION_ID", "apps/functions exports"]
   verify_by: [unit]
   severity: major
@@ -4531,7 +4531,7 @@
 - id: R-UX-054
   rule: "The HTTP adapter posts to `/api/<function id>` with `no-store`, the sign-in token and the App Check token; reads the app code from the error details; times out after 10 s (15 s for a claim); sends nothing while offline; and retries once with a fresh token after SESSION_EXPIRED."
   source: "system-design-pack.md#api-contracts"
-  decision: T-74
+  decision: T-76
   design: ["web createHttpTransport"]
   verify_by: [unit]
   severity: major
@@ -4539,7 +4539,7 @@
 - id: R-UX-059
   rule: "The hours screen offers last week, this week and the next two as buttons that say which one is chosen, and the server refuses any other week."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: T-74
+  decision: T-76
   design: ["Hours.WeekSwitcher", "hours.mine"]
   verify_by: [unit]
   severity: minor
@@ -4547,7 +4547,7 @@
 - id: R-API-001
   rule: "A claim or an over-20 request is refused with NOT_ENROLLED_CONFIRMATION_REQUIRED unless the worker's own `not enrolled` confirmation for that offering and term is stored; the check follows Rules' enrolled block (P-42)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
-  decision: T-74
+  decision: T-76
   design: ["Booking.requireEnrolConfirmation"]
   verify_by: [unit, integration]
   severity: critical
@@ -4563,7 +4563,7 @@
 - id: R-API-003
   rule: "`slots.claim` accepts exactly `{eventPath, notEnrolledConfirmed?, overCap?}`; an `overCap` payload goes to the over-20 request path, refused in trial organizations and for any wording version but the current one; a keep after an admin move confirms the same request, a release withdraws it."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: T-74
+  decision: T-76
   design: ["api-claim.slotsClaim", "api-claim.slotsResolveMove"]
   verify_by: [integration]
   severity: critical
@@ -4654,6 +4654,78 @@
   decision: T-70
   design: ["attendance-handlers"]
   verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-009
+  rule: "The link to the own-records file lasts at most 15 minutes, and the file is deleted after 24 hours with a destruction record."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["reports-my-records.reportsMyRecords", "Reporting.deleteExpiredExports"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-010
+  rule: "A callable logs only its name, how it ended (the typed code) and its duration: never a path, a person, a token or a feed address."
+  source: "system-design-pack.md#security-rules-model"
+  decision: T-76
+  design: ["guard-with.guardWith"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-016
+  rule: "A worker whose spot a change or cancel released may open that exam's change notice, marked as released; Booking writes a server-only note with the `slot.unassigned` event and exports a read-only reader."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-76
+  design: ["Booking.noteReleasedByChange", "Booking.releasedByChange", "api-notices.noticesChange"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-API-017
+  rule: "The notices a person may switch off are exactly the four optional ones; a required notice can never be muted, by the screen's shape or the engine's shape."
+  source: "plan-and-spec.md#notifications"
+  decision: T-76
+  design: ["api-prefs.prefsUpdateAny", "Notifications.MUTABLE_KINDS"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-019
+  rule: "Every text cell of the own-records CSV is formula-escaped, the first row after the header is Legal's notice row, and a trial organization adds the trial line."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["reports-my-records.noticeRows", "Reporting.toCsv"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-UX-055
+  rule: "The change-notice page `#/notices/{unit}/{event}` needs sign-in, carries no token or person in its address, shows only that exam's old and new time and room, says when the person's spot was released, and gives the same line to everyone refused."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-76
+  design: ["ChangeNotice", "notices.change"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-056
+  rule: "After sign-in the app returns to the page that was asked for only if it is an internal `#/` path; the place is kept in memory, never in storage or the address, and used once."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["return-to.rememberReturn", "App.useReturnTo"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-057
+  rule: "More has a Download my records page that gets the person's own file by a short-lived link, once every 10 minutes."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["MyRecords"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-058
+  rule: "The change-notice and records pages use Legal's words exactly (TR section 5.6 and 5.7), including the wait and too-large messages."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-76
+  design: ["strings.json notice and records", "records-error.recordsError"]
+  verify_by: [unit]
   severity: major
   status: implemented
 - id: R-RPT-001

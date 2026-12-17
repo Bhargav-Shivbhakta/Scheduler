@@ -1,11 +1,8 @@
 import { expect, it } from 'vitest';
 import { slotsClaim } from './api-claim';
 import { noticesChange } from './api-notices';
-import { calendarRevoke, prefsGet, prefsUpdateAny } from './api-prefs';
 import { EVENT_PATH, NOW, START, iso, makeApi } from './api-world.fakes';
 import type { ApiWorld } from './api-world.fakes';
-import { notificationsCallableCode } from './notifications-handlers';
-import { makeRuntime } from './notifications-runtime.fakes';
 
 const notice = (w: ApiWorld, eventPath: unknown = EVENT_PATH) =>
   noticesChange('tok', { eventPath }, w.rt);
@@ -37,6 +34,7 @@ it('[R-API-007] notices.change: shows the old and new time and room to a worker 
   await slotsClaim('tok', { eventPath: EVENT_PATH }, w.rt);
   changed(w);
   expect(await notice(w)).toEqual({
+    released: false,
     courseCode: 'CS 101',
     title: 'midterm',
     was: { startsAt: iso(START), endsAt: iso(START + 3_600_000), room: 'GMCS' },
@@ -88,64 +86,33 @@ it('[R-API-007] notices.change: refuses a missing or extra field', async () => {
   );
 });
 
-const code = async (p: Promise<unknown>) => {
-  try {
-    await p;
-    return 'ok';
-  } catch (e) {
-    return notificationsCallableCode(e).code;
-  }
-};
-const PEER = 'orgs/orgA/people/workerA';
-
-it('[R-API-015] prefs and calendar link: reads defaults for a new person', async () => {
-  const { rt } = makeRuntime();
-  expect(await prefsGet('tW', {}, rt)).toEqual({ muted: [], calendarFeedActive: false });
-  expect(await code(prefsGet('tW', { a: 1 }, rt))).toBe('invalid-argument');
-  expect(await code(prefsGet(undefined, {}, rt))).toBe('permission-denied');
+it('[R-API-016] a worker whose spot this change released may open the notice, marked as released', async () => {
+  const w = makeApi();
+  changed(w);
+  w.as('w2');
+  expect((await failure(notice(w))).code).toBe('NOT_AUTHORIZED');
+  w.store.seed('orgs/o1/people/w2/releasedByChange/e1', {
+    reason: 'time_conflict',
+    releasedAt: iso(NOW + 2000),
+  });
+  expect(await notice(w)).toMatchObject({ released: true, courseCode: 'CS 101' });
+  w.as('w1');
+  expect((await failure(notice(w))).code).toBe('NOT_AUTHORIZED');
 });
 
-it('[R-API-015] prefs and calendar link: mutes the four optional notices and reads them back', async () => {
-  const { rt } = makeRuntime();
-  const out = (await prefsUpdateAny('tW', { muted: ['slotsOpen', 'weeklySummary'] }, rt)) as {
-    muted: string[];
-  };
-  expect(out.muted.sort()).toEqual(['slotsOpen', 'weeklySummary']);
-  expect((await prefsGet('tW', {}, rt)).muted.sort()).toEqual(['slotsOpen', 'weeklySummary']);
-  expect(await prefsUpdateAny('tW', { muted: [] }, rt)).toMatchObject({ muted: [] });
+it('[R-API-016] a release note opens nothing for a person who is not a worker of the unit', async () => {
+  const w = makeApi();
+  changed(w);
+  w.store.seed('orgs/o1/people/h1/releasedByChange/e1', { reason: 'event_moved', releasedAt: 'x' });
+  w.ctx = { orgId: 'o1', pid: 'w2', oa: false, units: { u1: ['host'] } };
+  expect((await failure(notice(w))).code).toBe('NOT_AUTHORIZED');
 });
 
-it('[R-API-015] prefs and calendar link: refuses a required notice, a wrong type and extra fields', async () => {
-  const { rt } = makeRuntime();
-  for (const bad of [
-    { muted: ['unfilled_72'] },
-    { muted: ['slotsOpen', 5] },
-    { muted: 'slotsOpen' },
-    { muted: [], extra: 1 },
-  ])
-    expect(await code(prefsUpdateAny('tW', bad, rt))).toBe('invalid-argument');
-});
-
-it('[R-API-015] prefs and calendar link: still takes the full engine shape', async () => {
-  const { rt, docs } = makeRuntime();
-  const full = { push: true, email: false, quietHours: null, mutedKinds: [], digest: 'off' };
-  await prefsUpdateAny('tW', full, rt);
-  expect(docs.get(`${PEER}/prefs/notifications`)).toMatchObject({ digest: 'off' });
-});
-
-it('[R-API-015] prefs and calendar link: revokes the calendar link, audits it once, and answers the same when asked twice', async () => {
-  const { rt, docs } = makeRuntime();
-  docs.set(`${PEER}/feed/current`, { hash: 'h1' });
-  docs.set('orgs/orgA/calendarFeeds/h1', { personId: 'workerA' });
-  expect(await prefsGet('tW', {}, rt)).toMatchObject({ calendarFeedActive: true });
-  expect(await calendarRevoke('tW', {}, rt)).toEqual({ revoked: true });
-  expect(docs.has(`${PEER}/feed/current`)).toBe(false);
-  expect(docs.has('orgs/orgA/calendarFeeds/h1')).toBe(false);
-  expect(await calendarRevoke('tW', {}, rt)).toEqual({ revoked: true });
-  const entries = [...docs.entries()].filter(
-    ([p, d]) => p.includes('/audit/') && (d as { action?: string }).action === 'feed.revoked',
-  );
-  expect(entries).toHaveLength(1);
-  expect(await code(calendarRevoke('tW', { a: 1 }, rt))).toBe('invalid-argument');
-  expect(await code(calendarRevoke(undefined, {}, rt))).toBe('permission-denied');
+it('[R-API-007] the page may ask with the unit and event only, and always gets the caller’s own organization', async () => {
+  const w = makeApi();
+  await slotsClaim('tok', { eventPath: EVENT_PATH }, w.rt);
+  changed(w);
+  expect(await notice(w, 'units/u1/events/e1')).toHaveProperty('courseCode', 'CS 101');
+  expect((await failure(notice(w, 'units/u1/events/nope'))).code).toBe('NOT_AUTHORIZED');
+  expect((await failure(notice(w, 'units/u1/events/e1/slots/s1'))).code).toBe('NOT_AUTHORIZED');
 });

@@ -29,35 +29,11 @@ it('never uses "submit" or "OK" as a button label', () => {
 });
 
 it('uses only known placeholders', () => {
-  const known = new Set([
-    'title',
-    'when',
-    'n',
-    'time',
-    'reason',
-    'total',
-    'allocated',
-    'proctoring',
-    'limit',
-    'max',
-    'unit',
-    'week',
-    'date',
-    'day',
-    'start',
-    'end',
-    'operator',
-    'university',
-    'privacyContact',
-    'building',
-    'exam',
-    'what',
-    'place',
-    'course',
-    'grading',
-    'confirmBy',
-    'contestBy',
-  ]);
+  const known = new Set(
+    'title when n time reason total allocated proctoring limit max unit week date day start end operator university privacyContact building exam what place course grading confirmBy contestBy was wasRoom now nowRoom seconds file'.split(
+      ' ',
+    ),
+  );
   for (const [path, text] of all) {
     for (const m of text.matchAll(/\{(\w+)\}/g))
       expect(known.has(m[1] ?? ''), `${path} ${m[0]}`).toBe(true);

@@ -8,6 +8,7 @@ const SERVER_ONLY = [
   'orgs/o1/people/p1/enrolmentConfirmations/off1__t1',
   'orgs/o1/people/p1/readRate/current',
   'orgs/o1/people/p1/exportRate/current',
+  'orgs/o1/people/p1/releasedByChange/e1',
 ];
 
 beforeAll(async () => {
@@ -32,7 +33,7 @@ const callers = {
 
 describe('the not-enrolled yes and the call counters are closed to every client', () => {
   for (const [name, db] of Object.entries(callers)) {
-    it(`[R-API-001] [R-API-002] [R-API-011] [R-API-008] ${name} cannot read, list, write or delete them`, async () => {
+    it(`[R-API-001] [R-API-002] [R-API-011] [R-API-008] [R-API-016] ${name} cannot read, list, write or delete them`, async () => {
       for (const path of SERVER_ONLY) {
         await assertFails(getDoc(doc(db(), path)));
         await assertFails(setDoc(doc(db(), path), { x: 2 }));

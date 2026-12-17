@@ -1,3 +1,4 @@
+import { deleteExpiredExports } from '@scheduler/engine-reporting';
 import { expect, it } from 'vitest';
 import { slotsClaim } from './api-claim';
 import { MAX_RECORD_ROWS, NOTICE, reportsMyRecords } from './reports-my-records';
@@ -32,7 +33,7 @@ const failure = async (p: Promise<unknown>) => {
 const audits = (w: ApiWorld) =>
   w.store.paths('orgs/o1/audit/').map((p) => w.store.at(p) as Record<string, unknown>);
 
-it('[R-API-008] reports.myRecords: exports own records with the notice row, behind a link of at most 15 minutes', async () => {
+it('[R-API-019] [R-API-008] reports.myRecords: exports own records with the notice row, behind a link of at most 15 minutes', async () => {
   const { w, rt, files } = setup();
   await slotsClaim('tok', { eventPath: EVENT_PATH }, w.rt);
   const out = await reportsMyRecords('tok', {}, rt);
@@ -79,7 +80,7 @@ it('[R-API-008] reports.myRecords: allows one export every 10 minutes per person
   await expect(reportsMyRecords('tok', {}, rt)).resolves.toBeDefined();
 });
 
-it('[R-API-008] reports.myRecords: neutralises formula cells so a spreadsheet never runs them', async () => {
+it('[R-API-019] [R-API-008] reports.myRecords: neutralises formula cells so a spreadsheet never runs them', async () => {
   const { w, rt, files } = setup();
   w.store.seed(ledgerOf('w1'), {
     allocatedByUnit: {},
@@ -100,7 +101,7 @@ it('[R-API-008] reports.myRecords: neutralises formula cells so a spreadsheet ne
   expect(csv).not.toMatch(/(^|,)=HYPERLINK/m);
 });
 
-it('[R-API-008] reports.myRecords: adds the trial line in a trial organization, and fails closed without an end date', async () => {
+it('[R-API-019] [R-API-008] reports.myRecords: adds the trial line in a trial organization, and fails closed without an end date', async () => {
   const { w, rt, files } = setup();
   w.store.seed('orgs/o1', {
     slug: 'a',
@@ -134,4 +135,30 @@ it('[R-API-008] reports.myRecords: refuses more rows than the limit', async () =
     enrolledOfferingIds: Array.from({ length: MAX_RECORD_ROWS + 1 }, (_, i) => `o${i}`),
   });
   expect((await failure(reportsMyRecords('tok', {}, rt))).code).toBe('INVALID_INPUT');
+});
+
+it('[R-API-009] the link lasts at most 15 minutes and the file is deleted after 24 hours with a destruction record', async () => {
+  const { w, rt, files } = setup();
+  const out = await reportsMyRecords('tok', {}, rt);
+  expect(Date.parse(out.expiresAt) - Date.now()).toBeLessThanOrEqual(15 * 60_000);
+  expect(out.url).toContain(`exp=${Date.parse(out.expiresAt)}`);
+  const name = [...files.keys()][0] as string;
+  const removed: string[] = [];
+  const store = {
+    ...rt.store,
+    list: () =>
+      Promise.resolve({
+        objects: [{ name, createdAt: Date.now() - 25 * 3_600_000 }],
+        next: undefined,
+      }),
+    remove: (n: string) => Promise.resolve(void removed.push(n)),
+  };
+  const result = await deleteExpiredExports(
+    store,
+    { transact: (fn) => w.rt.booking.transact(fn) },
+    () => new Date(),
+  );
+  expect(result).toEqual({ deleted: 1, failed: 0 });
+  expect(removed).toEqual([name]);
+  expect(audits(w).some((a) => a['action'] === 'report.exportDeleted')).toBe(true);
 });
