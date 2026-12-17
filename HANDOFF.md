@@ -92,7 +92,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] Lawyer (from T2-004 legal review): contract clause for subpoenas or police requests served on the platform; export warning; support access in the university's annual FERPA notice; university confirms the legitimate-interest table [CEO]
 - [ ] Before go-live: write-once audit export, IAM delete restriction, Cloud Audit Logs; destruction record per purge run; support-access grants (R-SEC-040) [CTO]
 - [ ] Re-sync the live Design Pack doc with the repo copy (rows amended by T-22, T-24, T-25) [CTO]
-- [ ] Lawyer: trademark clearance for both app icon finalists, Keystone and Quarters (P-34); CEO picks one after [CEO]
+- [ ] Lawyer: trademark clearance for the chosen app icon, Quarters (P-45); Keystone is the fallback [CEO]
 - [ ] HR / lawyer (from T2-003 legal review): which day CSU's workweek starts for the 20-hour limit; whether UAW 4123 needs notice of weekly/daily caps and late-drop records; what written instruction is needed to raise the 20-hour ceiling [CEO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
