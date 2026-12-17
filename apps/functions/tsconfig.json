@@ -9,6 +9,8 @@
     { "path": "../../engines/booking" },
     { "path": "../../engines/calendar" },
     { "path": "../../engines/identity" },
+    { "path": "../../engines/reporting" },
+    { "path": "../../packs/proctoring" },
     { "path": "../../platform/firebase" }
   ]
 }

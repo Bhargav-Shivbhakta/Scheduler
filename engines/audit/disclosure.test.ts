@@ -87,6 +87,13 @@ describe('recipient kinds: subjects and storage', () => {
   });
 
   it('every purpose code is a fixed value', () => {
-    expect([...DISCLOSURE_PURPOSES]).toEqual(['list', 'inspection', 'export', 'support', 'review']);
+    expect([...DISCLOSURE_PURPOSES]).toEqual([
+      'list',
+      'inspection',
+      'export',
+      'support',
+      'review',
+      'timesheet_review',
+    ]);
   });
 });

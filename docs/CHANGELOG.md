@@ -4,6 +4,9 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-16
 
+- **T2-013 round 2 (decision T-60):** the over-20 list reads only this unit's pending requests (R-RPT-019, High fix); ready time stays close + 24 h and must beat the new `approverDeadlineDay` (default 5); coverage is R-RPT-018; the hours report is a CSV behind a signed link; worker summary reads go through Booking and Attendance public read functions; CSV cleanup pages through every export (bucket backstop 2 days); Legal copy word for word; org totals carry the notice and page; ranges at most 6 months. Build checklist item 25.
+- **T2-013 Reporting engine built (branch `phase2/t2-013-reporting`, draft PR, awaiting Opus verification and Legal review of the code):** `engines/reporting` (periods, weekly summary, CSV, punch note, unit reports, audited reads), callables `reports.*`, hourly ready job, CSV deletion job, org settings, rules and indexes, pack copy. Rules R-RPT-001..017; decision T-59. Emulator and rules tests run in CI only.
+
 - **T2-011 Attendance engine merged** (PR #8): personal check-in codes and QR (HMAC, 60 s, never logged, rate-limited), host mark-present with reason codes, no self code or self confirm, no-show close-out after the event (paged, sweeper, rows flagged `closeOutBlocked` after 3 failures and alerted), contests with decider rules, `closeOutBlocked` required on every slot (R-CHK-023). 4 Opus rounds, legal no High (`docs/verification/2026-12-16-T2-011-attendance.md`). Decisions T-42, T-44, T-48, T-50.
 - Product decisions P-46 (add to calendar), P-47 (QR check-in with PIN), P-48 (weekly coordinator summary and punch note), P-49 (access windows, temporary proctors), P-50 (Mon–Sun weeks split at month end), P-51 (pay period month end, report by the 1st). T2-013 Reporting spec with Legal pre-review folded in (T-52).
 
