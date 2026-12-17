@@ -107,3 +107,11 @@ New tests, in addition to R-RPT-001..008:
 - `[R-RPT-014]` org admin, platform owner, host and worker are refused per-person rows
 - `[R-RPT-015]` ready notice timing and "Can still change"
 - `[R-RPT-016]` display labels
+
+## Carried from T2-009 Legal review (L-9, T-54)
+
+This must be done before any org goes `active`. An ISA's own enrollment-match record is the record used for the not-enrolled check, and it is stored in retention category `enrollment`. It needs two things:
+- A records-request export path. `reports.myRecords` returns the caller's own enrollment-match flags and their hours and attendance records, as an inspection disclosure (FERPA 99.10).
+- An `enrollment` retention schedule, set by the university and never defaulted (T-23).
+
+These can be built in T2-013 round 3 or in a follow-up. Track them under rule R-RPT-018.
