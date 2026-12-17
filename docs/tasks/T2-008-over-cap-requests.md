@@ -1,6 +1,6 @@
 # T2-008 — Over-20 requests (worker request, coordinator decision)
 
-Owner: CTO (spec) · Builder: Development team (Claude Sonnet) · Verifier: fresh session, **Claude Opus**. It is security-critical because it touches the 20-hour limit, FERPA hours records and claim transactions. · Legal: Legal team review · Status: specified (2026-12-16)
+Owner: CTO (spec) · Builder: Development team (Claude Sonnet) · Verifier: fresh session, **Claude Opus**. It is security-critical because it touches the 20-hour limit, FERPA hours records and claim transactions. · Legal: Legal team review · Status: specified (2026-12-16); amended after Legal pre-review (`docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md`) and P-40
 
 ## Goal
 
@@ -71,3 +71,41 @@ An admin move that pushes an assignee over the soft limit also becomes a request
 - Untagged behaviours are reported.
 - The Opus verifier approves.
 - A legal review is recorded.
+
+## Required changes from the Legal pre-review and P-40 (these override the sections above)
+
+1. **Admin-move requests (High):** a request created for an admin move starts as `awaiting_worker`, with `workerConfirmed: false`. The worker chooses one of two options:
+   - **Keep:** the worker confirms, and the request goes to the coordinator.
+   - **Release:** reason `hour_limit`, never counted as a drop.
+
+   If the worker gives no answer by expiry, the slot is released. Only the worker's own call can set the confirmation.
+2. **Self-decision (High):** the coordinator can never decide their own request (SELF_DECISION).
+3. **Expiry (P-40):** `expiresAt = min(createdAt + 24 h, startsAt − 24 h)`. With under 60 minutes left before expiry, no request is created: the claim is refused with OVER_CAP_TOO_LATE, or on an admin move the slot is released with `hour_limit`. Fix any rule text that conflicts and record which rule IDs changed.
+4. **University switch:** add `overCapRequestsEnabled` to org policy, off by default, turned on only by the university's written instruction. While it is off, claims over the soft limit are refused with HOUR_CAP_SOFT.
+5. **Two-step worker consent:**
+   - The first call returns NEEDS_HOUR_REASON with the worker's own numbers.
+   - The worker then confirms with fixed text that includes "tell your coordinator so all hours are paid".
+   - Store `confirmedMaxGradingMinutes`.
+   - If the cut needed has grown by decision time, return NEEDS_WORKER_RECONFIRM.
+6. **Coordinator confirmation:** the coordinator ticks the flow-10 confirmation, including other campus jobs. Every worker answers a yes/no `otherCampusJob` question, and the platform stores only that yes/no.
+7. **Fair holds:**
+   - A request past `expiresAt` reads as open.
+   - No hold is placed for a request that can never be approved (OVER_CAP_NOT_APPROVABLE).
+   - A worker can have at most one pending request per week.
+   - Pending requests count toward caps and toward time conflicts.
+8. **FERPA:**
+   - Nothing is written to `private/assignment` while a request is pending.
+   - The public slot shows only a neutral `held` marker, so hosts cannot see the request.
+   - Notices carry no names and no hours.
+   - list, get and decide each write a named disclosure record.
+   - The org admin and the platform owner have no access.
+9. **Neutral copy:** ALLOCATION_TOO_LOW uses the exact wording given in the pre-review. It never names another unit or its minutes.
+10. **Notice and lifecycle:**
+    - The worker sees the expiry time.
+    - The coordinator gets a reminder halfway to expiry.
+    - `slot.reopened` alerts go out.
+    - A move, a cancellation or a roster removal ends the request as `voided`.
+    - Decline reasons are fixed codes.
+11. **Labor-relations packet:** create `docs/legal/labor-relations-packet.md` with the 11 items listed in the pre-review, and append to it as features are added.
+
+The CTO adds rule IDs for each of these items before the build starts. The builder must not invent IDs.

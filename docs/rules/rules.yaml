@@ -1439,6 +1439,70 @@
   verify_by: [unit, rules-test]
   severity: critical
   status: implemented
+- id: R-HRS-052
+  rule: "A request created for an admin move starts awaiting the worker; only the worker's own call can confirm it, and no answer by expiry releases the slot with reason hour_limit, never a drop."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-053
+  rule: "A coordinator can never decide an over-20 request they made themselves."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-054
+  rule: "An over-20 request expires at the earlier of 24 hours after it is made and 24 hours before the event starts; with under 60 minutes to that time no request is created."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-055
+  rule: "Over-20 requests are possible only when the organization's overCapRequestsEnabled setting is on; otherwise claims over the soft limit are refused with HOUR_CAP_SOFT."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-056
+  rule: "A worker confirms an over-20 request in two steps with fixed text, the confirmed maximum grading cut is stored, and a larger cut at decision time requires reconfirmation."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-057
+  rule: "A worker has at most one pending over-20 request per week; a pending request counts toward caps and time conflicts, and no hold is placed for a request that can never be approved."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-PRV-031
+  rule: "While an over-20 request is pending, the public slot shows only a neutral held marker and nothing is written to the private assignment; hosts, org admins and the platform owner cannot read requests, and every read writes a named disclosure record."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: designed
+- id: R-HRS-058
+  rule: "A move, cancellation or roster removal ends a pending over-20 request as voided and reopens its slot."
+  source: "docs/legal/reviews/2026-12-16-T2-008-spec-prereview.md"
+  decision: P-40
+  design: ["engines/booking over-cap requests"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
