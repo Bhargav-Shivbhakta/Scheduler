@@ -55,7 +55,13 @@ jobs:
           if ! npx --yes firebase-tools@13.29.1 hosting:channel:deploy "$CHANNEL" \
             --expires 30d --project "$PROJECT_ID" --config deploy/preview/firebase.json \
             --json > "$RUNNER_TEMP/out.txt"; then
-            echo "::error::Preview deploy failed"
+            MSG=$(node -e '
+              const t = require("fs").readFileSync(process.argv[1], "utf8");
+              const i = t.lastIndexOf("\n{");
+              let m = t.slice(-300);
+              try { const j = JSON.parse(t.slice(i + 1)); m = j.error || j.message || m; } catch {}
+              console.log(String(m).replace(/\s+/g, " ").slice(0, 900));' "$RUNNER_TEMP/out.txt" || true)
+            echo "::error::Preview deploy failed: $MSG"
             tail -c 4000 "$RUNNER_TEMP/out.txt"
             echo '### CEO preview failed' >> "$GITHUB_STEP_SUMMARY"
             tail -c 2000 "$RUNNER_TEMP/out.txt" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
