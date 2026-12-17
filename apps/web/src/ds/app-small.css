@@ -6,7 +6,8 @@
     padding-inline: var(--space-1);
     letter-spacing: -0.01em;
   }
-  .app-pad {
+  .app-pad,
+  .app-sheet__body {
     padding: var(--space-2);
   }
 }
@@ -36,4 +37,16 @@
 }
 .app-footer {
   padding: var(--space-3) var(--space-4);
+}
+/* Sheets on phones (the 340px rule above already shrinks buttons further): less nested padding so a long button word stays on one line in any font. */
+@media (min-width: 341px) and (max-width: 420px) {
+  .app-sheet.app-pad,
+  .app-sheet__body {
+    padding: var(--space-2);
+  }
+  .app-sheet .sc-btn {
+    padding-inline: var(--space-2);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
 }
