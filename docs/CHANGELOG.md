@@ -2,6 +2,10 @@
 
 Newest first. One line per change; link the file that holds the detail.
 
+## 2026-12-16 (T3-001)
+
+- **T3-001 built (branch `phase3/t3-001-worker-screens`, awaiting verification and Legal copy review):** the installable app shell and every worker screen in `apps/web` (open exams with "Claim a spot", my slots with a one-step drop, survey hold, two-step over-20 request, busy times with undo, check-in, my hours, notifications, calendar feed, install help). Typed callables client with a mock server that returns every documented error code, one strings file (`apps/web/src/strings.json`), design-system tokens and components only, session expiry, themes per university with light and dark. Playwright tests every screen at all 13 viewports and 4 themes (axe, overflow, 44 px targets) and every error code per action. Fifteen UX rules `implemented`. Assumptions and gaps: `apps/web/README.md`.
+
 ## 2026-12-16
 
 - **T2-007 Booking engine merged** (PR #6): claim "a spot in this event" (random slot order, fail-fast, strictly first come first served, per-person rate limit, idempotent), drop, 2-minute holds, admin event changes (caps never release; hour limits always rechecked; never a drop; notice recorded; checked-in slots kept; consumer retries plus 5-minute sweeper), roster and role removal. Public slots never name a worker; admins read assignments and drops only through audited calls. 4 Opus rounds, 3 legal passes (`docs/verification/2026-12-16-T2-007-booking.md`). Decisions T-34..T-39.

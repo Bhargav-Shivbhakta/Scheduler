@@ -36,3 +36,11 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
+
+## Screens (apps/web)
+24. **Copy only from `strings.json`.** No sentence in a component. Every error code has its own fixed sentence and a test that the raw code never shows. (T3-001)
+25. **Every screen, every viewport.** Add each new screen or state to `e2e/screens.ts` so the viewport, theme, zoom and touch-target tests cover it. (T3-001)
+26. **No sensitive data in the browser.** Codes, calendar links and tokens stay in memory, never in the address, storage or console. Logs carry an event name and a typed code only. (T3-001)
+27. **Disabled means a sentence.** A disabled button always has words nearby that say why. A visible button label must be part of its accessible name. (T3-001)
+28. **Permissions on a tap.** Notifications, camera and install prompts start only from a tap, never on load. (T3-001)
+

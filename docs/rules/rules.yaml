@@ -3218,7 +3218,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-003
   rule: "Semester setup for an admin is 3 uploads plus one review screen."
   source: "plan-and-spec.md#design-rules"
@@ -3250,7 +3250,7 @@
   design: []
   verify_by: [unit, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-007
   rule: "ISA screens are mobile first; professor and admin screens use the same layouts, wider."
   source: "plan-and-spec.md#design-rules"
@@ -3274,7 +3274,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-010
   rule: "Destructive actions can be undone for 10 seconds where possible."
   source: "plan-and-spec.md#design-rules"
@@ -3282,7 +3282,7 @@
   design: []
   verify_by: [e2e]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-011
   rule: "Typed errors are shown to users as plain sentences, never raw codes."
   source: "system-design-pack.md#api-contracts"
@@ -3290,7 +3290,7 @@
   design: ["typed errors"]
   verify_by: [unit, e2e]
   severity: major
-  status: designed
+  status: implemented
 - id: R-UX-012
   rule: "The product has its own neutral brand (pine accent, warm neutrals) by default and supports one theme per university."
   source: "plan-and-spec.md#design-rules"
@@ -3298,7 +3298,7 @@
   design: []
   verify_by: [unit, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-013
   rule: "A university theme changes only brand-carrying tokens; status colours, type, spacing and radii never change."
   source: "plan-and-spec.md#design-rules"
@@ -3322,7 +3322,7 @@
   design: []
   verify_by: [manual]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-016
   rule: "Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in."
   source: "plan-and-spec.md#design-rules"
@@ -3330,7 +3330,7 @@
   design: []
   verify_by: [e2e]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-017
   rule: "Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are solid."
   source: "plan-and-spec.md#design-rules"
@@ -3386,7 +3386,7 @@
   design: []
   verify_by: [a11y, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-024
   rule: "Release 1 is a web app only: an installable PWA that works from the iPhone home screen and on Android."
   source: "decisions/README.md#product-decisions"
@@ -3394,7 +3394,7 @@
   design: []
   verify_by: [e2e, manual]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-025
   rule: "An optional Android APK is a Trusted Web Activity wrapper of the same web app, with no separate app code."
   source: "decisions/README.md#product-decisions"
@@ -3418,7 +3418,7 @@
   design: []
   verify_by: [e2e, a11y]
   severity: critical
-  status: specified
+  status: implemented
 - id: R-UX-028
   rule: "No text is clipped or overflows its container at any supported viewport."
   source: "decisions/README.md#product-decisions"
@@ -3426,7 +3426,7 @@
   design: []
   verify_by: [e2e, a11y]
   severity: critical
-  status: specified
+  status: implemented
 - id: R-UX-029
   rule: "The 240x320 flip-phone viewport is supported for every screen."
   source: "decisions/README.md#product-decisions"
@@ -3434,7 +3434,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-030
   rule: "Phone viewports from 320 to 430 CSS px wide are supported for every screen."
   source: "decisions/README.md#product-decisions"
@@ -3442,7 +3442,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-031
   rule: "Foldable devices are supported folded and unfolded."
   source: "decisions/README.md#product-decisions"
@@ -3498,7 +3498,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-038
   rule: "The check-in code never wraps and fits within a 240 px wide viewport."
   source: "decisions/README.md#product-decisions"
