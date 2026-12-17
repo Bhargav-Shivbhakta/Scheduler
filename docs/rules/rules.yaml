@@ -894,6 +894,38 @@
   verify_by: [unit, integration]
   severity: critical
   status: implemented
+- id: R-CHK-019
+  rule: "No-show and check-in records are never read by eligibility, removal, hiring or score decisions, and worker-facing wording for a missing check-in is \"No check-in recorded\"."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-CHK-020
+  rule: "A host may confirm attendance until 24 hours after the event ends, with a fixed reason code that never refers to accommodation or health; the worker is notified before a missing check-in is recorded."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance hostConfirm, close-out"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-021
+  rule: "A worker may contest a missing check-in within 21 days; an admin who is not the worker decides within 14 days, and a correction moves the slot from no_show to checked_in and updates hours through events."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance contest, correct", "engines/booking set-attendance"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-022
+  rule: "Check-in stores no location, IP address, device fingerprint or image, and the QR payload contains no person ID."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1821,7 +1853,7 @@
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-21
   design: ["Identity.requireHostOf", "attendance.code"]
-  verify_by: [unit, integration, rules-test]
+  verify_by: [unit, integration]
   severity: critical
   status: designed
 - id: R-CHK-004
@@ -1845,7 +1877,7 @@
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-21
   design: ["personId in HMAC"]
-  verify_by: [unit, integration, rules-test]
+  verify_by: [unit, integration]
   severity: critical
   status: designed
 - id: R-CHK-007
@@ -1937,11 +1969,11 @@
   severity: critical
   status: implemented
 - id: R-CHK-018
-  rule: "Check-in records are readable only by the person, the event's hosts and the unit admin."
+  rule: "Check-in records are readable directly only by the person and the event's hosts; unit admins read them only through an audited function."
   source: "system-design-pack.md#security-rules-model"
-  decision: null
+  decision: T-41
   design: ["rules: checkins"]
-  verify_by: [rules-test]
+  verify_by: [rules-test, unit]
   severity: critical
   status: designed
 - id: R-SRV-001
