@@ -90,7 +90,9 @@ export function contest(
   const slot = state.mine.find(
     (s) => s.noCheckin?.checkinPath === input.checkinPath && s.state === 'no_checkin',
   );
-  if (slot === undefined) throw new ApiError('SLOT_STATE');
+  if (slot === undefined) throw new ApiError('NOT_CONTESTABLE');
+  if (Date.parse(slot.noCheckin?.contestBy ?? '') <= Date.now())
+    throw new ApiError('WINDOW_CLOSED');
   return { checkinPath: input.checkinPath };
 }
 

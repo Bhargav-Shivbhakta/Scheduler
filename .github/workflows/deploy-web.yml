@@ -1,0 +1,48 @@
+name: Deploy web
+
+# Releases only: a v* tag, after the release check, in the protected `production` environment
+# (required reviewers are set on that environment in the repository settings). There is no deploy
+# on pull requests or on merges to main (T-65).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  web-production:
+    uses: ./.github/workflows/web-production.yml
+    with:
+      release: true
+
+  deploy:
+    needs: web-production
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VITE_API_MODE: http
+      VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
+      VITE_FUNCTIONS_URL: ${{ vars.FUNCTIONS_URL }}
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # firebase.json's predeploy builds in production mode and runs the release check again.
+      - run: npx --yes firebase-tools@13.29.1 deploy --only hosting --project "${{ vars.FIREBASE_PROJECT_ID }}"

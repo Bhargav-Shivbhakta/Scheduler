@@ -38,6 +38,8 @@ export const ERROR_CODES = [
   'BOOKING_RECORD_MISSING',
   'SLOT_STATE',
   'NOT_ENROLLED_CONFIRMATION_REQUIRED',
+  'NOT_CONTESTABLE',
+  'WINDOW_CLOSED',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
 

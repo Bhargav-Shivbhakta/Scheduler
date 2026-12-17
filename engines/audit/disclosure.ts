@@ -15,7 +15,14 @@ export const DISCLOSURE_BASES = [
   'contractor_school_official',
 ] as const;
 /** Why the data was read, as a fixed code; each maps to a written statement in the README. */
-export const DISCLOSURE_PURPOSES = ['list', 'inspection', 'export', 'support', 'review'] as const;
+export const DISCLOSURE_PURPOSES = [
+  'list',
+  'inspection',
+  'export',
+  'support',
+  'review',
+  'timesheet_review',
+] as const;
 
 export type RecipientKind = (typeof RECIPIENT_KINDS)[number];
 export type DisclosureBasis = (typeof DISCLOSURE_BASES)[number];

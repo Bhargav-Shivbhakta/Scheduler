@@ -62,7 +62,7 @@ This engine is the only part of the system that sends messages. Other engines `e
 Every Notifications finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md` is binding. The main ones:
 
 1. **(High) Content classes per template.**
-   - Push text, email subjects and previews about personal records carry no content, only "You have an update in Scheduler".
+   - Push text, email subjects and previews about personal records carry no content, only "You have an update about your shifts" (T-51).
    - Notices to hosts or coordinators never name a worker and never show hours. A drop notice says "1 slot reopened".
 2. **Recipient check at send time.** Confirm the recipient is still an active member when the message is sent.
 3. **Quiet hours are set per organisation, and apply to everyone equally for alerts that people race to claim.** A person cannot turn them off for those alerts. Email is never held.
@@ -75,3 +75,7 @@ Every Notifications finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spe
    - The UI warns that anyone with the link can see it.
 6. **Email provider conditions.** The provider must sign a DPA, process data in the US, and have tracking off. List it on the public sub-processor list.
 7. **Outbox retention category.** No promotional content and accurate headers in any message. A privacy link in every email. No SMS.
+
+## Carried from T2-009 Legal review (L-6, T-54)
+
+This must be done before any org goes `active`. When a person is removed, they get the I9-2 removal notice, which is required and cannot be muted. The notice gives the real term and the dates of the released shifts. It is sent from `person.shiftsReleased`, decision T-58. When a person has no other active membership, `person.removed` also revokes their devices and their calendar-feed token. Rules: R-NOT-034 and R-ACC-016.

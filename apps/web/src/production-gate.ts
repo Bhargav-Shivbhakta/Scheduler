@@ -12,6 +12,9 @@ export interface GateInput {
   readonly env: Readonly<Record<string, string | undefined>>;
 }
 
+/** University names that are stand-ins (CI used to fall back to the first one). */
+export const PLACEHOLDER_UNIVERSITIES: readonly string[] = ['Example University'];
+
 /** Text that only mock code contains (`__schedulerMock` also catches `__schedulerMockAuth`). A production build must not hold any of it. */
 export const MOCK_MARKERS = ['mock-fcm-token', '__schedulerMock', 'isa@example.edu'] as const;
 
@@ -32,8 +35,9 @@ function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
       out.push(`legal.${field} is still a placeholder`);
     }
   }
-  if ((env['VITE_UNIVERSITY_NAME'] ?? '').trim() === '') {
-    out.push('VITE_UNIVERSITY_NAME is not set: the university name comes from organization config');
+  const university = (env['VITE_UNIVERSITY_NAME'] ?? '').trim();
+  if (university === '' || PLACEHOLDER_UNIVERSITIES.includes(university)) {
+    out.push('VITE_UNIVERSITY_NAME is empty or a placeholder: set the real university name');
   }
   return out;
 }

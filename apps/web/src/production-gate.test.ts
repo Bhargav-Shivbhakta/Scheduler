@@ -10,7 +10,7 @@ const READY: GateInput = {
     placeholders: legalConfig.placeholders,
   },
   files: { 'dist/assets/index.js': 'console.log("clean build")' },
-  env: { VITE_API_MODE: 'http', VITE_UNIVERSITY_NAME: 'Example University' },
+  env: { VITE_API_MODE: 'http', VITE_UNIVERSITY_NAME: 'Real State University' },
 };
 
 describe('R-SEC-060: the production gate', () => {
@@ -42,6 +42,14 @@ describe('R-SEC-060: the production gate', () => {
 });
 
 describe('R-SEC-060: the production gate on built files', () => {
+  it('[R-SEC-060] fails the stand-in university name that CI used to fall back to', () => {
+    const env = { VITE_API_MODE: 'http', VITE_UNIVERSITY_NAME: 'Example University' };
+    expect(productionProblems({ ...READY, env }).legal).toHaveLength(1);
+    expect(
+      productionProblems({ ...READY, env: { ...env, VITE_UNIVERSITY_NAME: '  ' } }).legal,
+    ).toHaveLength(1);
+  });
+
   it('[R-SEC-060] fails a build made in mock mode', () => {
     const r = productionProblems({ ...READY, env: { ...READY.env, VITE_API_MODE: 'mock' } });
     expect(r.build).toEqual(['VITE_API_MODE is not http: this is not a production build']);

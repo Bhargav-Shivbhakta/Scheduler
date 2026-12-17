@@ -144,3 +144,14 @@ test('nothing about the session is kept in web storage', async ({ page }) => {
   expect(stored.session).toEqual([]);
   expect(stored.local).toEqual([]);
 });
+
+for (const code of ['NOT_CONTESTABLE', 'WINDOW_CLOSED'] as const) {
+  test(`[R-UX-049] a refused correction (${code}) shows its plain sentence`, async ({ page }) => {
+    await openApp(page, '/slots', `${ALL}&mockFail=attendance.contest:${code}:1`);
+    await page.getByRole('button', { name: S.slots.correct }).click();
+    const sheet = page.getByRole('dialog', { name: /Ask for a correction/ });
+    await sheet.getByRole('radio', { name: S.contest.reasons.was_present }).check();
+    await sheet.getByRole('button', { name: S.contest.send }).click();
+    await expect(page.getByRole('alert').filter({ hasText: S.errors[code] })).toBeVisible();
+  });
+}

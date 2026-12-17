@@ -65,7 +65,7 @@ What the design system's snapshot lacks, and what the app does until it has it (
 - **Added callables (assumptions):** `slots.resolveMove` (keep with the over-20 confirmation, or release), `attendance.contest` (ask for a correction), `slots.listMine` also returns `outcomes`; `slots.claim` takes `notEnrolledConfirmed` and may answer `NOT_ENROLLED_CONFIRMATION_REQUIRED` (P-42); `slots.listOpen` returns the worker's `units` and a `unit` on each exam; `hours.mine` returns `units` (P-43); `overCap.confirmationTextVersion` is sent and checked (C-13); a request is cancelled with `slots.drop`; a slot may carry `change` (P-44).
 - **Mock switches:** `mockScenario=outcomes|nocheckin|moved|changed|enrolment`, `mockAccount=<address>` (`isa@example.edu` is the only rostered account; other `@example.edu` accounts get `NOT_ON_ROSTER`; anything else gets `WRONG_ACCOUNT`).
 - **Open for Legal or the CEO:** the privacy, FERPA and accessibility pages are marked `legal.draft` ("draft pending Legal"); `{operator}`, `{university}` and `{privacyContact}` use placeholders in `strings.json` under `legal`; copy with no Legal text yet: `enrol.*`, `filters.*`, `hours.byUnit`/`unitLine`/`unitsNote`/`totalAll`, `slots.changed*`, `slots.correctionSent`, `overcap.released`/`withdrawn`. C-15 (urgent staffing alerts stay unmutable) waits for the CEO.
-- Sign-in sessions live in memory only (checklist 33); the theme and the last exam filter are the only things kept on the device.
+- Sign-in sessions live in memory only (checklist 42); the theme and the last exam filter are the only things kept on the device.
 
 ### Round 2, part 2 (P-46 to P-48, L10-9)
 

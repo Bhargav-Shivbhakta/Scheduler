@@ -18,6 +18,13 @@ it('[R-UX-049] C-10: the correction reasons are exactly the ones Attendance acce
   expect([...CONTEST_REASONS]).toEqual(engineReasons());
 });
 
+it('[R-UX-049] C-10: the two refusals of a correction have plain, neutral sentences', () => {
+  for (const code of ['NOT_CONTESTABLE', 'WINDOW_CLOSED'] as const) {
+    expect(S.errors[code]).toMatch(/coordinator\.$/);
+    expect(S.errors[code]).not.toMatch(/fail|missed|fault|should have|too late|absent|no-show/i);
+  }
+});
+
 it('[R-UX-049] C-10: each reason has a sentence, and none is about health, accommodation or status', () => {
   expect(Object.keys(S.contest.reasons).sort()).toEqual([...CONTEST_REASONS].sort());
   const text = Object.values(S.contest.reasons).join(' ');

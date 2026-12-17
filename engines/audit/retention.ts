@@ -43,6 +43,8 @@ export interface LegalHold {
   readonly holdId: string;
   readonly category?: string;
   readonly subjectId?: string;
+  /** Narrows a hold to one unit. Audit records carry no unit, so Audit does not narrow by it (it holds more, never less). */
+  readonly unitId?: string;
 }
 
 function cleanSchedule(policy: unknown): ReadonlyMap<string, number> {
@@ -79,13 +81,23 @@ function cleanOptionalIds(raw: unknown, what: string, max: number): readonly str
   return raw === undefined ? [] : cleanIdList(raw, what, 0, max);
 }
 
-function cleanHold(raw: unknown): LegalHold {
+/**
+ * Parses one legal hold, failing closed: an unknown shape, a bad ID or a hold that names nothing
+ * is refused. Only the known fields are kept (T-62).
+ */
+export function cleanHold(raw: unknown): LegalHold {
   const h = copyOwn(raw) ?? {};
-  const none = h.category === undefined && h.subjectId === undefined;
+  const none = h.category === undefined && h.subjectId === undefined && h.unitId === undefined;
   const bad = (v: unknown) => v !== undefined && !isId(v);
-  if (!isId(h.holdId) || none || bad(h.category) || bad(h.subjectId))
+  if (!isId(h.holdId) || none || bad(h.category) || bad(h.subjectId) || bad(h.unitId))
     throw invalidInput('A legal hold is not valid.');
-  return h as unknown as LegalHold;
+  const { holdId, category, subjectId, unitId } = h as unknown as LegalHold;
+  return {
+    holdId,
+    ...(category !== undefined ? { category } : {}),
+    ...(subjectId !== undefined ? { subjectId } : {}),
+    ...(unitId !== undefined ? { unitId } : {}),
+  };
 }
 
 /**

@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { initialState } from './seed';
+import { contest } from './other';
 import { make, E } from './test-kit';
 
 const confirm = {
@@ -59,7 +61,7 @@ it('[R-UX-049] accepts a correction request only for a missed check-in, with a f
   ).toEqual({ checkinPath: CHECKIN });
   await expect(
     server.call('attendance.contest', { checkinPath: `${E}/m1/records/mine`, reason: 'other' }),
-  ).rejects.toMatchObject({ code: 'SLOT_STATE' });
+  ).rejects.toMatchObject({ code: 'NOT_CONTESTABLE' });
 });
 
 it('[R-UX-049] refuses a correction request whose reason is not one of the fixed codes', async () => {
@@ -97,4 +99,15 @@ it('registers a device token each time it is sent, and refuses an empty one', as
   await expect(server.call('devices.register', { token: '' })).rejects.toMatchObject({
     code: 'INVALID_INPUT',
   });
+});
+
+it('[R-UX-049] a correction asked for after the time has passed is refused with its own code', () => {
+  const state = initialState(Date.now(), { scenarios: ['nocheckin'] });
+  const slot = state.mine.find((s) => s.state === 'no_checkin');
+  if (slot?.noCheckin === undefined) throw new Error('scenario missing');
+  const late = { ...slot, noCheckin: { ...slot.noCheckin, contestBy: new Date(0).toISOString() } };
+  state.mine.splice(state.mine.indexOf(slot), 1, late);
+  expect(() =>
+    contest(state, { checkinPath: slot.noCheckin?.checkinPath ?? '', reason: 'other' }),
+  ).toThrowError(expect.objectContaining({ code: 'WINDOW_CLOSED' }));
 });

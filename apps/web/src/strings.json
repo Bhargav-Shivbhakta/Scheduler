@@ -283,6 +283,8 @@
     "SESSION_EXPIRED": "Your session ended. Sign in again.",
     "BOOKING_RECORD_MISSING": "Your account is not set up for this term yet. Contact your department coordinator.",
     "SLOT_STATE": "That spot changed. Reload to see its current state.",
+    "NOT_CONTESTABLE": "There is nothing to correct on this record. If you think something is missing, contact your coordinator.",
+    "WINDOW_CLOSED": "The time to ask for a correction has passed. You can still contact your coordinator.",
     "NETWORK": "The connection failed. Check that you are online and try again.",
     "UNKNOWN": "Something went wrong on our side. Try again in a moment.",
     "reasons": {

@@ -1,0 +1,92 @@
+import { CLOSE_OUT_DELAY_MS, CONTEST_WINDOW_MS } from '@scheduler/engine-attendance';
+import { ReportingError } from '@scheduler/engine-reporting';
+import type { ShiftFact, ShiftMethod, ShiftStatus } from '@scheduler/engine-reporting';
+
+/** The check-in record as the summary needs it: the same fields an admin's audited read returns. */
+export interface CheckinView {
+  readonly status: 'pending' | 'present' | 'no_check_in';
+  readonly method: 'code' | 'host' | 'correction' | null;
+  readonly at: string | null;
+  readonly hostConfirmedAt: string | null;
+  readonly contest: { readonly decideBy: string } | null;
+  readonly correction: { readonly at: string } | null;
+}
+
+/** What the slot, its event and its offering say about one shift. */
+export interface ShiftBase {
+  readonly personId: string;
+  readonly eventId: string;
+  readonly slotPath: string;
+  readonly course: string;
+  readonly title: string;
+  readonly startsAt: number;
+  readonly endsAt: number;
+  readonly creditMinutes: number;
+}
+
+export const invalidRecord = (what: string): ReportingError =>
+  new ReportingError('RECORD_INVALID', `The stored ${what} record is not valid.`);
+
+function ms(v: unknown, what: string): number {
+  const t = typeof v === 'string' ? Date.parse(v) : Number.NaN;
+  if (Number.isNaN(t)) throw invalidRecord(what);
+  return t;
+}
+
+export function statusOf(v: CheckinView | undefined): ShiftStatus {
+  if (v === undefined || v.status === 'pending') return 'pending';
+  if (v.status === 'present') return v.method === 'correction' ? 'corrected' : 'present';
+  return v.contest !== null && v.correction === null ? 'contested' : 'missing';
+}
+
+const METHODS: Record<string, ShiftMethod> = {
+  code: 'code',
+  host: 'host',
+  correction: 'admin_correction',
+};
+
+/**
+ * Until when the record can still change. A row not closed out yet can become "No check-in
+ * recorded" and then be contested, so its date is the latest the record can change (Legal L13-3).
+ */
+function changeableUntil(
+  s: ShiftStatus,
+  v: CheckinView | undefined,
+  endsAt: number,
+): number | null {
+  if (s === 'contested') return ms(v?.contest?.decideBy, 'check-in');
+  if ((s === 'missing' && v?.correction === null) || s === 'pending')
+    return endsAt + CLOSE_OUT_DELAY_MS + CONTEST_WINDOW_MS;
+  return null;
+}
+
+/**
+ * One shift as Reporting reads it, in general words. The check-in's method becomes `code`, `host`
+ * or `admin_correction`; who confirmed becomes a role, never a person; the contest reference is
+ * given only where the worker can still ask for a correction (their own summary).
+ */
+export function factOf(
+  b: ShiftBase,
+  v: CheckinView | undefined,
+  checkinPath: string | null,
+): ShiftFact {
+  const status = statusOf(v);
+  const method =
+    status === 'present' || status === 'corrected' ? (METHODS[v?.method ?? ''] ?? null) : null;
+  const changedAt = v?.correction
+    ? ms(v.correction.at, 'check-in')
+    : method === 'host' && v?.hostConfirmedAt
+      ? ms(v.hostConfirmedAt, 'check-in')
+      : null;
+  const askable = status === 'missing' && v?.correction === null && v?.contest === null;
+  return {
+    ...b,
+    status,
+    method,
+    checkedInAt: method !== null && v?.at ? ms(v.at, 'check-in') : null,
+    confirmedByRole: method === 'host' ? 'host' : method === 'admin_correction' ? 'admin' : null,
+    changeableUntil: changeableUntil(status, v, b.endsAt),
+    changedAt,
+    contestRef: askable ? checkinPath : null,
+  };
+}

@@ -1,11 +1,13 @@
 import { invalidInput } from './errors';
-import { parseBooking } from './docs';
 import { bookedOf, noticeOf } from './held';
 import { loadBooking, loadEnv } from './load';
-import { bookingCollectionOf, parsePersonPath, parseUnitPath } from './paths';
+import { parsePersonPath, parseUnitPath } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
 import { releaseAssignment } from './release';
+import { freedSlots, markFreed, planRemoval } from './removal-plan';
 import { withRetry } from './retry';
+import { announceShiftsReleased } from './shifts-released';
+import type { ShiftsNotice } from './shifts-released';
 import { nowMs } from './validate';
 
 export interface RemovalOutcome {
@@ -15,18 +17,13 @@ export interface RemovalOutcome {
 
 const SYSTEM = 'system';
 
-/** Slot paths of the person's assignments in this unit that start in the future (committed data). */
-async function futureSlots(scope: TxScope, orgId: string, pid: string, unitId: string) {
-  const now = nowMs(scope.now);
-  const records = await scope.tx.list<unknown>(bookingCollectionOf(orgId, pid));
-  const found = records.flatMap((r) => parseBooking(r.data).assignments);
-  return [
-    ...new Set(found.filter((a) => a.unitId === unitId && a.startsAt > now).map((a) => a.slotPath)),
-  ];
-}
-
 // @rule R-CLM-034, R-DRP-013
-async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promise<boolean> {
+async function releaseOne(
+  scope: TxScope,
+  slotPath: string,
+  pid: string,
+  mark: ((scope: TxScope) => Promise<void>) | null,
+): Promise<boolean> {
   const env = await loadEnv(scope.tx, slotPath);
   const now = nowMs(scope.now);
   const mine = env.assignment.assigneeId === pid && env.slot.state === 'assigned';
@@ -45,6 +42,7 @@ async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promis
     noticeMinutes,
   } as const;
   await releaseAssignment(scope, request);
+  if (mark !== null) await mark(scope);
   return true;
 }
 
@@ -58,15 +56,30 @@ export async function releaseAllForPerson(
   personPath: string,
   unitPath: string,
   runtime: BookingRuntime,
+  notice?: ShiftsNotice,
 ): Promise<RemovalOutcome> {
   const { orgId, pid } = parsePersonPath(personPath);
   const unit = parseUnitPath(unitPath);
   if (unit.orgId !== orgId)
     throw invalidInput('The person and the unit are in different organizations.');
-  const paths = await withRetry(runtime, (scope) => futureSlots(scope, orgId, pid, unit.unitId));
+  const key = notice?.eventKey;
+  const planned = await planRemoval(runtime, orgId, pid, unit.unitId, key);
   let released = 0;
-  for (const path of paths) {
-    if (await withRetry(runtime, (scope) => releaseOne(scope, path, pid))) released += 1;
+  for (const slot of planned.filter((p) => !p.released)) {
+    const mark =
+      key === undefined ? null : (sc: TxScope) => markFreed(sc, orgId, key, slot.slotPath);
+    const one = await withRetry(runtime, (scope) => releaseOne(scope, slot.slotPath, pid, mark));
+    if (one) released += 1;
   }
-  return { released, skipped: paths.length - released };
+  if (notice !== undefined)
+    await announceShiftsReleased(
+      runtime,
+      orgId,
+      pid,
+      unit.unitId,
+      await freedSlots(runtime, orgId, notice.eventKey),
+      notice,
+    );
+  const skipped = planned.filter((p) => !p.released).length - released;
+  return { released, skipped };
 }

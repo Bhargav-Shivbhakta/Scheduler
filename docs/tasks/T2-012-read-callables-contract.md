@@ -11,7 +11,7 @@ Every callable takes full resource paths, checks organization, unit, role and ow
 | # | Callable | The screens send or read | The engine has | Decision needed in T2-012 |
 | --- | --- | --- | --- | --- |
 | 1 | `slots.claim` | `{ eventPath, overCap?, notEnrolledConfirmed? }` | `claimAny(ctx, eventPath, runtime)` takes **no options** | The over-20 confirmation belongs to the over-cap request path (T2-008), and the "not enrolled" Yes (P-42) needs a home (kept only for that course and term). Either the callable runs those steps before `claimAny`, or the screens call separate callables. The screens can follow either; say which. |
-| 2 | `attendance.contest` | `{ checkinPath, reason }`; `reason` is one of `CONTEST_REASONS` | `contest(ctx, checkinPath, reasonCode, deps)` returns the `CheckinDoc` | Matches. The callable should return `{ checkinPath }` or the screens will read `contest.decideBy` from the document; say which. Add worker sentences for `NOT_CONTESTABLE` and `WINDOW_CLOSED` (none exist yet). |
+| 2 | `attendance.contest` | `{ checkinPath, reason }`; `reason` is one of `CONTEST_REASONS` | `contest(ctx, checkinPath, reasonCode, deps)` returns the `CheckinDoc` | Matches. The callable should return `{ checkinPath }` or the screens will read `contest.decideBy` from the document; say which. The worker sentences for `NOT_CONTESTABLE` and `WINDOW_CLOSED` now exist in `strings.json` (T-65). |
 | 3 | `attendance.checkIn` | reads `checkedInAt` | `CheckinResult` has `at: string \| null` (plus `checkinPath`, `status`, `method`, `existing`) | Rename on one side. The screens treat `at === null` as "not checked in". |
 | 4 | `hours.mine` | `{}` (this week) and reads a per-unit breakdown with unit names, grading, proctoring and a total | `readOwnWeek(ctx, weekKey, deps)` **needs a `weekKey`** and returns the raw ledger (`OwnWeek`), with no unit names or totals | The callable computes the current `weekKey` in the organization's time zone and maps the ledger to the per-unit view. |
 | 5 | `devices.register` | `{ token }`, sent again on every start (Legal L10-9) | `registerDevice` accepts tokens matching `^[A-Za-z0-9_:.-]{20,4096}$` | The mock token `mock-fcm-token` is 14 characters, so it would be refused; real FCM tokens pass. |
@@ -33,6 +33,10 @@ Every callable takes full resource paths, checks organization, unit, role and ow
 | `prefs.get` / `prefs.update` | self | none / `{ muted[] }` (optional types only) | `{ muted[], calendarFeedActive }` | Notifications |
 | `calendar.rotateToken` / `calendar.revoke` | self | none | `{ url }` (shown once) / `{ revoked: true }` | Calendar |
 | `devices.register` | self | `{ token }` | `{ registered: true }` | Notifications |
+
+## The change-notice page (Legal R2-7)
+
+`MySlot.change.noticeUrl` opens the change notice for an exam whose time or room changed. The page requires sign-in; it shows only that exam's details, and only to that exam's own hosts and its registered ISAs; and its address carries no token and no person ID. T2-012 or the notice task builds it to that rule.
 
 ## Rules the callables must keep for the screens to stay correct
 

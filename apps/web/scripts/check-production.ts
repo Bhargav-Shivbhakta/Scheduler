@@ -21,7 +21,7 @@ function read(dir: string, out: Record<string, string> = {}): Record<string, str
 
 const result = productionProblems({
   legal,
-  files: read(process.argv.find((a) => !a.startsWith('-') && a.includes('dist')) ?? 'dist'),
+  files: read(process.argv.slice(2).find((a) => !a.startsWith('-')) ?? 'dist'),
   env: process.env,
 });
 // On a release (tag) the legal problems are fatal; on an ordinary branch build they are listed.
