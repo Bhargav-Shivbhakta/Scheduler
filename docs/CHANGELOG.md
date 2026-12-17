@@ -2,6 +2,12 @@
 
 Newest first. One line per change; link the file that holds the detail.
 
+## 2026-12-17
+
+- **T2-010 Notifications engine merged** (PR #9): push and email with quiet hours on both channels; required notices that cannot be muted; P-44 change notices only to the exam's hosts and registered workers (room-only changes included); re-offers only for freed slots, sent to eligible workers in a crypto-shuffled order with one release time per fan-out; devices (max 5, 60-day expiry, deleted on removal); removal notice with the real term and released shifts; typed `membership.changed` with `previousRoles`; dead-lettering; 30-day outbox sweep with legal holds. 5 Opus rounds, legal no open High (`docs/verification/2026-12-16-T2-010-notifications.md`). Decisions T-43, T-51, T-58, T-62.
+- **T2-013 Reporting engine merged** (PR #13): weekly coordinator summary (Mon–Sun weeks split at month end; ready at close + 24 h, before the approver deadline); the ISA's own summary; audited disclosure records; CSV through a 15-minute signed URL, deleted after 24 h; punch note with "(scheduled …)"; "No check-in recorded"; unit reports, with the over-20 list limited to the coordinator's own unit. 3 Opus rounds, legal approved with conditions (`docs/verification/2026-12-16-T2-013-reporting.md`). Decisions T-52, T-59, T-60.
+- Product: feature detail register (`docs/product/feature-details.md`). Process: every task spec lists its small behaviours (CLAUDE.md).
+
 ## 2026-12-16 (T3-001)
 
 - **T3-001 round 4 (T-65):** release gate moved into the deploy tool (`firebase.json` predeploy, tag-only `deploy-web.yml` in the protected `production` environment, reusable `web-production.yml`, no "Example University" fallback, runbook `docs/runbooks/web-release.md`); verification record corrected; change-notice page rule in the T2-012 contract; worker sentences for `NOT_CONTESTABLE` and `WINDOW_CLOSED`; main merged and the screens checklist items renumbered 34 to 46.
