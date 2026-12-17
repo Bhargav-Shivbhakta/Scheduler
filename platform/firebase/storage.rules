@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// Deny everything. Uploaded import files are private: no client reads, lists, writes or deletes
+// an object. Only Cloud Functions (the Admin SDK, which skips these rules) touch the bucket
+// (R-IMP-014, T-46). Deploy settings that are NOT rules: object versioning OFF and soft delete
+// set to 0 days on this bucket, so a deleted file is really gone (I9-5).
+service firebase.storage {
+  match /b/{bucket}/o {
+    // @rule R-IMP-014
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

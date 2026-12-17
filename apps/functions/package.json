@@ -14,6 +14,7 @@
     "@scheduler/engine-calendar": "workspace:*",
     "@scheduler/engine-hours": "workspace:*",
     "@scheduler/engine-identity": "workspace:*",
+    "@scheduler/engine-import": "workspace:*",
     "@scheduler/engine-notifications": "workspace:*",
     "@scheduler/engine-reporting": "workspace:*",
     "@scheduler/pack-proctoring": "workspace:*",

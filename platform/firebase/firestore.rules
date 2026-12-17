@@ -84,9 +84,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Enrollments are deny-all (T-46, I9-8): they only block time conflicts, and nobody, the
+      // person included, reads them. Import writes them through Cloud Functions.
+      // @rule R-IMP-019
       match /enrollments/{offeringId} {
-        allow read: if isSelf(o, p);
-        allow write: if false;
+        allow read, write: if false;
       }
 
       // Notification preferences: the person reads their own; only a function writes them.
@@ -225,6 +227,43 @@ service cloud.firestore {
     match /orgs/{o}/units/{u}/drops/{id} {
       allow read: if isSelf(o, resource.data.get('personId', ''));
       allow write: if false;
+    }
+
+    // ---- Import (T-46) ---------------------------------------------------------------------
+    // Jobs, staged rows, roster sources, removals, parked removals and destruction records are
+    // server-only: no client reads or writes them, not even a unit admin (R-SEC-011). Admins see
+    // issues only through the Import functions. Legal holds are server-only too.
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/imports/{document=**} {
+      allow read, write: if false;
+    }
+
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/rosterSources/{document=**} {
+      allow read, write: if false;
+    }
+
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/removals/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/removalsDue/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-IMP-019
+    match /orgs/{o}/units/{u}/removalState/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/destructionRecords/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/legalHolds/{id} {
+      allow read, write: if false;
     }
 
     // Over-the-limit requests hold the worker's own hour numbers (a FERPA education record).

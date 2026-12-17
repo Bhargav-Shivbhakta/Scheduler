@@ -1,0 +1,55 @@
+import { analyzeCourse } from './analyze';
+import type { Analysis } from './analyze';
+import { analyzeRoster } from './analyze-roster';
+import { buildColumns } from './columns';
+import { findRefusal } from './refuse';
+import type { RefusalCategory } from './refuse';
+import { parseTable } from './table';
+import type { ImportKind, Issue, Mapping, Staged } from './types';
+
+export type Outcome =
+  | { readonly refused: RefusalCategory }
+  | {
+      readonly refused: null;
+      readonly staged: readonly Staged[];
+      readonly issues: Issue[];
+      readonly rows: number;
+      readonly merged: number;
+    };
+
+/**
+ * Parses a file and checks it. Any banned header or value rejects the WHOLE file (T-41); only
+ * the category is returned. Faculty IDs are matched in memory and dropped (I9-4).
+ */
+export async function analyzeBytes(
+  kind: ImportKind,
+  bytes: Uint8Array,
+  mapping: Mapping,
+  ctx: {
+    readonly orgId: string;
+    readonly domains: readonly string[];
+    /** Faculty ID to email from the faculty file of THIS request; never stored. */
+    readonly facultyEmails: ReadonlyMap<string, string>;
+  },
+): Promise<Outcome> {
+  const table = parseTable(bytes);
+  const columns = buildColumns(kind, table.headers, mapping);
+  const refused = findRefusal(kind, table.headers, table.rows, columns.byCol);
+  if (refused !== null) return { refused };
+  if (kind === 'roster') {
+    const r = analyzeRoster(table, columns, ctx.domains);
+    return { refused: null, staged: r.staged, issues: r.all, rows: table.rows.length, merged: 0 };
+  }
+  const a: Analysis = analyzeCourse(kind, table, {
+    columns,
+    facultyEmails: ctx.facultyEmails,
+    domains: ctx.domains,
+  });
+  return {
+    refused: null,
+    staged: a.staged,
+    issues: a.issues,
+    rows: table.rows.length,
+    merged: a.merged,
+  };
+}

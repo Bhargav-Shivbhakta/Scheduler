@@ -76,6 +76,9 @@ importers:
       '@scheduler/engine-identity':
         specifier: workspace:*
         version: link:../../engines/identity
+      '@scheduler/engine-import':
+        specifier: workspace:*
+        version: link:../../engines/import
       '@scheduler/engine-notifications':
         specifier: workspace:*
         version: link:../../engines/notifications
@@ -155,6 +158,8 @@ importers:
   engines/hours: {}
 
   engines/identity: {}
+
+  engines/import: {}
 
   engines/notifications: {}
 
