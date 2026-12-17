@@ -85,36 +85,36 @@ const eventLocked: Handler = async (s) => {
   );
 };
 
-/** A drop: eligible workers hear a slot reopened, the host gets a short notice, the dropper a receipt. */
-const slotReleased: Handler = async (s) => {
-  const slot = text(s.p['path']);
+/** A freed spot: eligible workers hear a slot reopened and the host gets a short notice (P-44). */
+async function reopen(s: Scope, slot: string): Promise<void> {
   const ref = parseEventPath(slot);
   const startsAt = await s.d.directory.startOf(s.orgId, ref.path);
+  const spec = { kind: 'slot_reopened' as const, eventId: s.eventId, unitId: ref.unitId, startsAt };
   await startFanOut(
     s.tx,
     s.orgId,
-    {
-      kind: 'slot_reopened',
-      eventId: s.eventId,
-      unitId: ref.unitId,
-      data: { path: slot },
-      startsAt,
-      audience: 'eligible',
-      target: slot,
-    },
+    { ...spec, data: { path: slot }, audience: 'eligible', target: slot },
     s.d,
   );
   await toHosts(s, 'host_slot_reopened', ref.path);
+}
+
+/** A drop: the spot reopens, and the dropper gets a receipt. */
+const slotReleased: Handler = async (s) => {
+  const slot = text(s.p['path']);
+  await reopen(s, slot);
   await toPerson(s, 'shift_released', { path: slot, item: 'dropped' }, slot);
 };
 
-const slotUnassigned: Handler = (s) =>
-  toPerson(
-    s,
-    'shift_released',
-    { path: text(s.p['path']), item: codeOf(s.p['reason']) },
-    text(s.p['path']),
-  );
+/** A spot freed by an admin change or removal: the person is told the fixed reason, the spot reopens. */
+const slotUnassigned: Handler = async (s) => {
+  const slot = text(s.p['path']);
+  await toPerson(s, 'shift_released', { path: slot, item: codeOf(s.p['reason']) }, slot);
+  await reopen(s, slot);
+};
+
+/** The reopened-slot alert for a spot an event change freed (`slot.reopened`, P-44). */
+const slotReopened: Handler = (s) => reopen(s, text(s.p['path']));
 const slotMoved: Handler = (s) =>
   toPerson(s, 'shift_changed', { path: text(s.p['path']) }, text(s.p['path']));
 
@@ -162,6 +162,7 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
   'event.cancelling': hostNotice('host_event_cancelled'),
   'slot.released': slotReleased,
   'slot.unassigned': slotUnassigned,
+  'slot.reopened': slotReopened,
   'slot.moved': slotMoved,
   'ledger.allocationChanged': allocationChanged,
   'ledger.restoreSkipped': review('review_restore_skipped'),

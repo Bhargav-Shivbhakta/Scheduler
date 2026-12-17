@@ -74,7 +74,8 @@ it('an admin release tells the person the fixed reason, or "other" for anything 
   );
   emit(w, 'slot.unassigned', { path: SLOT_PATH, personId: 'pw3' }, 'c');
   for (const id of ['a', 'b', 'c']) await consume(w, id);
-  expect(w.outbox().map((m) => m.data['item'])).toEqual(['time_conflict', 'other', 'other']);
+  const released = w.outbox().filter((m) => m.kind === 'shift_released');
+  expect(released.map((m) => m.data['item'])).toEqual(['time_conflict', 'other', 'other']);
 });
 
 it('allocation changes and review items go to the right people with IDs only', async () => {

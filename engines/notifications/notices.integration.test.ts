@@ -87,3 +87,30 @@ it('[R-NOT-023] a person who switched everything off still gets every required c
   expect(w.emails).toHaveLength(3);
   expect(w.emails.every((e) => e.to === 'worker.one@university.test')).toBe(true);
 });
+
+it('[R-NOT-023] a time or room change tells the hosts and the assigned workers only, required, with no name or hours in the preview, and re-offers each freed spot', async () => {
+  const w = worker();
+  w.workers = ['pw2', 'pw3'];
+  w.people.set('pw3', member());
+  const at = { path: SLOT_PATH, unitId: 'u1' };
+  emit(w, 'event.changed', { path: EVENT_PATH }, 'a');
+  emit(w, 'slot.moved', { ...at, personId: 'pw1' }, 'b');
+  emit(w, 'slot.unassigned', { ...at, personId: 'pw2', reason: 'time_conflict' }, 'c');
+  emit(w, 'slot.reopened', { ...at, path: `${EVENT_PATH}/slots/s2` }, 'd');
+  for (const id of ['a', 'b', 'c', 'd']) await consumeDomainEvent(deps(w), ORG, id);
+  const kinds = w.outbox().map((m) => `${m.kind}>${m.recipientId}`);
+  expect(kinds).toEqual(
+    expect.arrayContaining(['host_event_changed>ph1', 'shift_changed>pw1', 'shift_released>pw2']),
+  );
+  expect(kinds.filter((k) => k.startsWith('host_event_changed')).length).toBe(1);
+  await jobsOf(w).fanOut();
+  const reopened = w.outbox().filter((m) => m.kind === 'slot_reopened');
+  // One alert per freed spot and eligible worker.
+  expect(reopened.map((m) => m.recipientId).sort()).toEqual(['pw2', 'pw2', 'pw3', 'pw3']);
+  expect(reopened.every((m) => m.channels.length === 2)).toBe(true);
+  await jobsOf(w).send();
+  const notices = w.pushes.filter(
+    (p) => p.title === PERSONAL_TITLE || p.title === 'Your event changed',
+  );
+  expect(JSON.stringify(notices)).not.toMatch(/pw\d|minutes|hours/);
+});
