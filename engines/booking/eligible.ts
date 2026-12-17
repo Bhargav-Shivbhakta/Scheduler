@@ -31,7 +31,7 @@ export function readOnlyHours(r: EligibilityReader): HoursTx {
 }
 
 async function personFor(r: EligibilityReader, env: Env, pid: string): Promise<PersonState> {
-  const base = await loadBooking(r, env, pid);
+  const base = await loadBooking(r, env, pid, nowMs(r.now));
   const startsAt = requireInstant(env.slot.startsAt, 'slot start');
   const weekKey = viaRules(() =>
     weekKeyFor(startsAt, env.timeZone, env.orgPolicy.workweekStartDay),

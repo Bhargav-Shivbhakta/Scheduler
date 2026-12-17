@@ -10,10 +10,12 @@ import {
   slotsClaim,
   slotsClaimAny,
   eventAssignments,
+  eventHostSlots,
   unitDrops,
   slotsDrop,
   slotsHold,
 } from './booking-handlers';
+import { overcapCallables } from './overcap-callables';
 import { SWEEP_SCHEDULE, sweepStuckChanges } from './booking-sweeper';
 import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
 import { realSweepSource } from './sweep-source';
@@ -105,14 +107,15 @@ async function guardWith<T>(
     message: string;
     appCode?: string;
     reason?: string;
+    details?: Record<string, number | string>;
   },
   work: () => Promise<T>,
 ): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    const { code, message, appCode, reason } = map(error);
-    throw new HttpsError(code, message, { appCode, reason });
+    const { code, message, appCode, reason, details } = map(error);
+    throw new HttpsError(code, message, { appCode, reason, ...(details ? { details } : {}) });
   }
 }
 const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
@@ -150,6 +153,9 @@ export const slots = {
   assignments: onCall(options, (req) =>
     booking(() => eventAssignments(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
+  hostSlots: onCall(options, (req) =>
+    booking(() => eventHostSlots(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
   drops: onCall(options, (req) =>
     booking(() => unitDrops(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
@@ -180,6 +186,10 @@ export const bookingConsumer = onDocumentCreated(
 export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
+
+export const overcap = overcapCallables(options, booking, bookingRuntimes);
+
+export { sweepLapsedHoldsJob, sweepOverCapJob } from './overcap-jobs';
 
 // Notifications (T2-010): preferences, calendar feed, event consumer and the scheduled jobs.
 export * from './notifications-functions';

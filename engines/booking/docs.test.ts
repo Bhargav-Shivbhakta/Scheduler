@@ -23,7 +23,6 @@ describe('stored document parsers fail closed (1/3)', () => {
       assigneeId: null,
       hostIds: [],
       claimedAt: null,
-      holdBy: null,
     });
     expect(
       parseBooking(emptyBooking({ assignments: [booked], activeHold: { slotPath: 'p', until: 5 } }))
@@ -40,10 +39,12 @@ describe('stored document parsers fail closed (1/3)', () => {
       { ...slotDoc(), unitId: '' },
       { ...slotDoc(), startsAt: 'x' },
       { ...slotDoc(), locationIds: [1] },
-      { ...slotDoc(), holdUntil: 5 },
+      { ...slotDoc(), held: 'yes' },
       { ...slotDoc(), creditMinutes: Number.NaN },
       { ...slotDoc(), version: -1 },
       { ...slotDoc(), offeringId: undefined },
+      { ...slotDoc(), closeOutBlocked: undefined },
+      { ...slotDoc(), closeOutBlocked: 'no' },
     ])
       expect(() => parseSlot(bad)).toThrowError(
         expect.objectContaining({ code: 'RECORD_INVALID' }),
@@ -74,13 +75,11 @@ describe('stored document parsers fail closed (2/3)', () => {
       assigneeId: 'w1',
       hostIds: ['h1'],
       claimedAt: '2027-01-01T00:00:00.000Z',
-      holdBy: null,
     };
     expect(parseAssignment(ok)).toEqual(ok);
     for (const bad of [
       null,
       { ...ok, assigneeId: 5 },
-      { ...ok, holdBy: 5 },
       { ...ok, claimedAt: 'x' },
       { ...ok, hostIds: 'h1' },
     ])

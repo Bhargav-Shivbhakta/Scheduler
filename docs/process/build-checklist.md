@@ -50,3 +50,5 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Queries
 33. **A filter or list can reveal what a row would not.** Check that what a query selects on or filters by is allowed to be known by the caller: a list of "workers over the limit across all units" shows, by its membership alone, that a worker has hours elsewhere, even when every row shows only this unit's numbers. Select on this unit's own documents only. (T2-013 round 2, T-60)
+34. **A helper that rebuilds a list must keep everything its source deliberately keeps; test the composed path, not each helper alone.** (T2-008 round 4)
+35. **Before hiding a state from a role, list every way that role can observe it: fields, transitions, timing, absence.** (T2-008 round 5: a held slot was hidden in one field but a host could still read the public flag)

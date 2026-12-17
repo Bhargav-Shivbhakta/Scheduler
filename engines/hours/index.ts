@@ -8,6 +8,8 @@ export { allocationFor, setAllocation } from './allocation';
 export type { AllocationResult } from './allocation';
 export { lowerAllocationForApproval } from './approval';
 export type { ApprovalInput, ApprovalRefusal, ApprovalResult } from './approval';
+export { previewApproval } from './approval-preview';
+export type { ApprovalPreview } from './approval-preview';
 export { ledgerView } from './view';
 export { readOwnWeek, readUnitHours } from './reads';
 export type { OwnWeek, UnitHours, UnitHoursRow } from './reads';

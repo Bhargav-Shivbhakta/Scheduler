@@ -56,8 +56,9 @@ Every record lives under its organization. Records about a person's whole week (
 | `orgs/{o}/terms/{termId}`, `orgs/{o}/locations/{id}` | Terms, rooms | name, dates / code, name | Org admin, Import engine |
 | `orgs/{o}/units/{u}/offerings/{id}` | Offering | termId, subject, catalog, section, classNbr, component, hostIds\[\], pattern, locationId, enrollment, mode, noExams | Import engine |
 | `orgs/{o}/units/{u}/events/{e}` | Event | offeringId, hostIds\[\], kind, startsAt, endsAt, locationIds\[\], headcount, requestedExtraSlots, requiredSlots, shortNotice, status, lockAt, lockedAt, alertsSent\[\], version | Calendar engine |
-| `orgs/{o}/units/{u}/events/{e}/slots/{s}` | Slot, public part | state, unitId, eventId, offeringId, startsAt, endsAt, locationId, holdUntil, creditMinutes, version | Booking engine only |
-| `…/slots/{s}/private/assignment` | Who holds the slot | assigneeId, hostIds\[\], claimedAt, holdBy | Booking engine only |
+| `orgs/{o}/units/{u}/events/{e}/slots/{s}` | Slot, public part (members read it; the event's hosts do not, they use `slots.hostSlots`, which shows held as open, T-56) | state, unitId, eventId, offeringId, startsAt, endsAt, locationId, held, creditMinutes, version | Booking engine only |
+| `…/slots/{s}/private/assignment` | Who holds the slot | assigneeId, hostIds\[\], claimedAt | Booking engine only |
+| `…/slots/{s}/private/hold` | Who holds the slot and until when (server-only, T-53) | holderId, until, requestId | Booking engine only |
 | `orgs/{o}/units/{u}/drops/{id}` | Drop history | eventId, slotId, personId, at, late | Booking engine |
 | `orgs/{o}/units/{u}/checkins/{e}_{p}` | Check-in | personId, hostIds\[\], method, at, hostConfirmedAt | Attendance engine |
 | `orgs/{o}/units/{u}/surveys/{e}_{rater}_{ratee}` | Pending or done survey | kind, raterId, rateeId, status, dueAt, lastEventOfTerm | Feedback engine |
@@ -174,9 +175,9 @@ A busy block that overlaps a slot the worker already holds is saved with a warni
 
 **10. Over-20 request**
 
-1. A unit admin (department coordinator) opens the request, checks the ISA's actual timesheet outside the platform, and approves or declines with an optional note (`overcap.decide`).
-2. Approve: the coordinator must tick "Total hours this week, including other campus jobs, stay within 20". One transaction re-runs every claim check except the soft limit, assigns the slot, lowers the worker's grading allocation for that week so allocated + proctoring stays within the soft limit, records the decision with the approver and time, and notifies the ISA not to grade beyond the new allocation. Reasons are preset choices plus an optional 280-character note with the free-text checks; rejected text is never logged. Decline: the hold is released, the slot reopens and the ISA is notified.
-3. A request still pending at `expiresAt` is declined automatically by the Close out job, and the slot reopens.
+1. A unit admin (department coordinator) opens the request, checks the ISA's actual timesheet outside the platform, and approves or declines with a fixed reason code and no free text (`overcap.decide`).
+2. Approve: the coordinator must tick "Total hours this week, including other campus jobs, stay within 20". One transaction re-runs every claim check except the soft limit, assigns the slot, lowers the worker's grading allocation for that week so allocated + proctoring stays within the soft limit, records the decision with the approver and time, and notifies the ISA not to grade beyond the new allocation. Reasons are preset codes only; no free text is stored (T2-008, Legal pre-review). Decline: the hold is released, the slot reopens and the ISA is notified.
+3. A request still pending at `expiresAt` (the earlier of 24 hours after it was made and 24 hours before the slot starts, decision P-40) is marked `expired` by the 5-minute request job, and the slot reopens; no request is made when less than 60 minutes would remain.
 4. Requests, reasons and decisions are FERPA records: readable by the ISA and unit admins only, audited, never used in the Proctor Score.
 
 ## API contracts
@@ -206,7 +207,9 @@ The browser calls HTTPS callable Cloud Functions only, protected by App Check. E
 | `units.create` / `admins.appoint` | org\_admin | name / unitPath, personId | unit / membership |
 | `reports.coverage` / `.forecast` / `.hours` / `.overCap` / `.noExams` | unit\_admin; org\_admin for whole org | path, range or termId | data, or export as a short-lived signed URL |
 | `org.export` / `org.delete` | org\_admin, with platform confirmation | — | export file / deletion job |
-| overcap.decide | unit\_admin (department coordinator) | requestId, approve or decline, note? | request with decision; assignment if approved |
+| overcap.request / .confirm / .withdraw | worker (own request) | eventPath or requestPath, reason code, `textVersion`, exact `maxGradingMinutes` | request, slot held until `expiresAt` |
+| overcap.decide | unit\_admin (department coordinator), never the requester | requestPath, approve (with `coordinatorConfirmed`, `coordinator-v1`) or decline (fixed reason), expected version | request with decision; assignment if approved |
+| overcap.get / .list | the worker (own) or unit\_admin | requestPath or unitPath, page | request; every read writes a disclosure record |
 
 The calendar feed is a plain HTTPS endpoint, `/ics/{token}`; only a hash of the token is stored, and rotating it ends the old URL.
 

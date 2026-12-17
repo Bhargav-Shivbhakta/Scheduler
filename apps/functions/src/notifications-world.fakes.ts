@@ -15,6 +15,7 @@ const booking = (over: Record<string, unknown> = {}) => ({
   busyIntervals: [],
   enrolledOfferingIds: [],
   pendingSurveyCount: 0,
+  pending: [],
   activeHold: null,
   holdsDayKey: null,
   holdsToday: 0,
@@ -32,7 +33,7 @@ const slot = (n: number) => ({
   startsAt: iso(START),
   endsAt: iso(START + HOUR),
   locationIds: ['r1'],
-  holdUntil: null,
+  held: false,
   creditMinutes: 90,
   closeOutBlocked: false,
   version: n,
@@ -115,7 +116,7 @@ const lockedEvent = (db: MemoryFirestore): void => {
   });
   for (const n of [1, 2]) {
     db.seed(`${EVENT_PATH}/slots/s${n}`, slot(n));
-    const none = { assigneeId: null, hostIds: ['h1'], claimedAt: null, holdBy: null };
+    const none = { assigneeId: null, hostIds: ['h1'], claimedAt: null };
     db.seed(`${EVENT_PATH}/slots/s${n}/private/assignment`, none);
   }
 };

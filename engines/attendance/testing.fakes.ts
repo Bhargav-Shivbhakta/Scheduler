@@ -42,6 +42,7 @@ const bookedSlot = (n: number) => ({
 export const emptyBooking = (assignments: unknown[] = []) => ({
   assignments,
   busyIntervals: [],
+  pending: [],
   enrolledOfferingIds: [],
   pendingSurveyCount: 0,
   activeHold: null,
@@ -75,7 +76,7 @@ export function seedWorld(store: FakeStore, workers: string[]): void {
       startsAt: iso(START),
       endsAt: iso(END),
       locationIds: ['r1'],
-      holdUntil: null,
+      held: false,
       creditMinutes: 60,
       closeOutBlocked: false,
       version: 2,
@@ -87,7 +88,6 @@ export function seedWorld(store: FakeStore, workers: string[]): void {
       assigneeId: w,
       hostIds: ['h1'],
       claimedAt: iso(START - 86_400_000),
-      holdBy: null,
     });
     store.seed(bookingOf(w), emptyBooking([bookedSlot(n)]));
   });

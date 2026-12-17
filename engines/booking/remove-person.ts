@@ -1,9 +1,11 @@
+import { parseBooking } from './docs';
 import { invalidInput } from './errors';
 import { bookedOf, noticeOf } from './held';
 import { loadBooking, loadEnv } from './load';
-import { parsePersonPath, parseUnitPath } from './paths';
+import { bookingCollectionOf, parsePersonPath, parseUnitPath } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
-import { releaseAssignment } from './release';
+import { voidRequest } from './overcap/void';
+import { releaseAssignment } from './release-assignment';
 import { freedSlots, markFreed, planRemoval } from './removal-plan';
 import { withRetry } from './retry';
 import { announceShiftsReleased } from './shifts-released';
@@ -13,9 +15,33 @@ import { nowMs } from './validate';
 export interface RemovalOutcome {
   readonly released: number;
   readonly skipped: number;
+  /** Open requests ended as voided (R-HRS-058). */
+  readonly voided: number;
 }
 
 const SYSTEM = 'system';
+
+/** Request paths of the person's open requests in this unit, from their booking records. */
+async function requestsIn(scope: TxScope, orgId: string, pid: string, unitId: string) {
+  const records = await scope.tx.list<unknown>(bookingCollectionOf(orgId, pid));
+  const found = records.flatMap((r) => parseBooking(r.data).pending);
+  return [...new Set(found.filter((r) => r.unitId === unitId).map((r) => r.requestPath))];
+}
+
+/** Ends the person's open over-20 requests in the unit as voided; never a drop (R-HRS-058). */
+async function voidOpenRequests(
+  runtime: BookingRuntime,
+  orgId: string,
+  pid: string,
+  unitId: string,
+) {
+  const open = await withRetry(runtime, (scope) => requestsIn(scope, orgId, pid, unitId));
+  let voided = 0;
+  for (const path of open)
+    if (await withRetry(runtime, (scope) => voidRequest(scope, path, 'roster_removed')))
+      voided += 1;
+  return voided;
+}
 
 // @rule R-CLM-034, R-DRP-013
 async function releaseOne(
@@ -28,7 +54,7 @@ async function releaseOne(
   const now = nowMs(scope.now);
   const mine = env.assignment.assigneeId === pid && env.slot.state === 'assigned';
   if (!mine || now >= env.event.startsAt) return false;
-  const person = await loadBooking(scope.tx, env, pid);
+  const person = await loadBooking(scope.tx, env, pid, now);
   const noticeMinutes = noticeOf(bookedOf(person, slotPath), now);
   const request = {
     env,
@@ -81,5 +107,6 @@ export async function releaseAllForPerson(
       notice,
     );
   const skipped = planned.filter((p) => !p.released).length - released;
-  return { released, skipped };
+  const voided = await voidOpenRequests(runtime, orgId, pid, unit.unitId);
+  return { released, skipped, voided };
 }

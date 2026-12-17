@@ -26,7 +26,7 @@ it('[R-NOT-034] announces the term and the start of each released shift once, in
   await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
   await claimSlot(ctxOf('w1'), slotPath(1, 'e2'), w.runtime);
   const run = () => releaseAllForPerson(personOf('w1'), UNIT_PATH, w.runtime, notice);
-  expect(await run()).toEqual({ released: 2, skipped: 0 });
+  expect(await run()).toEqual({ released: 2, skipped: 0, voided: 0 });
   const [event] = shifts(w);
   expect(matchesCatalog('person.shiftsReleased', event?.['payload'])).toBe(true);
   expect(event?.['payload']).toMatchObject({
@@ -36,7 +36,7 @@ it('[R-NOT-034] announces the term and the start of each released shift once, in
     termId: 't1',
     startsAt: [iso(START), iso(START + 2 * DAY)],
   });
-  expect(await run()).toEqual({ released: 0, skipped: 0 });
+  expect(await run()).toEqual({ released: 0, skipped: 0, voided: 0 });
   expect(shifts(w)).toHaveLength(1);
 });
 
@@ -76,6 +76,7 @@ it('[R-NOT-039] a run that fails part-way and is retried still reports every pla
   expect(await releaseAllForPerson(personOf('w1'), UNIT_PATH, w.runtime, notice)).toEqual({
     released: 1,
     skipped: 0,
+    voided: 0,
   });
   expect(shifts(w)).toHaveLength(1);
   expect(shifts(w)[0]?.['payload']).toMatchObject({
@@ -93,6 +94,7 @@ it('[R-NOT-039] a planned shift that could not be freed (already checked in) is 
   expect(await releaseAllForPerson(personOf('w1'), UNIT_PATH, w.runtime, notice)).toEqual({
     released: 2,
     skipped: 1,
+    voided: 0,
   });
   expect(shifts(w)[0]?.['payload']).toMatchObject({ startsAt: [iso(START), iso(START + 3 * DAY)] });
 });

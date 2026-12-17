@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { EmailRequest, PushRequest } from '@scheduler/engine-notifications';
+import { holdEndedEvent } from '@scheduler/engine-booking';
 import { createAlertSource } from './notifications-alert-source';
 import { createAudiencePort } from './notifications-audience';
 import { createDirectoryPort, createRecipientPort } from './notifications-adapters';
@@ -7,7 +8,7 @@ import { createFactsPort } from './notifications-facts';
 import { alertsJob, notificationsConsumer, senderJob } from './notifications-handlers';
 import { makeRuntime } from './notifications-runtime.fakes';
 import { MemoryFirestore } from './memory-firestore.fakes';
-import { EVENT_PATH, HOUR, ORG, START, seedWorld } from './notifications-world.fakes';
+import { EVENT_PATH, HOUR, ORG, SLOT_PATH, START, seedWorld } from './notifications-world.fakes';
 
 type OutboxRow = { kind: string; recipientId: string; status: string };
 
@@ -139,4 +140,19 @@ it('[R-NOT-003] [R-CLM-001] a locked event opens its slots to eligible workers o
   expect(told(w, 'slots_open')).toEqual(['w1', 'w3']);
   expect(w.emails.every((e) => e.to !== 'h1@u.test' && e.to !== 'a1@u.test')).toBe(true);
   expect(w.pushes).toHaveLength(1);
+});
+
+// the event Booking builds when an over-20 hold ends, read by the real handler (R-NOT-040, T-63)
+it('[R-NOT-040] [R-HRS-029] a slot whose over-20 hold ended is re-offered to the eligible workers only, and no host or admin is told', async () => {
+  const w = world();
+  const event = holdEndedEvent(SLOT_PATH, 'withdrawn');
+  w.db.seed(`orgs/${ORG}/domainEvents/ev2`, { ...event, at: 'x' });
+  expect(await notificationsConsumer(ORG, 'ev2', w.rt)).toBe('applied');
+  await senderJob(w.rt);
+  w.state.clock += 30_000;
+  await senderJob(w.rt);
+  expect(told(w, 'slot_reopened')).toEqual(['w1', 'w3']);
+  expect(w.outbox().every((m) => !m.kind.startsWith('host_') && !m.kind.startsWith('admin_'))).toBe(
+    true,
+  );
 });

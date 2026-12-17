@@ -76,8 +76,8 @@ export interface OverCapRequestPage {
  * Where over-20 requests come from, shaped like T2-008's `listOverCapRequests(ctx, unitPath,
  * query, deps)`: the source checks the unit-admin role, logs its own disclosure naming the
  * workers returned, and returns a refusal instead of throwing so its audit entry commits.
- * TODO(T-60): when T2-008 merges, its builder binds this port to that function (rows mapped
- * from `RequestView`) and deletes `over-cap-source.ts`.
+ * `apps/functions` binds this port to Booking's `listOverCapRequests` (rows mapped from
+ * `RequestView`); Reporting reads no request document itself.
  */
 export interface OverCapRequestSource {
   list(
