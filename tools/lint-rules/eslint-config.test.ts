@@ -54,7 +54,7 @@ describe('ESLint import zones', () => {
   it('[R-CODE-006] rejects platform importing an engine and a pack importing the app', async () => {
     const eng = "import { describeEngine } from '../../engines/booking';\nvoid describeEngine;\n";
     expect(await ruleIds('platform/firebase/probe.ts', eng)).toContain(restricted);
-    const app = "import { App } from '../../apps/web/src/App';\nvoid App;\n";
+    const app = "import { App } from '../../apps/web/src/app/App';\nvoid App;\n";
     expect(await ruleIds('packs/proctoring/probe.ts', app)).toContain(restricted);
   });
 
