@@ -177,7 +177,7 @@ Add these rules (no existing rule changes meaning; R-ACC-010 stays):
 | R-ACC-034 | A worker role outside its window is absent at the exact instant in sign-in, claims and every function | P-49 (4) |
 | R-ACC-035 | The automatic close goes through Identity with `previousRoles` and releases slots that have not started | P-49 (4), T-62 |
 | R-ACC-036 | Nothing is deleted at expiry; reopening restores access only | P-49 (5) |
-| R-CLM-039 | A claim is refused when its credited window falls outside the access window | P-49 (4); TP-07, CEO to decide |
+| R-CLM-040 | A claim is refused when its credited window falls outside the access window | P-49 (4); TP-07, CEO to decide |
 | R-NOT-050 | The 7-day notice goes once per end date, at once when less than 7 days are left, and names no worker to coordinators | P-49 (4) |
 | R-ACC-037 | Temporary add needs the HR attestation; the worker answers the enrollment question before any claim; trial orgs refuse temporary access | L14-1, L14-2, L14-3 |
 | R-ACC-038 | 30-day records-only view after the end for a person with no other open membership | L14-4 |
@@ -199,7 +199,7 @@ Add these rules (no existing rule changes meaning; R-ACC-010 stays):
 4. `[R-ACC-033]` Extend clears the notice marker. Early end releases slots that have not started and keeps a slot that has started. A stale version conflicts. Reopen leaves released slots released.
 5. `[R-ACC-034]` A call at `endsAt − 1 ms` is accepted and one at `endsAt` is refused, before the job runs. A start in the future gives the not-registered reply with the same response as an unknown account (checklist 46).
 6. `[R-ACC-035]` The real Identity event is fed to Booking's real consumer (checklist 26), and the release is retried after a mid-run failure (checklist 31). A poisoned membership does not stop the rest of the run.
-7. `[R-CLM-039]` A credited end exactly at `endsAt` is allowed and 1 minute later is refused. This holds for over-20 approval and admin moves too.
+7. `[R-CLM-040]` A credited end exactly at `endsAt` is allowed and 1 minute later is refused. This holds for over-20 approval and admin moves too.
 8. `[R-NOT-050]` / `[R-NOT-051]` One notice per end date, an immediate notice when under 7 days are left, the DST days, and coordinator text with no name. After the end, devices and the feed are revoked only when no membership is left.
 9. `[R-ACC-036]` After expiry, hours, attendance and audit records are all still present, and summaries still list the worked periods.
 10. `[R-ACC-037]` A claim before the enrollment answer gives `ENROLLMENT_UNANSWERED`; only yes/no matches are stored; the coordinator's read has no enrollment field; in a trial org, add, extend, end-early and reopen give `NOT_AUTHORIZED`.

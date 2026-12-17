@@ -189,8 +189,8 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 - **Retire:**
   - R-CHK-001 and R-CHK-002, superseded by R-CHK-030 (P-56)
   - R-CHK-015, superseded by R-CHK-033 (P-56 (4), P-57)
-  - R-EXM-025, superseded by R-EXM-040 (the lifecycle gains `unconfirmed`)
-  - R-HRS-016, superseded by R-HRS-067 (P-52)
+  - R-EXM-025, superseded by R-EXM-041 (the lifecycle gains `unconfirmed`)
+  - R-HRS-016, superseded by R-HRS-070 (P-52)
 - **Add:**
   - R-CHK-030: window from start − 15 to min(start + 10, end), server-enforced (P-56)
   - R-CHK-031: one extension to min(start + 20, end), host only, while open (P-56)
@@ -203,11 +203,11 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
   - R-CHK-038: walk-in eligibility at request and approval; a refusal is generic to the host and the coordinator is told (P-59)
   - R-CHK-039: coordinator decision within 24 h by a non-party; hours move only on approval; the original's no-check-in only if the coordinator agrees (P-59)
   - R-CHK-040: `checkInClosesAt` is required on every slot (checklist 24)
-  - R-HRS-067: ledger work equals the sum of counted (not excluded) entries (P-52)
-  - R-HRS-068: exclude at once; include on correction even over the limits, flagged, coordinator told, no over-20 flow (P-52)
+  - R-HRS-070: ledger work equals the sum of counted (not excluded) entries (P-52)
+  - R-HRS-071: exclude at once; include on correction even over the limits, flagged, coordinator told, no over-20 flow (P-52)
   - R-HRS-069: exclude and include never change allocations or approval reductions (P-52)
   - R-HRS-070: a substitution moves minutes in one transaction (P-59)
-  - R-EXM-040: lifecycle with `unconfirmed`
+  - R-EXM-041: lifecycle with `unconfirmed`
   - R-RPT-021: no-show rows 0 minutes and outside subtotals, restored on correction (P-52)
   - R-RPT-022: labels for not run, substitute pending and covered (P-57, P-59)
   - R-RPT-023: no report or CSV shows `late`, except `admin.summary.afterStart` on the exam row of the unit's own weekly summary; no count, filter or history (P-55 (5), P-66 (2))
@@ -228,9 +228,9 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 6. `[R-CHK-036]`/`[R-NOT-048]` Undo at 11.999 s accepted and at 12 s refused; other host refused; restores across close (back to `no_show` and excluded); reopens a moot contest; worker notice never sent after an undo, sent once without one.
 7. `[R-CHK-037..039]`/`[R-CHK-043]`/`[R-HRS-070]` Request with an extra `redId` or `method` key refused; each eligibility failure (enrolled, hours, conflict, cap, access ended) refused with the generic host sentence and a coordinator item, and no reason field leaves the server; the 11th search for an event gives `RATE_LIMITED`; missing `originalAbsent` gives `RECORD_INVALID`; decline leaves "Walk-in not approved" in the walk-in's `myRecords`; approve with both `originalAbsent` values; decline; expiry; decider who is a party refused; a correction on a substituted record credits both.
 8. `[R-CHK-040]` A slot without `checkInClosesAt` is rejected; migration fills it.
-9. `[R-HRS-067..069]`/`[R-NOT-049]` Exclude and include idempotent; include over soft and over hard flags and notifies the coordinator (payload with no other-unit fields) and the worker; allocation and approval reductions untouched; all three orders of stacked exclude, include and move (checklist 11).
+9. `[R-HRS-070..069]`/`[R-NOT-049]` Exclude and include idempotent; include over soft and over hard flags and notifies the coordinator (payload with no other-unit fields) and the worker; allocation and approval reductions untouched; all three orders of stacked exclude, include and move (checklist 11).
 10. `[R-RPT-021..023]` Summary rows and subtotals for every status, CSV the same, `late` absent from every payload.
-11. `[R-EXM-040]` Every new transition, and refusal of changes, drops and cancels on `unconfirmed`.
+11. `[R-EXM-041]` Every new transition, and refusal of changes, drops and cancels on `unconfirmed`.
 12. A poisoned row in the close-out and opening jobs does not stop the rest (checklist 25). Consumers are fed events from the real emitters (checklist 26).
 
 ## Legal required changes (folded)
