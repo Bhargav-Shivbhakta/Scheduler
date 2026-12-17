@@ -67,6 +67,9 @@ jobs:
   # The 60-worker emulator race (~12 min): main, nightly, and PRs touching booking, hours, rules or platform/firebase.
   load-race:
     runs-on: ubuntu-latest
+    outputs:
+      # 'true' or 'false' on pull requests; empty on other events.
+      run: ${{ steps.scope.outputs.run }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -178,7 +181,7 @@ jobs:
 
   # Rule Inspector with every test report merged: every tagged test must have run and passed.
   rule-inspector:
-    needs: [check, rules-tests, a11y]
+    needs: [check, rules-tests, a11y, load-race]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -197,10 +200,22 @@ jobs:
           pattern: reports-*
           path: reports
           merge-multiple: true
-      - run: >
-          pnpm exec tsx tools/rule-inspector/cli.ts
-          --results reports/vitest.json --results reports/vitest-rules.json
-          --results reports/playwright.json --require-run --report
+      # T-40: on a pull request whose load-race job was skipped, load-race tests may not run, so
+      # they are excused by glob. Main, nightly and PRs that ran load-race pass the load report.
+      # If the scope output is missing, the load report is required (fail closed).
+      - name: Run Rule Inspector
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LOAD_RACE_RUN: ${{ needs.load-race.outputs.run }}
+        run: |
+          args=(--results reports/vitest.json --results reports/vitest-rules.json
+            --results reports/playwright.json --require-run --report)
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$LOAD_RACE_RUN" = "false" ]; then
+            args+=(--allow-not-run-glob '**/*.emulator.load.test.ts')
+          else
+            args+=(--results reports/vitest-load.json)
+          fi
+          pnpm exec tsx tools/rule-inspector/cli.ts "${args[@]}"
       - uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
           name: rule-report
