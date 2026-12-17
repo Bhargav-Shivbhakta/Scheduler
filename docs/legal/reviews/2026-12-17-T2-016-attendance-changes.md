@@ -92,3 +92,80 @@ The T2-016 section matches the build, apart from these four edits:
 
 34 CFR 99.3, 99.10, 99.20, 99.21; 29 CFR 785.11–785.13; HEERA (Gov. Code §3560 ff.), as cited
 in the pre-review. Not re-checked on the web today.
+
+## 8. Round 2 re-check — HEAD `63575e7`, decision T-81
+
+I read the code and copy only, as asked. I did not run `pnpm check`; the verifier runs it.
+
+**Round-2 verdict: no High open.** M1, M2 and M3 are closed. M4 is closed for "Needs
+attention" but leaves a copy problem (R2-5). Before testers are invited, R2-3 and R2-5 must be
+fixed, along with the copy below.
+
+| Item | Result |
+| --- | --- |
+| M1, undone Mark present | **Closed.** `undo-run.ts` `rederiveHostRun` clears `firstHostConfirmAt`, or moves it to the earliest confirmation still standing, while the window is open. After the close, the undo target follows `checkInRan`. |
+| M2, substituted original | **Closed.** The A-1 no-show event is gone for this case, so the original is no longer offered a route that fails. `walkIns.amend` (R-CHK-049) lets a non-party coordinator reverse "absent" once, within 21 days, with a fixed reason. It is audited and the original is told. |
+| M3, late correction | **Closed**, at 7 days. `late_rejected` is sent on a rejection. The request has a decide-by date and uses the no-show contest's reminders, escalation and overdue notice. |
+| M4, own record | **Closed.** `readOwnWalkIns` gives the walk-in "Walk-in not approved", with 0 minutes and the HR-timesheet line. |
+| L1, L2 | **Closed.** The week is shown as its Monday, and the label reads "Confirmed by department coordinator". |
+
+**R2-1 (asked (1)): a 7-day decide-by is not a High, and Legal accepts it.** 34 CFR 99.20(b)
+asks for a decision within a reasonable time, and a shorter deadline for the coordinator only
+helps the ISA. What matters is that nothing is decided automatically when the deadline passes.
+The request goes overdue and escalates, and the record stays unchanged, as with a no-show
+contest. The ISA's own 21 days to ask are unchanged. The one risk is more overdue escalations
+for the coordinator, which is an operational matter, not a legal one.
+
+**R2-2 (asked (2)): `walkin_original_absent`, final wording (replaces the T-81 draft).** The
+draft does not say what the record now shows, or who can change it. Final:
+
+> "Your department coordinator recorded that another ISA covered your shift for {course} {exam}
+> on {date} and that you weren't there, so your record shows "No check-in recorded". If you were
+> there, tell your department coordinator within 21 days. They can change your record."
+
+**R2-3 (asked (3)): the `late_rejected` wording is confirmed as built. Fail-closed is NOT built
+(Medium, trial).** `notifications-facts-checkin.ts` always fills the hard-coded
+`PRIVACY_CONTACT = 'the privacy contact named in the privacy notice'`, and there is no "unset"
+path. Required:
+
+1. Read the contact from the same deployment setting that `apps/web/src/production-gate.ts`
+   checks.
+2. If that setting is unset, blank or a placeholder, `checkinSlots` must throw for
+   `late_rejected`. The message then stays queued and retries; it is not dropped, and it is not
+   sent with the placeholder. An ops alert is raised.
+3. Add a tagged test (R-CHK-041).
+
+The CEO supplies the contact before testers are invited.
+
+**R2-4 (asked (4)): amend restores only the original's record, and the hours stay with the
+walk-in. Accepted.** The app is not a timesheet (L16-8). Pay for anyone who really worked
+follows the HR timesheet, and the original's record no longer shows them as missing. Crediting
+both people (`#orig`) can stay designed for now. **Low:** after an amend, the original gets
+`walkin_covered_original`, which ends "Nothing else changes". That can mislead someone who
+worked. Use a new kind, `walkin_amended_original`:
+
+> "Your record for {course} {exam} on {date} now shows that another ISA covered your shift, not
+> that you were missing. {productCap} isn't your timesheet: record the time you actually worked
+> on your HR timesheet."
+
+**R2-5 (asked (5)): confirmed, no notice mentions "Needs attention". But the replacement copy
+is wrong (Medium, trial).** All three notices go to unit admins, who are the department
+coordinators ("Department admin" in the role labels). Two of them tell the coordinators to
+contact themselves. `checkin_not_run_admin` also promises that "your department admin will be
+told", and nothing tells anyone. Exact replacements:
+
+- `checkin_not_run_admin`: "Check-in didn't run for {course} {exam} in {unit}. Nobody is
+  recorded as missing. The professor can confirm until {confirmBy}; after that, you can confirm
+  who was there."
+- `walkin_refused_coordinator`: "A walk-in in {unit} couldn't be recorded. Nothing has changed
+  on anyone's record."
+- `review_correction_over_limit`: "Minutes were added back after a correction, and one ISA's
+  week in {unit} is now over the weekly limit. The ISA has been told. Nothing else changes
+  automatically."
+
+When T2-015 builds Needs attention, Legal reviews these three notices again.
+
+Labour packet: the section 5 edits still stand. In edit 2, keep "the ISA is told the outcome
+either way"; it is now true. In edit 4, replace "and they can ask for a correction" with "and,
+if they were there, the coordinator can change the record within 21 days". The walk-in's
+record line can now stay.
