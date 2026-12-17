@@ -54,7 +54,6 @@ async function inOtherTerm(env: RemovalEnv, key: string): Promise<boolean> {
  * any other role in the unit, or are on another running term's roster: their record just leaves
  * this term's list and the skip is counted. Returns the closed person's ID, or null.
  */
-// @rule R-ACC-011
 async function removeOne(
   env: RemovalEnv,
   key: string,

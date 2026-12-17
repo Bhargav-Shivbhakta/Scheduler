@@ -79,7 +79,6 @@ export interface SweepOptions {
  * hold applies; finished jobs whose file is still there get it deleted; stuck commits are only
  * counted, because finishing one needs an admin (I9-5).
  */
-// @rule R-PRV-010
 export async function sweepImports(
   deps: ImportDeps,
   query: JobQuery,

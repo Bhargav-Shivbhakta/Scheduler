@@ -46,6 +46,23 @@ interface Instructor {
   readonly issue: Issue | null;
 }
 
+function checked(
+  raw: string,
+  name: string | null,
+  r: SheetRow,
+  at: number,
+  ctx: CourseContext,
+): Instructor {
+  const c = checkEmail(raw, ctx.domains);
+  if (c.result === 'ok') return { email: c.email, name, issue: null };
+  const col = letter(ctx, 'instructorEmail') ?? letter(ctx, 'facultyId');
+  return {
+    email: null,
+    name,
+    issue: rowIssue('EMAIL_DOMAIN', r, at, col, ['assign_instructor', 'skip_row']),
+  };
+}
+
 /** Matches the instructor in memory; the faculty ID is never kept or echoed (R-IMP-010/011). */
 // @rule R-IMP-010
 // @rule R-IMP-011
@@ -53,18 +70,9 @@ function instructorOf(r: SheetRow, at: number, ctx: CourseContext): Instructor {
   const name = cell(r, ctx, 'instructorName') || null;
   const given = cell(r, ctx, 'instructorEmail');
   const id = cleanId(cell(r, ctx, 'facultyId'));
-  if (given !== '') {
-    const c = checkEmail(given, ctx.domains);
-    if (c.result === 'ok') return { email: c.email, name, issue: null };
-    const col = letter(ctx, 'instructorEmail');
-    return {
-      email: null,
-      name,
-      issue: rowIssue('EMAIL_DOMAIN', r, at, col, ['assign_instructor', 'skip_row']),
-    };
-  }
+  if (given !== '') return checked(given, name, r, at, ctx);
   const matched = id === '' ? undefined : ctx.facultyEmails.get(id);
-  if (matched !== undefined) return { email: matched, name, issue: null };
+  if (matched !== undefined) return checked(matched, name, r, at, ctx);
   if (id === '' && name === null) return { email: null, name, issue: null };
   const col = letter(ctx, 'facultyId') ?? letter(ctx, 'instructorName');
   const open = makeIssue({

@@ -29,7 +29,6 @@ const isZip = (b: Uint8Array): boolean => b.length > 3 && b[0] === 0x50 && b[1] 
 
 /** Parses an uploaded CSV or XLSX into text cells (R-IMP-001, R-IMP-014). */
 // @rule R-IMP-001
-// @rule R-IMP-014
 export function parseTable(bytes: Uint8Array): Table {
   if (bytes.length < 1) throw new ImportError('BAD_FILE', 'The file is empty.');
   if (bytes.length > MAX_FILE_BYTES)

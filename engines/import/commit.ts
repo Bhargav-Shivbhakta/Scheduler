@@ -48,7 +48,6 @@ export function needsSecondConfirmation(job: JobDoc): boolean {
 }
 
 /** The two typed confirmations a roster commit needs before anyone loses access (I9-1). */
-// @rule R-ACC-011
 export function requireRemovalConfirmation(job: JobDoc, input: CommitInput): void {
   const n = job.removalKeys.length;
   if (n === 0) return;

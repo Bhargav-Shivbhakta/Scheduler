@@ -66,7 +66,6 @@ async function writeReinstated(
  * Undo for a roster removal, within the term, with the fixed reason `roster_error` (I9-2).
  * Access returns through Identity; released slots are NOT restored (the screen says so).
  */
-// @rule R-ACC-011
 export async function reinstateWorker(
   ctx: Ctx,
   raw: unknown,

@@ -18,7 +18,6 @@ export interface SourceDoc {
  * people recorded as coming from a roster for THIS term are ever candidates (I9-1): admins,
  * hosts and other terms are never listed.
  */
-// @rule R-ACC-011
 export async function planRemovals(
   s: ImportScope,
   at: { orgId: string; unitId: string; termId: string },

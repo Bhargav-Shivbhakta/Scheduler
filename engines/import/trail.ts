@@ -60,7 +60,6 @@ export interface Entry {
 }
 
 /** One audit entry per 10 people (the audit engine's limit), plus one when there are none. */
-// @rule R-IMP-017
 export async function audit(s: ImportScope, orgId: string, e: Entry): Promise<void> {
   const people = e.subjectIds ?? [];
   const pages = Math.max(1, Math.ceil(people.length / SUBJECTS_PER_ENTRY));

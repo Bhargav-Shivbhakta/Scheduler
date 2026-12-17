@@ -9,7 +9,6 @@ export type DestroyReason = 'refused' | 'committed' | 'abandoned';
  * goes first (removing a missing file is harmless); the record and the cleared `fileRef` follow
  * in one transaction, so a crash in between is finished by the sweep.
  */
-// @rule R-IMP-014
 export async function destroyFile(
   deps: ImportDeps,
   orgId: string,

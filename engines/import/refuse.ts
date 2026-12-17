@@ -57,6 +57,8 @@ const STUDENT_LEVEL = new Set([
   'studentlastname',
 ]);
 
+const isGpa = (w: string): boolean => w === 'gpa' || w.endsWith('gpa') || w.startsWith('gpa');
+
 const words = (header: string): string[] =>
   header
     .toLowerCase()
@@ -66,6 +68,7 @@ const words = (header: string): string[] =>
 function isImmigration(header: string, n: string): boolean {
   return (
     IMMIGRATION_PARTS.some((p) => n.includes(p)) ||
+    IMMIGRATION_WORDS.has(n) ||
     words(header).some((w) => IMMIGRATION_WORDS.has(w))
   );
 }
@@ -76,7 +79,8 @@ export function refusedHeader(kind: ImportKind, header: string): RefusalCategory
   const n = normalize(header);
   if (isImmigration(header, n)) return 'immigration';
   if (STUDENT_ID.has(n)) return 'student_id';
-  if (n.includes('gpa') || n === 'grade' || n === 'grades' || n === 'finalgrade') return 'grades';
+  if (words(header).some(isGpa) || n === 'grade' || n === 'grades' || n === 'finalgrade')
+    return 'grades';
   if (DEMOGRAPHIC.has(n)) return 'demographic';
   if (kind === 'roster' && ACADEMIC.has(n)) return 'academic_record';
   if (kind !== 'roster' && STUDENT_LEVEL.has(n)) return 'student_level';
