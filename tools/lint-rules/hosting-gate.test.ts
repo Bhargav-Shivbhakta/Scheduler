@@ -50,6 +50,8 @@ it('[R-SEC-060] the plain-deploy pattern catches the usual spellings', () => {
     'firebase deploy',
     'npx firebase deploy --only hosting',
     'npx --yes firebase-tools@13.29.1 deploy',
+    'npx firebase-tools@latest deploy',
+    'npx firebase-tools@^13 deploy --only hosting',
   ])
     expect(cmd).toMatch(PLAIN_DEPLOY);
   expect('firebase-tools@13.29.1 hosting:channel:deploy x').not.toMatch(PLAIN_DEPLOY);
