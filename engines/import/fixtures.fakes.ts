@@ -21,38 +21,43 @@ function crc(buf: Uint8Array): number {
   return ~c >>> 0;
 }
 
-function zip(parts: Record<string, string>, method = 8): Uint8Array {
+function entry(name: string, text: string, method: number, offset: number) {
   const enc = new TextEncoder();
+  const raw = enc.encode(text);
+  const data = method === 8 ? deflateRawSync(raw) : raw;
+  const nameBytes = enc.encode(name);
+  const local = new Uint8Array(30 + nameBytes.length + data.length);
+  const v = new DataView(local.buffer);
+  v.setUint32(0, 0x04034b50, true);
+  v.setUint16(8, method, true);
+  v.setUint32(14, crc(raw), true);
+  v.setUint32(18, data.length, true);
+  v.setUint32(22, raw.length, true);
+  v.setUint16(26, nameBytes.length, true);
+  local.set(nameBytes, 30);
+  local.set(data, 30 + nameBytes.length);
+  const dir = new Uint8Array(46 + nameBytes.length);
+  const d = new DataView(dir.buffer);
+  d.setUint32(0, 0x02014b50, true);
+  d.setUint16(10, method, true);
+  d.setUint32(16, crc(raw), true);
+  d.setUint32(20, data.length, true);
+  d.setUint32(24, raw.length, true);
+  d.setUint16(28, nameBytes.length, true);
+  d.setUint32(42, offset, true);
+  dir.set(nameBytes, 46);
+  return { local, dir };
+}
+
+function zip(parts: Record<string, string>, method = 8): Uint8Array {
   const locals: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const [name, text] of Object.entries(parts)) {
-    const raw = enc.encode(text);
-    const data = method === 8 ? deflateRawSync(raw) : raw;
-    const nameBytes = enc.encode(name);
-    const local = new Uint8Array(30 + nameBytes.length + data.length);
-    const v = new DataView(local.buffer);
-    v.setUint32(0, 0x04034b50, true);
-    v.setUint16(8, method, true);
-    v.setUint32(14, crc(raw), true);
-    v.setUint32(18, data.length, true);
-    v.setUint32(22, raw.length, true);
-    v.setUint16(26, nameBytes.length, true);
-    local.set(nameBytes, 30);
-    local.set(data, 30 + nameBytes.length);
-    const dir = new Uint8Array(46 + nameBytes.length);
-    const d = new DataView(dir.buffer);
-    d.setUint32(0, 0x02014b50, true);
-    d.setUint16(10, method, true);
-    d.setUint32(16, crc(raw), true);
-    d.setUint32(20, data.length, true);
-    d.setUint32(24, raw.length, true);
-    d.setUint16(28, nameBytes.length, true);
-    d.setUint32(42, offset, true);
-    dir.set(nameBytes, 46);
-    locals.push(local);
-    central.push(dir);
-    offset += local.length;
+    const e = entry(name, text, method, offset);
+    locals.push(e.local);
+    central.push(e.dir);
+    offset += e.local.length;
   }
   const size = central.reduce((n, c) => n + c.length, 0);
   const end = new Uint8Array(22);
@@ -139,4 +144,10 @@ export function put(files: FakeFiles, bytes: Uint8Array, name = 'f1'): string {
   const ref = `orgs/${ORG}/imports/${UNIT}/${name}`;
   files.files.set(ref, bytes);
   return ref;
+}
+
+/** The value, or a failed test when it is missing (replaces a non-null assertion). */
+export function must<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) throw new Error('expected a value');
+  return value;
 }
