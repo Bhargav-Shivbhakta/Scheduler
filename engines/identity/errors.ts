@@ -1,5 +1,5 @@
 export type IdentityErrorCode =
-  'NOT_AUTHORIZED' | 'INVALID_INPUT' | 'SESSION_EXPIRED' | 'MFA_REQUIRED';
+  'NOT_AUTHORIZED' | 'INVALID_INPUT' | 'SESSION_EXPIRED' | 'MFA_REQUIRED' | 'TRIAL_NOTICE_REQUIRED';
 
 /** Typed error; the message is a plain sentence and never contains tokens or secrets. */
 export class IdentityError extends Error {
@@ -30,4 +30,11 @@ export function sessionExpired(): IdentityError {
 
 export function mfaRequired(): IdentityError {
   return new IdentityError('MFA_REQUIRED', 'Sign in with a second factor to use admin features.');
+}
+
+export function trialNoticeRequired(): IdentityError {
+  return new IdentityError(
+    'TRIAL_NOTICE_REQUIRED',
+    'Please read and agree to the trial notice first.',
+  );
 }

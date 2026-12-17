@@ -1,4 +1,5 @@
 import { invalidInput } from './errors';
+import { requireNotOwnerRole } from './trial-owner';
 import { membershipChangedEvent } from './membership-event';
 import { emailIndexPath, membershipPath, orgPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
@@ -94,6 +95,7 @@ export async function ensureRole(
 ): Promise<UnitRole[] | null> {
   const current = await deps.tx.get<MembershipDoc>(path);
   if (current?.active && current.roles.includes(role)) return null;
+  await requireNotOwnerRole(deps, who.orgId, who.pid, role);
   const at = deps.now().toISOString();
   const roles = [...new Set([...(current?.active ? current.roles : []), role])];
   deps.tx.set(path, {

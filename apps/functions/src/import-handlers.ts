@@ -11,8 +11,8 @@ import {
   startImport,
 } from '@scheduler/engine-import';
 import type { ImportDeps } from '@scheduler/engine-import';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
-import type { Ctx } from '@scheduler/engine-identity';
+import { refuseInTrial, resolveSessionChecked } from '@scheduler/engine-identity';
+import type { Ctx, OrgDoc } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
 import type { Runtime } from './identity-handlers';
 
@@ -49,8 +49,14 @@ export interface ImportRuntimes {
 }
 
 /** Who is calling, resolved in its own transaction. */
+// @rule R-IMP-030
 function session(rawToken: unknown, rt: ImportRuntimes): Promise<Ctx> {
-  return rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+  return rt.identity.transact(async (deps) => {
+    const ctx = await resolveSessionChecked(rawToken, deps);
+    // Imports are never available in a trial org, and no file is read (T2-017, R-IMP-030).
+    refuseInTrial(await deps.tx.get<OrgDoc>(`orgs/${ctx.orgId}`), 'imports');
+    return ctx;
+  });
 }
 
 /** The request must be an object with exactly the allowed keys; the engine checks the values. */

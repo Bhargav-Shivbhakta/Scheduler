@@ -28,39 +28,50 @@ it('never uses "submit" or "OK" as a button label', () => {
   }
 });
 
+/** The only placeholders a string may hold; each is filled by `fmt` or by the screen. */
+const KNOWN_PLACEHOLDERS = new Set([
+  'title',
+  'when',
+  'n',
+  'time',
+  'reason',
+  'total',
+  'allocated',
+  'proctoring',
+  'limit',
+  'max',
+  'unit',
+  'week',
+  'date',
+  'day',
+  'start',
+  'end',
+  'operator',
+  'university',
+  'privacyContact',
+  'building',
+  'exam',
+  'what',
+  'place',
+  'course',
+  'grading',
+  'confirmBy',
+  'contestBy',
+  'product',
+  'OPERATOR_NAME',
+  'PRIVACY_CONTACT',
+  'trialEndDate',
+  'TRIAL_END_DATE',
+  'backupDays',
+  'email',
+  'link',
+  'minutes',
+]);
+
 it('uses only known placeholders', () => {
-  const known = new Set([
-    'title',
-    'when',
-    'n',
-    'time',
-    'reason',
-    'total',
-    'allocated',
-    'proctoring',
-    'limit',
-    'max',
-    'unit',
-    'week',
-    'date',
-    'day',
-    'start',
-    'end',
-    'operator',
-    'university',
-    'privacyContact',
-    'building',
-    'exam',
-    'what',
-    'place',
-    'course',
-    'grading',
-    'confirmBy',
-    'contestBy',
-  ]);
   for (const [path, text] of all) {
     for (const m of text.matchAll(/\{(\w+)\}/g))
-      expect(known.has(m[1] ?? ''), `${path} ${m[0]}`).toBe(true);
+      expect(KNOWN_PLACEHOLDERS.has(m[1] ?? ''), `${path} ${m[0]}`).toBe(true);
   }
 });
 
@@ -88,6 +99,7 @@ it('keeps a missing placeholder visible', () => {
   expect(fmt('a {x} b {y}', { x: 1 })).toBe('a 1 b {y}');
 });
 
+// The Legal-approved trial notice (S.trial) says in so many words that none of this is stored.
 it('never claims that a worker name, ID or grade is stored or shown', () => {
-  expect(JSON.stringify(S)).not.toMatch(/student name|visa|immigration/i);
+  expect(JSON.stringify({ ...S, trial: undefined })).not.toMatch(/student name|visa|immigration/i);
 });

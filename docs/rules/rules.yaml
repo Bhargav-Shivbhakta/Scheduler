@@ -4672,3 +4672,107 @@
   verify_by: [unit, integration]
   severity: critical
   status: implemented
+- id: R-SEC-063
+  rule: "Email-link sign-in links are sent only to an address that is exactly @sdsu.edu on the trial tenant and on the org's allow-list (checked by HMAC in beforeEmailSent, before any email goes out); an unlisted SDSU address gets the same screen as a listed one and no email."
+  source: "system-design-pack.md#security-rules"
+  decision: P-65
+  design: ["beforeEmailSent checkEmailSend", "normalizeSdsuEmail"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-SEC-064
+  rule: "A trial sign-in link expires exactly 60 minutes after the latest send (measured in UTC, enforced by the server), and sends are limited to 3 per 15 minutes and 10 per day per address and 50 per day per tenant; password sign-in is refused."
+  source: "system-design-pack.md#security-rules"
+  decision: T-70
+  design: ["beforeTrialSignIn", "addressWait", "linkExpired"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-SEC-065
+  rule: "Microsoft sign-in is accepted only when the org records a written SDSU IT approval row and the token's tid equals the SDSU tenant ID the server holds; the client parameter is never trusted."
+  source: "system-design-pack.md#security-rules"
+  decision: T-71
+  design: ["beforeTrialSignIn requireMicrosoft"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-SEC-066
+  rule: "Every predeploy of every Firebase config (functions, Firestore, storage, hosting) runs the target guard first: a deploy to any project but the staging project must pass the production release gate, and the staging workflow can only name the staging project and never deploys hosting."
+  source: "system-design-pack.md#security-rules"
+  decision: T-68
+  design: ["tools/deploy/require-target.mjs", "deploy-staging.yml"]
+  verify_by: [integration, lint]
+  severity: critical
+  status: implemented
+- id: R-SEC-067
+  rule: "The staging back end is deployed with Workload Identity Federation: no key file, no token and no secret in the workflow, and the id-token permission only on the deploy job."
+  source: "system-design-pack.md#security-rules"
+  decision: T-68
+  design: ["deploy-staging.yml"]
+  verify_by: [integration, lint]
+  severity: critical
+  status: implemented
+- id: R-ACC-020
+  rule: "In a trial org every callable except trial.acknowledge, devices.unregister and ping refuses until the person has acknowledged the current notice version, and a trial org's sessions end at trialEndsAt; acknowledging twice writes one audit entry."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["resolveSession requireTrialNotice", "acknowledgeTrialNotice"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-021
+  rule: "Tester admin is owner-only (second factor at most 1 hour old), trial-org-only, @sdsu.edu only, at most 10 testers, requires the consent date, refuses the trial gate until it holds, and the owner's own address can only ever be a worker in any org; every change is audited."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: P-67
+  design: ["addTester", "removeTester", "setGateDate", "requireNotOwnerRole"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-022
+  rule: "An invite not agreed to within 14 days is removed and erased automatically, and a tester who leaves early has their person record, email index, tokens and devices erased within 7 days, with a destruction record of counts only."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["lapsedInvites", "removeTester erase queue"]
+  verify_by: [integration]
+  severity: critical
+  status: designed
+- id: R-PRV-032
+  rule: "A trial org signs in without a data agreement only on staging (runtime, project list and system/environment all say staging), never in production, with trialEndsAt required and at most 120 days out, with surveys, scores and over-20 requests off, and only once the trial gate holds."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: P-65
+  design: ["requireTrialSignIn", "trialGateMissing", "refuseInTrial"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-PRV-033
+  rule: "The trial purge refuses without the exact confirmation, in production or under a legal hold, deletes the whole trial org in pages of 300 with a destruction record of counts per collection, can be re-run after a failure, and a rehearsal runs on a copy org only; testers see the deletion notice from 7 days before the end (14 days when no email provider is live)."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["purgeTrialOrg", "deletionNotice"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-PRV-034
+  rule: "Every screen of a trial org shows the approved banner, which cannot be dismissed; every outbound trial notice starts with [Trial] and ends with the approved footer; all trial copy is word for word the Legal-approved text."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["TrialBanner", "strings.json trial"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: designed
+- id: R-IMP-030
+  rule: "Every import callable is refused in a trial org with NOT_AUTHORIZED, and no file is read or stored."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["importHandlers session refuseInTrial"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-040
+  rule: "trial.addClass lets a unit admin or host add a class (course code and title only, at most 50 per unit) in a trial org only; any other org refuses it."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["addTrialClass"]
+  verify_by: [integration]
+  severity: major
+  status: implemented

@@ -28,7 +28,17 @@
     "signOut": "Sign out",
     "notice": "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins, your confirmations that you are not enrolled in a course you proctor, the devices you turn on push notifications for, and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
     "WRONG_ACCOUNT": "Use your official university account.",
-    "signInAgain": "Sign in again"
+    "signInAgain": "Sign in again",
+    "sent": "If {email} is on the trial list, a sign-in link is on its way. Open it on this device or any other. It works once and expires in 60 minutes.",
+    "trialLine": "Trial for invited testers. Not an SDSU service.",
+    "microsoftBlocked": "SDSU needs to approve Microsoft sign-in. Use the email link instead.",
+    "LINK_EXPIRED": "This link has expired or was already used. Send a new one.",
+    "ADDRESS_MISMATCH": "That isn't the address this link was sent to.",
+    "RATE_LIMITED": "Too many links sent. Try again in {minutes} minutes.",
+    "confirmEmail": "Confirm your SDSU email",
+    "finishing": "Signing you in…",
+    "resend": "Resend",
+    "useDifferent": "Use a different email"
   },
   "exams": {
     "title": "Open exams",
@@ -313,7 +323,8 @@
     "contact": "Questions about your data: contact {privacyContact}",
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
-    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details."
+    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
+    "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way."
   },
   "contest": {
     "title": "Ask for a correction: {title}",
@@ -350,5 +361,96 @@
     "copyLabel": "Copy punch note: {title}",
     "copied": "Copied",
     "none": "No claimed exams this week."
+  },
+  "trial": {
+    "notice": {
+      "blocks": [
+        {
+          "type": "h",
+          "text": "Trial notice — please read before you take part"
+        },
+        {
+          "type": "p",
+          "text": "You've been invited to test {product}, an app for scheduling exam proctoring, in a small trial at San Diego State University. {product} is run by {OPERATOR_NAME}, acting as an individual. It is not run or approved by SDSU, and SDSU has not signed an agreement for it."
+        },
+        {
+          "type": "h",
+          "text": "How the trial works"
+        },
+        {
+          "type": "li",
+          "text": "This is a shadow trial. Departments keep assigning proctors the usual way, and no exam depends on this app."
+        },
+        {
+          "type": "li",
+          "text": "Hours, shifts and check-ins in the app are not official. They must not be used for pay, evaluations or discipline. Your HR timesheet is the official record of hours worked, so keep recording your time there as you do today."
+        },
+        {
+          "type": "li",
+          "text": "Taking part is your choice. You can stop at any time by writing to {PRIVACY_CONTACT}. Saying no or stopping has no effect on your job or studies at SDSU."
+        },
+        {
+          "type": "h",
+          "text": "What we store"
+        },
+        {
+          "type": "li",
+          "text": "Your name, your @sdsu.edu email and your trial roles."
+        },
+        {
+          "type": "li",
+          "text": "Exams that professors enter: course, date, time and room."
+        },
+        {
+          "type": "li",
+          "text": "Claims, drops, check-ins (the time, and whether by code or marked by the professor), any \"checked in after the exam started\" note, and the minutes shown in the app."
+        },
+        {
+          "type": "li",
+          "text": "A log of who did what and when, and the devices you turn on notifications for."
+        },
+        {
+          "type": "p",
+          "text": "We never store student names, student IDs or grades. We never store any ID number, including your RedID, and never your visa or immigration status, your location or a photo. The trial takes nothing from SDSU systems."
+        },
+        {
+          "type": "h",
+          "text": "Who can see it"
+        },
+        {
+          "type": "p",
+          "text": "You see your own records. A professor sees the names and check-ins of the ISAs on their own exams. The trial's department coordinator sees the department's records. {OPERATOR_NAME} runs the system, can technically reach all trial data, and is also taking part as a tester. Data is kept on Google Cloud (Firebase) in the United States."
+        },
+        {
+          "type": "h",
+          "text": "Deletion at the end"
+        },
+        {
+          "type": "p",
+          "text": "The trial ends on {trialEndDate}. Within 7 days after that, all trial data is deleted, including your account, name and email. Backup copies expire within {backupDays} days. We keep only a note that the data was deleted, with dates and counts and no names. If you leave early, your name, email and account are deleted within 7 days. The only exception is if the law requires us to keep something."
+        },
+        {
+          "type": "p",
+          "text": "If you are a professor or coordinator in the trial: you agree not to use trial records for pay, evaluations or discipline, and not to enter any student's name, ID or grade."
+        },
+        {
+          "type": "p",
+          "text": "Questions: {PRIVACY_CONTACT}."
+        }
+      ],
+      "agree": "I agree to take part",
+      "notNow": "Not now"
+    },
+    "banner": "Trial — not official. Departments still assign proctors the usual way. Hours here are not used for pay.",
+    "editorNote": "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app.",
+    "overcapNote": "Trial only. This decision does not change your real hours or assignments.",
+    "footer": "This is a Quarters trial message. Nothing in it is official.",
+    "deletionBanner": "Your trial data will be deleted on {TRIAL_END_DATE}. Download your records first from More → Privacy if you want a copy.",
+    "purgeDone": "The Quarters trial has ended. All trial data, including your account, was deleted on {date}. Backup copies expire within 30 days.",
+    "invite": {
+      "subject": "Invitation to test {product} (trial)",
+      "body": "You're invited to test {product}, an app for scheduling exam proctoring, in a small trial at SDSU. Taking part is your choice. Before you start, you'll see a short notice that says what is stored and when it is deleted. Sign in with your @sdsu.edu email: {link}. If you don't want to take part, ignore this email. Your name and email will be deleted in 14 days."
+    },
+    "ownerEmpty": "No testers yet. Invite one."
   }
 }

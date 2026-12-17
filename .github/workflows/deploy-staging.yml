@@ -1,0 +1,85 @@
+name: Deploy staging back end
+
+# Deploys functions, Firestore rules and indexes, and storage rules to the staging project only,
+# after CI, in the protected `staging` environment (main only; the CEO approves each run). The
+# identity is Workload Identity Federation: the repository variables WIF_PROVIDER and
+# WIF_SERVICE_ACCOUNT, no key file and no secret. Hosting is never deployed here, and nothing
+# here can name another project (T2-017 spec §6, R-SEC-066, R-SEC-067).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/functions/**'
+      - 'engines/**'
+      - 'packs/**'
+      - 'platform/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  PROJECT_ID: scheduler-9f248
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Short-lived credentials from the federated identity; the service account has staging roles only.
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+      # Runtime settings for the functions (read from the .env file for this project at deploy time).
+      - name: Write the functions environment
+        run: |
+          {
+            echo "QUARTERS_ENV=staging"
+            echo "TRIAL_TENANT_ID=${{ vars.TRIAL_TENANT_ID }}"
+          } > "apps/functions/.env.${PROJECT_ID}"
+      # Every predeploy runs tools/deploy/require-target.mjs first. No hosting target is listed.
+      - name: Deploy functions, rules and indexes to staging
+        run: >-
+          npx --yes firebase-tools@13.29.1 deploy
+          --only functions,firestore:rules,firestore:indexes,storage
+          --project "$PROJECT_ID"
+          --config platform/firebase/firebase.json
+          --non-interactive

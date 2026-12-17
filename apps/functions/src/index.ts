@@ -39,10 +39,12 @@ import {
   unitsCreate,
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
+export { beforeEmail, trial, trialAdmin } from './trial-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
-import { toSignInEvent } from './sign-in-event';
+import { rawSignInOf, toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
+import { trialPepper, trialSignInClaims } from './trial-functions';
 
 export const ping = onCall(() => pingHandler());
 
@@ -87,18 +89,15 @@ export const orgAdmins = {
 };
 
 /** Blocking sign-in: denies anyone without an active roster record (R-ACC-010). */
-export const beforeSignIn: BlockingFunction = beforeUserSignedIn(async (event) => {
-  const info = event.additionalUserInfo;
-  const raw = {
-    tenantId: event.data?.tenantId,
-    uid: event.data?.uid ?? '',
-    signInProviderId: info?.providerId,
-    providerData: event.data?.providerData?.map((p) => ({ providerId: p.providerId, uid: p.uid })),
-    attributes: info?.profile as Record<string, unknown> | undefined,
-  };
-  const decision = await guard(() => signIn(toSignInEvent(raw), realRuntime()));
-  return { sessionClaims: decision.claims };
-});
+export const beforeSignIn: BlockingFunction = beforeUserSignedIn(
+  { secrets: [trialPepper] },
+  async (event) => {
+    const trialClaims = await guard(() => trialSignInClaims(event));
+    if (trialClaims !== undefined) return { sessionClaims: trialClaims };
+    const decision = await guard(() => signIn(toSignInEvent(rawSignInOf(event)), realRuntime()));
+    return { sessionClaims: decision.claims };
+  },
+);
 
 /** Calendar and Booking callables report their own typed errors (appCode, and reason for Booking). */
 async function guardWith<T>(

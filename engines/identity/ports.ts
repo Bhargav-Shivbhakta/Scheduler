@@ -50,4 +50,6 @@ export interface IdentityDeps {
   readonly afterCommit: (fn: () => Promise<void>) => void;
   readonly now: () => Date;
   readonly newId: () => string;
+  /** `TRIAL_LINK_PEPPER`; lets role grants recognise the owner's own tester address (P-67). */
+  readonly ownerPepper?: string;
 }

@@ -1,4 +1,5 @@
 import { invalidInput, notAuthorized } from './errors';
+import { requireNotOwnerRole } from './trial-owner';
 import { makeEvent } from './people';
 import { orgPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
@@ -16,12 +17,12 @@ const OWNER_MAX_AGE_MS = 7 * 24 * 3_600_000;
 export async function resolvePlatformOwner(
   idToken: unknown,
   deps: IdentityDeps,
+  maxAgeMs: number = OWNER_MAX_AGE_MS,
 ): Promise<PlatformCtx> {
   if (typeof idToken !== 'string' || idToken === '') throw notAuthorized('Please sign in.');
   const token = await deps.auth.verifyIdToken(idToken, true).catch(() => undefined);
   const second = typeof token?.secondFactor === 'string' && token.secondFactor !== '';
-  const fresh =
-    token !== undefined && deps.now().getTime() - token.authTime * 1000 <= OWNER_MAX_AGE_MS;
+  const fresh = token !== undefined && deps.now().getTime() - token.authTime * 1000 <= maxAgeMs;
   if (!token || token.platformOwner !== true || !second || !fresh) throw notAuthorized();
   if (token.tenantId !== undefined || token.orgId !== undefined) throw notAuthorized();
   const allowed = await deps.tx.get<{ uids?: unknown }>('system/platformOwners');
@@ -92,6 +93,7 @@ async function setOrgAdmin(
   const person = await deps.tx.get<PersonDoc>(personPath(o, pid));
   if (person?.status !== 'active') throw invalidInput('That person is not in this organization.');
   if (person.orgAdmin === flag) return { value: { changed: false }, audit: [], events: [] };
+  if (flag) await requireNotOwnerRole(deps, o, pid, 'org_admin');
   const at = deps.now();
   const next = {
     ...person,

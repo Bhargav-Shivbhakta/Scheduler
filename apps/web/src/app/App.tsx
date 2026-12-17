@@ -118,7 +118,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
   return (
     <AppContext.Provider value={value}>
       <DeviceRegistration />
-      <Shell path={path} org={session.orgName}>
+      <Shell path={path} org={session.orgName} trial={session.trial === true}>
         <Screen path={path} />
       </Shell>
     </AppContext.Provider>

@@ -1,6 +1,7 @@
 import { mfaEvidenceOf, hasMfa, withoutAdminRoles } from './mfa';
 import { notAuthorized, sessionExpired } from './errors';
 import { orgPath, personPath } from './paths';
+import { requireTrialNotice } from './trial-notice';
 import type { IdentityDeps, VerifiedToken } from './ports';
 import type { Ctx, OrgDoc, PersonDoc, UnitRole } from './types';
 
@@ -51,7 +52,12 @@ function touch(person: PersonDoc, path: string, deps: IdentityDeps): void {
   if (now.getTime() - last >= TOUCH_MS) deps.tx.set(path, { ...person, lastActiveAt: now });
 }
 
-async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
+export interface SessionOptions {
+  /** Only `trial.acknowledge` and `devices.unregister` set this (R-ACC-020). */
+  readonly skipTrialNotice?: boolean;
+}
+
+async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOptions): Promise<Ctx> {
   const { orgId, pid } = token;
   if (typeof orgId !== 'string' || typeof pid !== 'string')
     throw notAuthorized('Please sign in again.');
@@ -61,6 +67,7 @@ async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
   checkIdentity(token, org, person);
   if (!org || !person) throw notAuthorized();
   checkExpiry(token, org, person, deps.now());
+  requireTrialNotice(org, person, deps.now(), opts.skipTrialNotice === true);
   touch(person, path, deps);
   const memberships = await deps.tx.listMemberships(orgId, pid);
   const units: Record<string, readonly UnitRole[]> = {};
@@ -79,12 +86,20 @@ async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
 // @rule R-SEC-009
 // @rule R-SEC-006
 // @rule R-SEC-007
-export async function resolveSession(idToken: unknown, deps: IdentityDeps): Promise<Ctx> {
-  return build(await verify(idToken, deps, false), deps);
+export async function resolveSession(
+  idToken: unknown,
+  deps: IdentityDeps,
+  opts: SessionOptions = {},
+): Promise<Ctx> {
+  return build(await verify(idToken, deps, false), deps, opts);
 }
 
 /** Same as `resolveSession` but also asks the auth provider whether the token was revoked. */
 // @rule R-SEC-009
-export async function resolveSessionChecked(idToken: unknown, deps: IdentityDeps): Promise<Ctx> {
-  return build(await verify(idToken, deps, true), deps);
+export async function resolveSessionChecked(
+  idToken: unknown,
+  deps: IdentityDeps,
+  opts: SessionOptions = {},
+): Promise<Ctx> {
+  return build(await verify(idToken, deps, true), deps, opts);
 }

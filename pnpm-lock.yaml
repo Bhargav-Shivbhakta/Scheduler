@@ -169,6 +169,9 @@ importers:
 
   packs/proctoring:
     dependencies:
+      '@scheduler/engine-identity':
+        specifier: workspace:*
+        version: link:../../engines/identity
       '@scheduler/engine-notifications':
         specifier: workspace:*
         version: link:../../engines/notifications
@@ -195,6 +198,15 @@ importers:
   tools/lint-rules: {}
 
   tools/rule-inspector: {}
+
+  tools/trial-org:
+    dependencies:
+      '@scheduler/engine-identity':
+        specifier: workspace:*
+        version: link:../../engines/identity
+      firebase-admin:
+        specifier: 13.10.0
+        version: 13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2)
 
 packages:
 

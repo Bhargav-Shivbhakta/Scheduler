@@ -36,6 +36,10 @@ const FIELDS: ReadonlySet<string> = new Set([
   'orgId',
   'personId',
   'unitId',
+  'consentRecordedAt',
+  'erase',
+  'version',
+  'item',
 ]);
 export const allowIdentityField = (path: string): boolean => FIELDS.has(path);
 

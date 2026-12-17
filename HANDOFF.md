@@ -3,7 +3,9 @@
 This file lets any person or AI pick up the project with no access to the original chat.
 Keep it current: the Documentation team updates it at the end of every work session.
 
-Last updated: 2026-12-16 (America/Los_Angeles)
+Last updated: 2026-12-17 (America/Los_Angeles)
+
+T2-017 sign-in, trial org and staging deploy: built on `phase2/t2-017-signin-trial` (draft PR, decision T-74), awaiting verification (fresh Opus) and Legal build review. **Built:** `beforeEmailSent` and trial `beforeUserSignedIn`, the trial gate and refusals, notice acknowledgement, owner-only `trialAdmin.add/remove/setGateDate`, `trial.addClass`, the purge runner, `deploy-staging.yml` over Workload Identity and the `require-target.mjs` guard in every predeploy, `docs/runbooks/staging-trial-setup.md`. **Not built (blocks the trial):** the Firestore purge adapter and `trial-admin.yml` (`bootstrap`, `seed`, `purge`), the scheduled erase and 14-day removal executor (R-ACC-022), `trialAdmin.list/setRoles`, `[Trial]` subject and footer on notices (R-PRV-034), the web email-link, notice and `#/owner/trial` screens and the Firebase client adapter (they need T2-012), the web `build:staging`/`check:staging` and Hosting channel `trial`. **Open question for the CEO:** a trial session has no second factor, so the coordinator tester's `unit_admin` role is withheld (R-SEC-006).
 
 T2-013 Reporting: built on `phase2/t2-013-reporting` (draft PR #13). Legal build review done, no High (`docs/legal/reviews/T2-013-reporting.md`); round-2 rulings are decision T-60 and are built. Next: fresh-session verification of round 2. Carried: the send-time recipient check (L13-10) belongs to T2-010; paste `docs/legal/labor-relations-t2-013-section.md` into the packet when T2-008 merges.
 

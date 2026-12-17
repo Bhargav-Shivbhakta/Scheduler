@@ -3,17 +3,19 @@ import { S } from '../copy';
 import { NavBar } from '../ds';
 import { DraftBanner } from './DraftBanner';
 import { Notice } from './Notice';
+import { TrialBanner } from './TrialBanner';
 import { Sidebar, TabBar, titleFor } from './nav';
 import { useOnline } from './online';
 
 interface ShellProps {
   readonly path: string;
   readonly org: string;
+  readonly trial?: boolean;
   readonly children: ReactNode;
 }
 
 /** App frame: sidebar on wide screens, glass tab bar on phones, one h1 per screen. */
-export function Shell({ path, org, children }: ShellProps) {
+export function Shell({ path, org, trial = false, children }: ShellProps) {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const online = useOnline();
@@ -35,6 +37,7 @@ export function Shell({ path, org, children }: ShellProps) {
       </a>
       <Sidebar path={path} org={org} />
       <div className="app-main">
+        <TrialBanner show={trial} />
         <NavBar title={titleFor(path)} />
         <main id="main" ref={main} tabIndex={-1} className="sc-page">
           <div className="app-content">

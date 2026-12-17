@@ -1,0 +1,115 @@
+# Runbook — setting up the staging trial (CEO click steps)
+
+For task T2-017 (decision T-74). Project: `scheduler-9f248` (staging only). Do these steps in order.
+Nothing here touches production. Replace `<PROJECT_NUMBER>` with the number shown on the Google Cloud
+console home page for `scheduler-9f248`.
+
+**Status of the tooling.** The back end (sign-in checks, tester admin, notice, purge logic) and the
+staging deploy workflow are built. These parts are **not built yet**, so steps marked ⛔ cannot be
+done until they ship: the `trial-admin` workflow (`bootstrap`, `seed`, `purge`), the web email-link
+and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
+
+## A. Google Cloud console, project scheduler-9f248
+
+1. APIs & Services → Library → enable each of: Identity Toolkit, IAM Service Account Credentials,
+   Security Token Service, Cloud Functions, Cloud Run, Cloud Build, Artifact Registry, Eventarc,
+   Cloud Scheduler, Secret Manager.
+2. Identity Platform → Settings → Security → turn on **Allow tenants** → Save.
+3. Identity Platform → Tenants → **Add tenant**, name `sdsu-trial` → Save. Copy the tenant ID.
+4. Open the tenant → Providers → Add provider → **Email/Password**. Enable it and tick **Allow
+   passwordless login** → Save.
+5. Project level (outside any tenant): Providers → Email/Password with passwordless on. Then
+   Settings → MFA → enable **SMS** (trial only, TR-18). This is for your owner sign-in. Use a phone
+   number with a carrier PIN or port-out lock.
+6. Identity Platform → Settings → **Authorized domains** → add the exact host of the web preview
+   once it exists (it is printed by the first web deploy, `scheduler-9f248--trial-<hash>.web.app`). ⛔
+7. IAM & Admin → **Audit Logs** → filter "Cloud Firestore API" (`datastore.googleapis.com`) → tick
+   the row → in the side panel tick **Data Read** and **Data Write** → Save. (Gate item 9, TR-19.)
+8. Secret Manager → **Create secret** `TRIAL_LINK_PEPPER`. Value: 32 random characters from a
+   password generator. Do not write it anywhere else. (Functions bind it; the bootstrap workflow
+   will create it for you once it exists ⛔; until then create it by hand.)
+
+## B. Workload Identity (IAM & Admin)
+
+1. Service Accounts → **Create** `staging-deployer`. Grant these roles: Firebase Admin, Cloud
+   Functions Admin, Cloud Run Admin, Artifact Registry Administrator, Cloud Build Editor, Cloud
+   Scheduler Admin, Eventarc Admin, Secret Manager Admin, and **Service Account User** on the
+   default compute service account. Grant it nothing on any other project.
+2. Workload Identity Federation → **Create pool** `github` → Add provider → **OIDC** `github-actions`.
+   - Issuer: `https://token.actions.githubusercontent.com`
+   - Attribute mapping: `google.subject=assertion.sub`, `attribute.repository=assertion.repository`,
+     `attribute.ref=assertion.ref`
+   - Attribute condition:
+     `assertion.repository == 'Bhargav-Shivbhakta/scheduler' && assertion.ref == 'refs/heads/main'`
+3. Service Accounts → `staging-deployer` → Principals with access → **Grant access**. Principal:
+   `principalSet://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/attribute.repository/Bhargav-Shivbhakta/scheduler`
+   Role: **Workload Identity User**.
+4. Copy the provider's full name (`projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github/providers/github-actions`).
+
+## C. GitHub (repo Settings)
+
+1. Settings → Environments → **New environment** `staging`. Deployment branches: **Selected
+   branches** → `main` only. Required reviewers: you.
+2. Settings → Secrets and variables → Actions → **Variables** → add:
+   - `WIF_PROVIDER` = the provider's full name from B4
+   - `WIF_SERVICE_ACCOUNT` = `staging-deployer@scheduler-9f248.iam.gserviceaccount.com`
+   - `TRIAL_TENANT_ID` = the tenant ID from A3
+3. Do **not** add any secret for the deploy. There is no key and no token. (`deploy-staging.yml`
+   fails its test if one appears.)
+4. After the first green deploy: delete the secret `FIREBASE_SERVICE_ACCOUNT_STAGING` if it exists,
+   and in IAM → Service Accounts → `github-deployer` → Keys delete every key.
+
+## D. Run the first deploy
+
+1. GitHub → Actions → **Deploy staging back end** → Run workflow → branch `main`.
+2. Approve the `staging` environment when it asks. It runs CI, then deploys functions, Firestore
+   rules and indexes, and storage rules to `scheduler-9f248`. It never deploys hosting.
+3. If it fails on "permission", re-check B1 and B3. If it fails on "workload identity", re-check the
+   B2 condition and the `WIF_PROVIDER` value.
+
+## E. Firebase console
+
+1. Authentication (the tenant `sdsu-trial`) → Templates → **Email link sign-in**: set the sender
+   name to `Quarters trial`.
+2. In the **production** project (if one exists): Firestore → Start collection `system` → document
+   `environment` → field `kind` (string) = `production`. In **scheduler-9f248** the same document
+   must say `kind` = `staging`. Sign-in for the trial refuses any project where it is not `staging`.
+
+## F. Microsoft sign-in: do not do this for the trial (TR-8)
+
+Only after SDSU IT approves in writing and the approval is a decision row `P-<n>`. Until then leave
+the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
+
+## G. Before adding testers (TR-2, TR-3, TR-4, TR-9, TR-19)
+
+1. Send each tester the consent text (`docs/tasks/T2-017-trial-copy.md` §5). Keep their replies in
+   your own mail, outside the repo.
+2. The professor or the faculty tester emails the department chair (same file, §6). Do not start
+   until it is sent. Stop if the chair objects.
+3. Get the professor's written confirmation that the usual proctor assignments stay in force, and
+   the coordinator's written confirmation that nothing from the app is used for timesheets, pay,
+   staffing or evaluation.
+4. Tell each tester the sign-in email comes from `noreply@scheduler-9f248.firebaseapp.com` with
+   the sender name "Quarters trial". Test check-in only on an exam the department really assigned
+   you to, or with the professor outside the room before or after it.
+5. Open trial documents in the console only to fix a fault, and note the date and reason in a
+   private log outside the repo.
+
+## H. Create the trial org, then add testers ⛔
+
+These need the `trial-admin` workflow and `#/owner/trial`, which are not built yet:
+
+1. Actions → `trial-admin` → `bootstrap`, then `seed`, then `purge --rehearsal` on a copy org.
+2. Open `#/owner/trial`, enter the gate dates (chair told, shadow confirmed), and add each tester
+   with the date their consent arrived. `trialAdmin.add` refuses with the number of any gate item
+   that is still missing.
+3. The owner's own sign-in must be a worker only; the server refuses any other role for your SDSU
+   address in every organization.
+
+## I. End of the trial
+
+1. Seven days before `trialEndsAt` testers see the deletion notice. If no email provider is live
+   14 days before, the app shows it from then and you email each tester yourself (same text).
+2. Within 7 days after `trialEndsAt`: Actions → `trial-admin` → `purge`, input `confirm` =
+   `DELETE SDSU (trial)`, approve `staging-admin`. ⛔ Then send the "Purge done" email
+   (`docs/tasks/T2-017-trial-copy.md` §2).

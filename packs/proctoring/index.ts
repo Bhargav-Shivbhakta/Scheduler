@@ -22,3 +22,5 @@ export {
   summaryLink,
 } from './reporting-copy';
 export type { ReadyEmailInput } from './reporting-copy';
+export { addTrialClass, MAX_TRIAL_CLASSES_PER_UNIT } from './trial-add-class';
+export type { AddClassInput } from './trial-add-class';

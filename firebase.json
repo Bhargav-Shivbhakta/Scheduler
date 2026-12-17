@@ -2,10 +2,16 @@
   "hosting": {
     "public": "apps/web/dist",
     "predeploy": [
+      "node tools/deploy/require-target.mjs",
       "pnpm --filter @scheduler/web build:production",
       "pnpm --filter @scheduler/web check:production -- --release"
     ],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
   }
 }

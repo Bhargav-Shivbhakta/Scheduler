@@ -7,5 +7,9 @@
   },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
-  "references": [{ "path": "../../engines/notifications" }, { "path": "../../engines/reporting" }]
+  "references": [
+    { "path": "../../engines/identity" },
+    { "path": "../../engines/notifications" },
+    { "path": "../../engines/reporting" }
+  ]
 }

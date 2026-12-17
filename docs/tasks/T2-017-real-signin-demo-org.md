@@ -4,7 +4,7 @@
 - **Builder:** Development team (Claude Sonnet). The deploy and the click-step runbook go to the Ops team (Sonnet).
 - **Verifier:** fresh Opus session. Sign-in, tenant isolation, deploy identity and the production gate are all security-critical.
 - **Legal:** pre-review done (`docs/legal/reviews/2026-12-17-T2-012-017-spec-prereview.md`, TR-n; and L3-2, L3-12, L3-13 of the T3 pre-review), folded in by T-71. All trial copy is in `docs/tasks/T2-017-trial-copy.md`, word for word.
-- **Status:** specified 2026-12-17 (P-65, P-67; T-70, T-71). Cleared to build. The trial may start only when the trial gate below is met.
+- **Status:** specified 2026-12-17 (P-65, P-67; T-70, T-71). Partly built 2026-12-17 (T-74): see HANDOFF for what is not built. Cleared to build. The trial may start only when the trial gate below is met.
 
 ## Goal
 
