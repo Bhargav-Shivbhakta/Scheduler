@@ -7,16 +7,16 @@ const committed = JSON.parse(
   readFileSync(new URL('../../platform/firebase/import-bucket.json', import.meta.url), 'utf8'),
 ) as BucketFacts;
 
-it('[R-IMP-014] the committed bucket config passes the deploy check', () => {
+it('[R-IMP-028] the committed bucket config passes the deploy check', () => {
   expect(bucketProblems(committed)).toEqual([]);
 });
-it('[R-IMP-014] versioning on fails the check', () => {
+it('[R-IMP-028] versioning on fails the check', () => {
   expect(bucketProblems({ ...committed, versioning: { enabled: true } })).toEqual([
     'object versioning must be off',
   ]);
   expect(bucketProblems({ ...committed, versioning: {} })).toHaveLength(1);
 });
-it('[R-IMP-014] soft delete above 0, or unknown, fails the check', () => {
+it('[R-IMP-028] soft delete above 0, or unknown, fails the check', () => {
   for (const seconds of ['604800', 1, undefined]) {
     const soft = seconds === undefined ? {} : { retentionDurationSeconds: seconds };
     expect(bucketProblems({ ...committed, softDeletePolicy: soft })).toEqual([
@@ -27,7 +27,7 @@ it('[R-IMP-014] soft delete above 0, or unknown, fails the check', () => {
     bucketProblems({ ...committed, softDeletePolicy: { retentionDurationSeconds: 0 } }),
   ).toEqual([]);
 });
-it('[R-IMP-014] a missing, slow or wrong lifecycle rule fails the check', () => {
+it('[R-IMP-028] a missing, slow or wrong lifecycle rule fails the check', () => {
   const rule = (type: string, age: number | undefined) => ({
     lifecycle: { rule: [{ action: { type }, condition: { age } }] },
   });
@@ -38,7 +38,7 @@ it('[R-IMP-014] a missing, slow or wrong lifecycle rule fails the check', () => 
   expect(bucketProblems({ ...committed, ...rule('Delete', 7) })).toEqual([]);
   expect(bucketProblems({ ...committed, lifecycle: { rule: [{}] } })).toHaveLength(1);
 });
-it('[R-IMP-014] open access fails the check', () => {
+it('[R-IMP-028] open access fails the check', () => {
   expect(bucketProblems({ ...committed, iamConfiguration: {} })).toHaveLength(2);
 });
 
