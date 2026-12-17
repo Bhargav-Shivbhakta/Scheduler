@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 10 * * *'
 
 permissions:
   contents: read
@@ -61,6 +63,50 @@ jobs:
         with:
           name: reports-rules
           path: reports/vitest-rules.json
+
+  # The 60-worker emulator race (~12 min): main, nightly, and PRs touching booking, hours, rules, calendar, identity, platform/firebase, apps/functions, tools/rule-inspector, workflows, or root package files.
+  load-race:
+    runs-on: ubuntu-latest
+    outputs:
+      # 'true' or 'false' on pull requests; empty on other events.
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --no-renames --name-only "${{ github.event.pull_request.base.sha }}" HEAD \
+            | grep -Eq '^(apps/functions/|engines/(booking|hours|rules|calendar|identity)/|platform/firebase/|tools/rule-inspector/|\.github/workflows/|package\.json$|pnpm-lock\.yaml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        if: github.event_name != 'pull_request' || steps.scope.outputs.run == 'true'
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        if: github.event_name != 'pull_request' || steps.scope.outputs.run == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: actions/setup-java@d7793b545071e98d581d3bf084a51c3213318a07 # v4.9.0
+        if: github.event_name != 'pull_request' || steps.scope.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: github.event_name != 'pull_request' || steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: github.event_name != 'pull_request' || steps.scope.outputs.run == 'true'
+        run: pnpm --filter @scheduler/platform-firebase test:rules:load
+      - uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        if: always() && (github.event_name != 'pull_request' || steps.scope.outputs.run == 'true')
+        with:
+          name: reports-load
+          path: reports/vitest-load.json
 
   # Accessibility and viewport checks of apps/web (axe via Playwright).
   a11y:
@@ -135,7 +181,9 @@ jobs:
 
   # Rule Inspector with every test report merged: every tagged test must have run and passed.
   rule-inspector:
-    needs: [check, rules-tests, a11y]
+    needs: [check, rules-tests, a11y, load-race]
+    # Never skipped: it must fail when a needed job failed or the load-race scope step errored.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -154,10 +202,22 @@ jobs:
           pattern: reports-*
           path: reports
           merge-multiple: true
-      - run: >
-          pnpm exec tsx tools/rule-inspector/cli.ts
-          --results reports/vitest.json --results reports/vitest-rules.json
-          --results reports/playwright.json --require-run --report
+      # T-40: on a pull request whose load-race job was skipped, load-race tests may not run, so
+      # they are excused by glob. Main, nightly and PRs that ran load-race pass the load report.
+      # If the scope output is missing, the load report is required (fail closed).
+      - name: Run Rule Inspector
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LOAD_RACE_RUN: ${{ needs.load-race.outputs.run }}
+        run: |
+          args=(--results reports/vitest.json --results reports/vitest-rules.json
+            --results reports/playwright.json --require-run --report)
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$LOAD_RACE_RUN" = "false" ]; then
+            args+=(--allow-not-run-glob '**/*.emulator.load.test.ts')
+          else
+            args+=(--results reports/vitest-load.json)
+          fi
+          pnpm exec tsx tools/rule-inspector/cli.ts "${args[@]}"
       - uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
           name: rule-report

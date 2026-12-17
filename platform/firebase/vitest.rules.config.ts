@@ -10,6 +10,8 @@ export default defineConfig({
       'platform/firebase/rules-tests/**/*.test.ts',
       'apps/functions/src/**/*.emulator.*.test.ts',
     ],
+    // The 60-worker race (~12 min) runs in its own CI job: see vitest.rules.load.config.ts.
+    exclude: ['**/node_modules/**', '**/dist/**', '**/*.emulator.load.test.ts'],
     reporters: ['default', 'json'],
     outputFile: { json: 'reports/vitest-rules.json' },
   },

@@ -11,7 +11,8 @@
   },
   "scripts": {
     "emulators": "firebase emulators:start --project demo-scheduler",
-    "test:rules": "firebase emulators:exec --project demo-scheduler --only firestore \"pnpm -w exec vitest run --config platform/firebase/vitest.rules.config.ts\""
+    "test:rules": "firebase emulators:exec --project demo-scheduler --only firestore \"pnpm -w exec vitest run --config platform/firebase/vitest.rules.config.ts\"",
+    "test:rules:load": "firebase emulators:exec --project demo-scheduler --only firestore \"pnpm -w exec vitest run --config platform/firebase/vitest.rules.load.config.ts\""
   },
   "dependencies": {
     "firebase-admin": "13.10.0"
