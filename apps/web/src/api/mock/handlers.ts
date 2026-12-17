@@ -1,4 +1,5 @@
 import type { CallableName } from '../types';
+import { hoursMine } from './hours';
 import * as other from './other';
 import * as slots from './slots';
 import type { MockState } from './state';
@@ -20,11 +21,14 @@ export function makeHandlers(
     'busy.add': (i: never) => other.busyAdd(state, i, clock()),
     'busy.remove': (i: never) => other.busyRemove(state, i),
     'attendance.checkIn': (i: never) => other.checkIn(state, i, clock()),
-    'hours.mine': () => ({ ...state.hours, units: state.unitHours }),
+    'hours.mine': (i: never) => hoursMine(state, i, clock()),
     'prefs.get': () => other.prefsOut(state),
     'prefs.update': (i: never) => other.prefsUpdate(state, i),
     'calendar.rotateToken': () => other.rotateToken(state),
     'devices.register': (i: never) => other.registerDevice(state, i),
+    'devices.unregister': (i: never) => other.unregisterDevice(state, i),
+    'notices.change': (i: never) => other.changeNotice(state, i),
+    'reports.myRecords': () => other.myRecords(),
     'calendar.revoke': () => {
       state.calendarActive = false;
       return { revoked: true };

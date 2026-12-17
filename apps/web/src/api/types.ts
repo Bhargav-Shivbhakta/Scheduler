@@ -2,7 +2,8 @@
 
 import type {
   ContestReason,
-  HoursByUnit,
+  ChangeNotice,
+  HoursWeek,
   OverCapConfirm,
   OverCapNumbers,
   Unit,
@@ -33,6 +34,7 @@ export const ERROR_CODES = [
   'HOLD_NOT_ALLOWED',
   'CODE_INVALID',
   'RATE_LIMITED',
+  'EXPORT_TOO_LARGE',
   'BUSY_RETRY',
   'SESSION_EXPIRED',
   'BOOKING_RECORD_MISSING',
@@ -120,7 +122,7 @@ export type BusyInput =
 export type BusyBlock = BusyInput & { readonly id: string };
 
 export const PREF_TYPES = {
-  optional: ['slotsOpen', 'slotReopened', 'examReminder', 'weeklySummary'],
+  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
   required: [
     'examChanged',
     'shiftReleased',
@@ -129,6 +131,7 @@ export const PREF_TYPES = {
     'checkinRecords',
     'accessChange',
     'urgentStaffing',
+    'slotReopened', // required for a worker, never a switch (LR12-2)
   ],
 } as const;
 export type PrefType = (typeof PREF_TYPES.optional)[number];
@@ -167,18 +170,29 @@ export interface Contracts {
   'busy.remove': { in: { id: string }; out: { id: string } };
   'attendance.checkIn': {
     in: { eventPath: string; code: string };
-    out: { checkedInAt: string };
+    /** `at` is null when the worker is not checked in (C3). `existing`: they already were. */
+    out: { at: string | null; existing: boolean };
   };
   'attendance.contest': {
     in: { checkinPath: string; reason: ContestReason };
-    out: { checkinPath: string };
+    out: { checkinPath: string; decideBy: string };
   };
-  'hours.mine': { in: Record<string, never>; out: HoursByUnit };
+  /** `weekKey` is one of the four weeks the server offers (P-53); none means this week. */
+  'hours.mine': { in: { weekKey?: string }; out: HoursWeek };
   'prefs.get': { in: Record<string, never>; out: Prefs };
   'prefs.update': { in: { muted: readonly PrefType[] }; out: Prefs };
   'calendar.rotateToken': { in: Record<string, never>; out: { url: string } };
-  /** TODO(T2-012): the Notifications engine's device callable. Sent again on every start (Legal L10-9). */
+  /** The Notifications engine's device callable. Sent again on every start (Legal L10-9). */
   'devices.register': { in: { token: string }; out: { registered: true } };
+  /** Called before sign-out so a shared phone stops receiving this person's notices. */
+  'devices.unregister': { in: { token: string }; out: { unregistered: true } };
+  /** What changed about one exam; only for its hosts and its assigned workers (C7). */
+  'notices.change': { in: { eventPath: string }; out: ChangeNotice };
+  /** The person's own records as a CSV behind a link of at most 15 minutes (R-API-008). */
+  'reports.myRecords': {
+    in: Record<string, never>;
+    out: { url: string; fileName: string; expiresAt: string };
+  };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
 }
 export type CallableName = keyof Contracts;

@@ -94,11 +94,14 @@ export function createClient(deps: ClientDeps) {
     busyAdd: (input: BusyInput) => call('busy.add', input),
     busyRemove: (id: string) => call('busy.remove', { id }),
     checkIn: (eventPath: string, code: string) => call('attendance.checkIn', { eventPath, code }),
-    hours: () => call('hours.mine', {}),
+    hours: (weekKey?: string) => call('hours.mine', weekKey === undefined ? {} : { weekKey }),
     prefs: () => call('prefs.get', {}),
     updatePrefs: (muted: readonly PrefType[]) => call('prefs.update', { muted }),
     rotateCalendar: () => call('calendar.rotateToken', {}),
     revokeCalendar: () => call('calendar.revoke', {}),
+    unregisterDevice: (token: string) => call('devices.unregister', { token }),
+    changeNotice: (eventPath: string) => call('notices.change', { eventPath }),
+    myRecords: () => call('reports.myRecords', {}),
   };
 }
 

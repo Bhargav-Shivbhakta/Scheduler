@@ -31,7 +31,7 @@ export function parseBusy(form: BusyForm, tz: string): BusyParse {
 export function describeBusy(block: BusyBlock, tz: string): string {
   if (block.kind === 'once') return formatRange(block.startsAt, block.endsAt, tz);
   return fmt(S.busy.weekly, {
-    day: S.busy.days[block.weekday] ?? '',
+    day: S.busy.days[block.weekday - 1] ?? '',
     start: minuteToClock(block.startMinute),
     end: minuteToClock(block.endMinute),
   });

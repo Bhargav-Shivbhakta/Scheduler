@@ -39,6 +39,8 @@ it('[R-SEC-060] a production build (VITE_API_MODE=http) holds no mock sign-in or
   expect(Object.keys(files).some((f) => f.endsWith('.js'))).toBe(true);
   const result = productionProblems({ legal: legalConfig, files, env: ENV });
   expect(result.build).toEqual([]);
+  // Until T2-017 the sign-in is the stand-in, and a release must say so (H1).
+  expect(result.legal.some((p) => p.includes('unconfigured sign-in'))).toBe(true);
 }, 120_000);
 
 it('[R-SEC-060] the same check does fail a build made with the mock wiring', () => {

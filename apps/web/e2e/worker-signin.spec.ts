@@ -61,7 +61,7 @@ test('[R-UX-050] P-44: My slots says Changed, with the new details and a link to
     'Gateway Center · GMCS 405',
   );
   const link = c.getByRole('link', { name: 'See the change notice for Midterm, CS 108' });
-  await expect(link).toHaveAttribute('href', /notices\/n1$/);
+  await expect(link).toHaveAttribute('href', /notices\/u1\/m1$/);
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(
     page.getByRole('article', { name: 'Quiz, CS 107' }).getByText(S.slots.changed),

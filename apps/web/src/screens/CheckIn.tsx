@@ -22,7 +22,8 @@ function useCheckIn(slot: MySlot) {
     if (bad !== undefined) return;
     const r = await action.run(() => api.checkIn(slot.eventPath, value));
     if (r === undefined) return;
-    const when = formatDateTime(r.checkedInAt, session.timeZone);
+    if (r.at === null) return setProblem(S.checkin.notDone);
+    const when = formatDateTime(r.at, session.timeZone);
     setDone(fmt(S.checkin.done, { title: slot.title, when }));
   };
   const change = (value: string) => setCode(value.replace(/\D/g, '').slice(0, 6));

@@ -1,4 +1,4 @@
-import { checkEligibility } from '../rules';
+import { API_CODE_FOR_REASON, checkEligibility } from '../rules';
 import { ledgerView } from '../hours';
 import type { HoursTx } from '../hours';
 import { parseSlot } from './docs';
@@ -83,6 +83,42 @@ async function anySlotFits(r: EligibilityReader, envs: readonly Env[], pid: stri
     });
   } catch (error) {
     if (isBookingError(error) && error.code === 'BOOKING_RECORD_MISSING') return false;
+    throw error;
+  }
+}
+
+/** Whether one worker could take a slot of the event now, or the API reason they could not. */
+export type EligibilityAnswer =
+  { readonly ok: true } | { readonly ok: false; readonly reason: string };
+
+/**
+ * Like `eligibleAmong` for one worker, but says WHY not (the API reason, T-17). A worker who would
+ * need an over-limit request is `ok`: the claim screen asks them the question. A fault fails closed.
+ */
+// @rule R-API-012
+export async function eligibilityFor(
+  r: EligibilityReader,
+  eventPath: string,
+  pid: string,
+): Promise<EligibilityAnswer> {
+  parseEventPath(eventPath);
+  const now = nowMs(r.now);
+  const envs: Env[] = [];
+  for (const path of await openSlotPaths(r, eventPath)) envs.push(await loadEnv(r, path));
+  const first = envs[0];
+  if (first === undefined) return { ok: false, reason: 'SLOT_TAKEN' };
+  try {
+    const person = await personFor(r, first, pid);
+    const verdicts = envs.map((env) =>
+      checkEligibility(eligibilityInput(env, person, { now, surveyGate: true })),
+    );
+    if (verdicts.some((v) => v.ok)) return { ok: true };
+    const refused = verdicts[0] as Extract<(typeof verdicts)[number], { ok: false }>;
+    const api = API_CODE_FOR_REASON[refused.reason];
+    return { ok: false, reason: api.reason ?? api.code };
+  } catch (error) {
+    if (isBookingError(error) && error.code === 'BOOKING_RECORD_MISSING')
+      return { ok: false, reason: 'BOOKING_RECORD_MISSING' };
     throw error;
   }
 }

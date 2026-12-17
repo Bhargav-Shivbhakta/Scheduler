@@ -167,3 +167,17 @@ it('[R-EXM-038] a sweeper may ask for a shorter wait, and a wait that is not a w
   for (const bad of [0, 1.5, Number.NaN])
     expect(() => findStuckChanges(rows, new Date(START), bad)).toThrow('wait');
 });
+
+it('[R-API-007] a change keeps the old and new time and rooms in a server-only record, and no person', async () => {
+  const w = makeWorld();
+  const path = await locked(w);
+  const before = w.store.at<Record<string, unknown>>(path);
+  await change(w, path, shift);
+  const kept = w.store.at<Record<string, unknown>>(`${path}/private/lastChange`);
+  expect(kept).toMatchObject({
+    version: 3,
+    before: { startsAt: before?.['startsAt'], endsAt: before?.['endsAt'] },
+    after: { startsAt: shift.startsAt, endsAt: shift.endsAt },
+  });
+  expect(JSON.stringify(kept)).not.toMatch(/personId|actorId|updatedBy/);
+});

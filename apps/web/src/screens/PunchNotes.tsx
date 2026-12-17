@@ -4,16 +4,22 @@ import { S } from '../copy';
 import { isClaimed } from './punch';
 import { PunchNote } from './PunchNote';
 
-const WEEK_MS = 7 * 86_400_000;
-
 /** The punch notes for this week's claimed exams, on My hours (P-48). */
-export function PunchNotes({ weekStart, tz }: { readonly weekStart: string; readonly tz: string }) {
+/** The week's bounds come from the server (HR-13): a DST week is 167 or 169 hours, never 7 x 24. */
+export function PunchNotes({
+  weekStart,
+  weekEnd,
+  tz,
+}: {
+  readonly weekStart: string;
+  readonly weekEnd: string;
+  readonly tz: string;
+}) {
   const { api } = useApp();
   const list = useLoad(api.listMine);
-  const from = Date.parse(weekStart);
+  const [from, to] = [Date.parse(weekStart), Date.parse(weekEnd)];
   const mine = (list.data?.slots ?? []).filter(
-    (s) =>
-      isClaimed(s) && Date.parse(s.startsAt) >= from && Date.parse(s.startsAt) < from + WEEK_MS,
+    (s) => isClaimed(s) && Date.parse(s.startsAt) >= from && Date.parse(s.startsAt) < to,
   );
   if (list.data === undefined) return null;
   return (

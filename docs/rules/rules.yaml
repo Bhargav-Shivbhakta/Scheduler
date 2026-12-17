@@ -3193,11 +3193,11 @@
   severity: major
   status: implemented
 - id: R-PRV-010
-  rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
+  rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question). Retention note (T-80, TR-12): the \"not enrolled\" confirmation (category enrolmentConfirmation) has no period of its own and is never defaulted; the Audit planner treats it as tied to the booking records it supports, so it is purged with them and never while a legal hold applies."
   source: "plan-and-spec.md#open-questions"
-  decision: null
-  design: ["retention schedule field (value open)"]
-  verify_by: [manual]
+  decision: T-80
+  design: ["retention schedule field (value open)", "engines/audit confirmationCandidate"]
+  verify_by: [manual, unit]
   severity: minor
   status: implemented
 - id: R-PRV-011
@@ -4520,6 +4520,214 @@
   verify_by: [unit, e2e]
   severity: major
   status: implemented
+- id: R-UX-053
+  rule: "Every web callable name maps to one deployed Cloud Function (`group-key`), and the web table and the functions' exports are compared by a test, so a renamed function or a missing entry fails the build."
+  source: "system-design-pack.md#api-contracts"
+  decision: T-76
+  design: ["web FUNCTION_ID", "apps/functions exports"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-054
+  rule: "The HTTP adapter posts to `/api/<function id>` with `no-store`, the sign-in token and the App Check token; reads the app code from the error details; times out after 10 s (15 s for a claim); sends nothing while offline; and retries once with a fresh token after SESSION_EXPIRED."
+  source: "system-design-pack.md#api-contracts"
+  decision: T-76
+  design: ["web createHttpTransport"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-059
+  rule: "The hours screen offers last week, this week and the next two as buttons that say which one is chosen, and the server refuses any other week."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: T-76
+  design: ["Hours.WeekSwitcher", "hours.mine"]
+  verify_by: [unit]
+  severity: minor
+  status: implemented
+- id: R-API-001
+  rule: "A claim or an over-20 request is refused with NOT_ENROLLED_CONFIRMATION_REQUIRED unless the worker's own `not enrolled` confirmation for that offering and term is stored; the check follows Rules' enrolled block (P-42)."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-76
+  design: ["Booking.requireEnrolConfirmation"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-API-002
+  rule: "The `not enrolled` yes is stored in its own transaction before the claim, kept when the claim then fails, written once with an `enrolment.confirmed` audit entry (category `enrolmentConfirmation`), and never shown to the coordinator."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-71
+  design: ["Booking.confirmEnrolment", "firestore.rules enrolmentConfirmations"]
+  verify_by: [unit, rules-test]
+  severity: critical
+  status: implemented
+- id: R-API-003
+  rule: "`slots.claim` accepts exactly `{eventPath, notEnrolledConfirmed?, overCap?}`; an `overCap` payload goes to the over-20 request path, refused in trial organizations and for any wording version but the current one; a keep after an admin move confirms the same request, a release withdraws it."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: T-76
+  design: ["api-claim.slotsClaim", "api-claim.slotsResolveMove"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-004
+  rule: "`hours.mine` offers only last week, this week and the next two, by the organization's zone and workweek start; the week bounds are local midnights, so a week with a clock change is 167 or 169 hours; any other week or key is INVALID_INPUT."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: T-70
+  design: ["api-weeks.fourWeeks", "api-hours.hoursMine"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-005
+  rule: "Each `hours.mine` call is one audited read of the caller's own record; a refused week is logged as `read.denied`; a unit the caller has left shows only as `Other department`."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: T-70
+  design: ["api-hours.hoursMine", "api-hours.unitLines"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-006
+  rule: "Hosting rewrites `/api/<function id>` to the function for every web callable ahead of the catch-all, and answers `/api/**` with `Cache-Control: no-store` and `Access-Control-Expose-Headers: Date`."
+  source: "system-design-pack.md#api-contracts"
+  decision: T-70
+  design: ["firebase.json hosting.rewrites", "firebase.json hosting.headers"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-007
+  rule: "`notices.change` answers only a host of the event or a worker with a spot on it, with the old and new time and room and nothing else; every other caller, an unknown event and a never-changed event get the same refusal."
+  source: "system-design-pack.md#security-rules-model"
+  decision: T-70
+  design: ["api-notices.noticesChange", "Calendar.startChange private/lastChange"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-API-008
+  rule: "`reports.myRecords` exports only the caller's own records (including their confirmations), every page of every collection, at most 10 000 rows (more is refused with EXPORT_TOO_LARGE, never cut short), one export every 10 minutes, behind a link of at most 15 minutes, with Legal's notice row, formula cells neutralised and a self disclosure logged."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-71
+  design: ["reports-my-records.reportsMyRecords"]
+  verify_by: [integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-API-011
+  rule: "Read callables allow 60 calls a minute per person, counted in the person's server-only record; the 61st gets RATE_LIMITED with the wait, and a damaged record fails closed."
+  source: "system-design-pack.md#security-rules-model"
+  decision: T-70
+  design: ["api-common.takeRead"]
+  verify_by: [integration, rules-test]
+  severity: major
+  status: implemented
+- id: R-API-012
+  rule: "`slots.listOpen` lists the caller's own units' locked exams in the next 14 days with a spot left (a held spot counts only for its holder), at most 200, and says by Rules' own check whether the caller may claim."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-70
+  design: ["api-slots-open.slotsListOpen", "Booking.eligibilityFor"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-013
+  rule: "`slots.listMine` lists the caller's own shifts (ended at most 7 days ago, at most 100) with check-in state, any change since the claim, open over-20 requests and outcomes from the last 7 days, and logs reading own check-ins as a self disclosure; `slots.drop` says whether the drop was late."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-70
+  design: ["api-slots-mine.slotsListMine", "Booking.releaseSlot"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-014
+  rule: "`busy.list` returns only blocks the caller added themselves, at most 200, with ISO weekdays 1 to 7 and ISO times."
+  source: "plan-and-spec.md#exam-scheduling-and-staffing"
+  decision: T-70
+  design: ["api-busy.busyList"]
+  verify_by: [integration]
+  severity: minor
+  status: implemented
+- id: R-API-015
+  rule: "`prefs.get` and `prefs.update` take and show only the four optional notices; a required notice cannot be switched off; `calendar.revoke` ends the calendar link, audits it once and answers the same when asked twice."
+  source: "plan-and-spec.md#notifications"
+  decision: T-70
+  design: ["api-prefs"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-018
+  rule: "`attendance.contest` takes `{checkinPath, reason}` and answers the decide-by time; `attendance.checkIn` answers the time and whether it was already done."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: T-70
+  design: ["attendance-handlers"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-009
+  rule: "The link to the own-records file lasts at most 15 minutes, and the file is deleted after 24 hours with a destruction record."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["reports-my-records.reportsMyRecords", "Reporting.deleteExpiredExports"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-010
+  rule: "A callable logs only its name, how it ended (the typed code) and its duration: never a path, a person, a token or a feed address."
+  source: "system-design-pack.md#security-rules-model"
+  decision: T-76
+  design: ["guard-with.guardWith"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-016
+  rule: "A worker whose spot a change or cancel released may open that exam's change notice, marked as released; Booking writes a server-only note with the `slot.unassigned` event and exports a read-only reader."
+  source: "plan-and-spec.md#claiming-alerts-and-drops"
+  decision: T-76
+  design: ["Booking.noteReleasedByChange", "Booking.releasedByChange", "api-notices.noticesChange"]
+  verify_by: [unit, integration, rules-test]
+  severity: critical
+  status: implemented
+- id: R-API-017
+  rule: "The notices a person may switch off are exactly the optional ones (open spots, exam reminder, weekly summary, and for a host \"a spot reopens\"); a required notice can never be muted, by the screen's shape or the engine's shape, and a worker's own \"a spot reopens\" notice is always on."
+  source: "plan-and-spec.md#notifications"
+  decision: T-80
+  design: ["api-prefs.prefsUpdateAny", "Notifications.MUTABLE_KINDS"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-019
+  rule: "Every text cell of the own-records CSV is formula-escaped, the first row after the header is Legal's notice row, and a trial organization adds the trial line."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["reports-my-records.noticeRows", "Reporting.toCsv"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-UX-055
+  rule: "The change-notice page `#/notices/{unit}/{event}` needs sign-in, carries no token or person in its address, shows only that exam's old and new time and room, says when the person's spot was released, and gives the same line to everyone refused."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-76
+  design: ["ChangeNotice", "notices.change"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-056
+  rule: "After sign-in the app returns to the page that was asked for only if it is an internal `#/` path; the place is kept in memory, never in storage or the address, and used once."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["return-to.rememberReturn", "App.useReturnTo"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-057
+  rule: "More has a Download my records page that gets the person's own file by a short-lived link, once every 10 minutes."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-76
+  design: ["MyRecords"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-058
+  rule: "The change-notice and records pages use Legal's words exactly (TR section 5.6 and 5.7), including the wait and too-large messages."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-76
+  design: ["strings.json notice and records", "records-error.recordsError"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-RPT-001
   rule: "A pay period splits at month end: a Monday–Sunday week crossing a month boundary yields two parts, each summarised and reported separately."
   source: "plan-and-spec.md#timesheets"
@@ -4671,4 +4879,12 @@
   design: ["Reporting.overCapList", "reports.overCap"]
   verify_by: [unit, integration]
   severity: critical
+  status: implemented
+- id: R-API-020
+  rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."
+  source: "docs/legal/reviews/2026-12-17-T2-012-read-callables.md"
+  decision: T-80
+  design: ["engines/audit ownerOnly", "audit.list"]
+  verify_by: [unit]
+  severity: major
   status: implemented
