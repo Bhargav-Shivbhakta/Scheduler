@@ -59,6 +59,7 @@ function slotTemplate(times: { startsAt: string; endsAt: string }) {
     locationIds: ['r1'],
     holdUntil: null,
     creditMinutes: 90,
+    closeOutBlocked: false,
     version: 1,
     ...stamp(),
   };
@@ -80,6 +81,7 @@ export function eventDocs(slots: number): Doc[] {
     requestedExtraSlots: 0,
     requiredSlots: slots,
     creditMinutes: 90,
+    closeOutBlocked: false,
     shortNotice: false,
     status: 'locked',
     lockAt: locked,

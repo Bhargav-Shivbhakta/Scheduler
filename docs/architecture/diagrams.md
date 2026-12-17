@@ -69,6 +69,7 @@ stateDiagram-v2
   Assigned --> CheckedIn: personal code entered / marked present
   CheckedIn --> Completed: exam ends
   Assigned --> NoShow: no check-in by the end
+  NoShow --> CheckedIn: approved correction / host confirm within 24 h
   Closed --> Cancelled: admin cancels
   Open --> Cancelled: admin cancels
   Assigned --> Cancelled: admin cancels

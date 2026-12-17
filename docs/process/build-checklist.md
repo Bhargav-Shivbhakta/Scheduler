@@ -36,3 +36,4 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
+24. **Optional fields that a query filters on must be required in the type and the parser.** A query on a missing field skips the document (Firestore `==`, `!=` and ordering all do), so the document silently vanishes from the sweep. Make the field non-optional in the type, reject a document without it in the parser (fail closed), and set it in every writer. (T-50, T2-011)

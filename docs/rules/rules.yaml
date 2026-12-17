@@ -521,7 +521,7 @@
 - id: R-EXM-021
   rule: "An event's slots are open only while the event is locked (and not changing or cancelled)."
   source: "system-design-pack.md#slot-lifecycle"
-  decision: null
+  decision: T-44
   design: ["Slot lifecycle diagram"]
   verify_by: [unit, integration]
   severity: critical
@@ -551,7 +551,7 @@
   severity: major
   status: designed
 - id: R-EXM-025
-  rule: "Slot state changes only along the defined seven-state lifecycle transitions."
+  rule: "Slot state changes only along the defined seven-state lifecycle transitions, which include the one move out of no_show (no_show to checked_in, for an approved correction or a host confirmation within 24 hours of the event end); only the Booking engine changes a slot's state."
   source: "system-design-pack.md#slot-lifecycle"
   decision: null
   design: ["Slot lifecycle diagram"]
@@ -893,6 +893,46 @@
   design: ["Hours.creditMinutesFor", "policy.bufferMinutes", "policy.roundToMinutes"]
   verify_by: [unit, integration]
   severity: critical
+  status: implemented
+- id: R-CHK-019
+  rule: "No-show and check-in records are never read by eligibility, removal, hiring or score decisions, and worker-facing wording for a missing check-in is \"No check-in recorded\"."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-CHK-020
+  rule: "A host may confirm attendance until 24 hours after the event ends, with a fixed reason code that never refers to accommodation or health; when a missing check-in is recorded the worker is notified, with the 24-hour host-confirm route and the 21-day contest route."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-44
+  design: ["engines/attendance hostConfirm, close-out"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-021
+  rule: "A worker may contest a missing check-in within 21 days; an admin who is neither the worker nor a host of that event (the organization admin if there is none) decides within 14 days, and a correction moves the slot from no_show to checked_in and updates hours through events."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-44
+  design: ["engines/attendance contest, correct", "engines/booking set-attendance"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-CHK-022
+  rule: "Check-in stores no location, IP address, device fingerprint or image, and the QR payload contains no person ID."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-42
+  design: ["engines/attendance"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-023
+  rule: "Every slot document carries a boolean `closeOutBlocked`; a slot without it is refused with RECORD_INVALID, so no slot drops out of the close-out sweep."
+  source: "docs/verification/2026-12-16-T2-011-attendance.md"
+  decision: T-50
+  design: ["engines/booking parseSlot", "engines/booking freshSlot"]
+  verify_by: [unit]
+  severity: major
   status: implemented
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
@@ -1815,15 +1855,15 @@
   design: ["Attendance.currentCode", "CODE_INVALID"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-003
   rule: "Only the host of the event can request an ISA's code (attendance.code); other hosts, ISAs and admins are rejected with NOT_AUTHORIZED."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-21
   design: ["Identity.requireHostOf", "attendance.code"]
-  verify_by: [unit, integration, rules-test]
+  verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-004
   rule: "Each ISA gets a personal 6-digit code (and QR code) computed as HMAC(secret key, eventId + personId + 60-second window)."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1831,7 +1871,7 @@
   design: ["Attendance.currentCode", "system-design-pack.md#key-data-flows (flow 7)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-005
   rule: "The code rotates every 60 seconds."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1839,15 +1879,15 @@
   design: ["60-second window"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-006
   rule: "A code works only for the ISA it was issued to; another ISA's valid code is rejected with CODE_INVALID."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-21
   design: ["personId in HMAC"]
-  verify_by: [unit, integration, rules-test]
+  verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-007
   rule: "The server accepts a code for the current 60-second window plus 10 seconds of grace, and rejects older codes."
   source: "system-design-pack.md#key-data-flows"
@@ -1855,7 +1895,7 @@
   design: ["10-second grace"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-008
   rule: "Check-in attempts are limited to 5 per minute per person; the 6th returns RATE_LIMITED."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -1863,7 +1903,7 @@
   design: ["rateLimits/{p}_{action}", "RATE_LIMITED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-009
   rule: "Check-in codes are never stored; they are computed on the server from a secret key held in Secret Manager."
   source: "system-design-pack.md#firestore-data-model"
@@ -1871,7 +1911,7 @@
   design: ["Secret Manager"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-010
   rule: "A code is shown only to the host when they tap that ISA's name in person; an ISA cannot request their own code."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1887,7 +1927,7 @@
   design: ["units/{u}/checkins/{e}_{p}", "attendance.checkIn"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CHK-012
   rule: "Only the person assigned to the slot can check in for that event (an unassigned ISA with a code is rejected)."
   source: "system-design-pack.md#api-contracts"
@@ -1895,7 +1935,7 @@
   design: ["attendance.checkIn caller assignee"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-013
   rule: "Check-in is idempotent: a second check-in does not overwrite the first timestamp (deterministic ID)."
   source: "system-design-pack.md#firestore-data-model"
@@ -1903,7 +1943,7 @@
   design: ["checkins/{e}_{p}"]
   verify_by: [unit, integration]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-CHK-014
   rule: "The professor can tap 'Mark present' for an ISA as a backup, recorded with method host-confirmed and a host timestamp."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1911,7 +1951,7 @@
   design: ["Attendance.hostConfirm", "attendance.confirm"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CHK-015
   rule: "A claimed slot with no check-in and no professor confirmation by the end of the exam becomes no_show."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1919,7 +1959,7 @@
   design: ["Close out job", "attendance.noShow"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-016
   rule: "An ISA can complete check-in in under 10 seconds (effort budget)."
   source: "plan-and-spec.md#design-rules"
@@ -1935,15 +1975,15 @@
   design: ["threat model: Faked attendance"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-018
-  rule: "Check-in records are readable only by the person, the event's hosts and the unit admin."
+  rule: "Check-in records are readable directly only by the person and the event's hosts; unit admins read them only through an audited function."
   source: "system-design-pack.md#security-rules-model"
-  decision: null
+  decision: T-41
   design: ["rules: checkins"]
-  verify_by: [rules-test]
+  verify_by: [rules-test, unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-SRV-001
   rule: "When an event ends, the Close out job creates survey records with deterministic IDs (one professor-to-ISA and one ISA-to-professor per assigned ISA); re-running creates no duplicates."
   source: "system-design-pack.md#key-data-flows"

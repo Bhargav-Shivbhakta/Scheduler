@@ -38,3 +38,7 @@ export type {
 } from './admin-reads';
 export { claimAny } from './claim-any';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
+export { findWorkerSlot, moveWorkerSlot } from './set-attendance';
+export { MAX_CLOSE_OUT_ATTEMPTS, noteCloseOutFailure } from './close-out-block';
+export type { CloseOutNote } from './close-out-block';
+export type { AttendanceState, WorkerSlot } from './set-attendance';
