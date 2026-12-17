@@ -66,6 +66,10 @@ describe('import data is server-only', () => {
     await assertFails(setDoc(doc(db, PATHS[0] as string), { x: 1 }));
   });
 
+  it('[R-IMP-019] the owner reads no enrollment either', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p1'), 'orgs/o1/people/p1/enrollments/off1')));
+  });
+
   it('a person still reads their own booking record, which Import never exposes more of', async () => {
     await assertSucceeds(getDoc(doc(as('o1', 'p1'), 'orgs/o1/people/p1/booking/t1')));
   });

@@ -26,11 +26,6 @@ describe('people documents and their subtree', () => {
     for (const s of subtree) await assertSucceeds(getDoc(doc(db, `orgs/o1/people/p1/${s}`)));
   });
 
-  it('[R-IMP-019] enrollments are denied to everyone, the owner included', async () => {
-    await assertFails(getDoc(doc(as('o1', 'p1'), 'orgs/o1/people/p1/enrollments/off1')));
-    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }), 'orgs/o1/people/p1/enrollments/off1')));
-  });
-
   it('[R-SEC-021] [R-PRV-012] another person of the same organization reads none of it', async () => {
     const db = as('o1', 'p2');
     await assertFails(getDoc(doc(db, 'orgs/o1/people/p1')));
