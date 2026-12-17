@@ -9,7 +9,7 @@ const shift = {
   endsAt: Date.UTC(2025, 11, 18, 19, 50),
 };
 
-it('[R-RPT-008] reads "{prefix} {course} {title}, {Ddd Mmm D} (scheduled {HH:MM}\u2013{HH:MM})" in the organization zone', () => {
+it('[R-RPT-008] reads "{prefix} {course} {title}, {Ddd Mmm D} (scheduled {HH:MM}\u2013{HH:MM} {TZ})" in the organization zone', () => {
   expect(shiftNote('Note:', shift, 'America/Los_Angeles')).toBe(
     'Note: CS 160 Midterm 2, Thu Dec 18 (scheduled 10:00\u201311:50 PST)',
   );
