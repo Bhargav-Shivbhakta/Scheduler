@@ -70,7 +70,7 @@ A new engine `engines/health` holds the check registry, the run, the report and 
 | H-10 | A removal plan that stopped part-way (`removalPlans` with unfreed slots) | A | Resumes `releaseAllForPerson` (T-62 (3)). A plan blocked after 3 failures is P (ops). |
 | H-11 | A worker membership past `workerAccess.endsAt` that is still open | A | Calls the T2-014 close function. |
 | H-12 | A substitution past `expiresAt` still `pending` | A | Calls T2-016's expiry, which leaves the slot `unconfirmed` and lists it. It decides nothing. |
-| H-13 | An exam with "Check-in not run" that is still unconfirmed 24 h after the close (P-57) | P (coordinator) | Attention item "Confirm attendance for {course} {exam}". It never becomes a no-show. |
+| H-13 | An exam with "Check-in not run" that is still unconfirmed at the end + 24 h (P-57, T-69) | P (coordinator) | Attention item "Confirm attendance for {course} {exam}". It never becomes a no-show. |
 | H-14 | An `unconfirmed` slot after a declined or expired substitution | P (coordinator) | Attention item. |
 | H-15 | A contest past its decide-by date | P (coordinator) | Attention item (Notifications already escalates, per T-58). |
 | H-16 | A correction that put a week over the limit (P-52 `ledger.overLimitAfterCorrection`) | P (coordinator) | Information item. Nothing is changed. |

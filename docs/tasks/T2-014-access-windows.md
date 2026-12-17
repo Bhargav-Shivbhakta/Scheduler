@@ -34,7 +34,7 @@ Every worker membership has an access window: a start and an end (P-49).
   - It is required on every membership whose `roles` contains `worker`. `parseMembership` rejects a worker membership that lacks it (checklist 24, RECORD_INVALID).
   - Host and admin roles have no window.
   - Only Identity writes it (R-ACC-017).
-- **Instants come from org-zone dates.** `startsAt` is 00:00 org time on the start date. `endsAt` is 00:00 org time on the day after the end date, and is exclusive. So access ends at **23:59:59.999 org time** on the end date, worked out with IANA rules so it is DST-safe. Screens show it as "until 11:59 PM PST, Fri May 21" (**CTO to confirm** this choice).
+- **Instants come from org-zone dates.** `startsAt` is 00:00 org time on the start date. `endsAt` is 00:00 org time on the day after the end date, and is exclusive. So access ends at **23:59:59.999 org time** on the end date, worked out with IANA rules so it is DST-safe. Screens show it as "until 11:59 PM PST, Fri May 21" (T-69 confirms it).
 - **New field on the unit-term:** `workerAccessEndsOn`, at `orgs/{o}/units/{u}/terms/{termId}`.
   - Set by the unit admin. Never defaulted in code (checklist 2).
   - The setup screen pre-fills it with the term's `endsOn`, and the admin confirms it.

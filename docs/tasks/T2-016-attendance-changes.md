@@ -12,7 +12,7 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 
 ## Sources
 
-- Decisions: P-21, P-30, P-52, P-54, P-55, P-56, P-57, P-59, T-36, T-42, T-44, T-48, T-50, T-55, T-60, T-66, T-67
+- Decisions: P-21, P-30, P-52, P-54, P-55, P-56, P-57, P-59, T-69 (the T3-002 rulings this spec follows), T-36, T-42, T-44, T-48, T-50, T-55, T-60, T-66, T-67
 - Feature register `docs/product/feature-details.md`: sections 9–13 (CI-, PC-, MP-, NS-, HR- rows) and the 2026-12-17 addendum
 - Design pack: flow 7, the slot lifecycle, `checkins`, engine interfaces (Attendance, Booking, Hours, Reporting)
 - Code: `engines/attendance` (`load.ts` window, `close-out.ts`, `host-confirm.ts`, `current-code.ts`), `engines/booking/set-attendance.ts`, `engines/hours` (`addWork`, `removeWork`), `engines/reporting/summary.ts`, `apps/functions/src/attendance-summary-facts.ts`, `engines/notifications/handlers-attendance.ts`
@@ -32,12 +32,12 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
   - `opensAt`, `closesAt`, `extended` (bool), `extendedAt`, `firstCodeShownAt` (event level: the earliest code view for any worker), `firstHostConfirmAt`, `state` (`open` | `closed` | `not_run`)
   - `hostIds` copy, `updatedBy: 'system'`
   - Created by the first call that touches the event, or by the opening job.
-- `currentCode` and `checkIn` work only when `opensAt ≤ serverNow < closesAt`. Otherwise they return `WINDOW_CLOSED`. The closing instant is exclusive and has no grace. The 10-s code grace (R-CHK-007) covers rotation only (**CTO to confirm**).
+- `currentCode` and `checkIn` work only when `opensAt ≤ serverNow < closesAt`. Before the open they return `CHECKIN_NOT_OPEN`, and at or after the close `CHECKIN_CLOSED`, the codes T3-002 uses. `WINDOW_CLOSED` stays for Mark present. The closing instant is exclusive and has no grace. The 10-s code grace (R-CHK-007) covers rotation only (**CTO to confirm**).
 - **Extension:** `extendWindow(ctx, eventPath)`.
   - Only a host of the event may call it, only while the window is open, and only once per event, whichever co-host asks.
   - It sets `closesAt = min(startsAt + 20 min, endsAt)`.
-  - It is refused with `EXTENSION_NOT_POSSIBLE` when `closesAt` already equals `endsAt`, and with `WINDOW_CLOSED` after the close.
-  - A second call, even from another co-host, returns the current window with `changed: false`. It is not an error and nothing is audited twice.
+  - It is refused with `EXTENSION_NOT_POSSIBLE` when `closesAt` already equals `endsAt`, and with `CHECKIN_CLOSED` after the close.
+  - A second call, even from another co-host, gets `ALREADY_EXTENDED` with the current window (T3-002). Nothing is changed or audited twice.
   - In one transaction it updates the window document and `checkInClosesAt` on every slot of the event (through a new Booking port `setCheckInClose`, at most 100 slots, more is RECORD_INVALID). It writes the audit entry `attendance.windowExtended` and emits the same event.
 - **Slot field:** every slot carries a required `checkInClosesAt` (ISO string). Booking sets it at creation and Calendar changes keep it in step. `parseSlot` rejects a slot without it (checklist 24). Write a migration for existing slots. The close-out sweep queries on it.
 - **Opening job** `openCheckInWindows`:
@@ -65,11 +65,12 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
   - the window state becomes `not_run`.
   - It emits `attendance.notRun {eventPath}` once per event. Notifications sends the required notice `checkin_not_run` to the hosts and the unit admins: "Check-in did not run for {course} {exam}. Confirm who was there by {deadline}." The notice names no worker. The worker gets no notice and sees "Check-in not run" on My slots (**CTO to confirm**).
 - **Confirming a not-run exam:** `confirmNotRun(ctx, eventPath, personIds, outcome, reasonCode)`.
-  - Allowed: hosts until `closesAt + 24 h`, and unit admins of the unit (not the worker) until `closesAt + 21 days`.
-  - `outcome` is `present` or `not_present`. `present` gives `unconfirmed → checked_in` with method `host` or `admin_confirm`. `not_present` gives `unconfirmed → no_show` with the normal no-show notice and the 21-day contest route.
-  - Whether a person may record `not_present` at all, or only `present`, is for the **CEO to decide**.
+  - Allowed: hosts until `endsAt + 24 h`, matching T3-002 and the Mark present window, and unit admins of the unit (not the worker) until `closesAt + 21 days`.
+  - A host answers `present` or `not_here`. `present` gives `unconfirmed → checked_in` with method `host`. Under T-69, `not_here` changes nothing: it is recorded and the item goes to the coordinator.
+  - A unit admin answers `present` (method `admin_confirm`) or `not_present`, which gives `unconfirmed → no_show` with the normal no-show notice and the 21-day contest route.
+  - T-69 set this as a CTO default; the **CEO may override** it.
   - After 24 h with no confirmation nothing changes automatically. The item goes on the coordinator's Needs attention list (T2-015). It never becomes a no-show by itself.
-- Booking's lifecycle gains `assigned → unconfirmed`, `unconfirmed → checked_in` and `unconfirmed → no_show`. Changes, drops and cancels of `unconfirmed` slots are refused (checklist 12).
+- Booking's lifecycle gains `assigned → unconfirmed`, `no_show → unconfirmed` (a walk-in after the close), `unconfirmed → checked_in` and `unconfirmed → no_show`. Changes, drops and cancels of `unconfirmed` slots are refused (checklist 12).
 
 ### 4. No-show minutes (P-52)
 - New Hours functions, called by Booking inside the same transaction as the slot move:
@@ -86,9 +87,9 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 
 ### 5. Undo Mark present (P-54)
 - Every `hostConfirm` writes `confirmationId` and `confirmedAt` (server time) on each record it changes, plus the prior record and slot state needed to reverse it.
-- `undoConfirm(ctx, eventPath, confirmationId)`:
-  - Only the same host person may call it, from any of their devices, while `serverNow < confirmedAt + 10 s`. Otherwise it returns `UNDO_EXPIRED`.
-  - It undoes the whole call. The screens confirm one person per call (MP-09) (**CTO to confirm**).
+- `attendance.unconfirm(ctx, checkinPath)`, as named in T3-002:
+  - Only the host person who marked may call it, while `serverNow < confirmedAt + 10 s + 2 s` network grace (T-69). Otherwise it returns `UNDO_EXPIRED`.
+  - It undoes one person's record. In a call for several people, each record is undone on its own.
   - In one transaction it restores each record and slot exactly: `checked_in → assigned` inside the window, or `checked_in → no_show` after the close, with `excludeWork` again. It also reopens a contest that the confirmation had made `moot`.
   - It writes the audit entry `attendance.confirmUndone`. A repeat call is a no-op.
 - The worker's `checkin_by_host` notice is queued with `notBefore = confirmedAt + 15 s`. The sender drops it when the record no longer carries that `confirmationId`, so after an undo the worker is told nothing.
@@ -96,17 +97,18 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 
 ### 6. Walk-in substitute (P-59)
 - **Candidates:** `walkInCandidates(ctx, eventPath, query)`.
-  - Event host only, while the window is open.
+  - Event host only, from the window's open until the exam ends (T-69).
   - `query` is 2 to 40 characters of a display name.
-  - It returns at most 10 active workers of the event's unit, as `{personId, displayName}`. It leaves out the event's assignees and people outside their access window (T2-014). It shows nothing about eligibility.
+  - It returns at most 5 active workers (T-69) of the event's unit, as `{personId, displayName}`. It leaves out the event's assignees and people outside their access window (T2-014). It shows nothing about eligibility.
   - Rate limit: 10 calls a minute per host.
   - Each call writes a `school_official` disclosure naming the people returned.
 - **Request:** `requestSubstitute(ctx, slotRef, walkInId, idCheck)`.
-  - Event host only, while the window is open, for an assignee who is not yet checked in.
+  - Event host only, from the window's open until the exam ends, for an assignee who is not checked in.
+  - After the close the original may already be `no_show`. Then the request moves the slot `no_show → unconfirmed` and calls `includeWork`, so the minutes stay with the original while the request is pending.
   - `idCheck` must be `{attested: true, method: 'university_card' | 'photo_id'}`. No ID number field exists. Input that carries any extra field is refused, so no RedID or other number is typed, stored, logged or shown (**CEO to decide**: confirm the CTO position over keeping RedIDs).
   - In one transaction the engine runs the walk-in's full eligibility through Rules and Booking: active worker of the unit, inside the access window, not enrolled in the course, time conflicts, weekly and daily caps, soft and hard hour limits for the slot's week. The survey gate stays off (P-30). Over the soft limit is refused, because no over-20 request is possible after the fact (**CTO to confirm** that caps apply).
   - **Pass:** create `orgs/{o}/units/{u}/substitutions/{slotId}` with status `pending` and `expiresAt = now + 24 h`. The original's record becomes `substitute_pending` and the slot `unconfirmed`, so the close-out skips it. The minutes stay with the original.
-  - **Fail:** nothing changes, and the host sees the one fixed sentence "This person can't be recorded for this exam. The coordinator has been told." The coordinator gets a content-free notice and a Needs attention item with the refusal code, visible to the coordinator only.
+  - **Fail:** `WALKIN_NOT_ELIGIBLE`. Nothing changes, and the host sees the one fixed sentence "This person can't be recorded for this exam. The coordinator has been told." The coordinator gets a content-free notice and a Needs attention item with the refusal code, visible to the coordinator only.
   - Limits: one substitution per slot, and at most one pending substitution per walk-in.
 - **Decision:** `decideSubstitution(ctx, subPath, decision, originalAbsent, reasonCode)`.
   - A unit admin who is not the original, not the walk-in and not a host of the event decides. The org-admin fallback follows T-44 (2) and T-48 (3).
@@ -132,14 +134,14 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 
 - **Expiry and timeouts:**
   - Window close is exact. Extension only while open.
-  - Undo for 10 s by server time, with a 15-s notice delay.
-  - Not-run confirmation: hosts 24 h, admins 21 days. Substitution decided within 24 h, then the expiry job.
+  - Undo for 10 s by server time plus 2 s grace, with a 15-s notice delay.
+  - Not-run confirmation: hosts until the end + 24 h, admins 21 days. Substitution decided within 24 h, then the expiry job.
   - Code rotation (60 s plus 10 s) is unchanged.
 - **Empty:** an event with no assignees gets a window and the host notice, but no records. An exam shorter than 10 min closes at its end and cannot be extended. A candidate search with no match returns `[]` and the host sees "No proctor in this department matches."
 - **Loading and offline:** every action needs a connection; nothing is queued offline. Mark present and `confirmNotRun` remain the routes after reconnecting. A screen that comes back after `closesAt` reads the window again.
-- **Errors:** fixed codes `WINDOW_CLOSED`, `EXTENSION_NOT_POSSIBLE`, `UNDO_EXPIRED`, `SUBSTITUTE_REFUSED`, `SUBSTITUTION_EXISTS`, `NOT_AUTHORIZED`. Each has one sentence in `strings.json` (checklist 41). A refusal never names a reason about another person.
+- **Errors:** fixed codes `CHECKIN_NOT_OPEN`, `CHECKIN_CLOSED`, `WINDOW_CLOSED`, `ALREADY_EXTENDED`, `EXTENSION_NOT_POSSIBLE`, `UNDO_EXPIRED`, `WALKIN_NOT_ELIGIBLE`, `SUBSTITUTION_EXISTS`, `NOT_AUTHORIZED`. Each has one sentence in `strings.json` (checklist 41). A refusal never names a reason about another person.
 - **Double taps and retries:** extension, undo, request, decision and the jobs are all idempotent. Deterministic IDs: window = eventId, substitution = slotId, `confirmationId` is returned to the client. A retried close-out changes nothing twice (checklist 8).
-- **Two devices and co-hosts:** both co-hosts see the same window. The first extension wins and the second gets `changed: false`. Undo works from any device of the same person, never for a co-host. Two co-hosts requesting substitutes for the same slot: the second gets `SUBSTITUTION_EXISTS`.
+- **Two devices and co-hosts:** both co-hosts see the same window. The first extension wins and the second gets `ALREADY_EXTENDED`. Undo works only for the host who marked, never for a co-host. Two co-hosts requesting substitutes for the same slot: the second gets `SUBSTITUTION_EXISTS`.
 - **Time zone and DST (P-56 (5)):**
   - Windows are computed in UTC ms and shown in the org zone with its abbreviation.
   - Tests cover the spring-forward and fall-back days (an exam at 01:50 local on 2027-11-07, a window across 02:00 on 2027-03-14), an exam across midnight, a device in another zone, and a device clock 5 minutes off. The server decides; the client corrects skew (T-67).
@@ -157,7 +159,7 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
   - candidate searches (disclosure), substitution request, refusal code, decision and expiry;
   - exclude and include of minutes, and the over-limit flag.
   - Audit entries carry IDs, codes and minutes only (checklist 18).
-- **Limits:** 40 people per confirm call, 100 slots per event for an extension, 10 candidates and 10 searches a minute, 1 substitution per slot, close-out pages of 100 and 20 pages a run.
+- **Limits:** 40 people per confirm call, 100 slots per event for an extension, 5 candidates and 10 searches a minute, 1 substitution per slot, close-out pages of 100 and 20 pages a run.
 
 ## Security and privacy
 
@@ -200,11 +202,11 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 ## Tests (each tagged with its rule ID)
 
 1. `[R-CHK-024]` Exact boundaries: `opensAt − 1 ms` refused, `opensAt` accepted, `closesAt − 1 ms` accepted, `closesAt` refused; a 5-minute exam closes at its end. DST days, an exam across midnight, and a skewed device clock.
-2. `[R-CHK-025]` Extension once; second call `changed: false`; co-host race; capped at the end; refused after close; slots' `checkInClosesAt` updated in one transaction.
+2. `[R-CHK-025]` Extension once; second call `ALREADY_EXTENDED`; co-host race; capped at the end; refused after close; slots' `checkInClosesAt` updated in one transaction.
 3. `[R-CHK-026]` Opening job: one notice per host; job late but before close still sends; first seen after close sends nothing; rerun sends nothing twice.
-4. `[R-CHK-027]`/`[R-CHK-028]` Ran (code shown) gives no-shows; ran (only Mark present) gives no-shows; not run gives `unconfirmed`, minutes kept, one notice; confirm present and not_present; after 24 h nothing changes; admin until 21 days.
+4. `[R-CHK-027]`/`[R-CHK-028]` Ran (code shown) gives no-shows; ran (only Mark present) gives no-shows; not run gives `unconfirmed`, minutes kept, one notice; host present, and host not_here going to the coordinator only; admin not_present; after the end + 24 h nothing changes; admin until 21 days.
 5. `[R-CHK-029]` Late true and false cases; a host-method check-in gives `null`; the R-CHK-019 scan finds no reader of `late`.
-6. `[R-CHK-030]`/`[R-NOT-048]` Undo at 9.999 s accepted and at 10 s refused; other host refused; restores across close (back to `no_show` and excluded); reopens a moot contest; worker notice never sent after an undo, sent once without one.
+6. `[R-CHK-030]`/`[R-NOT-048]` Undo at 11.999 s accepted and at 12 s refused; other host refused; restores across close (back to `no_show` and excluded); reopens a moot contest; worker notice never sent after an undo, sent once without one.
 7. `[R-CHK-031..033]`/`[R-HRS-070]` Request with an extra `redId` field refused; each eligibility failure (enrolled, hours, conflict, cap, access ended) refused with a generic host sentence and a coordinator item; approve with both `originalAbsent` values; decline; expiry; decider who is a party refused; a correction on a substituted record credits both.
 8. `[R-CHK-034]` A slot without `checkInClosesAt` is rejected; migration fills it.
 9. `[R-HRS-067..069]` Exclude and include idempotent; include over soft and over hard flags and notifies; allocation and approval reductions untouched; all three orders of stacked exclude, include and move (checklist 11).
