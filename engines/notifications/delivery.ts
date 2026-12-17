@@ -1,0 +1,68 @@
+import { pushHoldUntil } from './quiet';
+import type { Recipient } from './ports';
+import { TEMPLATES } from './templates';
+import type { Channel } from './templates';
+import type { OutboxDoc, PrefsDoc, QuietHours } from './types';
+
+export interface PlanInput {
+  readonly doc: OutboxDoc;
+  readonly prefs: Omit<PrefsDoc, 'updatedAt'>;
+  readonly org: QuietHours;
+  readonly timeZone: string;
+  readonly recipient: Recipient;
+  readonly now: Date;
+}
+
+export interface Plan {
+  /** Channels to deliver in this attempt. */
+  readonly send: readonly Channel[];
+  /** Channels that will never be delivered (muted, switched off, no address or device). */
+  readonly skip: readonly Channel[];
+  /** A push held by quiet hours waits until this time; null when nothing waits. */
+  readonly waitUntil: Date | null;
+}
+
+export const pending = (doc: OutboxDoc): Channel[] =>
+  doc.channels.filter((c) => !doc.delivered.includes(c) && !doc.skipped.includes(c));
+
+/** Muted kinds and a switched-off digest skip everything; only mutable kinds can be muted (R-NOT-009). */
+function isMuted(i: PlanInput): boolean {
+  const t = TEMPLATES[i.doc.kind];
+  const digestOff = i.doc.kind === 'weekly_summary' && i.prefs.digest === 'off';
+  return t.mutable && (i.prefs.mutedKinds.includes(i.doc.kind) || digestOff);
+}
+
+/**
+ * Decides what to do now for the channels still pending. Email is sent whenever the person has an
+ * address and the message is not muted: urgent alerts and required notices ignore the email
+ * preference (R-NOT-001, Legal N10-4); email is never held. Push needs the person's push switch and
+ * a device, and waits out quiet hours (Legal N10-3).
+ */
+// @rule R-NOT-009
+export function planDelivery(i: PlanInput): Plan {
+  const left = pending(i.doc);
+  if (isMuted(i)) return { send: [], skip: left, waitUntil: null };
+  const t = TEMPLATES[i.doc.kind];
+  const send: Channel[] = [];
+  const skip: Channel[] = [];
+  let waitUntil: Date | null = null;
+  for (const c of left) {
+    if (c === 'email') {
+      const on = i.recipient.email !== null && (!t.mutable || i.prefs.email);
+      (on ? send : skip).push(c);
+    } else if (!i.prefs.push || i.recipient.pushTokens.length === 0) skip.push(c);
+    else {
+      const hold = pushHoldUntil({
+        template: t,
+        personal: i.prefs.quietHours,
+        org: i.org,
+        timeZone: i.timeZone,
+        now: i.now,
+        startsAt: i.doc.startsAt === null ? null : new Date(i.doc.startsAt),
+      });
+      if (hold === null) send.push(c);
+      else waitUntil = hold;
+    }
+  }
+  return { send, skip, waitUntil };
+}

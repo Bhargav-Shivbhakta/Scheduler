@@ -1,0 +1,103 @@
+import { recordInvalid } from './errors';
+import type { MailConfig, StaffingFacts } from './ports';
+import { TEMPLATES } from './templates';
+import type { OutboxDoc } from './types';
+
+/** Fixed words for any message about a person's own record (Legal N10-1). */
+export const PERSONAL_TITLE = 'You have an update in Scheduler';
+export const PERSONAL_BODY = 'Open Scheduler to see it.';
+
+export interface Rendered {
+  readonly pushTitle: string;
+  readonly pushBody: string;
+  readonly subject: string;
+  readonly text: string;
+  readonly link: string;
+}
+
+type StaffingKind = 'slots_open' | 'unfilled_72' | 'unfilled_48' | 'unfilled_24' | 'slot_reopened';
+type CoordinatorKind =
+  | 'host_unfilled_24'
+  | 'admin_unfilled_24'
+  | 'host_slot_reopened'
+  | 'host_event_changed'
+  | 'host_event_cancelled'
+  | 'review_overcap'
+  | 'review_restore_skipped'
+  | 'review_over_soft_limit'
+  | 'review_kept_checked_in';
+
+const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
+  slots_open: 'Slots are open',
+  unfilled_72: 'Slots still need people',
+  unfilled_48: 'Slots still need people',
+  unfilled_24: 'Last day: slots still need people',
+  slot_reopened: 'A slot reopened',
+};
+
+/** Coordinator and host notices: fixed sentences, no worker named, no minutes (Legal N10-1). */
+const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
+  host_unfilled_24: ['A slot is still open', '1 or more slots are still open for your event.'],
+  admin_unfilled_24: ['Slots are still open', 'An event in your unit still has open slots.'],
+  host_slot_reopened: ['1 slot reopened', '1 slot reopened for your event.'],
+  host_event_changed: ['Your event changed', 'An event you host was changed.'],
+  host_event_cancelled: ['Your event was cancelled', 'An event you host was cancelled.'],
+  review_overcap: ['You have an over-20 request to review', 'Open Scheduler to review it.'],
+  review_restore_skipped: ['You have an allocation item to review', 'Open Scheduler to review it.'],
+  review_over_soft_limit: ['You have an allocation item to review', 'Open Scheduler to review it.'],
+  review_kept_checked_in: ['You have a shift item to review', 'Open Scheduler to review it.'],
+};
+
+/** Staffing: course, kind, day, time, room and how many are still needed (R-ALR-009). */
+function staffingText(kind: StaffingKind, f: StaffingFacts): readonly [string, string] {
+  return [
+    `${STAFFING_TITLE[kind]}: ${f.course} ${f.kind}`,
+    `${f.day} ${f.time}, room ${f.room}. ${f.needed} still needed.`,
+  ];
+}
+
+/** The weekly summary says what the numbers are not (Legal N10-9). */
+const SUMMARY_NOTE = 'Scheduled credit, not your timesheet; other campus jobs are not included.';
+
+const footer = (c: MailConfig): string =>
+  `\n\n--\nThis is a service message about your scheduled work. Privacy: ${c.privacyUrl}\nNotification settings: ${c.settingsUrl}`;
+
+function linkFor(doc: OutboxDoc, c: MailConfig): string {
+  const path = doc.data['path'];
+  return typeof path === 'string' ? `${c.baseUrl}/go?path=${encodeURIComponent(path)}` : c.baseUrl;
+}
+
+export interface RenderInput {
+  readonly doc: OutboxDoc;
+  readonly config: MailConfig;
+  readonly staffing?: StaffingFacts;
+  /** Number-only lines for a personal email body. */
+  readonly lines?: readonly string[];
+}
+
+/**
+ * Renders a message at send time (R-NOT-017). Push titles and bodies and email subjects of a
+ * `personal` message are fixed and content-free; its numbers appear only below the first line of
+ * the email body. A `coordinator` message is fixed text and ignores any facts. Only `staffing`
+ * text shows slot facts.
+ */
+export function render(i: RenderInput): Rendered {
+  const cls = TEMPLATES[i.doc.kind].cls;
+  const link = linkFor(i.doc, i.config);
+  let title: string;
+  let body: string;
+  let details = '';
+  if (cls === 'staffing') {
+    if (i.staffing === undefined) throw recordInvalid('The slot facts are missing.');
+    [title, body] = staffingText(i.doc.kind as StaffingKind, i.staffing);
+  } else if (cls === 'personal') {
+    [title, body] = [PERSONAL_TITLE, PERSONAL_BODY];
+    const given = i.lines ?? [];
+    const lines = i.doc.kind === 'weekly_summary' ? [...given, SUMMARY_NOTE] : given;
+    details = lines.map((l) => `\n${l}`).join('');
+  } else {
+    [title, body] = FIXED[i.doc.kind as CoordinatorKind];
+  }
+  const text = `${body}\nOpen: ${link}${details}${footer(i.config)}`;
+  return { pushTitle: title, pushBody: body, subject: title, text, link };
+}
