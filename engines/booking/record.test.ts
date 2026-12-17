@@ -39,6 +39,7 @@ it('[R-IMP-015] creates an empty record carrying only the imported fields', asyn
     activeHold: null,
     holdsDayKey: null,
     holdsToday: 0,
+    pending: [],
     version: 1,
     updatedAt: '2027-01-05T10:00:00.000Z',
     updatedBy: 'system',
@@ -110,4 +111,15 @@ it('rejects a bad person path, term, block or course list and a damaged stored r
   expect(await call(PERSON, 't1', ok, store({ [PATH]: { nonsense: true } }))).toBe(
     'RECORD_INVALID',
   );
+});
+
+it('a new record carries an empty `pending` list, which Booking requires on every record, and an existing list is kept', async () => {
+  const s = store();
+  const none = { busyIntervals: [], enrolledOfferingIds: [] };
+  const made = await createBookingRecord(s, PERSON, 't1', none, at);
+  expect((made as unknown as { pending: unknown[] }).pending).toEqual([]);
+  const waiting = [{ slotPath: 'x' }];
+  s.docs.set(PATH, { ...made, pending: waiting });
+  const again = await createBookingRecord(s, PERSON, 't1', none, at);
+  expect((again as unknown as { pending: unknown[] }).pending).toEqual(waiting);
 });

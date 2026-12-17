@@ -38,6 +38,8 @@ const EMPTY = {
   activeHold: null,
   holdsDayKey: null,
   holdsToday: 0,
+  /** Over-20 requests waiting for approval (T2-008): every record carries the list, empty at first. */
+  pending: [],
 } as const;
 
 // @rule R-IMP-015
@@ -60,14 +62,14 @@ export async function createBookingRecord(
   const path = bookingPathOf(orgId, pid, termId);
   const found = await tx.get<unknown>(path);
   const existing = found === undefined ? undefined : parseBooking(found);
-  const record: BookingDoc = {
+  const record = {
     ...(existing ?? EMPTY),
     busyIntervals: busy,
     enrolledOfferingIds: enrolled,
     version: (existing?.version ?? 0) + 1,
     updatedAt: now().toISOString(),
     updatedBy: 'system',
-  };
+  } as BookingDoc;
   tx.set(path, record);
   return record;
 }
