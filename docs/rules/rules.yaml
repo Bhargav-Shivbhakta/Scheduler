@@ -1815,7 +1815,7 @@
   design: ["Attendance.currentCode", "CODE_INVALID"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-003
   rule: "Only the host of the event can request an ISA's code (attendance.code); other hosts, ISAs and admins are rejected with NOT_AUTHORIZED."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1831,7 +1831,7 @@
   design: ["Attendance.currentCode", "system-design-pack.md#key-data-flows (flow 7)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-005
   rule: "The code rotates every 60 seconds."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1839,7 +1839,7 @@
   design: ["60-second window"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-006
   rule: "A code works only for the ISA it was issued to; another ISA's valid code is rejected with CODE_INVALID."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1855,7 +1855,7 @@
   design: ["10-second grace"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-008
   rule: "Check-in attempts are limited to 5 per minute per person; the 6th returns RATE_LIMITED."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
@@ -1863,7 +1863,7 @@
   design: ["rateLimits/{p}_{action}", "RATE_LIMITED"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-009
   rule: "Check-in codes are never stored; they are computed on the server from a secret key held in Secret Manager."
   source: "system-design-pack.md#firestore-data-model"
@@ -1871,7 +1871,7 @@
   design: ["Secret Manager"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-010
   rule: "A code is shown only to the host when they tap that ISA's name in person; an ISA cannot request their own code."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1887,7 +1887,7 @@
   design: ["units/{u}/checkins/{e}_{p}", "attendance.checkIn"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CHK-012
   rule: "Only the person assigned to the slot can check in for that event (an unassigned ISA with a code is rejected)."
   source: "system-design-pack.md#api-contracts"
@@ -1895,7 +1895,7 @@
   design: ["attendance.checkIn caller assignee"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-013
   rule: "Check-in is idempotent: a second check-in does not overwrite the first timestamp (deterministic ID)."
   source: "system-design-pack.md#firestore-data-model"
@@ -1903,7 +1903,7 @@
   design: ["checkins/{e}_{p}"]
   verify_by: [unit, integration]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-CHK-014
   rule: "The professor can tap 'Mark present' for an ISA as a backup, recorded with method host-confirmed and a host timestamp."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1911,7 +1911,7 @@
   design: ["Attendance.hostConfirm", "attendance.confirm"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CHK-015
   rule: "A claimed slot with no check-in and no professor confirmation by the end of the exam becomes no_show."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -1919,7 +1919,7 @@
   design: ["Close out job", "attendance.noShow"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-016
   rule: "An ISA can complete check-in in under 10 seconds (effort budget)."
   source: "plan-and-spec.md#design-rules"
@@ -1935,7 +1935,7 @@
   design: ["threat model: Faked attendance"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-CHK-018
   rule: "Check-in records are readable only by the person, the event's hosts and the unit admin."
   source: "system-design-pack.md#security-rules-model"

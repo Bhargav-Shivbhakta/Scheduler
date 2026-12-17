@@ -89,6 +89,7 @@ async function checkInOnce(scope: TxScope, a: Attempt): Promise<CheckinResult> {
 // @rule R-CHK-011
 // @rule R-CHK-012
 // @rule R-CHK-013
+// @rule R-CHK-017
 export async function checkIn(
   rawCtx: unknown,
   eventPath: string,

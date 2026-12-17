@@ -17,6 +17,7 @@ function copyKey(raw: unknown): CodeKey {
  * Reads the keys once and checks them (fail closed): the current key is required, a previous
  * key needs a different ID and the instant of the rotation. Nothing is defaulted.
  */
+// @rule R-CHK-009
 export async function loadKeys(port: CodeKeyPort): Promise<CodeKeys> {
   const raw = (await port.load()) as unknown as {
     current?: unknown;

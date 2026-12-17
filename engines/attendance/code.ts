@@ -3,6 +3,8 @@ import { CODE_DIGITS, CODE_GRACE_MS, CODE_WINDOW_MS } from './types';
 import type { CodeKey, CodeKeys } from './ports';
 import { instantOf } from './validate';
 
+/** The code rotates every 60 seconds (R-CHK-005). */
+// @rule R-CHK-005
 export const windowOf = (ms: number): number => Math.floor(ms / CODE_WINDOW_MS);
 const QR_PREFIX = 'checkin:v1:';
 
