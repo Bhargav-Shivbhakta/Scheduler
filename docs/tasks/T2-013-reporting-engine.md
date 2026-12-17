@@ -114,4 +114,4 @@ This must be done before any org goes `active`. An ISA's own enrollment-match re
 - A records-request export path. `reports.myRecords` returns the caller's own enrollment-match flags and their hours and attendance records, as an inspection disclosure (FERPA 99.10).
 - An `enrollment` retention schedule, set by the university and never defaulted (T-23).
 
-These can be built in T2-013 round 3 or in a follow-up. Track them under rule R-RPT-018.
+These can be built in T2-013 round 3 or in a follow-up. Track them under rule R-RPT-020 (R-RPT-018 and R-RPT-019 are used by T2-013 round 2, T-60).
