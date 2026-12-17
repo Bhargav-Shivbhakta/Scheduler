@@ -1,6 +1,7 @@
 import {
   readEventCheckins,
   readOwnCheckin,
+  readOwnWalkIns,
   unwrapRead as unwrapCheckins,
 } from '@scheduler/engine-attendance';
 import {
@@ -18,7 +19,7 @@ import type {
   ShiftPage,
   ShiftSource,
 } from '@scheduler/engine-reporting';
-import { factOf, invalidRecord } from './attendance-summary-facts';
+import { factOf, invalidRecord, walkInFact } from './attendance-summary-facts';
 import type { CheckinView, ShiftBase } from './attendance-summary-facts';
 
 /** A unit-month holds at most this many events for one summary; more is refused, never cut off. */
@@ -101,7 +102,26 @@ async function ownFacts(
     const own = await readOwnCheckin(ctx, scope.tx, eventPath);
     out.push(factOf(base, own.row as CheckinView | undefined, own.path));
   }
+  out.push(...(await ownWalkIns(ctx, unitPath, range, scope)));
   return out.sort((x, y) => x.startsAt - y.startsAt);
+}
+
+/** The worker's own walk-in requests that were not approved: a row with no minutes (L16-8). */
+// @rule R-CHK-039
+async function ownWalkIns(
+  ctx: Ctx,
+  unitPath: string,
+  range: { fromMs: number; toMs: number },
+  scope: ReportScope,
+): Promise<ShiftFact[]> {
+  const out: ShiftFact[] = [];
+  for (const w of await readOwnWalkIns(ctx, scope.tx, unitPath)) {
+    const c = await contextOf(scope, w.eventPath);
+    const slot = await readSlotShift(scope.tx, w.slotPath);
+    if (c === undefined || slot.startsAt < range.fromMs || slot.startsAt >= range.toMs) continue;
+    out.push(walkInFact({ personId: ctx.pid, slot, context: c, path: w.slotPath }));
+  }
+  return out;
 }
 
 const page = (facts: ShiftFact[], limit: number): ShiftPage => ({

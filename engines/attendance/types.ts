@@ -82,11 +82,15 @@ export interface LateContestDoc {
   /** Set when a coordinator decided: `upheld` clears `late` (the worker is right), `rejected` keeps it. */
   readonly outcome: 'upheld' | 'rejected' | null;
   readonly decidedBy: string | null;
+  /** The coordinator decides by this time; later it is escalated and the worker is told (M3). */
+  readonly decideBy: string;
 }
 export const LATE_CONTEST_REASONS = ['arrived_before_start', 'other'] as const;
 export const LATE_OUTCOMES = ['upheld', 'rejected'] as const;
 /** A worker may ask once for a record that says they came after the start, for this long (L16-3). */
 export const LATE_CONTEST_WINDOW_MS = 21 * 86_400_000;
+/** A late-mark request is decided within 7 days; reminders and escalation follow the no-show contest. */
+export const LATE_DECIDE_MS = 7 * 86_400_000;
 
 export interface ContestDoc {
   readonly at: string;

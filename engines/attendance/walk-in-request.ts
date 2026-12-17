@@ -60,7 +60,7 @@ interface Refused {
 
 /**
  * The refusal reason goes into the server audit entry only, and the event carries no reason at
- * all (L16-1, R-CHK-043). The coordinator gets a content-free notice and a Needs attention item.
+ * all (L16-1, R-CHK-043). The coordinator gets a content-free notice (the Needs attention item is designed, T2-015).
  */
 // @rule R-CHK-043
 async function refuse(scope: TxScope, ctx: Ctx, ref: EventRef, reason: string): Promise<Refused> {

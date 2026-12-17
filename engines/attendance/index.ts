@@ -20,12 +20,13 @@ export type { Candidate, WalkInDeps, WalkInDirectory } from './walk-in-search';
 export { requestSubstitute } from './walk-in-request';
 export type { RequestResult, SubstituteInput } from './walk-in-request';
 export { decideSubstitution } from './walk-in-decide';
+export { amendWalkIn } from './walk-in-amend';
 export { expireSubstitutions, EXPIRE_SCHEDULE } from './walk-in-expire';
 export type { SubstitutionSource } from './walk-in-expire';
 export { openCheckInWindows, OPEN_SCHEDULE } from './open-job';
 export type { OpenSource } from './open-job';
 export type { JobLog, JobResult, PathPage } from './jobs-common';
-export { SUBSTITUTION_REASONS } from './substitution';
+export { AMEND_REASONS, SUBSTITUTION_REASONS } from './substitution';
 export type { SubstitutionDoc, SubstitutionReason, SubstitutionStatus } from './substitution';
 export { contest, correct } from './contest';
 export { recordNoCheckIn } from './no-check-in';
@@ -40,7 +41,8 @@ export type {
   DueWorker,
 } from './close-out';
 export { readEventCheckins, unwrapRead } from './admin-reads';
-export { readOwnCheckin } from './own-reads';
+export { readOwnCheckin, readOwnWalkIns } from './own-reads';
+export type { OwnWalkIn } from './own-reads';
 export type { OwnCheckin } from './own-reads';
 export type { CheckinRow, ReadResult } from './admin-reads';
 export { allowAttendanceField } from './trail';

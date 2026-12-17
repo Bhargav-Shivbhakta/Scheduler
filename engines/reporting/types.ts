@@ -59,8 +59,9 @@ export type ShiftStatus =
   | 'corrected'
   | 'not_run'
   | 'substitute_pending'
-  | 'substituted';
-export type ShiftMethod = 'code' | 'host' | 'admin_correction' | 'walk_in';
+  | 'substituted'
+  | 'walk_in_not_approved';
+export type ShiftMethod = 'code' | 'host' | 'admin_correction' | 'admin_confirm' | 'walk_in';
 export type ConfirmerRole = 'host' | 'admin';
 
 /**
@@ -124,6 +125,8 @@ export interface ReportCopy {
   };
   /** Holds `{time}`: a check-in after the start, on the unit admin's summary row only (P-66 (2)). */
   readonly afterStart: string;
+  /** A walk-in's own row that was not approved: points to the HR timesheet (L16-8, R-CHK-039). */
+  readonly hrNote: string;
   /** Holds `{date}`: shown when a summary is read before it is ready (L13-6). */
   readonly notFinal: string;
 }
@@ -145,6 +148,8 @@ export interface SummaryRow {
   readonly updatedNote: string | null;
   /** The unit admin's weekly summary only: "Checked in at {time}, after the event started". */
   readonly afterStart?: string;
+  /** Only on a walk-in's "Walk-in not approved" row: where the real record of the work is. */
+  readonly hrNote?: string;
   /** Only on a worker's own summary: what the worker uses to ask for a correction. */
   readonly contestRef?: string;
 }

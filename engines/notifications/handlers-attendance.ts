@@ -17,11 +17,16 @@ const eventOf = (s: Scope): string => text(s.p['eventPath']);
 // @rule R-CHK-047
 const checkedIn: Handler = async (s) => {
   if (s.p['method'] !== 'host' && s.p['method'] !== 'admin_confirm') return;
-  // Held 15 seconds, so an undone Mark present is never told (the undo cancels it by this ID).
+  // Held until 15 seconds after the confirmation, and checked again when it is sent, so an
+  // undone Mark present is never told, in whatever order the events are consumed (R-CHK-047).
   const id = s.p['confirmationId'];
-  const sendAfter = new Date(s.d.now().getTime() + NOTICE_DELAY_MS).toISOString();
-  const opts = { sendAfter, eventId: typeof id === 'string' ? id : s.eventId };
-  await toPerson(s, 'checkin_by_host', { path: eventOf(s) }, eventOf(s), opts);
+  const at = Date.parse(String(s.p['confirmedAt']));
+  const base = Number.isNaN(at) ? s.d.now().getTime() : at;
+  const sendAfter = new Date(base + NOTICE_DELAY_MS).toISOString();
+  const key = typeof id === 'string' ? id : s.eventId;
+  const opts = { sendAfter, eventId: key };
+  const data = { path: eventOf(s), confirmationId: key };
+  await toPerson(s, 'checkin_by_host', data, eventOf(s), opts);
   // A host's confirmation makes any open contest moot: its reminders and escalation go (L10-13).
   await withdraw(s, unitOf(s, eventOf(s)));
 };

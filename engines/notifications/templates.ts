@@ -81,7 +81,7 @@ export const TEMPLATES = {
     fields: ['unitId', 'endedOn', 'termId', 'source'],
   }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
-  checkin_by_host: personal({ required: true }),
+  checkin_by_host: personal({ required: true, fields: ['path', 'confirmationId'] }),
   no_checkin_recorded: personal({
     required: true,
     fields: ['path', 'confirmUntil', 'contestUntil'],
@@ -99,12 +99,14 @@ export const TEMPLATES = {
   review_restore_skipped: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_over_soft_limit: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_kept_checked_in: coordinator('unit_admin', { required: true }),
-  // T2-016 (decision T-74): the check-in window, a walk-in, a cleared lateness mark and a
+  // T2-016 (decision T-79): the check-in window, a walk-in, a cleared lateness mark and a
   // correction that put a week over the limit. Required, so quiet hours never hold them.
   checkin_open: coordinator('host', { required: true }),
   checkin_not_run_host: coordinator('host', { required: true }),
   checkin_not_run_admin: coordinator('unit_admin', { required: true, fields: ['unitId', 'path'] }),
   late_cleared: personal({ required: true }),
+  late_rejected: personal({ required: true }),
+  walkin_original_absent: personal({ required: true }),
   walkin_pending_original: personal({ required: true }),
   walkin_covered_original: personal({ required: true }),
   walkin_unresolved_original: personal({ required: true }),

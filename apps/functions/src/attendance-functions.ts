@@ -22,6 +22,7 @@ import {
   attendanceConfirmNotRun,
   attendanceContestLate,
   attendanceDecideLate,
+  attendanceAmendWalkIn,
   attendanceDecideSubstitution,
   attendanceExtend,
   attendanceRequestSubstitute,
@@ -100,6 +101,9 @@ export const attendance = {
   ),
   requestSubstitute: onCall(plain, (req) =>
     attend(() => attendanceRequestSubstitute(req.auth?.rawToken, req.data, runtimes())),
+  ),
+  amendWalkIn: onCall(plain, (req) =>
+    attend(() => attendanceAmendWalkIn(req.auth?.rawToken, req.data, runtimes())),
   ),
   decideSubstitution: onCall(plain, (req) =>
     attend(() => attendanceDecideSubstitution(req.auth?.rawToken, req.data, runtimes())),

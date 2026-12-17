@@ -61,6 +61,10 @@ Every record lives under its organization. Records about a person's whole week (
 | `…/slots/{s}/private/hold` | Who holds the slot and until when (server-only, T-53) | holderId, until, requestId | Booking engine only |
 | `orgs/{o}/units/{u}/drops/{id}` | Drop history | eventId, slotId, personId, at, late | Booking engine |
 | `orgs/{o}/units/{u}/checkins/{e}_{p}` | Check-in | personId, hostIds\[\], method, at, hostConfirmedAt | Attendance engine |
+| `orgs/{o}/units/{u}/checkinWindows/{e}` | The event's check-in window (T-79, retention `attendance`; deleted with the event's records) | opensAt, closesAt, extended, firstCodeShownAt, firstHostConfirmAt, state | Attendance engine only; clients denied, read through `attendance.window` |
+| `orgs/{o}/units/{u}/substitutions/{e}_{s}` | One walk-in substitute and the coordinator's decision (retention `attendance`, L16-8; no ID data) | absentPersonId, walkInPersonId, idCheckAttested, status, decidedBy, reasonCode, originalAbsent, amendedAt | Attendance engine only; the walk-in reads their own through the summary |
+| `orgs/{o}/units/{u}/substitutionLocks/{e}_{p}` | One pending request per walk-in (operational; deleted with the event's records) | substitutionId | Attendance engine only |
+| `orgs/{o}/units/{u}/walkInSearches/{e}_{h}` | Number of name searches a host made for an event (operational; deleted with the event's records) | count | Attendance engine only |
 | `orgs/{o}/units/{u}/surveys/{e}_{rater}_{ratee}` | Pending or done survey | kind, raterId, rateeId, status, dueAt, lastEventOfTerm | Feedback engine |
 | `orgs/{o}/units/{u}/responses/{id}` | Submitted answers, with rater | surveyId, raterId, rateeId, answers | Feedback engine |
 | `orgs/{o}/units/{u}/feedback/{p}` | What the rated ISA sees: ratings per exam, without rater ID | items\[\], score, reliability | Feedback engine |
@@ -154,9 +158,9 @@ Only a worker with a pending survey, on a slot whose exam is within 72 hours, ca
 
 **7. Check in**
 
-1. From 15 minutes before start until 10 minutes after it (never past the end, one 10-minute extension by a host), the host's exam screen lists the assigned ISAs. The window document `checkinWindows/{eventId}` holds `opensAt`, `closesAt` and when a code was first shown; each slot carries `checkInClosesAt`, and the close-out job runs every minute on it (T-74). When an ISA arrives, the host taps their name and the screen shows that ISA's personal code: HMAC(secret key, eventId + personId + 60-second window), as 6 digits and a QR code.
+1. From 15 minutes before start until 10 minutes after it (never past the end, one 10-minute extension by a host), the host's exam screen lists the assigned ISAs. The window document `checkinWindows/{eventId}` holds `opensAt`, `closesAt` and when a code was first shown; each slot carries `checkInClosesAt`, and the close-out job runs every minute on it (T-79). When an ISA arrives, the host taps their name and the screen shows that ISA's personal code: HMAC(secret key, eventId + personId + 60-second window), as 6 digits and a QR code.
 2. The ISA enters or scans their own code. The server accepts it only from that ISA, for the current window plus 10 seconds of grace, with 5 attempts per minute. A code is useless to anyone else, and an absent ISA never gets one, because the host hands it out in person.
-3. If an ISA's phone fails, the host taps "Mark present" next to their name (undo for 10 s). When the window closes, assignments with no check-in become `no_show` only if check-in ran; otherwise they become `unconfirmed` with the record "not run" and the minutes kept. Walk-in substitutes go through `substitutions/{eventId}_{slotId}` and a coordinator decision (P-59, T-74).
+3. If an ISA's phone fails, the host taps "Mark present" next to their name (undo for 10 s). When the window closes, assignments with no check-in become `no_show` only if check-in ran; otherwise they become `unconfirmed` with the record "not run" and the minutes kept. Walk-in substitutes go through `substitutions/{eventId}_{slotId}` and a coordinator decision (P-59, T-79).
 
 **8. Admin changes a locked exam**
 

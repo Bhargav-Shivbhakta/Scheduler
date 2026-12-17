@@ -69,6 +69,6 @@ Left `designed`, with reasons:
 
 Source: `docs/architecture/system-design-pack.md` (Firestore data model, flows 4, 5, 8 and 10, security rules), `docs/tasks/T2-006-hours-ledger-engine.md`, decisions P-07, P-25, T-17, T-19 to T-25, T-27, T-29 to T-33.
 
-## T2-016 changes (decision T-74)
+## T2-016 changes (decision T-79)
 
 - A ledger entry may carry `excluded: 'no_show'`; `workMinutes` is the sum of the counted entries (R-HRS-070; R-HRS-016 retired). `excludeWork` and `includeWork` are idempotent; including ignores the limits, flags the week and emits `ledger.overLimitAfterCorrection {personId, unitId, weekKey, slotPath}` (R-HRS-071, R-HRS-074). Neither changes an allocation or an approval reduction (R-HRS-072).

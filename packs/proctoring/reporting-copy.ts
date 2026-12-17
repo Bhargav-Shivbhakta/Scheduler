@@ -29,6 +29,8 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       not_run: 'Check-in not run',
       substitute_pending: 'Walk-in waiting for approval',
       substituted: 'Covered by another ISA',
+      // Legal L16-8: never "worked"; the app is not the timesheet.
+      walk_in_not_approved: 'Walk-in not approved',
     },
     canChange: 'Can still change until {date}',
     updated: 'Updated {date}',
@@ -39,6 +41,8 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       code: 'Check-in code',
       host: 'Confirmed by professor',
       admin_correction: 'Corrected by department admin',
+      // Legal L2 (T2-016 build review): nothing was corrected, the coordinator confirmed.
+      admin_confirm: 'Confirmed by department coordinator',
       walk_in: 'Walk-in, approved by department coordinator',
     },
     roleLabels: { host: 'Professor', admin: 'Department admin' },
@@ -53,6 +57,7 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
     },
     // Legal 6.1 (T2-014/015/016 pre-review), same words as `worker.afterStart` (R-CHK-045)
     afterStart: 'Checked in at {time}, after the exam started',
+    hrNote: `${product.charAt(0).toUpperCase()}${product.slice(1)} isn't your timesheet: record the time you actually worked on your HR timesheet, and talk to your coordinator if you have questions.`,
     // Legal L13-6
     notFinal: 'Not final. This summary is ready on {date}.',
   };

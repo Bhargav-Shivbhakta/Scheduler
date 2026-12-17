@@ -70,6 +70,7 @@ it('[R-RPT-016] the method and role words are Legal\u2019s plain labels (L13-9)'
     code: 'Check-in code',
     host: 'Confirmed by professor',
     admin_correction: 'Corrected by department admin',
+    admin_confirm: 'Confirmed by department coordinator',
     walk_in: 'Walk-in, approved by department coordinator',
   });
   expect(roleLabels).toEqual({ host: 'Professor', admin: 'Department admin' });
@@ -126,6 +127,9 @@ it('[R-CHK-044] the new status labels and the after-start line are Legal 6.1 wor
   expect(c.statusLabels.not_run).toBe('Check-in not run');
   expect(c.statusLabels.substitute_pending).toBe('Walk-in waiting for approval');
   expect(c.statusLabels.substituted).toBe('Covered by another ISA');
+  expect(c.statusLabels.walk_in_not_approved).toBe('Walk-in not approved');
+  expect(c.hrNote).toMatch(/HR timesheet/);
+  expect(c.methodLabels.admin_confirm).toBe('Confirmed by department coordinator');
   expect(c.methodLabels.walk_in).toBe('Walk-in, approved by department coordinator');
   expect(c.afterStart).toBe('Checked in at {time}, after the exam started');
   expect(JSON.stringify(c)).not.toMatch(/no[- _]?show|absent/i);

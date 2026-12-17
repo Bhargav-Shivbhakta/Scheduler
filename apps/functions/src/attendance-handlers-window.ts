@@ -2,6 +2,7 @@ import {
   confirmNotRun,
   contestLate,
   decideLate,
+  amendWalkIn,
   decideSubstitution,
   extendWindow,
   readWindow,
@@ -88,4 +89,10 @@ export async function attendanceDecideSubstitution(
     r['reasonCode'],
     deps(rt),
   );
+}
+
+/** Callable `attendance.amendWalkIn` (`walkIns.amend`): the coordinator reverses an "absent" outcome. */
+export async function attendanceAmendWalkIn(raw: unknown, data: unknown, rt: AttendanceRuntimes) {
+  const r = fields(data, ['subPath', 'reasonCode']);
+  return amendWalkIn(await session(raw, rt), text(r['subPath']), r['reasonCode'], deps(rt));
 }

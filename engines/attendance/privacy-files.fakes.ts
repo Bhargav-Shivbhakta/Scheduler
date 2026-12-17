@@ -11,6 +11,7 @@ export const ATTENDANCE_FILES = [
   'attendance-handlers-window.ts',
   'attendance-request.ts',
   'attendance-walkin-directory.ts',
+  'attendance-confirmation-stands.ts',
   'attendance-source.ts',
   // Reporting's adapter: Attendance's own audited and own-record reads only (no direct documents)
   'attendance-summary-facts.ts',

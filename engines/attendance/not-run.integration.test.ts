@@ -71,7 +71,11 @@ it('[R-CHK-033] when only Mark present ran, the unmarked get no-shows and one co
 it('[R-CHK-033] a Mark present after the close does not make check-in "run"', async () => {
   const w = makeWorld();
   await close(w, 'w2');
-  expect(types(w)).toEqual(['attendance.notRun']);
+  w.clock = CLOSES + MIN;
+  await hostConfirm(ctxOf('h1', 'host'), EVENT_PATH, ['w1'], 'device_problem', w.deps);
+  expect(w.store.at(checkinOf('w1'))).toMatchObject({ status: 'present', method: 'host' });
+  expect(w.store.at(windowPath)).toMatchObject({ state: 'not_run', firstHostConfirmAt: null });
+  expect(types(w)).toEqual(['attendance.notRun', 'attendance.checkedIn']);
 });
 
 it('[R-CHK-033] a code shown makes check-in "ran": the missing get no-shows, minutes leave the week', async () => {

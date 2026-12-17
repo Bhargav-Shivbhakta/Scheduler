@@ -5,6 +5,8 @@ import { buildCheckin, parseCheckin } from './docs';
 import { AttendanceError, recordInvalid } from './errors';
 import { checkCtx, notAuthorized } from './guard';
 import { loadEvent } from './load';
+import { rederiveHostRun } from './undo-run';
+import { checkInRan } from './no-check-in';
 import { parseCheckinPath } from './paths';
 import type { AttendanceDeps } from './ports';
 import { withRetry } from './retry';
@@ -26,7 +28,7 @@ type Target = 'assigned' | 'no_show' | 'unconfirmed';
 /** Where the slot goes back to. After the close it goes where the close-out would have put it. */
 function targetOf(prior: Target, w: WindowDoc, now: number): Target {
   if (prior !== 'assigned' || now < Date.parse(w.closesAt)) return prior;
-  return w.state === 'not_run' ? 'unconfirmed' : 'no_show';
+  return checkInRan(w) ? 'no_show' : 'unconfirmed';
 }
 
 function requireSame(doc: CheckinDoc, unitId: string, id: string): void {
@@ -84,7 +86,8 @@ async function restoreOnce(scope: TxScope, ctx: Ctx, checkinPath: string): Promi
   const win = await loadWindow(scope.tx, ref, event, now);
   const slot = await findWorkerSlot(scope.tx, eventPath, doc.personId);
   if (slot === undefined || slot.state !== 'checked_in') throw recordInvalid('check-in');
-  const to = targetOf(c.priorSlotState, win.doc, now);
+  const after = await rederiveHostRun(scope, ref, win.doc, doc.personId, now);
+  const to = targetOf(c.priorSlotState, after, now);
   await settleWorkerSlot(scope, slot, to, ctx.pid);
   await writeRestored(scope, {
     doc,

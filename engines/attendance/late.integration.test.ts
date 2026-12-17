@@ -121,3 +121,25 @@ it('[R-CHK-041] the worker, a host of the event and a stranger cannot decide', a
   expect(await codeOf(decide(w, 'upheld', ctxOf('x1')))).toBe('NOT_AUTHORIZED');
   expect(await codeOf(decide(w, 'maybe'))).toBe('INVALID_INPUT');
 });
+
+it('[R-CHK-041] a request has a decide-by date 7 days out and tells the notice system', async () => {
+  const w = await late();
+  await ask(w);
+  const doc = w.store.at(checkinOf('w1')) as { lateContest: { decideBy: string } };
+  expect(doc.lateContest.decideBy).toBe(iso(w.clock + 7 * DAY));
+  expect(eventDocs(w.store).at(-1)).toMatchObject({
+    type: 'attendance.lateContested',
+    payload: { personId: 'w1', decideBy: iso(w.clock + 7 * DAY) },
+  });
+});
+
+it('[R-CHK-041] a rejected request is told to the worker, who keeps the late mark', async () => {
+  const w = await late();
+  await ask(w);
+  await decide(w, 'rejected');
+  expect(eventDocs(w.store).at(-1)).toMatchObject({
+    type: 'attendance.lateRejected',
+    payload: { personId: 'w1' },
+  });
+  expect(w.store.at(checkinOf('w1'))).toMatchObject({ late: true });
+});

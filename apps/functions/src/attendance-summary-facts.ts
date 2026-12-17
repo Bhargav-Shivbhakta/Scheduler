@@ -13,6 +13,8 @@ export interface CheckinView {
   readonly correction: { readonly at: string } | null;
   /** Only on the unit admin's read: the own-code check-in came after the start (R-CHK-045). */
   readonly afterStartAt?: string;
+  /** An approved walk-in covered this person: the coordinator, not a request, changes it (M2). */
+  readonly substitutedBy?: true;
 }
 
 /** What the slot, its event and its offering say about one shift. */
@@ -48,7 +50,7 @@ const METHODS: Record<string, ShiftMethod> = {
   code: 'code',
   host: 'host',
   correction: 'admin_correction',
-  admin_confirm: 'admin_correction',
+  admin_confirm: 'admin_confirm',
   substitute: 'walk_in',
 };
 
@@ -87,16 +89,52 @@ export function factOf(
     : method === 'host' && v?.hostConfirmedAt
       ? ms(v.hostConfirmedAt, 'check-in')
       : null;
-  const askable = status === 'missing' && v?.correction === null && v?.contest === null;
+  const askable =
+    status === 'missing' &&
+    v?.correction === null &&
+    v?.contest === null &&
+    v.substitutedBy !== true;
   return {
     ...b,
     status,
     method,
     checkedInAt: method !== null && v?.at ? ms(v.at, 'check-in') : null,
-    confirmedByRole: method === 'host' ? 'host' : method === 'admin_correction' ? 'admin' : null,
+    confirmedByRole:
+      method === 'host'
+        ? 'host'
+        : method === 'admin_correction' || method === 'admin_confirm'
+          ? 'admin'
+          : null,
     changeableUntil: changeableUntil(status, v, b.endsAt),
     changedAt,
     contestRef: askable ? checkinPath : null,
     lateAt: v?.afterStartAt ? ms(v.afterStartAt, 'check-in') : null,
+  };
+}
+
+/** A walk-in's own request that was not approved: no minutes, no method, nothing to change. */
+export function walkInFact(a: {
+  readonly personId: string;
+  readonly slot: Omit<ShiftBase, 'personId' | 'course' | 'title'> & { readonly endsAt: number };
+  readonly context: { readonly course: string; readonly title: string };
+  readonly path: string;
+}): ShiftFact {
+  const { slotPath, eventId, startsAt, endsAt } = a.slot;
+  return {
+    personId: a.personId,
+    eventId,
+    slotPath,
+    startsAt,
+    endsAt,
+    ...a.context,
+    creditMinutes: 0,
+    status: 'walk_in_not_approved',
+    method: null,
+    checkedInAt: null,
+    confirmedByRole: null,
+    changeableUntil: null,
+    changedAt: null,
+    contestRef: null,
+    lateAt: null,
   };
 }

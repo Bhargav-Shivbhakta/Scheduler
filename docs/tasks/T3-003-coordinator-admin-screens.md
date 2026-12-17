@@ -192,3 +192,9 @@ From `docs/legal/reviews/2026-12-17-T3-002-003-spec-prereview.md`: L3-1 (H) uplo
 - Legal pre-review and copy review recorded with no open High; approved text used word for word.
 - Screenshots attached to the PR; visual polish re-checked once the CEO signs off the design canvas.
 - `HANDOFF.md` and `docs/CHANGELOG.md` updated.
+
+## Carried from the T2-016 build review (T-81)
+
+- The decider's screen for a late-mark request shows only that record, and the request has a decide-by date 7 days out (Legal M3). Walk-in decisions use `attendance.amendWalkIn` (`walkIns.amend`) for an "original was absent" outcome within 21 days.
+- Before testers are invited, the Needs attention items must exist or the notices that point to them must keep saying "Contact your department admin" (Legal M4). Before any callable exposes `audit.list`, it drops `reason` from `attendance.walkInRefused` and any field that adds up another unit's minutes, and Legal reviews it (Legal L5).
+- Screen and error copy uses Legal's section 6.1 word for word (Legal L6).

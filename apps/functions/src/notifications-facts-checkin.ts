@@ -33,6 +33,21 @@ const dayOf = (iso: string, zone: string): string =>
     day: 'numeric',
   }).format(new Date(iso));
 
+/** Until the org's privacy contact is set in the deployment, the notice points to the privacy notice (Legal to confirm). */
+const PRIVACY_CONTACT = 'the privacy contact named in the privacy notice';
+
+/** The Monday of an ISO week such as `2027-W10`, as `Mon, Mar 8`; an unreadable key is empty (Legal L1). */
+export function weekStart(weekKey: string, zone: string): string {
+  const m = /^(\d{4})-W(\d{2})$/.exec(weekKey);
+  if (m === null) return '';
+  const jan4 = Date.UTC(Number(m[1]), 0, 4);
+  const monday =
+    jan4 -
+    ((new Date(jan4).getUTCDay() + 6) % 7) * 86_400_000 +
+    (Number(m[2]) - 1) * 7 * 86_400_000;
+  return dayOf(new Date(monday + 12 * HOUR).toISOString(), zone);
+}
+
 /** The coordinator notice names the unit only: no person, course or exam (L16-10). */
 async function unitOnly(db: Firestore, orgId: string, data: Record<string, unknown>) {
   const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
@@ -70,7 +85,8 @@ export async function checkinSlots(
     until: stamp(closes, zone),
     confirmBy: stamp(new Date(end + 24 * HOUR).toISOString(), zone),
     decideBy: kind === 'walkin_to_decide' ? stamp(data['expiresAt'], zone) : '',
-    week: String(data['weekKey'] ?? ''),
+    week: weekStart(String(data['weekKey'] ?? ''), zone),
+    privacyContact: PRIVACY_CONTACT,
     product,
     productCap: `${product.charAt(0).toUpperCase()}${product.slice(1)}`,
   };
@@ -82,6 +98,8 @@ export const CHECKIN_KINDS: ReadonlySet<string> = new Set([
   'checkin_not_run_host',
   'checkin_not_run_admin',
   'late_cleared',
+  'late_rejected',
+  'walkin_original_absent',
   'walkin_pending_original',
   'walkin_covered_original',
   'walkin_unresolved_original',

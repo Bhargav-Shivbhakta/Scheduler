@@ -13,7 +13,9 @@ import {
   eventDocs,
   ledgerOf,
   makeWorld,
+  markRan,
   slotPath,
+  windowPath,
 } from './testing.fakes';
 import type { World } from './testing.fakes';
 import { unconfirm } from './undo';
@@ -68,6 +70,7 @@ it('[R-CHK-036] a second undo changes nothing', async () => {
 
 it('[R-CHK-036] after the close it follows the close-out: a no-show whose minutes leave the week again', async () => {
   const w = makeWorld();
+  markRan(w);
   w.clock = CLOSES - 5_000;
   await mark(w);
   w.clock = CLOSES + 2_000;
@@ -93,4 +96,54 @@ it('[R-CHK-036] the audit and the event name no worker text and no code', async 
   await mark(w);
   await undo(w);
   expect(JSON.stringify(eventDocs(w.store).at(-1))).not.toMatch(/code|name/i);
+});
+
+it('[R-CHK-033] an undone Mark present is not a mark: with no code shown the event is "not run" and nobody loses minutes', async () => {
+  const w = makeWorld();
+  w.clock = START;
+  await mark(w);
+  await undo(w);
+  expect(w.store.at(windowPath)).toMatchObject({ firstHostConfirmAt: null });
+  w.clock = CLOSES;
+  for (const pid of ['w1', 'w2']) await recordNoCheckIn(w.runtime, EVENT_PATH, pid);
+  expect(w.store.at(slotPath(2))?.['state']).toBe('unconfirmed');
+  expect(w.store.at(ledgerOf('w2'))).toMatchObject({ workMinutes: 60 });
+  expect(eventDocs(w.store).map((e) => e['type'])).toContain('attendance.notRun');
+});
+
+it('[R-CHK-033] while another mark still stands, undoing one leaves check-in as "ran"', async () => {
+  const w = makeWorld(['w1', 'w2', 'w3']);
+  w.clock = START;
+  await mark(w);
+  await hostConfirm(host, EVENT_PATH, ['w2'], 'device_problem', w.deps);
+  await undo(w);
+  expect(w.store.at(windowPath)).toMatchObject({ firstHostConfirmAt: expect.any(String) });
+  w.clock = CLOSES;
+  await recordNoCheckIn(w.runtime, EVENT_PATH, 'w3');
+  expect(w.store.at(slotPath(3))?.['state']).toBe('no_show');
+});
+
+it('[R-CHK-033] a code that was shown keeps check-in "ran" even when the only mark is undone', async () => {
+  const w = makeWorld();
+  w.clock = START;
+  markRan(w);
+  await mark(w);
+  await undo(w);
+  w.clock = CLOSES;
+  await recordNoCheckIn(w.runtime, EVENT_PATH, 'w2');
+  expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
+});
+
+it('[R-CHK-033] a confirmation with no host time, such as a coordinator\'s, never keeps check-in "ran"', async () => {
+  const w = makeWorld();
+  w.clock = START;
+  await mark(w);
+  const other = {
+    ...(w.store.at(checkinOf('w1')) as object),
+    personId: 'w2',
+    hostConfirmedAt: null,
+  };
+  w.store.seed(checkinOf('w2'), other);
+  await undo(w);
+  expect(w.store.at(windowPath)).toMatchObject({ firstHostConfirmAt: null });
 });

@@ -82,3 +82,17 @@ it('[R-NOT-034] formats the removal date in the organization time zone: 10:00 Pa
     date: 'Wed, Dec 16',
   });
 });
+
+it('[R-CHK-047] a Mark present notice stands only while the record still holds that confirmation', async () => {
+  const { db, facts } = world();
+  const data = { path: EVENT_PATH, confirmationId: 'c1' };
+  const checkin = 'orgs/' + ORG + '/units/u1/checkins/e1_w1';
+  const stands = () => facts.stands(ORG, 'checkin_by_host', data, 'w1');
+  expect(await stands()).toBe(false);
+  db.seed(checkin, { confirmation: { id: 'c1' } });
+  expect(await stands()).toBe(true);
+  db.seed(checkin, { confirmation: { id: 'c2' } });
+  expect(await stands()).toBe(false);
+  expect(await facts.stands(ORG, 'checkin_by_host', { path: EVENT_PATH }, 'w1')).toBe(true);
+  expect(await facts.stands('orgB', 'checkin_by_host', data, 'w1')).toBe(false);
+});

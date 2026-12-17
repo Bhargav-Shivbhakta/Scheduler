@@ -15,7 +15,6 @@ import { parseSubstitution, SUBSTITUTION_REASONS, walkInLockPathOf } from './sub
 import type { SubstitutionDoc, SubstitutionReason } from './substitution';
 import { closeWithout, decided } from './walk-in-close';
 import { writeTrail } from './trail';
-import { CONFIRM_WINDOW_MS, CONTEST_WINDOW_MS } from './types';
 import { instantOf, iso, nowMs, requireOneOf } from './validate';
 
 const SUB_PATH =
@@ -90,16 +89,6 @@ async function writeOriginal(scope: TxScope, sub: SubstitutionDoc, k: Decide): P
     target,
     subjectId: sub.absentPersonId,
     after: { personId: sub.absentPersonId, status: 'no_check_in' },
-    event: {
-      type: 'attendance.noShow',
-      payload: {
-        path: target,
-        eventPath: k.eventPath,
-        personId: sub.absentPersonId,
-        confirmUntil: iso(Date.parse(sub.requestedAt) + CONFIRM_WINDOW_MS),
-        contestUntil: iso(now + CONTEST_WINDOW_MS),
-      },
-    },
   });
 }
 

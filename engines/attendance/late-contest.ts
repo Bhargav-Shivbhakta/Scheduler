@@ -8,7 +8,12 @@ import { parseCheckinPath, unitPathOf } from './paths';
 import type { AttendanceDeps } from './ports';
 import { withRetry } from './retry';
 import { writeTrail } from './trail';
-import { LATE_CONTEST_REASONS, LATE_CONTEST_WINDOW_MS, LATE_OUTCOMES } from './types';
+import {
+  LATE_CONTEST_REASONS,
+  LATE_CONTEST_WINDOW_MS,
+  LATE_DECIDE_MS,
+  LATE_OUTCOMES,
+} from './types';
 import type { CheckinDoc, LateContestDoc } from './types';
 import { instantOf, iso, nowMs, requireOneOf } from './validate';
 
@@ -24,6 +29,37 @@ async function load(scope: TxScope, checkinPath: string): Promise<CheckinDoc> {
 
 const eventPathOf = (orgId: string, d: CheckinDoc): string =>
   `orgs/${orgId}/units/${d.unitId}/events/${d.eventId}`;
+
+async function trailContested(
+  scope: TxScope,
+  ctx: Ctx,
+  d: {
+    checkinPath: string;
+    doc: CheckinDoc;
+    lateContest: LateContestDoc;
+    reason: string;
+  },
+): Promise<void> {
+  const { checkinPath, doc, lateContest, reason } = d;
+  const orgId = parseCheckinPath(checkinPath).orgId;
+  await writeTrail(scope, orgId, {
+    actorId: ctx.pid,
+    action: 'attendance.lateContested',
+    target: checkinPath,
+    subjectId: ctx.pid,
+    reason,
+    after: { personId: ctx.pid },
+    event: {
+      type: 'attendance.lateContested',
+      payload: {
+        path: checkinPath,
+        eventPath: eventPathOf(orgId, doc),
+        personId: ctx.pid,
+        decideBy: lateContest.decideBy,
+      },
+    },
+  });
+}
 
 /**
  * The worker the record is about asks once, within 21 days, for a record that says they checked
@@ -54,16 +90,10 @@ export async function contestLate(
       reasonCode: reason,
       outcome: null,
       decidedBy: null,
+      decideBy: iso(now + LATE_DECIDE_MS),
     };
     scope.tx.set(checkinPath, { ...doc, lateContest, updatedAt: iso(now) });
-    await writeTrail(scope, orgId, {
-      actorId: ctx.pid,
-      action: 'attendance.lateContested',
-      target: checkinPath,
-      subjectId: ctx.pid,
-      reason,
-      after: { personId: ctx.pid },
-    });
+    await trailContested(scope, ctx, { checkinPath, doc, lateContest, reason });
   });
 }
 
@@ -78,7 +108,7 @@ async function trailDecided(scope: TxScope, ctx: Ctx, d: Decided): Promise<void>
   const { checkinPath, doc, outcome, eventPath } = d;
   const cleared = outcome === 'upheld';
   const event = {
-    type: 'attendance.lateCleared',
+    type: cleared ? 'attendance.lateCleared' : 'attendance.lateRejected',
     payload: { path: checkinPath, eventPath, personId: doc.personId },
   };
   await writeTrail(scope, parseCheckinPath(checkinPath).orgId, {
@@ -87,7 +117,7 @@ async function trailDecided(scope: TxScope, ctx: Ctx, d: Decided): Promise<void>
     target: checkinPath,
     subjectId: doc.personId,
     after: { personId: doc.personId, outcome },
-    ...(cleared ? { event } : {}),
+    event,
   });
 }
 

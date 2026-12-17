@@ -76,7 +76,7 @@ Stay `designed`, and why:
 - The `overcap.reminder` (halfway) must be content-free like the first notice; its rule is left to Notifications (T2-010) with R-HRS-061. The retention job must list `events/*/requesters/*` (`hours` category) as purge candidates, and legal holds apply (T-53).
 - Rules: R-HRS-064 (switch off voids open requests, approval refused while off) is implemented here; R-HRS-063's text still says `voided` bars a new request, while system voids no longer do (T-53 (5)); the wording needs a decision.
 
-## T2-016 changes (decision T-74)
+## T2-016 changes (decision T-79)
 
 - Slot lifecycle has an eighth state, `unconfirmed` (R-EXM-041; R-EXM-025 retired). `settleWorkerSlot` moves a worker's slot and keeps the Hours ledger in step (a move to `no_show` excludes the minutes, a move out of it includes them).
 - Every slot carries `checkInClosesAt` (R-CHK-040); `setCheckInClose` updates them on an extension and `backfillCheckInCloses` fills older slots.

@@ -16,6 +16,8 @@ export const ATTENDANCE_TITLES: Readonly<Record<string, readonly [string, string
 /** Personal kinds of this change: content-free titles; the sentence is in the email body. */
 export const ATTENDANCE_PERSONAL: ReadonlySet<string> = new Set([
   'late_cleared',
+  'late_rejected',
+  'walkin_original_absent',
   'walkin_pending_original',
   'walkin_covered_original',
   'walkin_unresolved_original',

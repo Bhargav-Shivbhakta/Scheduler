@@ -53,7 +53,6 @@ it('[R-CHK-036] after a close that found the event "not run", an undone confirma
   const w = makeWorld();
   w.clock = CLOSES - 5_000;
   await mark(w);
-  w.store.seed(windowPath, { ...w.store.at(windowPath), state: 'not_run' });
   w.clock = CLOSES + 2_000;
   await undo(w);
   expect(w.store.at(slotPath(1))?.['state']).toBe('unconfirmed');

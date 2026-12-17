@@ -14,7 +14,8 @@ export const SLOTS: Readonly<Record<string, string>> = {
   eventKind: 'final',
   until: 'Wed, Mar 10, 10:10 AM PST',
   decideBy: 'Thu, Mar 11, 10:00 AM PST',
-  week: '2027-W10',
+  week: 'Mon, Mar 8',
+  privacyContact: 'the privacy contact',
   product: 'the app',
   productCap: 'The app',
 };
@@ -38,6 +39,7 @@ const ATTENDANCE_KEYS = [
   'confirmBy',
   'decideBy',
   'week',
+  'privacyContact',
   'product',
   'productCap',
 ];

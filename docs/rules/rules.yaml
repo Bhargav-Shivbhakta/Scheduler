@@ -4702,7 +4702,7 @@
   severity: major
   status: implemented
 - id: R-CHK-033
-  rule: "At the close of the window a worker with no check-in is recorded as 'No check-in recorded' (a no-show, minutes out of the week) only when check-in ran (a code was shown or the host used Mark present inside the window); the job runs every minute and never touches eligibility, claim order, holds, removal or hiring."
+  rule: "At the close of the window a worker with no check-in is recorded as 'No check-in recorded' (a no-show, minutes out of the week) only when check-in ran (a code was shown or the host used Mark present inside the window and has not undone it, with no other mark standing); the job runs every minute and never touches eligibility, claim order, holds, removal or hiring."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-56, P-57, P-66
   design: ["Attendance.recordNoCheckIn","closeOutAttendance"]
@@ -4790,10 +4790,10 @@
   severity: critical
   status: implemented
 - id: R-CHK-044
-  rule: "Summaries show 'Check-in not run', 'Walk-in waiting for approval' and 'Covered by another ISA' with Legal's words; a no-show or covered shift shows 0 minutes and counts in no subtotal; a correction brings the minutes back with its Updated note."
+  rule: "Summaries show 'Check-in not run', 'Walk-in waiting for approval', 'Covered by another ISA' and 'Walk-in not approved' with Legal's words; a no-show (also while its correction request is undecided), covered or not-approved shift shows 0 minutes and counts in no subtotal; a correction brings the minutes back with its Updated note."
   source: "plan-and-spec.md#timesheets"
-  decision: P-52, T-74
-  design: ["Reporting.buildPeople"]
+  decision: P-52, T-79
+  design: ["Reporting.buildPeople","hours.readUnitHours"]
   verify_by: [unit]
   severity: major
   status: implemented
@@ -4814,10 +4814,10 @@
   severity: major
   status: implemented
 - id: R-CHK-047
-  rule: "The notice that a host recorded someone's check-in is sent 15 seconds later and is cancelled if the host undoes it within that time."
+  rule: "The notice that a host recorded someone's check-in is held until 15 seconds after the confirmation, and is checked again when it is sent: if the host undid it, nothing is sent, in whatever order the events were consumed."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-54
-  design: ["handlers-attendance.checkedIn","handlers-checkin.confirmUndone"]
+  design: ["handlers-attendance.checkedIn","handlers-checkin.confirmUndone","FactsPort.stands"]
   verify_by: [unit]
   severity: major
   status: implemented
@@ -4885,3 +4885,19 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-CHK-049
+  rule: "A department coordinator who is not a party may reverse an 'original ISA was absent' walk-in outcome once, within 21 days of the decision, with a fixed reason: the original's record becomes 'Covered by another ISA' (no no-show), the audit has an entry and the original is told; a request for a correction on such a record stays refused."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: T-81, L16-8
+  design: ["Attendance.amendWalkIn","walkIns.amend"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-043
+  rule: "A walk-in substitute also passes the not-enrolled confirmation (P-42) and the access-window check (T2-014) once those are merged, before a request is recorded and again at approval."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-81
+  design: ["Attendance.requestSubstitute","Booking.checkWalkIn"]
+  verify_by: [integration]
+  severity: major
+  status: designed

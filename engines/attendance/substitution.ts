@@ -16,6 +16,10 @@ export const SUBSTITUTION_REASONS = [
 ] as const;
 export type SubstitutionReason = (typeof SUBSTITUTION_REASONS)[number];
 
+/** Fixed reasons for reversing the "original was absent" outcome. */
+export const AMEND_REASONS = ['original_present', 'recorded_in_error', 'other'] as const;
+export type AmendReason = (typeof AMEND_REASONS)[number];
+
 /**
  * `orgs/{o}/units/{u}/substitutions/{eventId}_{slotId}`: one walk-in substitute for one slot (P-59).
  * `idCheckAttested` is the only trace of the host's in-person ID check: no RedID, ID type or
@@ -37,6 +41,10 @@ export interface SubstitutionDoc {
   readonly decidedBy: string | null;
   readonly reasonCode: SubstitutionReason | null;
   readonly originalAbsent: boolean | null;
+  /** Set once when the coordinator reverses an "original was absent" outcome (R-CHK-049). */
+  readonly amendedAt?: string;
+  readonly amendedBy?: string;
+  readonly amendReason?: AmendReason;
   readonly updatedAt: string;
   readonly updatedBy: 'system';
 }
@@ -50,6 +58,11 @@ export const walkInLockPathOf = (r: Pick<EventRef, 'orgId' | 'unitId'>, personId
 export const searchCountPathOf = (r: EventRef, hostId: string): string =>
   `${unitPathOf(r)}/walkInSearches/${r.eventId}_${hostId}`;
 
+const optionalField = (
+  d: Record<string, unknown>,
+  k: string,
+  ok: (x: unknown) => boolean,
+): boolean => !Object.hasOwn(d, k) || ok(d[k]);
 const nullable = (v: unknown, ok: (x: unknown) => boolean): boolean => v === null || ok(v);
 
 /** The stored substitution, validated field by field; anything odd fails closed. */
@@ -71,6 +84,9 @@ export function parseSubstitution(raw: unknown): SubstitutionDoc {
     nullable(d['decidedBy'], isId) &&
     nullable(d['reasonCode'], (x) => SUBSTITUTION_REASONS.includes(x as SubstitutionReason)) &&
     nullable(d['originalAbsent'], (x) => typeof x === 'boolean') &&
+    optionalField(d, 'amendedAt', (x) => instantOf(x) !== undefined) &&
+    optionalField(d, 'amendedBy', isId) &&
+    optionalField(d, 'amendReason', (x) => AMEND_REASONS.includes(x as AmendReason)) &&
     instantOf(d['updatedAt']) !== undefined;
   if (!ok) throw recordInvalid('substitution');
   return raw as SubstitutionDoc;

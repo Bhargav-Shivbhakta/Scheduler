@@ -113,6 +113,10 @@ async function deliver(
   return { delivered, failed };
 }
 
+/** Only a Mark present notice rests on a fact that can be undone (R-CHK-047). */
+const standsNow = async (d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<boolean> =>
+  doc.kind !== 'checkin_by_host' || d.facts.stands(ref.orgId, doc.kind, doc.data, doc.recipientId);
+
 /** One attempt on a leased message. Any throw becomes a retry; nothing is logged but the kind. */
 async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Outcome> {
   const gate = await gateWait(d, ref.orgId, doc);
@@ -120,6 +124,7 @@ async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<
   const { recipient, plan } = await contextFor(d, ref, doc);
   const suppress: Outcome = { kind: 'done', delivered: [], skipped: pending(doc) };
   if (!recipient.member && !TEMPLATES[doc.kind].allowInactive) return suppress;
+  if (!(await standsNow(d, ref, doc))) return suppress;
   const { staffing, lines, slots } = await load(
     d,
     ref,

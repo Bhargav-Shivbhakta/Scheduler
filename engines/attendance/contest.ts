@@ -81,7 +81,7 @@ export async function contest(
     if (orgId !== ctx.orgId || doc.personId !== ctx.pid) throw notAuthorized();
     if (doc.contest !== null) return doc;
     const recordedAt = instantOf(doc.at);
-    if (doc.status !== 'no_check_in' || recordedAt === undefined)
+    if (doc.status !== 'no_check_in' || recordedAt === undefined || doc.substitutedBy === true)
       throw new AttendanceError('NOT_CONTESTABLE', 'There is nothing to correct on this record.');
     if (now >= recordedAt + CONTEST_WINDOW_MS)
       throw new AttendanceError('WINDOW_CLOSED', 'The time to ask for a correction has passed.');

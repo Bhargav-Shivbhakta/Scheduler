@@ -82,7 +82,7 @@ it('[R-CHK-046] the check-in, walk-in and correction notices read exactly as Leg
     "Check-in didn't run for {course} {eventKind}, so nobody is recorded as missing. Confirm who was there by {confirmBy}.",
   );
   expect(t['checkin_not_run_admin']).toBe(
-    "Check-in didn't run for {course} {eventKind} in {unit}. Nobody is recorded as missing. The professor can confirm until {confirmBy}; after that it is listed for you.",
+    "Check-in didn't run for {course} {eventKind} in {unit}. Nobody is recorded as missing. The professor can confirm until {confirmBy}; after that your department admin will be told.",
   );
   expect(t['late_cleared']).toBe(
     'Your check-in record for {course} {eventKind} on {date} was corrected.',
@@ -92,7 +92,7 @@ it('[R-CHK-046] the check-in, walk-in and correction notices read exactly as Leg
   );
   expect(t['walkin_to_decide']).toBe('A walk-in in {unit} needs your decision by {decideBy}.');
   expect(t['walkin_refused_coordinator']).toBe(
-    "A walk-in in {unit} couldn't be recorded. Open Needs attention.",
+    "A walk-in in {unit} couldn't be recorded. Contact your department admin.",
   );
 });
 
@@ -105,4 +105,14 @@ it('[R-CHK-046] no check-in notice to a coordinator names a worker, and the decl
   );
   expect(t['walkin_expired']).toContain('record the time you actually worked on your HR timesheet');
   expect(t['review_correction_over_limit']).not.toMatch(/\{(course|date|week)/);
+});
+
+it('[R-CHK-041] [R-CHK-046] the rejected-request and absent-original notices read as the rulings worded them, and no notice points to Needs attention', () => {
+  const t = ATTENDANCE_COPY;
+  expect(t['late_rejected']).toContain("and didn't change it.");
+  expect(t['late_rejected']).toContain('{privacyContact}');
+  expect(t['walkin_original_absent']).toBe(
+    'Your coordinator recorded that someone else covered your shift on {date}. If you were there, contact your coordinator within 21 days.',
+  );
+  for (const [k, v] of Object.entries(t)) expect(v, k).not.toMatch(/Needs attention/);
 });

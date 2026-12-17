@@ -49,7 +49,10 @@ it('[R-CHK-030] a 5-minute event closes at its end and a window that is not 15 m
 
 it.each([
   ['the spring DST change (2027-03-14, 02:00 does not exist)', Date.UTC(2027, 2, 14, 10, 5)],
-  ['the autumn DST change (2027-11-07, 01:00 happens twice)', Date.UTC(2027, 10, 7, 9, 30)],
+  [
+    'the autumn DST change (2027-11-07: it opens at 01:40 PDT and closes at 01:05 PST, past the 02:00 PDT change)',
+    Date.UTC(2027, 10, 7, 8, 55),
+  ],
   ['an event that crosses local midnight', Date.UTC(2027, 2, 11, 7, 50)],
 ])('[R-CHK-030] the window is elapsed time, so it holds on %s', async (_name, start) => {
   for (const [offset, want] of [

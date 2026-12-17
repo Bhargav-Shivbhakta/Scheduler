@@ -14,7 +14,7 @@ import {
 } from './testing.fakes';
 import { SUB, decide, host, request, types, world } from './testing.walkin.fakes';
 
-it('[R-CHK-039] approve, original absent: minutes move, the walk-in is present, the original is a no-show', async () => {
+it('[R-CHK-039] approve, original absent: minutes move, the walk-in is present, the original is recorded absent, with no no-show notice', async () => {
   const w = world();
   await request(w);
   await decide(w, 'approve', true);
@@ -23,7 +23,8 @@ it('[R-CHK-039] approve, original absent: minutes move, the walk-in is present, 
   expect(w.store.at(ledgerOf('w3'))).toMatchObject({ workMinutes: 60 });
   expect(w.store.at(checkinOf('w3'))).toMatchObject({ status: 'present', method: 'substitute' });
   expect(w.store.at(checkinOf('w1'))).toMatchObject({ status: 'no_check_in' });
-  expect(types(w)).toContain('attendance.noShow');
+  expect(types(w)).not.toContain('attendance.noShow');
+  expect(types(w)).toContain('attendance.walkInDecided');
   expect(w.store.at(SUB)).toMatchObject({ status: 'approved', originalAbsent: true });
 });
 

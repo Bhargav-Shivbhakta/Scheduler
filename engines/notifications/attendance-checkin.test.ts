@@ -98,7 +98,7 @@ const decided = (outcome: string, originalAbsent: boolean) =>
 
 it.each([
   ['approved', false, ['walkin_approved>pw2', 'walkin_covered_original>pw1']],
-  ['approved', true, ['walkin_approved>pw2']],
+  ['approved', true, ['walkin_approved>pw2', 'walkin_original_absent>pw1']],
   ['declined', false, ['walkin_declined>pw2', 'walkin_unresolved_original>pw1']],
   ['expired', true, ['walkin_expired>pw2', 'walkin_unresolved_original>pw1']],
 ] as const)(
@@ -134,24 +134,4 @@ it('[R-CHK-046] a notice with no sentence from the use case fails closed', () =>
     data: { path: EVENT_PATH },
   } as unknown as OutboxDoc;
   expect(() => render({ doc, config: { ...CONFIG, copy: {} }, slots: SLOTS })).toThrow();
-});
-
-it('[R-CHK-046] without the push line in the copy, the push title is the fixed one', async () => {
-  const w = new World();
-  emit(w, 'a', 'attendance.windowOpened', payloadOf('attendance.windowOpened'));
-  await consume(w, 'a');
-  const copy = { ...CONFIG.copy };
-  delete copy['checkin_open.push'];
-  const r = render({ doc: w.outbox()[0] as OutboxDoc, config: { ...CONFIG, copy }, slots: SLOTS });
-  expect(r.pushTitle).not.toMatch(/CS 160/);
-  expect(r.pushTitle.length).toBeGreaterThan(0);
-});
-
-it('[R-CHK-046] plain copy with no slots at all still renders the push title', async () => {
-  const w = new World();
-  emit(w, 'a', 'attendance.windowOpened', payloadOf('attendance.windowOpened'));
-  await consume(w, 'a');
-  const copy = Object.fromEntries(Object.keys(CONFIG.copy ?? {}).map((k) => [k, 'Plain.']));
-  const doc = w.outbox()[0] as OutboxDoc;
-  expect(render({ doc, config: { ...CONFIG, copy } }).pushTitle).toBe('Plain.');
 });

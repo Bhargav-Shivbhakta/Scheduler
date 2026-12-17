@@ -30,6 +30,7 @@ export const COPY: ReportCopy = {
     not_run: 'Not run',
     substitute_pending: 'Walk-in waiting',
     substituted: 'Covered by another',
+    walk_in_not_approved: 'Walk-in not approved',
   },
   canChange: 'Can still change until {date}',
   updated: 'Updated {date}',
@@ -38,6 +39,7 @@ export const COPY: ReportCopy = {
   methodLabels: {
     code: 'By code',
     host: 'By host',
+    admin_confirm: 'Confirmed by coordinator',
     admin_correction: 'By admin correction',
     walk_in: 'Walk-in',
   },
@@ -51,6 +53,7 @@ export const COPY: ReportCopy = {
     monthAllCheckedIn: 'Scheduled minutes of shifts with a check-in, all of {month}',
   },
   afterStart: 'Checked in at {time}, after the event started',
+  hrNote: 'Not a timesheet: use your HR timesheet.',
   notFinal: 'Not final. Ready on {date}.',
 };
 

@@ -30,7 +30,7 @@ const CHECKED = new Set(['present', 'corrected']);
  * not run" and a walk-in waiting for approval keep their minutes.
  */
 // @rule R-CHK-044
-const NO_MINUTES = new Set(['missing', 'substituted']);
+const NO_MINUTES = new Set(['missing', 'contested', 'substituted', 'walk_in_not_approved']);
 const creditOf = (f: ShiftFact): number => (NO_MINUTES.has(f.status) ? 0 : f.creditMinutes);
 
 const fill = (template: string, key: string, value: string) =>
@@ -78,6 +78,7 @@ export function rowOf(
   };
   const late = b.withLate === true && f.lateAt != null;
   const withLate = late ? { ...row, afterStart: afterStartOf(f, b) } : row;
+  if (f.status === 'walk_in_not_approved') return { ...withLate, hrNote: b.copy.hrNote };
   return b.withContest && f.contestRef !== null
     ? { ...withLate, contestRef: f.contestRef }
     : withLate;

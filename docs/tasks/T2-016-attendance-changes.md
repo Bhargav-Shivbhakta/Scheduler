@@ -4,7 +4,7 @@
 - **Builder:** Development team (Claude Sonnet), on `phase2/t2-016-attendance-changes`
 - **Verifier:** fresh Opus session (check-in codes and hours are security-critical in CLAUDE.md)
 - **Legal:** pre-review of this spec before the build (P-55, P-56, P-59 ask for it), then a full review; an open High blocks the merge
-- **Status:** built 2026-12-17 on `phase2/t2-016-attendance-changes` (decision T-74), awaiting fresh-session Opus verification and Legal's as-built review; specified 2026-12-17; Legal's pre-review (`docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md`) folded in 2026-12-17 (T-72); ready to build
+- **Status:** built 2026-12-17 on `phase2/t2-016-attendance-changes` (decision T-79), awaiting fresh-session Opus verification and Legal's as-built review; specified 2026-12-17; Legal's pre-review (`docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md`) folded in 2026-12-17 (T-72); ready to build
 
 ## Goal
 

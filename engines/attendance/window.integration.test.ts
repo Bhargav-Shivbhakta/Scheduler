@@ -47,6 +47,17 @@ it('[R-CHK-031] a second call, even from a co-host, gets ALREADY_EXTENDED and ch
   expect(eventDocs(w.store)).toHaveLength(1);
 });
 
+it('[R-CHK-031] a second call after the extended window has closed still gets ALREADY_EXTENDED', async () => {
+  const w = makeWorld();
+  w.clock = START;
+  await go(w);
+  w.clock = START + 25 * MIN;
+  expect(await codeOf(go(w))).toBe('ALREADY_EXTENDED');
+  const v = makeWorld();
+  v.clock = START + 11 * MIN;
+  expect(await codeOf(go(v))).toBe('CHECKIN_CLOSED');
+});
+
 it('[R-CHK-031] never runs past the end of the event: a 15-minute event gives 15, a 5-minute event is refused', async () => {
   const w = makeWorld();
   w.store.seed(EVENT_PATH, { ...w.store.at(EVENT_PATH), endsAt: iso(START + 15 * MIN) });

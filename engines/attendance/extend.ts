@@ -38,7 +38,6 @@ async function extendOnce(scope: TxScope, ctx: Ctx, eventPath: string): Promise<
   const event = await loadEvent(scope.tx, ref, eventPath);
   requireHostOf(ctx, { path: eventPath, hostIds: event.hostIds });
   const { doc } = await loadWindow(scope.tx, ref, event, now);
-  requireOpen(doc, now);
   if (doc.extended)
     throw new AttendanceError('ALREADY_EXTENDED', 'Check-in was already extended.', {
       opensAt: doc.opensAt,
@@ -46,6 +45,7 @@ async function extendOnce(scope: TxScope, ctx: Ctx, eventPath: string): Promise<
       extended: true,
       serverNow: iso(now),
     });
+  requireOpen(doc, now);
   const closes = Math.min(
     event.startsAt + (CHECKIN_CLOSE_AFTER_MIN + CHECKIN_EXTENSION_MIN) * MINUTE_MS,
     event.endsAt,

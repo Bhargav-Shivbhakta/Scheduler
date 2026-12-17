@@ -1,4 +1,5 @@
 import { cancelQueued } from './enqueue';
+import { contested, withdraw } from './handlers-contest';
 import { toAdmins, toHosts, toPerson, text, unitOf } from './handlers';
 import type { Handler } from './handlers';
 import { requireId } from './paths';
@@ -19,7 +20,17 @@ const notRun: Handler = async (s) => {
 
 /** The worker's lateness mark was cleared by the coordinator (R-CHK-041). */
 // @rule R-CHK-041
-const lateCleared: Handler = (s) => toPerson(s, 'late_cleared', { path: eventOf(s) }, eventOf(s));
+const lateCleared: Handler = async (s) => {
+  await toPerson(s, 'late_cleared', { path: eventOf(s) }, eventOf(s));
+  await withdraw(s, unitOf(s, eventOf(s)));
+};
+
+/** The request was not upheld: the worker is told the outcome (34 CFR 99.20, M3, R-CHK-041). */
+// @rule R-CHK-041
+const lateRejected: Handler = async (s) => {
+  await toPerson(s, 'late_rejected', { path: eventOf(s) }, eventOf(s));
+  await withdraw(s, unitOf(s, eventOf(s)));
+};
 
 /**
  * An undone Mark present: its delayed notice is still queued, so it is cancelled and the person
@@ -50,6 +61,8 @@ export const CHECKIN_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.windowOpened': windowOpened,
   'attendance.notRun': notRun,
   'attendance.lateCleared': lateCleared,
+  'attendance.lateContested': contested,
+  'attendance.lateRejected': lateRejected,
   'attendance.confirmUndone': confirmUndone,
   'ledger.overLimitAfterCorrection': overLimit,
 };

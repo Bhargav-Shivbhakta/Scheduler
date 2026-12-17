@@ -63,6 +63,7 @@ export class World {
   readonly emails: EmailRequest[] = [];
   readonly logs: [string, object][] = [];
   failEmail: Error | null = null;
+  stands = true;
   failPush: Error | null = null;
   readonly deadTokens = new Set<string>();
   staffing: StaffingFacts | undefined = FACTS;
@@ -95,6 +96,7 @@ export class World {
   readonly facts: FactsPort = {
     staffing: () => Promise.resolve(this.staffing),
     personal: () => Promise.resolve(this.lines),
+    stands: () => Promise.resolve(this.stands),
     slots: (_o, kind) => {
       return slotValues(this.slots, kind);
     },

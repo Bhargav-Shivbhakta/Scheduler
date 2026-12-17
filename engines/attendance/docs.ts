@@ -43,7 +43,8 @@ function parseLateContest(v: unknown): boolean {
     isInstant(c['at']) &&
     LATE_CONTEST_REASONS.includes(c['reasonCode'] as 'other') &&
     (c['outcome'] === null || LATE_OUTCOMES.includes(c['outcome'] as 'upheld')) &&
-    orNull(c['decidedBy'], isId)
+    orNull(c['decidedBy'], isId) &&
+    isInstant(c['decideBy'])
   );
 }
 

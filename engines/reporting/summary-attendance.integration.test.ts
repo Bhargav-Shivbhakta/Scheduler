@@ -88,3 +88,20 @@ it('[R-CHK-045] a fact with no lateness never shows the line, even when asked', 
   });
   expect(p[0]?.rows[0]).not.toHaveProperty('afterStart');
 });
+
+it('[R-CHK-044] a no-show under contest stays at 0 minutes until the correction is decided', () => {
+  const p = build([shift(1, { status: 'present' }), shift(2, { status: 'contested' })]);
+  expect(p?.rows.map((r) => r.minutes)).toEqual([60, 0]);
+  expect(p?.part.scheduledMinutes).toBe(60);
+});
+
+it('[R-CHK-039] a walk-in not approved shows its label, 0 minutes and the HR timesheet line, and counts nowhere', () => {
+  const p = build([shift(1, { status: 'present' }), shift(2, { status: 'walk_in_not_approved' })]);
+  expect(p?.rows[1]).toMatchObject({
+    statusLabel: 'Walk-in not approved',
+    minutes: 0,
+    hrNote: 'Not a timesheet: use your HR timesheet.',
+  });
+  expect(p?.rows[0]).not.toHaveProperty('hrNote');
+  expect(p?.part.scheduledMinutes).toBe(60);
+});

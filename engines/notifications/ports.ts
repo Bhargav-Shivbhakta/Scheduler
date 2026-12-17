@@ -60,6 +60,13 @@ export interface FactsPort {
     data: Readonly<Record<string, string | number>>,
     pid: string,
   ): Promise<readonly string[]>;
+  /** False when the fact a notice reports no longer holds at send time (an undone Mark present). */
+  stands(
+    orgId: string,
+    kind: string,
+    data: Readonly<Record<string, string | number>>,
+    pid: string,
+  ): Promise<boolean>;
   /** The values for the `{slots}` of a notice's fixed sentence (see `DEFAULT_COPY`). */
   slots(
     orgId: string,

@@ -59,7 +59,7 @@ Needs IDs from the CTO: hosts confirm until 24 h after the end; the job runs 15 
 - The org-admin fallback scans at most 500 memberships for another eligible unit admin; a unit with more is refused with `DECIDER_UNKNOWN` (T-48) until the identity engine offers an indexed query.
 - The emulator and rules tests run in CI only.
 
-## T2-016 changes (decision T-74)
+## T2-016 changes (decision T-79)
 
 - The window: `window.ts` holds `checkinWindows/{eventId}` (opens at start − 15, closes at `min(start + 10, end)`, one 10-minute extension by a host, `extend.ts`); `requireOpen` gives `CHECKIN_NOT_OPEN` or `CHECKIN_CLOSED` (R-CHK-030, R-CHK-031). `open-job.ts` tells the hosts once (R-CHK-032).
 - The close-out (`no-check-in.ts`, every minute on `checkInClosesAt`) records no-shows only when check-in ran (a code shown, or Mark present inside the window); otherwise the record is `not_run`, the slot `unconfirmed` and the minutes stay (R-CHK-033, R-CHK-034). `confirm-not-run.ts` settles it (host until end + 24 h, unit admin until close + 21 days).
@@ -68,4 +68,4 @@ Needs IDs from the CTO: hosts confirm until 24 h after the end; the job runs 15 
 - Walk-ins: `walk-in-search.ts`, `walk-in-request.ts`, `walk-in-decide.ts`, `walk-in-expire.ts`, `substitution.ts` (R-CHK-037..039, R-CHK-043).
 - Retired: R-CHK-001, R-CHK-002 (R-CHK-030), R-CHK-015 (R-CHK-033); `CLOSE_OUT_DELAY_MS` is gone.
 - Designed, not built: R-CHK-042 (the Needs-attention item, T2-015 reads `attendance.markOnlyRun`, `notHereReported`, `walkInRefused`); the `#orig` credit after correcting a substituted record (`correct` refuses it with `NOT_CONTESTABLE`); the T2-014 access-window check for walk-ins.
-- An undone Mark present still counts as "check-in ran" (`firstHostConfirmAt` stays set); the CTO confirms.
+- An undone Mark present is not a mark (T-81): `undo-run.ts` clears `firstHostConfirmAt`, or moves it to the earliest confirmation still standing, so the event becomes "not run". `walk-in-amend.ts` (R-CHK-049), `own-reads.ts` `readOwnWalkIns` (the walk-in's own "Walk-in not approved" row) and the 7-day decide-by of a late-mark request are T-81 too.

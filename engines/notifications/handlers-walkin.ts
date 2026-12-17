@@ -38,9 +38,10 @@ const decided: Handler = async (s) => {
   const walkIn = { pid: text(s.p['walkInId']) };
   if (outcome === 'approved') {
     await toPerson(s, 'walkin_approved', { path }, path, walkIn);
-    // An absent original gets the no-check-in notice from `attendance.noShow` instead.
-    if (s.p['originalAbsent'] === false)
-      await toPerson(s, 'walkin_covered_original', { path }, path);
+    // An absent original gets its own notice, not the no-check-in one (M7, R-CHK-039).
+    const kind =
+      s.p['originalAbsent'] === true ? 'walkin_original_absent' : 'walkin_covered_original';
+    await toPerson(s, kind, { path }, path);
     return;
   }
   if (outcome !== 'declined' && outcome !== 'expired')
@@ -55,8 +56,14 @@ const decided: Handler = async (s) => {
   await toPerson(s, 'walkin_unresolved_original', { path }, path);
 };
 
+/** The coordinator reversed "absent": the original is told they are shown as covered (R-CHK-049). */
+// @rule R-CHK-049
+const amended: Handler = (s) =>
+  toPerson(s, 'walkin_covered_original', { path: eventOf(s) }, eventOf(s));
+
 export const WALKIN_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.walkInRequested': requested,
   'attendance.walkInRefused': refused,
   'attendance.walkInDecided': decided,
+  'attendance.walkInAmended': amended,
 };

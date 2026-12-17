@@ -32,6 +32,8 @@ export type CheckinRow = Pick<
    * caller asks for it (the unit admin's weekly summary, R-CHK-045); never in the plain read.
    */
   readonly afterStartAt?: string;
+  /** Set when an approved walk-in covered this person who was absent: no in-app correction (M2). */
+  readonly substitutedBy?: true;
 };
 
 export type ReadResult<T> =
@@ -131,6 +133,7 @@ export function rowOf(d: CheckinDoc, withAfterStart = false): CheckinRow {
     firstCodeShownAt,
     contest,
     correction,
+    ...(d.substitutedBy === true ? { substitutedBy: true as const } : {}),
     ...(withAfterStart && d.late === true && d.at !== null ? { afterStartAt: d.at } : {}),
   };
 }
