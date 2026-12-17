@@ -144,10 +144,11 @@
     "needDate": "Choose a date.",
     "needTimes": "Enter a start and an end time.",
     "weekly": "Every {day}, {start} to {end}",
-    "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
   },
   "checkin": {
     "title": "Check-in",
+    "notDone": "You are not checked in yet. Check the code and try again.",
     "intro": "Your professor shows you your own 6-digit code in person. Enter it here. If the code doesn't work, or you can't use your phone, ask your professor to mark you present. There is no timer for that.",
     "empty": "Check-in opens 30 minutes before your exam. Your professor gives you your code in person.",
     "field": "Your 6-digit code",
@@ -172,6 +173,8 @@
     "label": "This week's credit, not a timesheet",
     "note": "This is scheduled credit the platform can see. It is not a timesheet and does not include other campus jobs. Record every hour you actually work in your employer's timekeeping system, so all of it is paid.",
     "weekOf": "Week of {date}",
+    "chooseWeek": "Choose a week",
+    "weeks": ["Last week", "This week", "Next week", "The week after"],
     "grading": "Grading allocated",
     "proctoring": "Proctoring claimed",
     "total": "Total",

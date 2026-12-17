@@ -17,6 +17,7 @@
     { "path": "../../engines/import" },
     { "path": "../../engines/notifications" },
     { "path": "../../engines/reporting" },
+    { "path": "../../engines/rules" },
     { "path": "../../packs/proctoring" },
     { "path": "../../platform/firebase" }
   ]

@@ -62,3 +62,32 @@ export interface OverCapConfirm {
   /** The wording version the worker saw (C-13); the server refuses one it does not know. */
   readonly confirmationTextVersion: string;
 }
+
+/** One of the four weeks My hours can show: last week, this week and the next two (P-53). */
+export interface WeekChoice {
+  readonly weekKey: string;
+  readonly weekStart: string;
+}
+
+/** `hours.mine`: the selected week's totals, its exact bounds in the organization's zone, and the choices. */
+export interface HoursWeek extends HoursByUnit {
+  readonly weekKey: string;
+  readonly weekEnd: string;
+  readonly weeks: readonly WeekChoice[];
+  /** The organization's current week key; the screen selects it first. */
+  readonly current: string;
+}
+
+/** One side of a change notice: when and where the exam is. */
+export interface NoticeSide {
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly room: string;
+}
+
+export interface ChangeNotice {
+  readonly courseCode: string;
+  readonly title: string;
+  readonly was: NoticeSide;
+  readonly now: NoticeSide;
+}

@@ -1,5 +1,6 @@
 import { addWork } from '../hours';
 import type { Ctx } from '../identity';
+import { requireEnrolConfirmation } from './enrol-confirm';
 import { holdsSlot } from './held';
 import { requireNotHost } from './host-check';
 import { requireOpenAndFree } from './precheck';
@@ -25,6 +26,8 @@ export interface SlotResult {
   readonly minutes: number;
   /** True when the call found the slot already in the asked state and wrote nothing. */
   readonly existing: boolean;
+  /** Set by a drop: whether it counted as late (R-DRP-001). Claims leave it out. */
+  readonly late?: boolean;
 }
 
 function bookedSlot(env: Env): BookedSlot {
@@ -152,6 +155,7 @@ export async function claimOnce(
   const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const now = nowMs(scope.now);
   const verdict = requireEligible(eligibilityInput(env, person, { now, surveyGate: true }));
+  await requireEnrolConfirmation(scope.tx, env, ctx.pid); // P-42, after the enrolled block
   // Over the soft limit: the worker's own numbers come back, nothing is held (R-HRS-021).
   if (verdict.needsOverCapRequest) throw needsReason(await planRequest(scope, env, person, now));
   await expireStaleHold(scope, env, now);

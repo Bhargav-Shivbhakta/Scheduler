@@ -17,6 +17,7 @@
     "@scheduler/engine-import": "workspace:*",
     "@scheduler/engine-notifications": "workspace:*",
     "@scheduler/engine-reporting": "workspace:*",
+    "@scheduler/engine-rules": "workspace:*",
     "@scheduler/pack-proctoring": "workspace:*",
     "@scheduler/platform-firebase": "workspace:*",
     "firebase-admin": "13.10.0",

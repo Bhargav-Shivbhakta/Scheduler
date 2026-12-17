@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { claimSlot } from './claim';
-import { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
+import { eligibilityFor, eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
 import type { EligibilityReader } from './eligible';
 import {
   bookingOf,
@@ -79,4 +79,56 @@ it('[R-ALR-007] fails closed on a malformed booking record and on a failing read
     listMemberships: () => Promise.reject(new Error('READ_FAILED')),
   };
   await expect(eligibleAmong(failing, EVENT_PATH, ['w1'])).rejects.toThrow('READ_FAILED');
+});
+
+it('[R-API-012] says why one worker cannot take a slot, and ok when they can', async () => {
+  const w = makeWorld(['w1', 'w2'], 1);
+  w.store.seed(bookingOf('w2'), {
+    ...w.store.at<object>(bookingOf('w2')),
+    enrolledOfferingIds: ['off1'],
+  });
+  expect(await eligibilityFor(readerOf(w), EVENT_PATH, 'w1')).toEqual({ ok: true });
+  expect(await eligibilityFor(readerOf(w), EVENT_PATH, 'w2')).toEqual({
+    ok: false,
+    reason: 'ENROLLED_IN_OFFERING',
+  });
+  expect(await eligibilityFor(readerOf(w), EVENT_PATH, 'nobody')).toEqual({
+    ok: false,
+    reason: 'BOOKING_RECORD_MISSING',
+  });
+  await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
+  expect(await eligibilityFor(readerOf(w), EVENT_PATH, 'w2')).toEqual({
+    ok: false,
+    reason: 'SLOT_TAKEN',
+  });
+});
+
+it('[R-API-012] gives the API code when the reason is a code of its own, and fails closed on a fault', async () => {
+  const w = makeWorld(['w1'], 1);
+  w.store.seed(EVENT_PATH, { ...w.store.at<object>(EVENT_PATH), status: 'scheduled' });
+  expect(await eligibilityFor(readerOf(w), EVENT_PATH, 'w1')).toEqual({
+    ok: false,
+    reason: 'EVENT_NOT_LOCKED',
+  });
+  w.store.seed(slotPath(1), { state: 'nonsense' });
+  await expect(eligibilityFor(readerOf(w), EVENT_PATH, 'w1')).rejects.toMatchObject({
+    code: 'RECORD_INVALID',
+  });
+  await expect(eligibilityFor(readerOf(w), 'bad', 'w1')).rejects.toMatchObject({
+    code: 'INVALID_INPUT',
+  });
+});
+
+it('[R-API-012] a damaged booking record, or any other fault while judging a person, is thrown', async () => {
+  const w = makeWorld(['w1'], 1);
+  w.store.seed(bookingOf('w1'), { assignments: 'nonsense' });
+  await expect(eligibilityFor(readerOf(w), EVENT_PATH, 'w1')).rejects.toMatchObject({
+    code: 'RECORD_INVALID',
+  });
+  const fresh = makeWorld(['w1'], 1);
+  const broken = {
+    ...readerOf(fresh),
+    listMemberships: () => Promise.reject(new Error('store down')),
+  };
+  await expect(eligibilityFor(broken, EVENT_PATH, 'w1')).rejects.toThrow('store down');
 });

@@ -23,7 +23,7 @@ export function busyAdd(
     overlaps = state.mine.some((s) => Date.parse(s.startsAt) < end && Date.parse(s.endsAt) > start);
     block = { ...input, id };
   } else {
-    const ok = input.weekday >= 0 && input.weekday <= 6 && input.startMinute < input.endMinute;
+    const ok = input.weekday >= 1 && input.weekday <= 7 && input.startMinute < input.endMinute;
     if (!ok || input.endMinute > 1440) throw new ApiError('INVALID_INPUT');
     block = { ...input, id };
   }
@@ -50,7 +50,7 @@ export function checkIn(
   if (slot === undefined) throw new ApiError('NOT_AUTHORIZED');
   if (!/^\d{6}$/.test(input.code) || input.code !== MOCK_CODE) throw new ApiError('CODE_INVALID');
   state.mine = state.mine.map((s) => (s === slot ? { ...s, state: 'checked_in' as const } : s));
-  return { checkedInAt: new Date(now).toISOString() };
+  return { at: new Date(now).toISOString(), existing: false };
 }
 
 export function prefsOut(state: MockState): Output<'prefs.get'> {
@@ -93,7 +93,10 @@ export function contest(
   if (slot === undefined) throw new ApiError('NOT_CONTESTABLE');
   if (Date.parse(slot.noCheckin?.contestBy ?? '') <= Date.now())
     throw new ApiError('WINDOW_CLOSED');
-  return { checkinPath: input.checkinPath };
+  return {
+    checkinPath: input.checkinPath,
+    decideBy: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+  };
 }
 
 export function registerDevice(
@@ -104,4 +107,32 @@ export function registerDevice(
   state.devices.add(input.token);
   state.deviceRegistrations += 1;
   return { registered: true };
+}
+
+export function unregisterDevice(
+  state: MockState,
+  input: Input<'devices.unregister'>,
+): Output<'devices.unregister'> {
+  if (typeof input.token !== 'string' || input.token === '') throw new ApiError('INVALID_INPUT');
+  state.devices.delete(input.token);
+  return { unregistered: true };
+}
+
+/** The mock holds no change notices: every exam gets the one refusal the server gives (C7). */
+export function changeNotice(
+  state: MockState,
+  input: Input<'notices.change'>,
+): Output<'notices.change'> {
+  const slot = state.mine.find((s) => s.eventPath === input.eventPath && s.change !== undefined);
+  if (slot === undefined) throw new ApiError('NOT_AUTHORIZED');
+  const side = { startsAt: slot.startsAt, endsAt: slot.endsAt, room: slot.location.room };
+  return { courseCode: slot.courseCode, title: slot.title, was: side, now: side };
+}
+
+export function myRecords(): Output<'reports.myRecords'> {
+  return {
+    url: 'https://records.example.invalid/my-records.csv',
+    fileName: 'my-records.csv',
+    expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+  };
 }

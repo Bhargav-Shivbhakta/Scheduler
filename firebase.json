@@ -6,6 +6,146 @@
       "pnpm --filter @scheduler/web check:production -- --release"
     ],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+    "rewrites": [
+      {
+        "source": "/api/slots-listOpen",
+        "function": {
+          "functionId": "slots-listOpen"
+        }
+      },
+      {
+        "source": "/api/slots-listMine",
+        "function": {
+          "functionId": "slots-listMine"
+        }
+      },
+      {
+        "source": "/api/slots-claimAny",
+        "function": {
+          "functionId": "slots-claimAny"
+        }
+      },
+      {
+        "source": "/api/slots-drop",
+        "function": {
+          "functionId": "slots-drop"
+        }
+      },
+      {
+        "source": "/api/slots-resolveMove",
+        "function": {
+          "functionId": "slots-resolveMove"
+        }
+      },
+      {
+        "source": "/api/slots-hold",
+        "function": {
+          "functionId": "slots-hold"
+        }
+      },
+      {
+        "source": "/api/busy-list",
+        "function": {
+          "functionId": "busy-list"
+        }
+      },
+      {
+        "source": "/api/busy-add",
+        "function": {
+          "functionId": "busy-add"
+        }
+      },
+      {
+        "source": "/api/busy-remove",
+        "function": {
+          "functionId": "busy-remove"
+        }
+      },
+      {
+        "source": "/api/attendance-checkIn",
+        "function": {
+          "functionId": "attendance-checkIn"
+        }
+      },
+      {
+        "source": "/api/attendance-contest",
+        "function": {
+          "functionId": "attendance-contest"
+        }
+      },
+      {
+        "source": "/api/hours-mine",
+        "function": {
+          "functionId": "hours-mine"
+        }
+      },
+      {
+        "source": "/api/prefs-get",
+        "function": {
+          "functionId": "prefs-get"
+        }
+      },
+      {
+        "source": "/api/prefs-update",
+        "function": {
+          "functionId": "prefs-update"
+        }
+      },
+      {
+        "source": "/api/calendarFeedToken-rotate",
+        "function": {
+          "functionId": "calendarFeedToken-rotate"
+        }
+      },
+      {
+        "source": "/api/calendarFeedToken-revoke",
+        "function": {
+          "functionId": "calendarFeedToken-revoke"
+        }
+      },
+      {
+        "source": "/api/devices-register",
+        "function": {
+          "functionId": "devices-register"
+        }
+      },
+      {
+        "source": "/api/devices-unregister",
+        "function": {
+          "functionId": "devices-unregister"
+        }
+      },
+      {
+        "source": "/api/notices-change",
+        "function": {
+          "functionId": "notices-change"
+        }
+      },
+      {
+        "source": "/api/reports-myRecords",
+        "function": {
+          "functionId": "reports-myRecords"
+        }
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/api/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          },
+          {
+            "key": "Access-Control-Expose-Headers",
+            "value": "Date"
+          }
+        ]
+      }
+    ]
   }
 }

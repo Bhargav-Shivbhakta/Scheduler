@@ -28,6 +28,10 @@ import {
   realReportRuntime,
 } from './reports-wiring';
 import { realRuntime } from './wiring';
+import { apiCallableCode } from './api-errors';
+import { guardWith } from './guard-with';
+import { reportsMyRecords } from './reports-my-records';
+import { realApiRuntimes } from './api-wiring';
 
 /** The private export bucket's name is a deployment setting, never in code. */
 const REPORTS_BUCKET = defineString('REPORTS_BUCKET');
@@ -65,6 +69,15 @@ export const reports = {
   ),
   mySummary: onCall(options, (req) =>
     report(() => reportsMySummary(req.auth?.rawToken, req.data, runtimes())),
+  ),
+  myRecords: onCall(options, (req) =>
+    guardWith(apiCallableCode, () =>
+      reportsMyRecords(req.auth?.rawToken, req.data, {
+        ...realApiRuntimes(),
+        store: runtimes().store,
+        newId: newReportId,
+      }),
+    ),
   ),
   coverage: onCall(options, (req) =>
     report(() => reportsCoverage(req.auth?.rawToken, req.data, runtimes())),

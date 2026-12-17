@@ -2,7 +2,7 @@
 
 - **Owner:** CTO (spec of T2-012 to follow)
 - **Source:** `apps/web/src/api/types.ts` (`Contracts`) at the round-3 commit of T3-001, checked against the engine sources on this branch (Booking, Attendance, Hours) and `engines/notifications/devices.ts` on `phase2/t2-010-notifications`. T-47 lists the read callables the screens need; this file records exactly what the screens send and read, and where that conflicts with the engines. The engines are not changed by T3-001.
-- **Status:** input to the T2-012 spec. Nothing here is built on the server yet; the web app talks to a mock (`apps/web/src/api/mock/`).
+- **Status:** settled by T2-012 (decision T-74). The server now implements this contract; the web app reaches it through `apps/web/src/api/http/` (`VITE_API_MODE=http`) and still has a mock for tests.
 
 Every callable takes full resource paths, checks organization, unit, role and ownership, and writes its audit entry and events in the same transaction (CLAUDE.md). Errors are the fixed codes in `apps/web/src/api/errors.ts`; the screens show a fixed sentence per code and never the raw code.
 
