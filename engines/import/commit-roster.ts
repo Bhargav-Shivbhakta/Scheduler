@@ -1,17 +1,17 @@
 import type { BusyBlock } from '../rules';
-import { withImported, weekly } from './booking-record';
-import type { BookingRecord } from './booking-record';
+import { createBookingRecord } from '../booking';
+import { weekly } from './booking-record';
 import { NONE, offeringIdOf } from './commit-course';
 import type { StepEnv, StepTally } from './commit-course';
 import { loadChunk } from './job';
 import { MAX_BUSY_BLOCKS } from './limits';
 import {
-  bookingPath,
   busyOf,
   busyPath,
   emailIndexPath,
   emailKey,
   enrollmentPath,
+  personPath,
   duePath,
   hashId,
   offeringPath,
@@ -126,9 +126,13 @@ async function records(env: StepEnv, pid: string, p: RosterPerson): Promise<numb
       updatedBy: 'system',
     });
   const busy = await writeBusy(env, pid, plan.blocks);
-  const path = bookingPath(job.orgId, pid, job.termId);
-  const next = withImported(await s.tx.get<BookingRecord>(path), busy, plan.offeringIds, at);
-  s.tx.set(path, next);
+  await createBookingRecord(
+    s.tx,
+    personPath(job.orgId, pid),
+    job.termId,
+    { busyIntervals: busy, enrolledOfferingIds: plan.offeringIds },
+    s.now,
+  );
   return plan.busyOnly;
 }
 

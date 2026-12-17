@@ -179,4 +179,4 @@ export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
 
-export { imports } from './import-callables';
+export { imports, importSweep, importDueRemovals } from './import-callables';

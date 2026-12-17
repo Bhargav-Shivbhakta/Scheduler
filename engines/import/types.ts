@@ -1,7 +1,7 @@
 import type { Field } from './headers';
 
-export type ImportKind = 'schedule' | 'enrollment' | 'roster';
-export const IMPORT_KINDS: readonly ImportKind[] = ['schedule', 'enrollment', 'roster'];
+export type ImportKind = 'schedule' | 'enrollment' | 'roster' | 'hosts';
+export const IMPORT_KINDS: readonly ImportKind[] = ['schedule', 'enrollment', 'roster', 'hosts'];
 
 /** A weekly class meeting in the organization's local time (T-17 shape, without `kind`). */
 export interface Meeting {

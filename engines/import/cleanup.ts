@@ -31,12 +31,18 @@ export interface ImportHold {
 export interface SweepResult {
   readonly abandoned: number;
   readonly held: number;
+  /** Jobs left alone because their organization's legal holds could not be read. */
+  readonly unreadable: number;
   readonly filesDeleted: number;
   readonly stuck: number;
 }
 
+/** A hold on `imports`, or on every category, defers deletion (a subject-only hold does not). */
 const held = (holds: readonly ImportHold[]): boolean =>
-  holds.some((h) => h.category === IMPORT_CATEGORY && h.subjectId === undefined);
+  holds.some(
+    (h) =>
+      (h.category === undefined || h.category === IMPORT_CATEGORY) && h.subjectId === undefined,
+  );
 
 const REASON: Partial<Record<JobStatus, DestroyReason>> = {
   committed: 'committed',
@@ -69,7 +75,8 @@ async function deleteLeftFile(deps: ImportDeps, r: JobRef): Promise<boolean> {
 
 export interface SweepOptions {
   readonly nowIso: string;
-  readonly holds: readonly ImportHold[];
+  /** The organization's legal holds; a failure means "unknown" and the organization is skipped. */
+  readonly holds: (orgId: string) => Promise<readonly ImportHold[]>;
   readonly limit: number;
   readonly stuckAfterIso: string;
 }
@@ -84,15 +91,27 @@ export async function sweepImports(
   query: JobQuery,
   opts: SweepOptions,
 ): Promise<SweepResult> {
-  let abandoned = 0;
-  let heldCount = 0;
-  let filesDeleted = 0;
-  for (const r of await query.expired(opts.nowIso, opts.limit)) {
-    if (held(opts.holds)) heldCount++;
-    else if (await abandon(deps, r)) abandoned++;
-  }
+  const tally = { abandoned: 0, held: 0, unreadable: 0, filesDeleted: 0 };
+  const known = new Map<string, Promise<readonly ImportHold[] | null>>();
+  const holdsOf = (orgId: string) => {
+    if (!known.has(orgId))
+      known.set(
+        orgId,
+        opts.holds(orgId).catch(() => null),
+      );
+    return known.get(orgId) as Promise<readonly ImportHold[] | null>;
+  };
+  /** True when the job may be touched: its organization's holds were read and none applies. */
+  const allowed = async (r: JobRef): Promise<boolean> => {
+    const holds = await holdsOf(r.orgId);
+    if (holds === null) tally.unreadable++;
+    else if (held(holds)) tally.held++;
+    return holds !== null && !held(holds);
+  };
+  for (const r of await query.expired(opts.nowIso, opts.limit))
+    if ((await allowed(r)) && (await abandon(deps, r))) tally.abandoned++;
   for (const r of await query.filesLeft(opts.limit))
-    if (await deleteLeftFile(deps, r)) filesDeleted++;
+    if ((await allowed(r)) && (await deleteLeftFile(deps, r))) tally.filesDeleted++;
   const stuck = (await query.stuck(opts.stuckAfterIso, opts.limit)).length;
-  return { abandoned, held: heldCount, filesDeleted, stuck };
+  return { ...tally, stuck };
 }

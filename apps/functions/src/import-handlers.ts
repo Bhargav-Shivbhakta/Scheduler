@@ -30,7 +30,6 @@ const CODES = {
   REMOVALS_NOT_CONFIRMED: 'failed-precondition',
   SECOND_CONFIRMATION_REQUIRED: 'failed-precondition',
   TOO_MANY_REMOVALS: 'failed-precondition',
-  NOT_WIRED: 'unimplemented',
 } as const;
 
 /** Maps an import error to a callable error; the message is a plain sentence, never file content. */

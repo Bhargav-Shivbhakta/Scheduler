@@ -35,7 +35,7 @@ export function worldWithDirectory(): World {
 let counter = 0;
 export async function start(
   w: World,
-  kind: 'schedule' | 'enrollment' | 'roster',
+  kind: 'schedule' | 'enrollment' | 'roster' | 'hosts',
   rows: readonly (readonly string[])[],
   extra: Record<string, unknown> = {},
 ): Promise<StartResult> {

@@ -9,12 +9,15 @@ import type {
   FacultyDirectory,
   FileStore,
   ImportDeps,
+  ImportHold,
   ImportRuntime,
   JobQuery,
   JobRef,
 } from '@scheduler/engine-import';
 import { FirebaseAuthPort, runInTransaction } from '@scheduler/platform-firebase';
 import type { FirestoreDocTx } from '@scheduler/platform-firebase';
+import { createMemoryDirectory } from './faculty-directory';
+import type { DueSource } from './import-jobs';
 
 const IMPORTS = /^orgs\/([^/]+)\/units\/([^/]+)\/imports\/([^/]+)$/;
 const newId = (): string => randomUUID().replaceAll('-', '');
@@ -74,19 +77,14 @@ export function realFileStore(): FileStore {
   };
 }
 
-/**
- * No faculty-ID source is decided yet, so nothing matches and every instructor becomes an
- * "unmatched instructor" issue the admin assigns by hand. It fails safe: no ID is stored.
- */
-export const emptyDirectory: FacultyDirectory = {
-  emailsFor: () => Promise.resolve(new Map()),
-};
+/** One directory per process, so a faculty file uploaded in one request serves the next. */
+const directory: FacultyDirectory = createMemoryDirectory();
 
 export function realImportDeps(): ImportDeps {
   return {
     runtime: realImportRuntime(),
     files: realFileStore(),
-    directory: emptyDirectory,
+    directory,
     identity: identityPort,
   };
 }
@@ -116,5 +114,46 @@ export function realJobQuery(): JobQuery {
       only(await refs('fileRef', '!=', null, limit), ['committed', 'refused', 'abandoned']),
     stuck: async (olderThanIso, limit) =>
       only(await refs('updatedAt', '<', olderThanIso, limit), ['committing']),
+  };
+}
+
+/**
+ * The organization's legal holds (T-23, T-46). Nothing in the collection means no holds; a read
+ * that fails throws, and the sweep then skips that organization.
+ */
+export function realLegalHolds(): (orgId: string) => Promise<readonly ImportHold[]> {
+  const db = database();
+  return async (orgId) => {
+    const snap = await db.collection(`orgs/${orgId}/legalHolds`).limit(500).get();
+    return snap.docs.map((d) => {
+      const h = d.data();
+      return {
+        ...(typeof h['category'] === 'string' ? { category: h['category'] } : {}),
+        ...(typeof h['subjectId'] === 'string' ? { subjectId: h['subjectId'] } : {}),
+      };
+    });
+  };
+}
+
+const DUE = /^orgs\/([^/]+)\/units\/([^/]+)\/removalsDue\/[^/]+$/;
+
+/** Parked removals whose term has started: one query on `dueOn` (single-field exemption). */
+export function realDueSource(): DueSource {
+  const db = database();
+  return {
+    async due(todayIso, limit) {
+      const snap = await db
+        .collectionGroup('removalsDue')
+        .where('dueOn', '<=', todayIso)
+        .limit(limit)
+        .get();
+      return snap.docs.flatMap((d) => {
+        const m = DUE.exec(d.ref.path);
+        const termId = d.data()['termId'];
+        return m === null || typeof termId !== 'string'
+          ? []
+          : [{ orgId: m[1] as string, unitId: m[2] as string, termId }];
+      });
+    },
   };
 }

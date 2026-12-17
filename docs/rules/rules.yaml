@@ -301,7 +301,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-013
   rule: "The ISA roster import reads name, university email and the courses the ISA is enrolled in, and stores enrollments to block time conflicts."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -317,7 +317,7 @@
   design: ["system-design-pack.md#threat-model (Malicious import file)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-015
   rule: "On commit, a per-ISA transaction replaces only busyIntervals and enrolledOfferingIds in the booking record, never overwriting assignments or counts."
   source: "system-design-pack.md#key-data-flows"
@@ -357,7 +357,7 @@
   design: ["system-design-pack.md#firestore-data-model"]
   verify_by: [integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-EXM-001
   rule: "A professor can post, move or cancel an exam at any time up to 7 days before it starts."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"

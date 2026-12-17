@@ -84,19 +84,19 @@ it('closes only the missing worker, through Identity, with a person-ID audit ent
   const notice = events.find((e) => e.type === 'import.workerRemoved');
   expect(notice?.payload).toEqual({ orgId: ORG, unitId: UNIT, termId: TERM_ID, personId: b });
 });
-it('never closes a person who holds another role in the unit, such as host or admin', async () => {
+it('takes only the worker role from a person who also holds another role, and the other role stays', async () => {
   const w = running();
   await roster(w, ['a@campus.test', 'b@campus.test']);
   const key = `${UNIT_PATH}/memberships/${pid(w, 'b@campus.test')}`;
-  w.db.seed(key, { ...(w.db.at(key) as object), roles: ['worker', 'unit_admin'] });
+  w.db.seed(key, { ...(w.db.at(key) as object), roles: ['worker', 'host'] });
   const { out } = await roster(w, ['a@campus.test'], {
     confirmRemovals: 1,
     confirmRemovalsAgain: true,
   });
-  expect(out.stats).toMatchObject({ removed: 0, skipped: 1 });
-  expect(membership(w, 'b@campus.test')).toMatchObject({
-    active: true,
-    roles: ['worker', 'unit_admin'],
+  expect(out.stats).toMatchObject({ removed: 1, skipped: 0 });
+  expect(membership(w, 'b@campus.test')).toMatchObject({ active: true, roles: ['host'] });
+  expect(w.db.at(`orgs/${ORG}/people/${pid(w, 'b@campus.test')}`)).toMatchObject({
+    status: 'active',
   });
 });
 it("leaves a person on another running term's roster alone, but not one whose other term is over", async () => {

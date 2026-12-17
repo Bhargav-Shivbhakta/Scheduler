@@ -4,7 +4,7 @@ import { checkEmail } from './email';
 import { invalid } from './errors';
 import { loadChunk, loadJob, requireStatus, saveJob } from './job';
 import { COURSE_CHUNK, ROSTER_CHUNK } from './limits';
-import { orgPath, requireId, rowsPath } from './paths';
+import { orgPath, personPath, requireId, rowsPath } from './paths';
 import type { ImportDeps, ImportScope } from './ports';
 import { applyMapping } from './fix-map';
 import { audit } from './trail';
@@ -68,6 +68,21 @@ async function domainsOf(s: ImportScope, orgId: string): Promise<readonly string
   return org?.allowedEmailDomains ?? [];
 }
 
+/** "Choose a person": an active person of this organization stands in for a typed email. */
+async function chosen(
+  s: ImportScope,
+  orgId: string,
+  fix: FixInput['fix'],
+): Promise<FixInput['fix']> {
+  if (fix.type !== 'assign_instructor' || fix['personId'] === undefined) return fix;
+  const pid = requireId(fix['personId'], 'person');
+  const who = await s.tx.get<{ emailLower: string; displayName: string; status: string }>(
+    personPath(orgId, pid),
+  );
+  if (who === undefined || who.status !== 'active') throw invalid('That person is not available.');
+  return { type: fix.type, email: who.emailLower, name: who.displayName };
+}
+
 function rowChange(
   s: ImportScope,
   fix: FixInput['fix'],
@@ -113,7 +128,13 @@ export async function applyFix(
     if (issue === undefined || !issue.fixes.includes(input.fix?.type) || issue.status !== 'open')
       throw invalid('That fix is not available.');
     if (input.fix.type !== 'accept' && issue.at !== null)
-      await editRow(s, job, importId, issue.at, rowChange(s, input.fix, await domainsOf(s, orgId)));
+      await editRow(
+        s,
+        job,
+        importId,
+        issue.at,
+        rowChange(s, await chosen(s, orgId, input.fix), await domainsOf(s, orgId)),
+      );
     const issues = markFixed(job.issues, issue, input.fix.type);
     saveJob(s, importId, { ...job, issues }, ctx.pid);
     await audit(s, orgId, {

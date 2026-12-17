@@ -1,4 +1,5 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import {
   importCallableCode,
   importsCommit,
@@ -8,7 +9,13 @@ import {
   importsReinstate,
   importsStart,
 } from './import-handlers';
-import { realImportDeps } from './import-wiring';
+import {
+  DUE_REMOVALS_SCHEDULE,
+  IMPORT_SWEEP_SCHEDULE,
+  runDueRemovals,
+  runImportSweep,
+} from './import-jobs';
+import { realDueSource, realImportDeps, realJobQuery, realLegalHolds } from './import-wiring';
 import { realRuntime } from './wiring';
 
 // Callables require App Check (R-SEC-016). Deployed names: imports-start, imports-commit, ...
@@ -45,3 +52,13 @@ export const imports = {
     importing(() => importsReinstate(req.auth?.rawToken, req.data, runtimes())),
   ),
 };
+
+/** Deletes abandoned imports and left-over raw files; skips organizations whose holds can't be read. */
+export const importSweep = onSchedule(IMPORT_SWEEP_SCHEDULE, async () => {
+  await runImportSweep(realImportDeps(), realJobQuery(), realLegalHolds(), new Date());
+});
+
+/** Finishes roster removals that waited for their term to start (T-46). */
+export const importDueRemovals = onSchedule(DUE_REMOVALS_SCHEDULE, async () => {
+  await runDueRemovals(realImportDeps(), realDueSource(), new Date());
+});

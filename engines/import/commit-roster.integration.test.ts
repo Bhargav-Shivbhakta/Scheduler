@@ -15,7 +15,7 @@ import {
 import { bookingPath, busyOf, emailIndexPath, enrollmentPath } from './paths';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
 import type { World } from './testing.fakes';
-import type { BookingRecord } from './booking-record';
+import type { BookingDoc as BookingRecord } from '../booking';
 
 export async function commitRows(
   w: World,

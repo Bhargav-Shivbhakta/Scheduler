@@ -49,5 +49,6 @@ export function requiredFields(kind: ImportKind): readonly Field[] {
   if (kind === 'schedule')
     return ['subject', 'catalog', 'component', 'pattern', 'timeStart', 'timeEnd'];
   if (kind === 'enrollment') return ['subject', 'catalog', 'component', 'enrollment'];
+  if (kind === 'hosts') return ['facultyId', 'email'];
   return ['displayName', 'email', 'classNbr'];
 }

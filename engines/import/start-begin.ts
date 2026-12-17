@@ -10,27 +10,11 @@ import { planRemovals } from './removal-plan';
 import { analyzeBytes } from './run-analysis';
 import type { Outcome } from './run-analysis';
 import { chunkRows } from './stage';
+import { loadHosts } from './start-hosts';
+import { EMPTY } from './start-types';
+import type { Begun } from './start-types';
 import { parseUnitPath } from './unit-path';
-import type { Counts, JobDoc, Staged } from './types';
-
-export const EMPTY: Counts = {
-  rows: 0,
-  staged: 0,
-  offerings: 0,
-  merged: 0,
-  people: 0,
-  busyOnly: 0,
-};
-
-export interface Begun {
-  readonly importId: string;
-  readonly orgId: string;
-  readonly unitId: string;
-  readonly refused: string | null;
-  readonly chunks: Staged[][];
-  readonly issues: number;
-  readonly counts: Counts;
-}
+import type { Counts, JobDoc } from './types';
 
 function newJob(s: ImportScope, ctx: Ctx, p: Pre): JobDoc {
   const at = s.now();
@@ -170,7 +154,7 @@ export async function begin(
     directory: deps.directory,
   });
   const importId = `i${s.newId()}`;
-  return out.refused === null
-    ? accept(s, ctx, base, importId, out, newTerm)
-    : refuse(s, ctx, base, importId, out.refused);
+  if (out.refused !== null) return refuse(s, ctx, base, importId, out.refused);
+  if (out.hosts !== undefined) return loadHosts(s, ctx, { base, importId, out }, deps);
+  return accept(s, ctx, base, importId, out, newTerm);
 }

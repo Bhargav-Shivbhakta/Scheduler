@@ -103,13 +103,12 @@ describe('importCallableCode', () => {
   });
 
   it('maps every engine code to a callable code', () => {
-    const codes = ['INVALID_INPUT', 'BAD_FILE', 'NOT_FOUND', 'NOT_WIRED', 'WRONG_STATE'] as const;
+    const codes = ['INVALID_INPUT', 'BAD_FILE', 'NOT_FOUND', 'WRONG_STATE'] as const;
     const out = codes.map((c) => importCallableCode(new ImportError(c, 'x')).code);
     expect(out).toEqual([
       'invalid-argument',
       'invalid-argument',
       'not-found',
-      'unimplemented',
       'failed-precondition',
     ]);
   });

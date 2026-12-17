@@ -1,10 +1,11 @@
 import type { AuditTx } from '../audit';
 import type {
   Ctx,
+  GradingChange,
   GrantSummary,
   IdentityDeps,
   MembershipDoc,
-  RemovalResult,
+  RoleCloseResult,
   Written,
 } from '../identity';
 
@@ -47,18 +48,14 @@ export interface FileStore {
 /** Faculty ID to university email. Matching runs in memory; the IDs are never stored. */
 export interface FacultyDirectory {
   emailsFor(orgId: string, ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
+  /**
+   * Loads the pairs from a `hosts` file. Memory only: an implementation must never write an ID to
+   * a database, a log or a file, and forgets them after a short time.
+   */
+  register(orgId: string, pairs: readonly { facultyId: string; email: string }[]): Promise<void>;
 }
 
-export interface GradingChange {
-  readonly before: number | null;
-  readonly changed: boolean;
-}
-
-/**
- * Membership writes, all through the Identity engine. `setGradingDefault` and the role-scoped
- * close are not in Identity's public interface yet (reported to the CTO), so the default port
- * fails closed (NOT_WIRED) for them.
- */
+/** Membership writes, all through the Identity engine (T-46). `closeWorker` removes only the worker role, for one term. */
 export interface IdentityPort {
   upsertRoster(
     ctx: Ctx,
@@ -76,8 +73,9 @@ export interface IdentityPort {
     ctx: Ctx,
     unitPath: string,
     personId: string,
+    termId: string,
     deps: IdentityDeps,
-  ): Promise<Written<RemovalResult>>;
+  ): Promise<Written<RoleCloseResult>>;
   setGradingDefault(
     ctx: Ctx,
     unitPath: string,

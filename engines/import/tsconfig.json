@@ -3,5 +3,10 @@
   "compilerOptions": { "outDir": "dist", "rootDir": ".", "tsBuildInfoFile": "dist/.tsbuildinfo" },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
-  "references": [{ "path": "../identity" }, { "path": "../audit" }, { "path": "../rules" }]
+  "references": [
+    { "path": "../identity" },
+    { "path": "../booking" },
+    { "path": "../audit" },
+    { "path": "../rules" }
+  ]
 }

@@ -12,7 +12,7 @@ export type { StartInput } from './start-input';
 
 export interface StartResult {
   readonly importId: string;
-  readonly status: 'review' | 'refused';
+  readonly status: 'review' | 'refused' | 'committed';
   readonly refusal: string | null;
   readonly counts: Counts;
   readonly issues: number;
@@ -34,6 +34,16 @@ export async function startImport(ctx: Ctx, raw: unknown, deps: ImportDeps): Pro
       importId: r.importId,
       status: 'refused',
       refusal: r.refused,
+      counts: r.counts,
+      issues: 0,
+    };
+  }
+  if (r.finished === true) {
+    await destroyFile(deps, r.orgId, r.unitId, r.importId, 'committed');
+    return {
+      importId: r.importId,
+      status: 'committed',
+      refusal: null,
       counts: r.counts,
       issues: 0,
     };

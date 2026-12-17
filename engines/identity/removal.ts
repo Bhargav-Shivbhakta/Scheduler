@@ -12,7 +12,7 @@ export interface RemovalResult {
   readonly personRemoved: boolean;
 }
 
-async function closeMembership(
+export async function closeWholeMembership(
   ctx: Ctx,
   ids: { orgId: string; unitId: string; pid: string },
   current: MembershipDoc,
@@ -64,7 +64,13 @@ export async function releaseOnRemoval(
   if (!current?.active || !person) {
     return { value: { removed: false, personRemoved: false }, audit: [], events: [] };
   }
-  const personRemoved = await closeMembership(ctx, { orgId, unitId, pid }, current, person, deps);
+  const personRemoved = await closeWholeMembership(
+    ctx,
+    { orgId, unitId, pid },
+    current,
+    person,
+    deps,
+  );
   const payload = { orgId, unitId, personId: pid };
   const events = [makeEvent(deps, 'membership.changed', { ...payload, roles: [], active: false })];
   if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));

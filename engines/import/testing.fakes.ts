@@ -1,4 +1,4 @@
-import type { Ctx, IdentityDeps, MembershipDoc } from '../identity';
+import type { Ctx, IdentityDeps } from '../identity';
 import { identityPort } from './identity-port';
 import type {
   FacultyDirectory,
@@ -64,27 +64,20 @@ export class FakeFiles implements FileStore {
 export class FakeDirectory implements FacultyDirectory {
   readonly map = new Map<string, string>();
   readonly asked: string[][] = [];
+  readonly registered: { facultyId: string; email: string }[] = [];
+  register(_orgId: string, pairs: readonly { facultyId: string; email: string }[]): Promise<void> {
+    this.registered.push(...pairs);
+    for (const p of pairs) this.map.set(p.facultyId, p.email);
+    return Promise.resolve();
+  }
   emailsFor(_orgId: string, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
     this.asked.push([...ids]);
     return Promise.resolve(this.map);
   }
 }
 
-/** Stands in for the Identity function that does not exist yet; writes only the default field. */
-export const fakeIdentity: IdentityPort = {
-  ...identityPort,
-  setGradingDefault: async (_ctx, unitPath, pid, minutes, deps) => {
-    const path = `${unitPath}/memberships/${pid}`;
-    const current = await deps.tx.get<MembershipDoc & { defaultGradingMinutesPerWeek?: number }>(
-      path,
-    );
-    if (current === undefined) throw new Error('NO_MEMBERSHIP');
-    const before = current.defaultGradingMinutesPerWeek ?? null;
-    if (before === minutes) return { value: { before, changed: false }, audit: [], events: [] };
-    deps.tx.set(path, { ...current, defaultGradingMinutesPerWeek: minutes });
-    return { value: { before, changed: true }, audit: [], events: [] };
-  },
-};
+/** The real Identity wiring: Import tests run against the real Identity functions. */
+export const fakeIdentity: IdentityPort = identityPort;
 
 export interface World {
   readonly db: FakeDb;

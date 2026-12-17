@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { sweepImports } from './cleanup';
 import type { JobQuery, JobRef } from './cleanup';
 import { destroyFile } from './destroy';
-import { describeEngine, identityPort, isImportError } from './index';
+import { describeEngine } from './index';
 import { acceptAll, lecture, startSchedule, worldWithDirectory } from './flow.helpers.fakes';
 import { commitImport } from './commit';
 import { ORG, UNIT, UNIT_PATH } from './testing.fakes';
@@ -19,7 +19,7 @@ const query = (o: Partial<Record<'expired' | 'filesLeft' | 'stuck', JobRef[]>>):
 });
 const opts = (holds: readonly { category?: string; subjectId?: string }[] = []) => ({
   nowIso: '2027-03-01T00:00:00.000Z',
-  holds,
+  holds: () => Promise.resolve(holds),
   limit: 50,
   stuckAfterIso: '2027-02-01T00:00:00.000Z',
 });
@@ -28,7 +28,7 @@ it('deletes an abandoned import, its staged rows and its raw file, with a destru
   const w = worldWithDirectory();
   const r = await startSchedule(w);
   const res = await sweepImports(w.deps, query({ expired: [ref(r.importId)] }), opts());
-  expect(res).toEqual({ abandoned: 1, held: 0, filesDeleted: 0, stuck: 0 });
+  expect(res).toEqual({ abandoned: 1, held: 0, unreadable: 0, filesDeleted: 0, stuck: 0 });
   expect(w.files.files.size).toBe(0);
   expect(w.db.under(`${jobKey(r.importId)}/rows`)).toEqual([]);
   expect((w.db.at<JobDoc>(jobKey(r.importId)) as JobDoc).status).toBe('abandoned');
@@ -105,9 +105,39 @@ it('does nothing for a job that is gone', async () => {
   expect(w.files.removed).toEqual([]);
 });
 
-it('describes itself and fails closed where Identity has no support yet', async () => {
+it('describes itself', () => {
   expect(describeEngine().name).toBe('import');
+});
+
+it('skips an organization whose legal holds cannot be read, and reads each organization once', async () => {
   const w = worldWithDirectory();
-  const call = identityPort.setGradingDefault(w.admin, UNIT_PATH, 'p1', 600, {} as never);
-  await expect(call).rejects.toSatisfy((e: unknown) => isImportError(e) && e.code === 'NOT_WIRED');
+  const r = await startSchedule(w);
+  let reads = 0;
+  const failing = {
+    ...opts(),
+    holds: () => {
+      reads++;
+      return Promise.reject(new Error('STORE_DOWN'));
+    },
+  };
+  const res = await sweepImports(
+    w.deps,
+    query({ expired: [ref(r.importId)], filesLeft: [ref(r.importId)] }),
+    failing,
+  );
+  expect(res).toMatchObject({ abandoned: 0, filesDeleted: 0, unreadable: 2 });
+  expect(reads).toBe(1);
+  expect(w.files.files.size).toBe(1);
+});
+it('a hold on every category, or on imports, also defers deleting a left-over file', async () => {
+  const w = worldWithDirectory();
+  const r = await startSchedule(w, [lecture('7')]);
+  await acceptAll(w, r.importId);
+  w.db.seed(jobKey(r.importId), {
+    ...(w.db.at<JobDoc>(jobKey(r.importId)) as JobDoc),
+    status: 'committed',
+  });
+  const res = await sweepImports(w.deps, query({ filesLeft: [ref(r.importId)] }), opts([{}]));
+  expect(res).toMatchObject({ filesDeleted: 0, held: 1 });
+  expect(w.files.files.size).toBe(1);
 });

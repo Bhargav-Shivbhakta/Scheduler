@@ -49,6 +49,8 @@ export interface MembershipDoc {
   readonly personId: string;
   readonly roles: readonly UnitRole[];
   readonly active: boolean;
+  /** Weekly grading minutes the unit plans for this worker (Hours reads it; set by Import). */
+  readonly defaultGradingMinutesPerWeek?: number;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;

@@ -17,13 +17,18 @@ afterAll(async () => {
 
 const as = (orgId: string, pid: string, u?: Record<string, number>) =>
   env.authenticatedContext(`uid-${orgId}-${pid}`, claims(orgId, pid, u)).firestore();
-const subtree = ['booking/t1', 'busyBlocks/b1', 'enrollments/off1'];
+const subtree = ['booking/t1', 'busyBlocks/b1'];
 
 describe('people documents and their subtree', () => {
   it('[R-SEC-021] [R-PRV-012] a person reads their own record and every subcollection document', async () => {
     const db = as('o1', 'p1');
     await assertSucceeds(getDoc(doc(db, 'orgs/o1/people/p1')));
     for (const s of subtree) await assertSucceeds(getDoc(doc(db, `orgs/o1/people/p1/${s}`)));
+  });
+
+  it('[R-IMP-019] enrollments are denied to everyone, the owner included', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p1'), 'orgs/o1/people/p1/enrollments/off1')));
+    await assertFails(getDoc(doc(as('o1', 'p2', { u1: 1 }), 'orgs/o1/people/p1/enrollments/off1')));
   });
 
   it('[R-SEC-021] [R-PRV-012] another person of the same organization reads none of it', async () => {

@@ -21,6 +21,8 @@ Only `index.ts` is public. Every input is validated; a refusal throws `BookingEr
 | `createSlotPort(clock)` / `createBookingPort(clock)` | Calendar's `SlotPort` (`createSlots`, `openSlots`, `copyEventToSlots`) and `BookingPort` (`replaceOwnBusy`, `heldSlotsOverlapping`). |
 | `canTransition`, `requireTransition`, `TRANSITIONS` | The slot lifecycle table (7 states). |
 
+`createBookingRecord(tx, personPath, termId, { busyIntervals, enrolledOfferingIds }, now)` (T-46, for Import) creates a person's record for a term, or replaces only those two fields and nothing else.
+
 ## Events emitted
 
 `slot.claimed`, `slot.released`, `slot.held`, `slot.unassigned`, `slot.moved`. Category `bookings`; the allow-list is `allowBookingField` (IDs, states, minutes, reason codes; no busy data).

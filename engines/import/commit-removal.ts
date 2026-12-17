@@ -50,8 +50,8 @@ async function inOtherTerm(env: RemovalEnv, key: string): Promise<boolean> {
 }
 
 /**
- * Closes one person's worker access for THIS term's roster only. Nobody is closed when they hold
- * any other role in the unit, or are on another running term's roster: their record just leaves
+ * Takes the worker role from one person for THIS term's roster only (other roles stay, through
+ * Identity). Nobody loses it while on another running term's roster: their record just leaves
  * this term's list and the skip is counted. Returns the closed person's ID, or null.
  */
 async function removeOne(
@@ -64,13 +64,14 @@ async function removeOne(
   s.tx.delete(sourcePath(at.orgId, at.unitId, at.termId, key));
   const index = await s.tx.get<{ pid: string }>(emailIndexPath(at.orgId, member.emailLower));
   if (index === undefined) return { id: null, skipped: true };
-  const mine = (await s.tx.listMemberships(at.orgId, index.pid)).find(
-    (m) => m.unitId === at.unitId,
+  if (await inOtherTerm(env, key)) return { id: null, skipped: true };
+  const written = await env.deps.identity.closeWorker(
+    env.ctx,
+    env.unitPath,
+    index.pid,
+    at.termId,
+    s.identity,
   );
-  const onlyWorker =
-    mine?.data.active === true && mine.data.roles.length === 1 && mine.data.roles[0] === 'worker';
-  if (!onlyWorker || (await inOtherTerm(env, key))) return { id: null, skipped: true };
-  const written = await env.deps.identity.closeWorker(env.ctx, env.unitPath, index.pid, s.identity);
   await identityTrail(s, at.orgId, written);
   s.tx.set(removalPath(at.orgId, at.unitId, at.termId, index.pid), {
     ...at,

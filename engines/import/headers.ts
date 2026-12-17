@@ -48,13 +48,19 @@ const ROSTER: Record<RosterField, readonly string[]> = {
   timeEnd: COURSE.timeEnd,
 };
 
+const HOSTS: Record<'facultyId' | 'email', readonly string[]> = {
+  facultyId: COURSE.facultyId,
+  email: ['email', 'universityemail', 'emailaddress', 'instructoremail', 'facultyemail'],
+};
+
 export const fieldsFor = (kind: ImportKind): Record<string, readonly string[]> =>
-  kind === 'roster' ? ROSTER : COURSE;
+  kind === 'roster' ? ROSTER : kind === 'hosts' ? HOSTS : COURSE;
 
 /** Every header word any kind recognises; used to find the real header row (R-IMP-004). */
 export const KNOWN_HEADERS: ReadonlySet<string> = new Set([
   ...Object.values(COURSE).flat(),
   ...Object.values(ROSTER).flat(),
+  ...Object.values(HOSTS).flat(),
   'descr',
   'title',
   'description',

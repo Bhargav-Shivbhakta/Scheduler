@@ -13,6 +13,8 @@ export { releaseAllForPerson } from './remove-person';
 export type { RemovalOutcome } from './remove-person';
 export { createSlotPort } from './slot-port';
 export { createBookingPort } from './busy-port';
+export { createBookingRecord } from './record';
+export type { ImportedBooking } from './record';
 export { canTransition, requireTransition, TRANSITIONS } from './lifecycle';
 export { allowBookingField } from './trail';
 export { MAX_RETRIES } from './retry';

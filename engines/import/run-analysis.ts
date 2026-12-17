@@ -1,5 +1,7 @@
 import { analyzeCourse } from './analyze';
 import type { Analysis } from './analyze';
+import { analyzeHosts } from './analyze-hosts';
+import type { HostPair } from './analyze-hosts';
 import { analyzeRoster } from './analyze-roster';
 import { buildColumns } from './columns';
 import { findRefusal } from './refuse';
@@ -17,6 +19,8 @@ export type Outcome =
       readonly issues: Issue[];
       readonly rows: number;
       readonly merged: number;
+      /** Only for a `hosts` file: kept in memory for the directory, never staged. */
+      readonly hosts?: { readonly pairs: HostPair[]; readonly skipped: number };
     };
 
 /**
@@ -37,6 +41,10 @@ export async function analyzeBytes(
   const columns = buildColumns(kind, table.headers, mapping);
   const refused = findRefusal(kind, table.headers, table.rows, columns.byCol);
   if (refused !== null) return { refused };
+  if (kind === 'hosts') {
+    const h = analyzeHosts(table, columns, ctx.domains);
+    return { refused: null, staged: [], issues: [], rows: table.rows.length, merged: 0, hosts: h };
+  }
   if (kind === 'roster') {
     const r = analyzeRoster(table, columns, ctx.domains);
     return { refused: null, staged: r.staged, issues: r.all, rows: table.rows.length, merged: 0 };
