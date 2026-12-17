@@ -295,9 +295,9 @@
   severity: critical
   status: designed
 - id: R-IMP-012
-  rule: "The import stores only head counts and never student names, IDs or grades; any such columns are dropped and reported."
+  rule: "The import stores only head counts and never student names, IDs or grades; a file containing any such column is refused whole and deleted at once."
   source: "plan-and-spec.md#data-sources-and-imports"
-  decision: null
+  decision: T-41
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit, integration]
   severity: critical
@@ -351,9 +351,9 @@
   severity: major
   status: implemented
 - id: R-IMP-019
-  rule: "Imported unit data is isolated per university and department (every written record carries orgId and unitId)."
+  rule: "Imported unit data is isolated per university and department: every written record lives under its organization's path, and unit-scoped records live under the unit's path or carry unitId."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
-  decision: null
+  decision: T-46
   design: ["system-design-pack.md#firestore-data-model"]
   verify_by: [integration, rules-test]
   severity: critical
