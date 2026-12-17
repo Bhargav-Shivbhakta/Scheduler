@@ -365,7 +365,7 @@
   },
   "records": {
     "title": "Download my records",
-    "intro": "Get a file of your own records: your shifts, the hours credited to you, your check-ins (with any you contested or that were corrected), your over-20-hour requests, your \"not enrolled\" confirmations, and the courses you were matched to as enrolled, with a yes and never a roster. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
+    "intro": "Get a file of your own records: your shifts, the hours credited to you, your check-ins (including any you contested or that were corrected), your over-20-hour requests, your \"not enrolled\" confirmations, and the courses our records show you as enrolled in. It lists only your own courses, never a class list. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
     "button": "Download my records",
     "working": "Preparing your file",
     "ready": "Your file is ready.",

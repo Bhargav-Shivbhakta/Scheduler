@@ -101,3 +101,27 @@ log a stack. The older `console.error` calls in sweeper and import jobs are outs
 
 It does not cover T2-017 sign-in, the trial gate, or the Firebase sign-in and App Check wiring
 (not built here). The lawyer questions in the pre-review (§6) stay open.
+
+## 5. Round 2 re-check — 2026-12-17 (HEAD 907e72a)
+
+**Verdict: Cleared. No High open. LR12-1 to LR12-4 closed.**
+
+- **LR12-1 closed.** `examReminder` maps to a new mutable, not-required `event_reminder` kind.
+  No switch maps to `slot_claimed`.
+- **LR12-2 closed.** `slotReopened` is accepted only from a caller holding `host`. For a worker the
+  web lists it under the notices that are always on, never as a switch.
+- **LR12-3 closed.** An admin's audit list keeps who, what and when for an `enrolmentConfirmation`
+  entry, but drops its target and values (`engines/audit/confirmation.ts`, R-API-020, tested).
+- **LR12-4 closed.** The trial line is formatted in the org's zone as "Mar 31, 2027
+  (America/Los_Angeles)". The IANA zone name is accepted in place of "(PDT)"; it is unambiguous.
+- **Records-download copy (`records.intro`).** It now matches what the export holds: shifts, hours
+  credit, check-ins and contests, over-20 requests, confirmations and enrollment matches. One phrase
+  was unclear: "the courses you were matched to as enrolled, with a yes and never a roster". Legal
+  replaced it. Final text, committed to `apps/web/src/strings.json` together with its word-for-word
+  pin in `notice-records.test.ts`:
+
+  > Get a file of your own records: your shifts, the hours credited to you, your check-ins
+  > (including any you contested or that were corrected), your over-20-hour requests, your
+  > "not enrolled" confirmations, and the courses our records show you as enrolled in. It lists
+  > only your own courses, never a class list. The link works for 15 minutes, and the file is
+  > deleted after 24 hours. You can do this once every 10 minutes.

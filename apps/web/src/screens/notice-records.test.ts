@@ -30,7 +30,7 @@ it('[R-UX-058] the change notice and records copy is Legal’s text, word for wo
   expect(S.notice.refused).toBe("You can't view this notice.");
   expect(S.records.title).toBe('Download my records');
   expect(S.records.intro).toBe(
-    'Get a file of your own records: your shifts, the hours credited to you, your check-ins (with any you contested or that were corrected), your over-20-hour requests, your "not enrolled" confirmations, and the courses you were matched to as enrolled, with a yes and never a roster. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.',
+    'Get a file of your own records: your shifts, the hours credited to you, your check-ins (including any you contested or that were corrected), your over-20-hour requests, your "not enrolled" confirmations, and the courses our records show you as enrolled in. It lists only your own courses, never a class list. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.',
   );
   expect(S.records.wait).toBe('You can download your records again in {seconds} seconds.');
   expect(S.records.tooLarge).toBe(
