@@ -70,3 +70,14 @@ it('[R-API-016] a damaged note, a missing one and a bad path are not a release',
   expect(await releasedByChange(r, EVENT_PATH, 'nobody')).toBeUndefined();
   await expect(releasedByChange(r, 'nope', 'w1')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
 });
+
+it('[R-API-016] the note ends when the person gets a spot on the event again, and only theirs', async () => {
+  const w = makeWorld(['w1', 'w2'], 2);
+  const stale = { reason: 'event_moved', releasedAt: iso(START - DAY) };
+  w.store.seed('orgs/o1/people/w1/releasedByChange/e1', stale);
+  w.store.seed('orgs/o1/people/w2/releasedByChange/e1', stale);
+  expect(await note(w, 'w1')).toEqual(stale);
+  await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
+  expect(await note(w, 'w1')).toBeUndefined();
+  expect(await note(w, 'w2')).toEqual(stale);
+});

@@ -71,6 +71,8 @@ export const TEMPLATES = {
   host_event_changed: coordinator('host', { required: true, channels: EMAIL }),
   host_event_cancelled: coordinator('host', { required: true, channels: EMAIL }),
   slot_claimed: personal({ mutable: true }),
+  // The reminder before an event; its switch is real, the sender is a later task (T-80).
+  event_reminder: personal({ mutable: true }),
   shift_released: personal({ required: true, allowInactive: true, fields: ['path', 'item'] }),
   shift_changed: personal({ required: true }),
   allocation_changed: personal({ required: true, fields: ['unitId', 'weekKey'] }),

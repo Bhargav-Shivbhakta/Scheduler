@@ -34,6 +34,7 @@ export const ERROR_CODES = [
   'HOLD_NOT_ALLOWED',
   'CODE_INVALID',
   'RATE_LIMITED',
+  'EXPORT_TOO_LARGE',
   'BUSY_RETRY',
   'SESSION_EXPIRED',
   'BOOKING_RECORD_MISSING',
@@ -121,7 +122,7 @@ export type BusyInput =
 export type BusyBlock = BusyInput & { readonly id: string };
 
 export const PREF_TYPES = {
-  optional: ['slotsOpen', 'slotReopened', 'examReminder', 'weeklySummary'],
+  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
   required: [
     'examChanged',
     'shiftReleased',
@@ -130,6 +131,7 @@ export const PREF_TYPES = {
     'checkinRecords',
     'accessChange',
     'urgentStaffing',
+    'slotReopened', // required for a worker, never a switch (LR12-2)
   ],
 } as const;
 export type PrefType = (typeof PREF_TYPES.optional)[number];

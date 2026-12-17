@@ -132,6 +132,6 @@ export async function slotsListMine(rawToken: unknown, data: unknown, rt: ApiRun
       );
     }
     const open = await requestSlots(ctx, scope, requests);
-    return { slots: [...slots, ...open], outcomes: outcomesOf(requests, now) };
+    return { slots: [...slots, ...open], outcomes: await outcomesOf(scope, requests, now) };
   });
 }

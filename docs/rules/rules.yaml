@@ -3193,11 +3193,11 @@
   severity: major
   status: implemented
 - id: R-PRV-010
-  rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question)."
+  rule: "The retention schedule is a per-organization setting with no default period hard-coded in code until the department decides (open question). Retention note (T-80, TR-12): the \"not enrolled\" confirmation (category enrolmentConfirmation) has no period of its own and is never defaulted; the Audit planner treats it as tied to the booking records it supports, so it is purged with them and never while a legal hold applies."
   source: "plan-and-spec.md#open-questions"
-  decision: null
-  design: ["retention schedule field (value open)"]
-  verify_by: [manual]
+  decision: T-80
+  design: ["retention schedule field (value open)", "engines/audit confirmationCandidate"]
+  verify_by: [manual, unit]
   severity: minor
   status: implemented
 - id: R-PRV-011
@@ -4601,7 +4601,7 @@
   severity: critical
   status: implemented
 - id: R-API-008
-  rule: "`reports.myRecords` exports only the caller's own records (including their confirmations), at most 10 000 rows, one export every 10 minutes, behind a link of at most 15 minutes, with Legal's notice row, formula cells neutralised and a self disclosure logged."
+  rule: "`reports.myRecords` exports only the caller's own records (including their confirmations), every page of every collection, at most 10 000 rows (more is refused with EXPORT_TOO_LARGE, never cut short), one export every 10 minutes, behind a link of at most 15 minutes, with Legal's notice row, formula cells neutralised and a self disclosure logged."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
   decision: T-71
   design: ["reports-my-records.reportsMyRecords"]
@@ -4681,9 +4681,9 @@
   severity: critical
   status: implemented
 - id: R-API-017
-  rule: "The notices a person may switch off are exactly the four optional ones; a required notice can never be muted, by the screen's shape or the engine's shape."
+  rule: "The notices a person may switch off are exactly the optional ones (open spots, exam reminder, weekly summary, and for a host \"a spot reopens\"); a required notice can never be muted, by the screen's shape or the engine's shape, and a worker's own \"a spot reopens\" notice is always on."
   source: "plan-and-spec.md#notifications"
-  decision: T-76
+  decision: T-80
   design: ["api-prefs.prefsUpdateAny", "Notifications.MUTABLE_KINDS"]
   verify_by: [integration]
   severity: major
@@ -4879,4 +4879,12 @@
   design: ["Reporting.overCapList", "reports.overCap"]
   verify_by: [unit, integration]
   severity: critical
+  status: implemented
+- id: R-API-020
+  rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."
+  source: "docs/legal/reviews/2026-12-17-T2-012-read-callables.md"
+  decision: T-80
+  design: ["engines/audit ownerOnly", "audit.list"]
+  verify_by: [unit]
+  severity: major
   status: implemented

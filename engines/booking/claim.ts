@@ -5,6 +5,7 @@ import { holdsSlot } from './held';
 import { requireNotHost } from './host-check';
 import { requireOpenAndFree } from './precheck';
 import { takeClaimAttempt } from './rate-limit';
+import { clearReleasedNote } from './released-by-change';
 import { requireEligible, eligibilityInput } from './eligibility';
 import { needsReason, planRequest } from './overcap/plan';
 import { expireStaleHold } from './overcap/stale';
@@ -111,6 +112,7 @@ async function writeClaim(
     claimedAt: at,
   });
   scope.tx.set(p.bookingPath, withClaim(env, p, at));
+  clearReleasedNote(scope, env, p.pid);
   const deps = { auditTx: scope.auditTx, now: scope.now, newId: scope.newId, actorId: p.pid };
   const startsAt = Date.parse(slot.startsAt);
   await addWork(

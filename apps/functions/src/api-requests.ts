@@ -1,3 +1,4 @@
+import { BookingError } from '@scheduler/engine-booking';
 import type { TxScope } from '@scheduler/engine-booking';
 import type { Ctx } from '@scheduler/engine-identity';
 import { examFacts, instant, rec, str } from './api-docs';
@@ -31,14 +32,32 @@ const isOpen = (r: OwnRequest): boolean =>
   r.doc['state'] === 'pending' || r.doc['state'] === 'awaiting_worker';
 
 /** Requests that ended in the last 7 days, as the screen's one-time outcomes (OC-15). */
-export function outcomesOf(requests: readonly OwnRequest[], now: number) {
+export async function outcomesOf(scope: TxScope, requests: readonly OwnRequest[], now: number) {
   const kinds = ['approved', 'declined', 'expired'] as const;
-  return requests.flatMap((r) => {
+  const out = [];
+  for (const r of requests) {
     const kind = kinds.find((k) => k === r.doc['state']);
     const ended = instant(r.doc['decidedAt'] ?? r.doc['expiresAt'], 'request');
-    if (kind === undefined || now - ended >= 7 * DAY) return [];
-    return [{ id: r.id, kind, title: str(r.doc['eventId'], 'request') }];
-  });
+    if (kind === undefined || now - ended >= 7 * DAY) continue;
+    out.push({ id: r.id, kind, title: await examName(scope, r) });
+  }
+  return out;
+}
+
+/** The exam's display name from Calendar ("title, course code"), never the raw event ID. */
+async function examName(scope: TxScope, r: OwnRequest): Promise<string> {
+  const eventPath = str(r.doc['slotPath'], 'request').split('/slots/')[0] as string;
+  const event = rec(await scope.tx.get<unknown>(eventPath), 'event');
+  const facts = await examFacts(scope.tx, r.unitPath, eventPath, event);
+  return `${facts.title}, ${facts.courseCode}`;
+}
+
+const invalid = (what: string) =>
+  new BookingError('RECORD_INVALID', `The stored ${what} record is not valid.`);
+
+function count(v: unknown, what: string): number {
+  if (typeof v === 'number' && Number.isInteger(v) && v >= 0) return v;
+  throw invalid(what);
 }
 
 /** Open requests as slots: `requested` while the coordinator decides, `moved` after an admin move. */
@@ -52,7 +71,7 @@ export async function requestSlots(ctx: Ctx, scope: TxScope, requests: readonly 
     const expiresAt = str(r.doc['expiresAt'], 'request');
     const moved = r.doc['state'] === 'awaiting_worker';
     const policy = rec(await scope.tx.get<unknown>(`${r.unitPath}/policies/current`), 'policy');
-    const lateHours = policy['lateDropHours'] as number;
+    const lateHours = count(policy['lateDropHours'], 'policy');
     slots.push({
       slotPath,
       eventPath,
@@ -73,23 +92,27 @@ export async function requestSlots(ctx: Ctx, scope: TxScope, requests: readonly 
 async function moveNumbers(ctx: Ctx, scope: TxScope, r: OwnRequest, expiresAt: string) {
   const org = await orgPolicyOf(scope.tx, ctx.orgId);
   const weeks = fourWeeks(scope.now().getTime(), org.timeZone, org.policy.workweekStartDay);
-  const week = weeks.find((w) => w.weekKey === r.doc['weekKey']) ?? (weeks[1] as (typeof weeks)[0]);
+  const week = weeks.find((w) => w.weekKey === r.doc['weekKey']);
+  if (week === undefined) throw invalid('request');
   const view = await weekView(ctx, scope, week, {
     weeks,
     limitMinutes: org.policy.softWeeklyMinutes,
   });
-  const minutes = r.doc['requestedMinutes'] as number;
+  const minutes = count(r.doc['requestedMinutes'], 'request');
   const unitId = r.unitPath.split('/')[3] as string;
+  const name = str(rec(await scope.tx.get<unknown>(r.unitPath), 'unit')['name'], 'unit');
+  // A unit with no allocation entry this week has nothing allocated: that is zero by meaning.
+  const allocated = view.units.find((u) => u.unit.id === unitId)?.allocatedMinutes ?? 0;
   return {
     decideBy: expiresAt,
     numbers: {
       weekStart: view.weekStart,
-      allocatedMinutes: view.units.find((u) => u.unit.id === unitId)?.allocatedMinutes ?? 0,
+      allocatedMinutes: allocated,
       proctoringMinutes: view.proctoringMinutes,
       limitMinutes: view.limitMinutes,
       thisShiftMinutes: minutes,
       newGradingMaxMinutes: Math.max(0, view.limitMinutes - view.proctoringMinutes),
-      unitLabel: view.units.find((u) => u.unit.id === unitId)?.unit.name ?? '',
+      unitLabel: name,
       expiresAt,
     },
   };

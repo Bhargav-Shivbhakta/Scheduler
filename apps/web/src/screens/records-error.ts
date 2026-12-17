@@ -9,7 +9,7 @@ export function recordsError(error: ApiError): string {
     return fmt(S.records.wait, {
       seconds: Math.max(1, Math.ceil(error.details.retryAfterMs / 1000)),
     });
-  if (error.code === 'INVALID_INPUT')
+  if (error.code === 'EXPORT_TOO_LARGE')
     return fmt(S.records.tooLarge, { privacyContact: legal.privacyContact });
   return error.message;
 }

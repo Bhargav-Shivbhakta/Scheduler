@@ -1,7 +1,7 @@
 import { createClock } from './api/clock';
 import { createHttpTransport } from './api/http/transport';
 import { noPush } from './app/device';
-import { createUnconfiguredAuth } from './auth/unconfigured-auth';
+import { createAuthSeam } from './auth/seam';
 import type { Deps } from './bootstrap';
 
 /**
@@ -9,7 +9,7 @@ import type { Deps } from './bootstrap';
  * `Date` readable); `VITE_FUNCTIONS_URL` points a dev build at another origin.
  */
 export function createHttpDeps(): Deps {
-  const auth = createUnconfiguredAuth();
+  const { auth, appCheck } = createAuthSeam();
   const clock = createClock();
   const baseUrl = String(import.meta.env['VITE_FUNCTIONS_URL'] ?? '') || '/api';
   const universityName = String(import.meta.env['VITE_UNIVERSITY_NAME'] ?? '');
@@ -18,6 +18,7 @@ export function createHttpDeps(): Deps {
     transport: createHttpTransport({
       baseUrl,
       getToken: () => auth.token(),
+      getAppCheckToken: appCheck,
       onServerTime: clock.sync,
     }),
     push: noPush,

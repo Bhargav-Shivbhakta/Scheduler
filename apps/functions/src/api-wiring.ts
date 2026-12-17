@@ -29,6 +29,9 @@ export function realApiQueries(): ApiQueries {
         .get();
       return rows(snap);
     },
+    async firstDocs(collectionPath, limit) {
+      return rows(await db.collection(collectionPath).limit(limit).get());
+    },
   };
 }
 

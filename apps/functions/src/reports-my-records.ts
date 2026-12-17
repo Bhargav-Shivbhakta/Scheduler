@@ -27,8 +27,20 @@ export interface RecordsRuntimes extends ApiRuntimes {
 
 type Row = readonly (string | number | null)[];
 
+const tooLarge = () =>
+  new BookingError('EXPORT_TOO_LARGE', 'Your records are too large to download here.');
+
+/** Every document of a collection, page by page; more than the row limit is refused, never cut. */
 async function pages(scope: TxScope, path: string): Promise<{ id: string; data: unknown }[]> {
-  return [...(await scope.tx.listPage<unknown>(path, { limit: 200 }))];
+  const all: { id: string; data: unknown }[] = [];
+  for (let afterId: string | undefined; ;) {
+    const page = await scope.tx.listPage<unknown>(path, { limit: 200, afterId });
+    all.push(...page);
+    if (all.length > MAX_RECORD_ROWS) throw tooLarge();
+    const last = page[page.length - 1];
+    if (page.length < 200 || last === undefined) return all;
+    afterId = last.id;
+  }
 }
 
 const iso = (v: unknown) => new Date(v as number).toISOString();
@@ -111,6 +123,14 @@ async function takeExport(scope: TxScope, ctx: Ctx, now: number): Promise<void> 
   scope.tx.set(path, { lastAt: now });
 }
 
+/** "May 1, 2027 (America/Los_Angeles)": the deletion day in the organization's own time zone. */
+function trialDate(iso: string, timeZone: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) throw new BookingError('RECORD_INVALID', 'The trial record is not valid.');
+  const day = new Intl.DateTimeFormat('en-US', { timeZone, dateStyle: 'medium' }).format(ms);
+  return `${day} (${timeZone})`;
+}
+
 async function noticeRows(scope: TxScope, ctx: Ctx, now: number): Promise<Row[]> {
   const org = await orgPolicyOf(scope.tx, ctx.orgId);
   const created = new Intl.DateTimeFormat('en-US', {
@@ -124,7 +144,7 @@ async function noticeRows(scope: TxScope, ctx: Ctx, now: number): Promise<Row[]>
     const end = doc['trialEndsAt'];
     if (typeof end !== 'string')
       throw new BookingError('RECORD_INVALID', 'The trial record is not valid.');
-    lines.push(TRIAL_LINE.replace('{date}', end.slice(0, 10)));
+    lines.push(TRIAL_LINE.replace('{date}', trialDate(end, org.timeZone)));
   }
   return [[lines.join(' ')]];
 }
@@ -145,7 +165,7 @@ export async function reportsMyRecords(rawToken: unknown, data: unknown, rt: Rec
     const now = scope.now().getTime();
     await takeExport(scope, ctx, now);
     const rows = await rowsOf(ctx, scope, rt);
-    if (rows.length > MAX_RECORD_ROWS) throw new BookingError('INVALID_INPUT', 'Too many records.');
+    if (rows.length > MAX_RECORD_ROWS) throw tooLarge();
     const header: Row = ['record', 'reference', 'starts_at', 'ends_at', 'minutes', 'status'];
     const disclosure = {
       subjectIds: [ctx.pid],

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { slotsListOpen } from './api-slots-open';
+import { MAX_OPEN_EXAMS, slotsListOpen } from './api-slots-open';
 import { DAY, EVENT_PATH, NOW, START, makeApi, seedHold, slotPath } from './api-world.fakes';
 import type { ApiWorld } from './api-world.fakes';
 
@@ -70,4 +70,42 @@ it('[R-API-012] slots.listOpen: shows nothing from a unit where the caller is no
   const w = makeApi();
   w.as('h1', 'host');
   expect((await open(w)).exams).toHaveLength(0);
+});
+
+/** A locked exam starting at `at` whose two spots are both taken (it is full). */
+function seedFull(w: ApiWorld, id: string, at: number): void {
+  const path = `orgs/o1/units/u1/events/${id}`;
+  w.store.seed(path, {
+    ...w.store.at(EVENT_PATH),
+    startsAt: new Date(at).toISOString(),
+    endsAt: new Date(at + 3_600_000).toISOString(),
+  });
+  for (const n of ['s1', 's2'])
+    w.store.seed(`${path}/slots/${n}`, { ...w.store.at(slotPath(1)), state: 'assigned' });
+}
+
+it('[R-API-012] slots.listOpen: 450 full exams before the open one do not hide it, and the exam limit counts only exams with a spot', async () => {
+  const w = makeApi();
+  w.store.seed(EVENT_PATH, {
+    ...w.store.at(EVENT_PATH),
+    startsAt: new Date(START + 5 * DAY).toISOString(),
+    endsAt: new Date(START + 5 * DAY + 3_600_000).toISOString(),
+  });
+  for (const n of [1, 2])
+    w.store.seed(slotPath(n), {
+      ...w.store.at(slotPath(n)),
+      startsAt: new Date(START + 5 * DAY).toISOString(),
+      endsAt: new Date(START + 5 * DAY + 3_600_000).toISOString(),
+    });
+  for (let i = 0; i < 450; i += 1) seedFull(w, `f${i}`, START - 2 * DAY + i * 60_000);
+  const out = await open(w);
+  expect(out.exams.map((e) => e.eventPath)).toEqual([EVENT_PATH]);
+  expect(MAX_OPEN_EXAMS).toBe(200);
+});
+
+it('[R-API-012] slots.listOpen: many exams starting at the same minute are all seen', async () => {
+  const w = makeApi();
+  for (let i = 0; i < 230; i += 1) seedFull(w, `g${String(i).padStart(3, '0')}`, START - DAY);
+  const out = await open(w);
+  expect(out.exams.map((e) => e.eventPath)).toEqual([EVENT_PATH]);
 });

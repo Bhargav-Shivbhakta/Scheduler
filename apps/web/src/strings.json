@@ -286,6 +286,7 @@
     "HOLD_NOT_ALLOWED": "You can't hold this spot.",
     "CODE_INVALID": "That code is wrong or has expired. Ask your professor to show your code again, or to mark you present.",
     "RATE_LIMITED": "Too many tries. Wait a few seconds and try again.",
+    "EXPORT_TOO_LARGE": "That is too much to download at once.",
     "BUSY_RETRY": "Very high demand on this exam. Tap the button to try again.",
     "SESSION_EXPIRED": "Your session ended. Sign in again.",
     "BOOKING_RECORD_MISSING": "Your account is not set up for this term yet. Contact your department coordinator.",
@@ -364,7 +365,7 @@
   },
   "records": {
     "title": "Download my records",
-    "intro": "Get a file of everything the app holds about you: your shifts, hours, check-ins, requests and \"not enrolled\" confirmations. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
+    "intro": "Get a file of your own records: your shifts, the hours credited to you, your check-ins (with any you contested or that were corrected), your over-20-hour requests, your \"not enrolled\" confirmations, and the courses you were matched to as enrolled, with a yes and never a roster. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
     "button": "Download my records",
     "working": "Preparing your file",
     "ready": "Your file is ready.",

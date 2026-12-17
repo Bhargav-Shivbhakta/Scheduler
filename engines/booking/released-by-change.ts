@@ -29,6 +29,15 @@ export function noteReleasedByChange(
   scope.tx.set(markerOf(env.ref.orgId, pid, env.ref.eventId), note);
 }
 
+/**
+ * Cleared in the transaction that gives the person a spot on the event again (they claim again, or
+ * the spot is assigned to them): the old notice no longer describes their situation (R-API-016).
+ */
+// @rule R-API-016
+export function clearReleasedNote(scope: TxScope, env: Env, pid: string): void {
+  scope.tx.delete(markerOf(env.ref.orgId, pid, env.ref.eventId));
+}
+
 /** Read-only: whether this event's change released the person's spot (R-API-016). */
 // @rule R-API-016
 export async function releasedByChange(

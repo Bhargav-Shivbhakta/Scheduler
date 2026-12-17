@@ -13,6 +13,8 @@ export interface ApiQueries {
   lockedEvents(unitPath: string, fromIso: string, toIso: string, limit: number): Promise<Rows>;
   /** The person's own over-20 requests in one unit, at most `limit`. */
   ownRequests(unitPath: string, pid: string, limit: number): Promise<Rows>;
+  /** The first `limit` documents of one collection, read with the limit applied (checklist 23). */
+  firstDocs(collectionPath: string, limit: number): Promise<Rows>;
 }
 
 export interface ApiRuntimes extends BookingRuntimes {
@@ -67,28 +69,38 @@ export const text = (v: unknown): string => {
 export const READ_LIMIT = 60;
 export const READ_WINDOW_MS = 60_000;
 
+interface CounterTx {
+  get<T>(path: string): Promise<T | undefined>;
+  set(path: string, data: object): void;
+}
+
+/**
+ * Counts one read in the person's own server-only document inside a transaction: the 61st inside
+ * the window is RATE_LIMITED with the wait. A bad record fails closed.
+ */
+export async function countRead(tx: CounterTx, ctx: Ctx, now: number): Promise<void> {
+  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
+  const raw = await tx.get<{ attempts?: unknown }>(path);
+  const list = raw?.attempts;
+  const ok = raw === undefined || (Array.isArray(list) && list.every(Number.isSafeInteger));
+  if (!ok) throw new BookingError('RECORD_INVALID', 'The stored read record is not valid.');
+  const recent = ((list ?? []) as number[]).filter((t) => now - t < READ_WINDOW_MS);
+  const oldest = recent[0] ?? now;
+  if (recent.length >= READ_LIMIT)
+    throw new BookingError('RATE_LIMITED', 'Too many requests. Wait a moment.', undefined, {
+      retryAfterMs: Math.max(1000, READ_WINDOW_MS - (now - oldest)),
+    });
+  tx.set(path, { attempts: [...recent, now], updatedAt: new Date(now).toISOString() });
+}
+
 /**
  * Read callables allow 60 a minute per person (R-API-011), counted in the person's own server-only
- * document; the 61st inside the window is RATE_LIMITED with the wait. A bad record fails closed.
+ * document; contention becomes BUSY_RETRY.
  */
 // @rule R-API-011
 export async function takeRead(ctx: Ctx, rt: BookingRuntime): Promise<void> {
-  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
   try {
-    await rt.transact(async (scope) => {
-      const now = scope.now().getTime();
-      const raw = await scope.tx.get<{ attempts?: unknown }>(path);
-      const list = raw?.attempts;
-      const ok = raw === undefined || (Array.isArray(list) && list.every(Number.isSafeInteger));
-      if (!ok) throw new BookingError('RECORD_INVALID', 'The stored read record is not valid.');
-      const recent = ((list ?? []) as number[]).filter((t) => now - t < READ_WINDOW_MS);
-      const oldest = recent[0] ?? now;
-      if (recent.length >= READ_LIMIT)
-        throw new BookingError('RATE_LIMITED', 'Too many requests. Wait a moment.', undefined, {
-          retryAfterMs: Math.max(1000, READ_WINDOW_MS - (now - oldest)),
-        });
-      scope.tx.set(path, { attempts: [...recent, now], updatedAt: new Date(now).toISOString() });
-    });
+    await rt.transact((scope) => countRead(scope.tx, ctx, scope.now().getTime()));
   } catch (error) {
     if (rt.isContention(error)) throw new BookingError('BUSY_RETRY', 'Try again in a moment.');
     throw error;

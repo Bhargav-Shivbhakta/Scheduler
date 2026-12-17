@@ -60,3 +60,21 @@ it('[R-API-014] busy.list: refuses more blocks than the limit', async () => {
     });
   expect((await failure(busyList('tok', {}, w.rt))).code).toBe('RECORD_INVALID');
 });
+
+it('[R-API-014] busy.list: asks the database for at most 201 documents, never the whole collection', async () => {
+  const w = makeApi();
+  const asked: { path: string; limit: number }[] = [];
+  const first = w.rt.queries.firstDocs;
+  const rt = {
+    ...w.rt,
+    queries: {
+      ...w.rt.queries,
+      firstDocs: (path: string, limit: number) => {
+        asked.push({ path, limit });
+        return first(path, limit);
+      },
+    },
+  };
+  await busyList('tok', {}, rt);
+  expect(asked).toEqual([{ path: 'orgs/o1/people/w1/busyBlocks', limit: 201 }]);
+});

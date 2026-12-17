@@ -55,8 +55,9 @@ function blockOf(id: string, data: unknown): WebBlock | undefined {
 export async function busyList(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
   readInput(data, []);
   const ctx = await startRead(rawToken, rt);
-  const rows = await rt.view((r) =>
-    r.listAll<unknown>(`orgs/${ctx.orgId}/people/${ctx.pid}/busyBlocks`),
+  const rows = await rt.queries.firstDocs(
+    `orgs/${ctx.orgId}/people/${ctx.pid}/busyBlocks`,
+    MAX_BUSY_BLOCKS + 1,
   );
   if (rows.length > MAX_BUSY_BLOCKS)
     throw new BookingError('RECORD_INVALID', 'The stored blocked times are not valid.');

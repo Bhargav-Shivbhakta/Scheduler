@@ -28,6 +28,7 @@ export type BookingErrorCode =
   | 'SLOT_STATE'
   | 'BUSY_RETRY'
   | 'RATE_LIMITED'
+  | 'EXPORT_TOO_LARGE'
   | 'NOT_ENROLLED_CONFIRMATION_REQUIRED';
 
 /** A refusal reason from Rules (`NOT_ELIGIBLE`) or from `checkHold` (`HOLD_NOT_ALLOWED`). */

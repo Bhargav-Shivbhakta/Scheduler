@@ -1,3 +1,5 @@
+import { UNCONFIGURED_MARKER } from './auth/unconfigured-auth';
+
 export interface LegalConfig {
   readonly draft: boolean;
   readonly operator: string;
@@ -45,6 +47,13 @@ function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
   return out;
 }
 
+/** A release must not still use the stand-in sign-in (H1: T2-017 supplies the real one). */
+function signInProblems(files: GateInput['files']): string[] {
+  return Object.entries(files)
+    .filter(([, text]) => text.includes(UNCONFIGURED_MARKER))
+    .map(([path]) => `${path} still uses the unconfigured sign-in (T2-017 supplies the real one)`);
+}
+
 /**
  * What stops a production build (T-57, R-SEC-060). `build` problems are a mock sign-in or mock
  * device token reachable from the built files, or a build not made in production mode. `legal`
@@ -61,5 +70,8 @@ export function productionProblems(input: GateInput): GateResult {
       if (text.includes(marker)) build.push(`${path} contains mock code (${marker})`);
     }
   }
-  return { build, legal: legalProblems(input.legal, input.env) };
+  return {
+    build,
+    legal: [...legalProblems(input.legal, input.env), ...signInProblems(input.files)],
+  };
 }

@@ -92,7 +92,7 @@ it('[R-API-013] slots.listMine: lists an open over-20 request as requested, and 
   const out = await mine(w);
   expect(out.slots).toHaveLength(1);
   expect(out.slots[0]).toMatchObject({ state: 'requested', request: { approvable: true } });
-  expect(out.outcomes).toEqual([{ id: 'q2', kind: 'approved', title: 'e1' }]);
+  expect(out.outcomes).toEqual([{ id: 'q2', kind: 'approved', title: 'midterm, CS 101' }]);
 });
 
 it('[R-API-013] slots.listMine: shows a moved request with the numbers for the choice', async () => {
@@ -109,4 +109,31 @@ it('[R-API-013] slots.listMine: shows a moved request with the numbers for the c
   const slot = (await mine(w)).slots[0];
   expect(slot).toMatchObject({ state: 'moved', move: { decideBy: iso(NOW + DAY) } });
   expect(slot).toHaveProperty('move.numbers.thisShiftMinutes', 90);
+});
+
+it('[R-API-013] slots.listMine: a moved request whose week is not in the four-week window is a broken record, not week two', async () => {
+  const w = makeApi();
+  w.store.seed('orgs/o1/units/u1/overcapRequests/q1', {
+    personId: 'w1',
+    slotPath: slotPath(1),
+    eventId: 'e1',
+    weekKey: '1999-W01',
+    state: 'awaiting_worker',
+    requestedMinutes: 90,
+    expiresAt: iso(NOW + DAY),
+  });
+  await expect(mine(w)).rejects.toMatchObject({ code: 'RECORD_INVALID' });
+});
+
+it('[R-API-013] slots.listMine: a moved request without its minutes is a broken record, not zero', async () => {
+  const w = makeApi();
+  w.store.seed('orgs/o1/units/u1/overcapRequests/q1', {
+    personId: 'w1',
+    slotPath: slotPath(1),
+    eventId: 'e1',
+    weekKey: '2027-W10',
+    state: 'awaiting_worker',
+    expiresAt: iso(NOW + DAY),
+  });
+  await expect(mine(w)).rejects.toMatchObject({ code: 'RECORD_INVALID' });
 });

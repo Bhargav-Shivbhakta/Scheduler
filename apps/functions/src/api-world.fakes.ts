@@ -55,6 +55,13 @@ function queriesOf(store: FakeStore): ApiRuntimes['queries'] {
             const e = r.data as { status: string; startsAt: string };
             return e.status === 'locked' && e.startsAt >= from && e.startsAt <= to;
           })
+          .sort((x, y) => {
+            const [p, q] = [x, y].map((r) => (r.data as { startsAt: string }).startsAt) as [
+              string,
+              string,
+            ];
+            return p === q ? x.id.localeCompare(y.id) : p.localeCompare(q);
+          })
           .slice(0, limit),
       ),
     ownRequests: (unitPath, pid, limit) =>
@@ -63,6 +70,8 @@ function queriesOf(store: FakeStore): ApiRuntimes['queries'] {
           .filter((r) => (r.data as { personId?: string }).personId === pid)
           .slice(0, limit),
       ),
+    firstDocs: (path, limit) =>
+      Promise.resolve(rows(`${path}/`, path.split('/').length + 1).slice(0, limit)),
   };
 }
 

@@ -1,5 +1,12 @@
 import { ApiError } from '../errors';
-import { CONTEST_REASONS, type BusyBlock, type Input, type Output, type PrefType } from '../types';
+import {
+  CONTEST_REASONS,
+  PREF_TYPES,
+  type BusyBlock,
+  type Input,
+  type Output,
+  type PrefType,
+} from '../types';
 import { MOCK_CODE, type MockState } from './state';
 
 const DAY = 86_400_000;
@@ -61,12 +68,7 @@ export function prefsUpdate(
   state: MockState,
   input: Input<'prefs.update'>,
 ): Output<'prefs.update'> {
-  const optional: readonly string[] = [
-    'slotsOpen',
-    'slotReopened',
-    'examReminder',
-    'weeklySummary',
-  ];
+  const optional: readonly string[] = PREF_TYPES.optional;
   // Required notices can never be muted: refuse any other type.
   if (!input.muted.every((t) => optional.includes(t))) throw new ApiError('INVALID_INPUT');
   state.muted = [...new Set<PrefType>(input.muted)];

@@ -1,6 +1,7 @@
 import { MUTABLE_KINDS, TEMPLATES } from '@scheduler/engine-notifications';
 import type { TemplateKind } from '@scheduler/engine-notifications';
 import { expect, it } from 'vitest';
+import { apiCallableCode } from './api-errors';
 import { MUTED_KIND, calendarRevoke, prefsGet, prefsUpdateAny } from './api-prefs';
 import { notificationsCallableCode } from './notifications-handlers';
 import { makeRuntime } from './notifications-runtime.fakes';
@@ -83,4 +84,45 @@ it('[R-API-017] every notice that is required can never be switched off, by eith
     expect(await code(prefsUpdateAny('tW', full, rt))).toBe('invalid-argument');
   }
   for (const name of Object.keys(MUTED_KIND)) expect(MUTABLE_KINDS).toContain(MUTED_KIND[name]);
+});
+
+it('[R-API-017] examReminder mutes event_reminder and nothing else', async () => {
+  const { rt, docs } = makeRuntime();
+  expect(MUTED_KIND['examReminder']).toBe('event_reminder');
+  expect(Object.values(MUTED_KIND)).not.toContain('slot_claimed');
+  const out = await prefsUpdateAny('tW', { muted: ['examReminder'] }, rt);
+  expect(out).toMatchObject({ muted: ['examReminder'] });
+  expect(docs.get(`${PEER}/prefs/notifications`)).toMatchObject({ mutedKinds: ['event_reminder'] });
+});
+
+it('[R-API-017] only the names of the four switches count: inherited names are refused', async () => {
+  const { rt } = makeRuntime();
+  for (const bad of ['constructor', '__proto__', 'toString', 'hasOwnProperty'])
+    expect(await code(prefsUpdateAny('tW', { muted: [bad] }, rt))).toBe('invalid-argument');
+});
+
+it('[R-API-017] an ISA has no "a spot reopens" switch: it is refused for a worker and allowed for a host', async () => {
+  const { rt, identity } = makeRuntime();
+  expect(await code(prefsUpdateAny('tW', { muted: ['slotReopened'] }, rt))).toBe(
+    'invalid-argument',
+  );
+  const path = 'orgs/orgA/units/u1/memberships/workerA';
+  identity.put(path, { ...identity.docs.get(path), roles: ['worker', 'host'] });
+  expect(await prefsUpdateAny('tW', { muted: ['slotReopened'] }, rt)).toMatchObject({
+    muted: ['slotReopened'],
+  });
+});
+
+it('[R-API-011] prefs.get allows 60 calls a minute per person, then waits', async () => {
+  const { rt } = makeRuntime();
+  for (let i = 0; i < 60; i += 1) await prefsGet('tW', {}, rt);
+  const wait = async () => {
+    try {
+      await prefsGet('tW', {}, rt);
+    } catch (e) {
+      return apiCallableCode(e);
+    }
+    return undefined;
+  };
+  expect(await wait()).toMatchObject({ code: 'resource-exhausted', appCode: 'RATE_LIMITED' });
 });

@@ -8,7 +8,7 @@ import {
   updatePrefs,
 } from '@scheduler/engine-notifications';
 import type { TemplateKind } from '@scheduler/engine-notifications';
-import { readInput } from './api-common';
+import { countRead, readInput } from './api-common';
 import type { NotificationsRuntime } from './notifications-handlers';
 import { prefsUpdate } from './notifications-handlers';
 
@@ -16,9 +16,15 @@ import { prefsUpdate } from './notifications-handlers';
 export const MUTED_KIND: Readonly<Record<string, TemplateKind>> = {
   slotsOpen: 'slots_open',
   slotReopened: 'host_slot_reopened',
-  examReminder: 'slot_claimed',
+  examReminder: 'event_reminder',
   weeklySummary: 'weekly_summary',
 };
+
+/** Switches that exist only for a professor: an ISA's "a spot reopens" alert is required (LR12-2). */
+const HOST_ONLY: readonly string[] = ['slotReopened'];
+const isHost = (ctx: Ctx): boolean => Object.values(ctx.units).some((r) => r.includes('host'));
+const nameOk = (n: unknown, ctx: Ctx): n is string =>
+  typeof n === 'string' && Object.hasOwn(MUTED_KIND, n) && (!HOST_ONLY.includes(n) || isHost(ctx));
 
 const clock = (m: number): string =>
   `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -34,7 +40,7 @@ async function view(ctx: Ctx, rt: NotificationsRuntime) {
     const prefs = await readPrefs(tx, ctx.orgId, ctx.pid);
     const active = (await tx.get<unknown>(feedPointer(ctx))) !== undefined;
     const muted = Object.entries(MUTED_KIND)
-      .filter(([, kind]) => prefs.mutedKinds.includes(kind))
+      .filter(([name, kind]) => nameOk(name, ctx) && prefs.mutedKinds.includes(kind))
       .map(([name]) => name);
     return { muted, calendarFeedActive: active };
   });
@@ -44,7 +50,9 @@ async function view(ctx: Ctx, rt: NotificationsRuntime) {
 // @rule R-API-015
 export async function prefsGet(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {
   readInput(data, []);
-  return view(await session(rawToken, rt), rt);
+  const ctx = await session(rawToken, rt);
+  await rt.run((tx) => countRead(tx, ctx, rt.now().getTime()));
+  return view(ctx, rt);
 }
 
 /**
@@ -57,10 +65,10 @@ export async function prefsUpdateAny(rawToken: unknown, data: unknown, rt: Notif
   if (!web) return prefsUpdate(rawToken, data, rt);
   const { muted } = readInput(data, ['muted']);
   const names = Array.isArray(muted) ? (muted as unknown[]) : [];
-  const kinds = names.map((n) => (typeof n === 'string' ? MUTED_KIND[n] : undefined));
+  const ctx = await session(rawToken, rt);
+  const kinds = names.map((n) => (nameOk(n, ctx) ? MUTED_KIND[n] : undefined));
   if (!Array.isArray(muted) || kinds.some((k) => k === undefined))
     throw new NotificationsError('INVALID_INPUT', 'That notice cannot be switched off.');
-  const ctx = await session(rawToken, rt);
   await rt.run(async (tx) => {
     const current = await readPrefs(tx, ctx.orgId, ctx.pid);
     const q = current.quietHours;

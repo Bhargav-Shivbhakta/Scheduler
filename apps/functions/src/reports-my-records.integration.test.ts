@@ -107,10 +107,12 @@ it('[R-API-019] [R-API-008] reports.myRecords: adds the trial line in a trial or
     slug: 'a',
     status: 'active',
     kind: 'trial',
-    trialEndsAt: '2027-05-01T00:00:00.000Z',
+    trialEndsAt: '2027-05-02T00:30:00.000Z',
   });
   await reportsMyRecords('tok', {}, rt);
-  expect([...files.values()][0]).toContain('Trial data, deleted on 2027-05-01.');
+  expect([...files.values()][0]).toContain(
+    'Trial data, deleted on May 1, 2027 (America/Los_Angeles).',
+  );
   w.store.seed('orgs/o1', { slug: 'a', status: 'active', kind: 'trial' });
   w.as('w2');
   expect((await failure(reportsMyRecords('tok', {}, rt))).code).toBe('RECORD_INVALID');
@@ -134,7 +136,30 @@ it('[R-API-008] reports.myRecords: refuses more rows than the limit', async () =
     ...w.store.at('orgs/o1/people/w1/booking/t1'),
     enrolledOfferingIds: Array.from({ length: MAX_RECORD_ROWS + 1 }, (_, i) => `o${i}`),
   });
-  expect((await failure(reportsMyRecords('tok', {}, rt))).code).toBe('INVALID_INPUT');
+  expect((await failure(reportsMyRecords('tok', {}, rt))).code).toBe('EXPORT_TOO_LARGE');
+});
+
+it('[R-API-008] reports.myRecords: pages through every confirmation, not just the first 200', async () => {
+  const { w, rt, files } = setup();
+  for (let i = 0; i < 450; i++)
+    w.store.seed(`orgs/o1/people/w1/enrolmentConfirmations/off${String(i).padStart(4, '0')}__t1`, {
+      confirmedAt: 1000 + i,
+    });
+  await reportsMyRecords('tok', {}, rt);
+  const csv = [...files.values()][0] as string;
+  expect(csv.split('not_enrolled_confirmation').length - 1).toBe(451); // 450 here + the one the fixture already holds
+  expect(csv).toContain('off0449__t1');
+});
+
+it('[R-API-008] reports.myRecords: refuses, with its own code, when the confirmations alone pass the limit', async () => {
+  const { w, rt, files } = setup();
+  for (let i = 0; i <= MAX_RECORD_ROWS; i++)
+    w.store.seed(`orgs/o1/people/w1/enrolmentConfirmations/c${String(i).padStart(5, '0')}__t1`, {
+      confirmedAt: 1,
+    });
+  const out = await failure(reportsMyRecords('tok', {}, rt));
+  expect(out.code).toBe('EXPORT_TOO_LARGE');
+  expect(files.size).toBe(0);
 });
 
 it('[R-API-009] the link lasts at most 15 minutes and the file is deleted after 24 hours with a destruction record', async () => {

@@ -2,7 +2,7 @@ import { WORKER_TEXT_VERSION } from '@scheduler/engine-booking';
 import { expect, it } from 'vitest';
 import { slotsClaim, slotsDrop, slotsResolveMove } from './api-claim';
 import { eventAssignments } from './booking-handlers';
-import { EVENT_PATH, bookingOf, makeApi, slotPath } from './api-world.fakes';
+import { EVENT_PATH, makeApi, slotPath } from './api-world.fakes';
 import type { ApiWorld } from './api-world.fakes';
 
 const call = (w: ApiWorld, data: unknown) => slotsClaim('tok', data, w.rt);
@@ -62,12 +62,32 @@ it('[R-API-001] a claim needs the not-enrolled yes: stores the yes, then claims;
   expect(again).toMatchObject({ existing: true, slotPath: first.slotPath });
 });
 
-it('[R-API-002] the yes survives a lost race: is kept when the claim fails afterwards, and is audited once', async () => {
-  const w = fresh();
-  w.store.docs.delete(bookingOf('w1'));
-  const e = await failure(call(w, { eventPath: EVENT_PATH, notEnrolledConfirmed: true }));
-  expect(e.code).not.toBe('OK');
-  expect(confirmationOf(w, 'w1')).toBeDefined();
+it('[R-API-002] the yes survives a lost race: w2 takes the last spot between w1’s yes and w1’s claim', async () => {
+  const w = makeApi(['w1', 'w2'], 1);
+  w.store.docs.delete(`orgs/o1/people/w1/enrolmentConfirmations/off1__t1`);
+  let transactions = 0;
+  const racing = {
+    ...w.rt,
+    booking: {
+      ...w.rt.booking,
+      transact: async <T>(fn: Parameters<typeof w.rt.booking.transact<T>>[0]) => {
+        transactions += 1;
+        if (transactions === 2) {
+          w.as('w2');
+          await slotsClaim('tok', { eventPath: EVENT_PATH }, w.rt);
+          w.as('w1');
+        }
+        return w.rt.booking.transact(fn);
+      },
+    },
+  };
+  const e = await failure(
+    slotsClaim('tok', { eventPath: EVENT_PATH, notEnrolledConfirmed: true }, racing),
+  );
+  expect(e.code).toBe('SLOT_TAKEN');
+  expect(w.store.at(slotPath(1))).toMatchObject({ state: 'assigned' });
+  expect(w.store.at(`${slotPath(1)}/private/assignment`)).toMatchObject({ assigneeId: 'w2' });
+  expect(confirmationOf(w, 'w1')).toMatchObject({ textVersion: 'enrol-v1' });
   const audits = w.store
     .paths('orgs/o1/audit/')
     .filter((p) => (w.store.at(p) as { action?: string }).action === 'enrolment.confirmed');

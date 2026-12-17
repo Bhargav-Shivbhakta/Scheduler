@@ -1,11 +1,14 @@
 import { recordNoCheckIn } from '@scheduler/engine-attendance';
 import { expect, it } from 'vitest';
 import { slotsClaim } from './api-claim';
-import { attendanceContest } from './attendance-handlers';
-import { END, EVENT_PATH, makeApi } from './api-world.fakes';
+import { attendanceCheckIn, attendanceCode, attendanceContest } from './attendance-handlers';
+import { END, EVENT_PATH, START, makeApi } from './api-world.fakes';
 
 const CHECKIN = 'orgs/o1/units/u1/checkins/e1_w1';
 const keys = { load: () => Promise.reject(new Error('not used')) };
+const realKeys = {
+  load: () => Promise.resolve({ current: { id: 'k1', secret: new Uint8Array(32).fill(7) } }),
+};
 
 async function missed() {
   const w = makeApi();
@@ -37,4 +40,28 @@ it('[R-API-018] refuses the old field name, an unknown reason and another worker
   await expect(
     attendanceContest('t', { checkinPath: CHECKIN, reason: 'was_present' }, rt),
   ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
+});
+
+it('[R-API-018] a worker checks in with {eventPath, code} and gets {checkinPath, status, method, at, existing}; a repeat reports the first one', async () => {
+  const w = makeApi();
+  await slotsClaim('t', { eventPath: EVENT_PATH }, w.rt);
+  const rt = { ...w.rt, keys: realKeys };
+  w.clock = START + 5 * 60_000;
+  w.as('h1', 'host');
+  const shown = await attendanceCode('t', { eventPath: EVENT_PATH, personId: 'w1' }, rt);
+  w.as('w1');
+  const first = await attendanceCheckIn('t', { eventPath: EVENT_PATH, code: shown.code }, rt);
+  expect(first).toEqual({
+    checkinPath: CHECKIN,
+    status: 'present',
+    method: 'code',
+    at: new Date(w.clock).toISOString(),
+    existing: false,
+  });
+  w.clock += 60_000;
+  const again = await attendanceCheckIn('t', { eventPath: EVENT_PATH, code: shown.code }, rt);
+  expect(again).toEqual({ ...first, existing: true });
+  await expect(
+    attendanceCheckIn('t', { eventPath: EVENT_PATH, code: shown.code, extra: 1 }, rt),
+  ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
 });

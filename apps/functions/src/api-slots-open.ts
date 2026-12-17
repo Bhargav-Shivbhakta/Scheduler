@@ -29,9 +29,8 @@ async function spotsLeft(r: EligibilityReader, eventPath: string, pid: string): 
   return spots;
 }
 
-async function oneExam(r: EligibilityReader, ctx: Ctx, unit: unknown, ev: unknown, id: string) {
-  const u = rec(unit, 'unit');
-  const unitPath = `orgs/${ctx.orgId}/units/${str(u['id'], 'unit')}`;
+async function oneExam(r: EligibilityReader, ctx: Ctx, u: OpenUnit, ev: unknown, id: string) {
+  const unitPath = `orgs/${ctx.orgId}/units/${u.id}`;
   const eventPath = `${unitPath}/events/${id}`;
   const event = rec(ev, 'event');
   const left = await spotsLeft(r, eventPath, ctx.pid);
@@ -43,12 +42,51 @@ async function oneExam(r: EligibilityReader, ctx: Ctx, unit: unknown, ev: unknow
     title: facts.title,
     startsAt: str(event['startsAt'], 'event'),
     endsAt: str(event['endsAt'], 'event'),
-    unit: { id: u['id'] as string, name: u['name'] as string },
+    unit: { id: u.id, name: u.name },
     courseCode: facts.courseCode,
     location: facts.location,
     spotsLeft: left,
     eligibility: await eligibilityFor(r, eventPath, ctx.pid),
   };
+}
+
+export const EVENT_PAGE = 200;
+export const MAX_EVENT_PAGES = 10;
+
+/**
+ * One unit's open exams, soonest first: the query is read page by page and the exam limit applies
+ * after the full-event filter, so a full exam never hides a later open one (checklist 37). The
+ * next page starts at the last start time; ids already seen are skipped.
+ */
+async function unitExams(r: EligibilityReader, ctx: Ctx, rt: ApiRuntimes, unit: OpenUnit) {
+  const unitPath = `orgs/${ctx.orgId}/units/${unit.id}`;
+  const now = r.now().getTime();
+  const to = new Date(now + WINDOW_MS).toISOString();
+  const seen = new Set<string>();
+  const exams = [];
+  let from = new Date(now).toISOString();
+  let size = EVENT_PAGE;
+  for (let reads = 0; reads < MAX_EVENT_PAGES; reads += 1) {
+    const rows = await rt.queries.lockedEvents(unitPath, from, to, size);
+    const fresh = rows.filter((row) => !seen.has(row.id));
+    for (const row of fresh) {
+      seen.add(row.id);
+      const exam = await oneExam(r, ctx, unit, row.data, row.id);
+      if (exam !== undefined) exams.push(exam);
+      if (exams.length >= MAX_OPEN_EXAMS) return exams;
+    }
+    const last = rows[rows.length - 1];
+    if (rows.length < size || last === undefined) return exams;
+    // A page of only known events means many start at the same time: read a bigger page.
+    if (fresh.length === 0) size += EVENT_PAGE;
+    else from = str(rec(last.data, 'event')['startsAt'], 'event');
+  }
+  return exams;
+}
+
+export interface OpenUnit {
+  readonly id: string;
+  readonly name: string;
 }
 
 /**
@@ -60,33 +98,16 @@ export async function slotsListOpen(rawToken: unknown, data: unknown, rt: ApiRun
   readInput(data, []);
   const ctx = await startRead(rawToken, rt);
   return rt.view(async (r) => {
-    const now = r.now().getTime();
-    const units: { id: string; name: string }[] = [];
-    const found: { unit: unknown; id: string; data: unknown }[] = [];
+    const units: OpenUnit[] = [];
+    const found = [];
     for (const id of workerUnits(ctx)) {
-      const unitPath = `orgs/${ctx.orgId}/units/${id}`;
-      const doc = rec(await r.get<unknown>(unitPath), 'unit');
+      const doc = rec(await r.get<unknown>(`orgs/${ctx.orgId}/units/${id}`), 'unit');
       const unit = { id, name: str(doc['name'], 'unit') };
       units.push(unit);
-      const rows = await rt.queries.lockedEvents(
-        unitPath,
-        new Date(now).toISOString(),
-        new Date(now + WINDOW_MS).toISOString(),
-        MAX_OPEN_EXAMS,
-      );
-      found.push(...rows.map((row) => ({ unit, id: row.id, data: row.data })));
+      found.push(...(await unitExams(r, ctx, rt, unit)));
     }
-    found.sort(
-      (a, b) =>
-        instant(rec(a.data, 'event')['startsAt'], 'event') -
-        instant(rec(b.data, 'event')['startsAt'], 'event'),
-    );
-    const exams = [];
-    for (const f of found) {
-      if (exams.length >= MAX_OPEN_EXAMS) break;
-      const exam = await oneExam(r, ctx, f.unit, f.data, f.id);
-      if (exam !== undefined) exams.push(exam);
-    }
+    found.sort((a, b) => instant(a.startsAt, 'event') - instant(b.startsAt, 'event'));
+    const exams = found.slice(0, MAX_OPEN_EXAMS);
     const surveys = rec((await r.get<unknown>(`orgs/${ctx.orgId}/flags/current`)) ?? {}, 'flags');
     return { units, exams, surveysEnabled: surveys['surveysEnabled'] === true, pendingSurveys: 0 };
   });

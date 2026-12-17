@@ -43,6 +43,7 @@ const CODES = {
   SLOT_STATE: 'failed-precondition',
   BUSY_RETRY: 'aborted',
   RATE_LIMITED: 'resource-exhausted',
+  EXPORT_TOO_LARGE: 'failed-precondition',
   NOT_ENROLLED_CONFIRMATION_REQUIRED: 'failed-precondition',
 } as const;
 
