@@ -11,7 +11,9 @@
     "icons": "node scripts/make-icons.mjs",
     "tokens": "node scripts/make-tokens.mjs",
     "build:production": "VITE_API_MODE=http vite build",
-    "check:production": "tsx scripts/check-production.ts dist"
+    "check:production": "tsx scripts/check-production.ts dist",
+    "build:preview": "VITE_API_MODE=mock VITE_UNIVERSITY_NAME='Demo University' vite build",
+    "check:preview": "tsx scripts/check-preview.ts dist"
   },
   "dependencies": {
     "react": "18.3.1",

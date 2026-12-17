@@ -1,0 +1,27 @@
+{
+  "hosting": {
+    "public": "../../apps/web/dist",
+    "predeploy": [
+      "node ../../tools/deploy/require-preview-channel.mjs",
+      "pnpm --filter @scheduler/web check:preview"
+    ],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
+      }
+    ]
+  }
+}
