@@ -8,7 +8,6 @@ import { asRecord, isId, iso, nowMs, requireId } from './validate';
 
 /** The only two states Attendance may move a slot to. */
 export type AttendanceState = 'checked_in' | 'no_show';
-type Tx = Pick<BookingTx, 'get' | 'set'>;
 
 /** One worker's slot in one event, as Attendance needs it. */
 export interface WorkerSlot {
@@ -24,7 +23,7 @@ export interface WorkerSlot {
  * Read-only. Returns undefined when the worker holds no slot there.
  */
 export async function findWorkerSlot(
-  tx: Tx,
+  tx: Pick<BookingTx, 'get'>,
   eventPath: string,
   personId: string,
 ): Promise<WorkerSlot | undefined> {
@@ -57,7 +56,7 @@ export async function findWorkerSlot(
  */
 // @rule R-EXM-025
 export function moveWorkerSlot(
-  tx: Tx,
+  tx: Pick<BookingTx, 'set'>,
   found: WorkerSlot,
   to: AttendanceState,
   now: () => Date,

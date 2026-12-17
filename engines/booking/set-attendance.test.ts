@@ -14,6 +14,10 @@ import {
 import type { World } from './testing.fakes';
 
 const clock = () => new Date(NOW);
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error('expected a value');
+  return v;
+};
 
 async function claimed(): Promise<World> {
   const w = makeWorld(['w1', 'w2'], 2);
@@ -66,17 +70,19 @@ describe('moveWorkerSlot', () => {
     const w = await claimed();
     const found = await find(w, 'w1');
     const out = await w.runtime.transact(async (s) => {
-      const r = moveWorkerSlot(s.tx, found!, 'checked_in', s.now);
+      const r = moveWorkerSlot(s.tx, must(found), 'checked_in', s.now);
       return r;
     });
-    expect(out).toEqual({ state: 'checked_in', version: found!.version + 1, changed: true });
+    expect(out).toEqual({ state: 'checked_in', version: must(found).version + 1, changed: true });
     const stored = w.store.at(slotPath(1));
     expect(stored?.['state']).toBe('checked_in');
     expect(stored?.['updatedBy']).toBe('system');
     expect(stored?.['holdUntil']).toBeNull();
     const w2 = await claimed();
     const f2 = await find(w2, 'w1');
-    await w2.runtime.transact((s) => Promise.resolve(moveWorkerSlot(s.tx, f2!, 'no_show', s.now)));
+    await w2.runtime.transact((s) =>
+      Promise.resolve(moveWorkerSlot(s.tx, must(f2), 'no_show', s.now)),
+    );
     expect(w2.store.at(slotPath(1))?.['state']).toBe('no_show');
   });
 
@@ -85,28 +91,25 @@ describe('moveWorkerSlot', () => {
     w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'checked_in' });
     const found = await find(w, 'w1');
     const out = await w.runtime.transact((s) =>
-      Promise.resolve(moveWorkerSlot(s.tx, found!, 'checked_in', s.now)),
+      Promise.resolve(moveWorkerSlot(s.tx, must(found), 'checked_in', s.now)),
     );
     expect(out.changed).toBe(false);
-    expect(w.store.at(slotPath(1))?.['version']).toBe(found!.version);
+    expect(w.store.at(slotPath(1))?.['version']).toBe(must(found).version);
   });
+});
 
+describe('moveWorkerSlot (2)', () => {
   it('[R-EXM-025] moves a no_show slot back to checked_in, and refuses every other move with SLOT_STATE', async () => {
     const w = await claimed();
     w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), state: 'no_show' });
     const found = await find(w, 'w1');
     await w.runtime.transact((s) =>
-      Promise.resolve(moveWorkerSlot(s.tx, found!, 'checked_in', s.now)),
+      Promise.resolve(moveWorkerSlot(s.tx, must(found), 'checked_in', s.now)),
     );
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
     const again = await find(w, 'w1');
     expect(() =>
-      moveWorkerSlot(
-        { get: () => Promise.resolve(undefined), set: () => undefined },
-        again!,
-        'no_show',
-        clock,
-      ),
+      moveWorkerSlot({ set: () => undefined }, must(again), 'no_show', clock),
     ).toThrowError(expect.objectContaining({ code: 'SLOT_STATE' }));
   });
 });
