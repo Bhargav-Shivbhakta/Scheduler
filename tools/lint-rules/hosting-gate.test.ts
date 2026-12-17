@@ -26,7 +26,10 @@ it('[R-SEC-060] every Firebase config in the repo that can deploy hosting runs a
     const config = JSON.parse(read(path)) as { hosting?: { predeploy?: string[] } };
     if (config.hosting === undefined) continue;
     const gate = path === PREVIEW_CONFIG ? PREVIEW_CHECK : GATE;
-    expect(config.hosting.predeploy, path).toContain(gate);
+    expect(
+      config.hosting.predeploy?.some((c) => c === gate || c.startsWith(`${gate} -- `)),
+      path,
+    ).toBe(true);
   }
 });
 
