@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { addTemporary } from './access-temp';
 import { endEarly, extendAccess } from './access-manage';
 import type { World } from './testing.fakes';
-import { ADD, UNIT, accessWorld, admin, codeOf, setClock, TERM } from './access.testing.fakes';
+import {
+  ADD,
+  UNIT,
+  accessWorld,
+  admin,
+  codeOf,
+  setClock,
+  TERM,
+  termAt,
+} from './access.testing.fakes';
 import type { MembershipDoc } from './types';
 
 let w: World;
@@ -56,14 +65,14 @@ describe('extendAccess (1/3)', () => {
   });
 
   it('[R-ACC-039] with no current term, an extension is refused with END_AFTER_TERM', async () => {
-    const none = { termEndsOn: null };
+    const none = termAt(null);
     const out = w.run((d) => extendAccess(admin, UNIT, call(), none, d));
     expect(await codeOf(out)).toBe('END_AFTER_TERM');
   });
 });
 
 describe('extendAccess (2/3)', () => {
-  it('[R-ACC-039] a regular worker may be extended into the 60 grace days after the term, not past them', async () => {
+  it('[R-ACC-039] a regular worker may be extended into the grace days after the term (30 by default), not past them', async () => {
     const seeded = {
       ...(await doc()),
       workerAccess: { ...(await doc())?.workerAccess, kind: 'term', termIds: ['t1'] },
@@ -71,9 +80,9 @@ describe('extendAccess (2/3)', () => {
     w.store.seed(path, seeded);
     const ext = (newEndsOn: string) =>
       codeOf(w.run((d) => extendAccess(admin, UNIT, call({ newEndsOn }), TERM, d)));
-    expect(await ext('2026-07-20')).toBe('OK');
+    expect(await ext('2026-06-20')).toBe('OK');
     w.store.seed(path, { ...(await doc()), version: 1 });
-    expect(await ext('2026-07-21')).toBe('END_AFTER_TERM');
+    expect(await ext('2026-06-21')).toBe('END_AFTER_TERM');
   });
 
   it('[R-ACC-033] takes only the four fixed reasons: no HR reason, no free text', async () => {

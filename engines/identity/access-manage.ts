@@ -9,18 +9,9 @@ import {
   requireReason,
 } from './access-guard';
 import type { Target } from './access-guard';
-import {
-  endExclusive,
-  lastDayOf,
-  orgZone,
-  afterTerm,
-  outOfRange,
-  requireDate,
-  todayIn,
-} from './access-time';
-import { termEndOf } from './access-temp';
-import type { TermLimit } from './access-temp';
-import { addDays } from './access-time';
+import { endExclusive, lastDayOf, orgZone, outOfRange, requireDate, todayIn } from './access-time';
+import { ceilingFor, refuseBeyond } from './access-ceiling';
+import type { TermLimit } from './access-ceiling';
 import type { IdentityDeps } from './ports';
 import type { Ctx, WorkerAccess, Written } from './types';
 
@@ -93,29 +84,10 @@ export function apply(ctx: Ctx, t: Target, c: Change, deps: IdentityDeps): Writt
   return { value, audit: [audit], events: [] };
 }
 
-/** Regular workers may be extended into the department's grace days (T-61); temporary workers only to the term's last day (P-68). */
-const GRACE_DAYS = 60;
-
-/** Today (org zone) and the latest end allowed for this worker (P-68), or null when there is no current term. */
+/** Today in the org zone, never the device's. */
 export async function zoneToday(deps: IdentityDeps, orgId: string) {
   const zone = await orgZone(deps, orgId);
   return { zone, today: todayIn(deps.now().getTime(), zone) };
-}
-
-export async function bounds(
-  deps: IdentityDeps,
-  orgId: string,
-  limit: TermLimit,
-  kind: WorkerAccess['kind'],
-) {
-  const { zone, today } = await zoneToday(deps, orgId);
-  const term = termEndOf(limit);
-  const latest = term === null ? null : kind === 'temporary' ? term : addDays(term, GRACE_DAYS);
-  return { zone, today, latest };
-}
-
-export function beyond(date: string, latest: string | null): void {
-  if (latest === null || date > latest) throw afterTerm();
 }
 
 /**
@@ -133,11 +105,14 @@ export async function extendAccess(
   const input = exactInput(raw, ['personId', 'newEndsOn', 'reason', 'version']);
   const m = await requireManage(ctx, unitPath, deps);
   const reason = requireReason(input['reason'], EXTEND_REASONS);
-  const t = await loadTarget(deps, m, input['personId'], input['version']);
-  const b = await bounds(deps, m.orgId, limit, t.access.kind);
+  const t = await loadTarget(deps, m, input['personId'], input['version'], true);
+  if (!t.current.active || !t.current.roles.includes('worker'))
+    throw invalidInput('That access has ended. Reopen it instead.');
+  const b = await zoneToday(deps, m.orgId);
   const newEndsOn = requireDate(input['newEndsOn'], 'end date');
-  if (newEndsOn <= lastDayOf(t.access.endsAt, b.zone)) throw outOfRange();
-  beyond(newEndsOn, b.latest);
+  if (newEndsOn <= lastDayOf(t.access.endsAt, b.zone)) throw outOfRange('extend');
+  const latest = await ceilingFor(deps, m.orgId, limit, t.access, b.zone);
+  refuseBeyond(newEndsOn, latest, t.access.kind);
   const next = { ...t.access, endsAt: endExclusive(newEndsOn, b.zone) };
   const active = t.current.active;
   return apply(
@@ -167,8 +142,11 @@ export async function endEarly(
   const b = await zoneToday(deps, m.orgId);
   const newEndsOn = requireDate(input['newEndsOn'], 'end date');
   const endsAt = endExclusive(newEndsOn, b.zone);
-  if (newEndsOn < b.today || endsAt >= t.access.endsAt) throw outOfRange();
-  if (!t.current.active) throw invalidInput('That access has already ended.');
+  if (!t.current.active || !t.current.roles.includes('worker'))
+    throw invalidInput('That access has already ended.');
+  // Never store an end before the start: an end at or before `startsAt` is refused (verifier M3).
+  if (newEndsOn < b.today || endsAt >= t.access.endsAt || endsAt <= t.access.startsAt)
+    throw outOfRange('endEarly');
   const next = { ...t.access, endsAt };
   return apply(
     ctx,

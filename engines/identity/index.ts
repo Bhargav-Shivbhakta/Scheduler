@@ -65,7 +65,7 @@ export { markEndingNoticeSent } from './access-notice';
 export type { NoticeMark } from './access-notice';
 export type { AccessChanged } from './access-manage';
 export { addTemporary, MAX_ADDS_PER_DAY } from './access-temp';
-export type { TermLimit } from './access-temp';
+export type { TermLimit } from './access-ceiling';
 export type { AddedTemporary } from './access-temp';
 export { applyTermEnd, setTermAccessEnd } from './access-term-admin';
 export type { TermEndSet, TermReapplied } from './access-term-admin';

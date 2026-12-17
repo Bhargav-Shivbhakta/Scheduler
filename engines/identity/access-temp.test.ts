@@ -10,6 +10,7 @@ import {
   errorOf,
   setClock,
   TERM,
+  termAt,
 } from './access.testing.fakes';
 import type { Ctx, MembershipDoc } from './types';
 
@@ -128,7 +129,9 @@ describe('addTemporary (4/8)', () => {
   it('[R-ACC-032] refuses dates out of range with the fixed sentence', async () => {
     const e = await errorOf(add({ ...ADD, endsOn: '2025-12-31' }));
     expect(e.code).toBe('DATE_OUT_OF_RANGE');
-    expect(e.message).toBe('Choose a start date within 90 days and an end date on or after it.');
+    expect(e.message).toBe(
+      'Choose a start date between today and 90 days from now, and an end date on or after the start date.',
+    );
     expect(await codeOf(add({ ...ADD, startsOn: '2026-01-04' }))).toBe('DATE_OUT_OF_RANGE');
     expect(await codeOf(add({ ...ADD, startsOn: '2026-04-06', endsOn: '2026-04-30' }))).toBe(
       'DATE_OUT_OF_RANGE',
@@ -140,7 +143,7 @@ describe('addTemporary (4/8)', () => {
     const e = await errorOf(add({ ...ADD, endsOn: '2026-05-22' }));
     expect(e).toMatchObject({
       code: 'END_AFTER_TERM',
-      message: "Access can't last past the last day of the term.",
+      message: "Access can't go past the last day of the term, 2026-05-21.",
     });
     expect(await codeOf(add({ ...ADD, email: 'e@a.test', endsOn: '2026-05-21' }))).toBe('OK');
     expect(await codeOf(add({ ...ADD, email: 'f@a.test', endsOn: '2027-01-05' }))).toBe(
@@ -149,7 +152,7 @@ describe('addTemporary (4/8)', () => {
   });
 
   it('[R-ACC-039] with no current term nothing can be added', async () => {
-    const out = w.run((d) => addTemporary(admin, UNIT, ADD, { termEndsOn: null }, d));
+    const out = w.run((d) => addTemporary(admin, UNIT, ADD, termAt(null), d));
     expect(await codeOf(out)).toBe('END_AFTER_TERM');
   });
 });
@@ -176,7 +179,7 @@ describe('addTemporary (5/8)', () => {
     '[R-ACC-039] a term that ends on the %s day closes at 23:59 org time and refuses the next day',
     async (_n, last, endsAt) => {
       setClock(w, `${last}T00:30:00.000Z`);
-      const limit = { termEndsOn: last };
+      const limit = termAt(last);
       const body = { ...ADD, startsOn: last, endsOn: last };
       const out = await w.run((d) => addTemporary(admin, UNIT, body, limit, d));
       const m = await w.store.get<MembershipDoc>(out.value.membershipPath);

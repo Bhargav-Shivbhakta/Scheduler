@@ -78,12 +78,18 @@ export async function loadTarget(
   m: Manage,
   personId: unknown,
   expectedVersion: unknown,
+  allowClosedRole = false,
 ): Promise<Target> {
   const pid = requireId(personId, 'person');
   const path = membershipPath(m.orgId, m.unitId, pid);
   const current = await deps.tx.get<MembershipDoc>(path);
   const person = await deps.tx.get<PersonDoc>(personPath(m.orgId, pid));
-  if (current === undefined || person === undefined || !current.roles.includes('worker'))
+  if (
+    current === undefined ||
+    person === undefined ||
+    (!allowClosedRole && !current.roles.includes('worker')) ||
+    (allowClosedRole && current.workerAccess === undefined)
+  )
     throw invalidInput('That person is not a worker in this unit.');
   if (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 0)
     throw invalidInput('The version is not valid.');

@@ -21,10 +21,10 @@ describe('access instants (org zone, DST-safe)', () => {
   it("[R-ACC-039] an end date is allowed up to the term's last day and refused a day later (P-68)", () => {
     expect(() => checkDates('2026-01-05', '2026-05-21', '2026-01-05', '2026-05-21')).not.toThrow();
     expect(() => checkDates('2026-01-05', '2026-05-22', '2026-01-05', '2026-05-21')).toThrow(
-      /last day of the term/,
+      /last day of the term, 2026-05-21/,
     );
     expect(() => checkDates('2026-01-05', '2026-01-06', '2026-01-05', null)).toThrow(
-      /last day of the term/,
+      /no term set up/,
     );
   });
   it('[R-ACC-032] a start is refused before today and more than 90 days ahead; an end before the start too', () => {

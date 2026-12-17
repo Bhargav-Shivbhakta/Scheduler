@@ -7,10 +7,9 @@ import {
   reopenAccess,
   resolveSessionChecked,
   setTermAccessEnd,
-  todayIn,
 } from '@scheduler/engine-identity';
 import type { Ctx, Written } from '@scheduler/engine-identity';
-import type { AccessChanged, TermLimit } from '@scheduler/engine-identity';
+import type { AccessChanged } from '@scheduler/engine-identity';
 import type { BookingRuntime } from '@scheduler/engine-booking';
 import { writeTrail } from './audit-trail';
 import type { HandlerDeps } from './audit-trail';
@@ -19,6 +18,7 @@ import { queueNotice, eventKey, parseUnitPath } from './access-queue';
 import { releaseAndTell } from './access-release';
 import { engineReason } from '@scheduler/pack-proctoring';
 import type { AccessSource } from './access-source';
+import { requireUnitRole, termLimit } from './access-guard';
 
 export interface AccessRuntimes {
   readonly identity: Runtime;
@@ -87,6 +87,7 @@ async function act<T>(
   try {
     return await rt.identity.transact(async (deps) => {
       const ctx = await resolveSessionChecked(rawToken, deps);
+      requireUnitRole(ctx, unitPath, 'unit_admin');
       const written = await step(ctx, unitPath, rest, deps);
       await writeTrail(deps, ctx.orgId, written);
       await after(written.value, ctx, unitPath, deps);
@@ -100,12 +101,6 @@ async function act<T>(
 
 const unitIdOf = (unitPath: string): string => parseUnitPath(unitPath).unitId;
 
-/** The current term's last day in the org zone (P-68); read outside the engine, which cannot list terms. */
-async function termLimit(rt: AccessRuntimes, orgId: string, deps: HandlerDeps): Promise<TermLimit> {
-  const today = todayIn(deps.now().getTime(), await rt.source.zoneOf(orgId));
-  return { termEndsOn: await rt.source.currentTermEnd(orgId, today) };
-}
-
 /** The 7-day notice goes at once when the new end is already within 7 days (R-NOT-050). */
 async function endingNow(deps: HandlerDeps, orgId: string, unitPath: string, c: AccessChanged) {
   if (!c.noticeNow) return;
@@ -118,7 +113,7 @@ async function endingNow(deps: HandlerDeps, orgId: string, unitPath: string, c: 
 // @rule R-ACC-032
 export const accessAddTemporary = (rawToken: unknown, data: unknown, rt: AccessRuntimes) =>
   act(rt, rawToken, data, 'add', async (ctx, unitPath, rest, deps) =>
-    addTemporary(ctx, unitPath, rest, await termLimit(rt, ctx.orgId, deps), deps),
+    addTemporary(ctx, unitPath, rest, termLimit(rt, ctx.orgId), deps),
   );
 
 /** Callable `access.extend`: a later end, no later than the term's last day (P-68), with a fixed reason. */
@@ -130,7 +125,7 @@ export const accessExtend = (rawToken: unknown, data: unknown, rt: AccessRuntime
     data,
     'extend',
     async (ctx, unitPath, rest, deps) =>
-      extendAccess(ctx, unitPath, rest, await termLimit(rt, ctx.orgId, deps), deps),
+      extendAccess(ctx, unitPath, rest, termLimit(rt, ctx.orgId), deps),
     async (c, ctx, unitPath, deps) => {
       const unitId = unitIdOf(unitPath);
       const key = eventKey('extended', unitId, c.version);
@@ -153,7 +148,7 @@ export const accessReopen = (rawToken: unknown, data: unknown, rt: AccessRuntime
     data,
     'reopen',
     async (ctx, unitPath, rest, deps) =>
-      reopenAccess(ctx, unitPath, rest, await termLimit(rt, ctx.orgId, deps), deps),
+      reopenAccess(ctx, unitPath, rest, termLimit(rt, ctx.orgId), deps),
     async (c, ctx, unitPath, deps) => {
       const unitId = unitIdOf(unitPath);
       const key = eventKey('reopened', unitId, c.version);
@@ -186,6 +181,7 @@ export const accessSetTermEnd = (rawToken: unknown, data: unknown, rt: AccessRun
     const termId = String(rest['termId']);
     const termEndsOn = await rt.source.termEndsOn(orgId, termId);
     if (termEndsOn === null) throw new IdentityError('INVALID_INPUT', 'The term is not valid.');
-    const lastEventOn = await rt.source.lastEventOn(unitPath);
+    const zone = await rt.source.zoneOf(orgId);
+    const lastEventOn = await rt.source.lastEventOn(unitPath, termId, zone);
     return setTermAccessEnd(ctx, unitPath, rest, { termEndsOn, lastEventOn }, deps);
   });

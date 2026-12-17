@@ -128,6 +128,15 @@ describe('records-only view after the end (1/2)', () => {
 });
 
 describe('records-only view after the end (2/2)', () => {
+  it('[R-ACC-038] the records-only sign-in is audited, and the entry holds no email', async () => {
+    await ended();
+    setClock(w, later(29 * DAY));
+    const out = await w.run((d) => beforeSignIn(event(), d));
+    const entry = out.audit.find((a) => a.action === 'identity.recordsOnlySignIn');
+    expect(entry).toMatchObject({ actorId: pid, after: { kind: 'records_only' } });
+    expect(JSON.stringify(entry)).not.toMatch(/@/);
+  });
+
   it('[R-ACC-038] a person with another open membership is not records-only and keeps that role', async () => {
     await ended();
     setClock(w, later(5 * DAY));

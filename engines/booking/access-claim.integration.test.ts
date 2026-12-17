@@ -8,6 +8,7 @@ import {
   errorOf,
   iso,
   makeWorld,
+  personOf,
   slotPath,
   START,
   UNIT_PATH,
@@ -68,7 +69,11 @@ describe('claims and the worker access window (1/2)', () => {
   });
 });
 
-describe('claims and the worker access window (2/2)', () => {
+/** The enrolment question's answer: the courses that were asked, whatever the answer was. */
+const answered = (w: ReturnType<typeof makeWorld>, ids: string[]) =>
+  w.store.seed(`${personOf('w1')}/enrollmentAnswers/t1`, { offeringIds: ids });
+
+describe('claims and the worker access window (2/3)', () => {
   it('[R-ACC-037] a temporary worker with no enrolment answer is refused with ENROLLMENT_UNANSWERED', async () => {
     const w = makeWorld();
     member(w, window(START - 86_400_000, START + 86_400_000, 'temporary'));
@@ -84,13 +89,34 @@ describe('claims and the worker access window (2/2)', () => {
     const w = makeWorld();
     member(w, window(START - 86_400_000, START + 86_400_000, 'temporary'));
     w.store.seed(bookingOf('w1'), emptyBooking());
+    answered(w, ['off1']);
     expect(await claimSlot(w1, slotPath(1), w.runtime)).toMatchObject({ state: 'assigned' });
+  });
+});
+
+describe('claims and the worker access window (3/3)', () => {
+  it('[R-ACC-037] a course added after the answer is asked again, even with a booking record', async () => {
+    const w = makeWorld();
+    member(w, window(START - 86_400_000, START + 86_400_000, 'temporary'));
+    w.store.seed(bookingOf('w1'), emptyBooking());
+    answered(w, ['other']);
+    expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('ENROLLMENT_UNANSWERED');
+  });
+
+  it('[R-ACC-037] a booking record with no answer, or an unreadable one, still asks the question', async () => {
+    const w = makeWorld();
+    member(w, window(START - 86_400_000, START + 86_400_000, 'temporary'));
+    w.store.seed(bookingOf('w1'), emptyBooking());
+    expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('ENROLLMENT_UNANSWERED');
+    w.store.seed(`${personOf('w1')}/enrollmentAnswers/t1`, { offeringIds: 'off1' });
+    expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('ENROLLMENT_UNANSWERED');
   });
 
   it('[R-ACC-037] a "yes" for the offering keeps the course out of the worker\'s shifts', async () => {
     const w = makeWorld();
     member(w, window(START - 86_400_000, START + 86_400_000, 'temporary'));
     w.store.seed(bookingOf('w1'), emptyBooking({ enrolledOfferingIds: ['off1'] }));
+    answered(w, ['off1']);
     expect(await errorOf(claimSlot(w1, slotPath(1), w.runtime))).toMatchObject({
       reason: 'ENROLLED_IN_OFFERING',
     });

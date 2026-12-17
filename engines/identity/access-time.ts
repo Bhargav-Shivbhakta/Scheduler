@@ -43,15 +43,34 @@ export const endExclusive = (endsOn: string, zone: string): string =>
 export const lastDayOf = (endsAt: string, zone: string): string =>
   localDateKey(Date.parse(endsAt) - 1, zone);
 
-/** DATE_OUT_OF_RANGE with the one sentence the app shows (Legal 6.2). */
-export const outOfRange = () =>
-  accessError(
-    'DATE_OUT_OF_RANGE',
-    'Choose a start date within 90 days and an end date on or after it.',
-  );
+export type RangeWhere = 'add' | 'extend' | 'endEarly' | 'reopen';
 
-/** END_AFTER_TERM (P-68): a temporary worker's access never outlasts the current term. */
-export const afterTerm = () =>
-  accessError('END_AFTER_TERM', "Access can't last past the last day of the term.");
+const RANGE_TEXT: Readonly<Record<RangeWhere, string>> = {
+  add: 'Choose a start date between today and 90 days from now, and an end date on or after the start date.',
+  extend: 'Choose an end date later than the current one.',
+  endEarly: 'Choose an end date from today on, earlier than the current end date.',
+  reopen: 'Choose an end date from today on.',
+};
+
+/** DATE_OUT_OF_RANGE with Legal's sentence for the place it is thrown (as-built review 4.2). */
+export const outOfRange = (where: RangeWhere) =>
+  accessError('DATE_OUT_OF_RANGE', RANGE_TEXT[where]);
+
+/**
+ * END_AFTER_TERM (P-68, Legal 4.2): the sentence depends on who it is for, and the error carries the
+ * latest allowed date so the screen can show it. With no term for the dates there is no date.
+ */
+export function afterTerm(latest: string | null, kind: 'temporary' | 'term' = 'temporary') {
+  if (latest === null)
+    return accessError(
+      'END_AFTER_TERM',
+      "There's no term set up for these dates yet, so access can't be set. Ask your organization's administrator.",
+    );
+  const text =
+    kind === 'temporary'
+      ? `Access can't go past the last day of the term, ${latest}.`
+      : `Access can't go past ${latest}, the latest date allowed for this term.`;
+  return accessError('END_AFTER_TERM', text, { latest });
+}
 
 export { addDays };

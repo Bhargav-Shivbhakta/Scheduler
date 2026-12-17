@@ -1,3 +1,4 @@
+import type { TermLimit } from './access-ceiling';
 import type { Ctx } from './types';
 import { makeWorld, seedWorld, type World } from './testing.fakes';
 
@@ -44,5 +45,9 @@ export const ADD = {
   hrHireConfirmed: true,
 };
 
-/** The current term's last day for the add, extend and reopen tests (P-68). */
-export const TERM = { termEndsOn: '2026-05-21' };
+/** The term's last day for the add, extend and reopen tests (P-68). */
+export const termAt = (end: string | null): TermLimit => ({
+  termEndOn: () => Promise.resolve(end),
+  termEndById: () => Promise.resolve(end),
+});
+export const TERM = termAt('2026-05-21');

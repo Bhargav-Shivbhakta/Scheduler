@@ -11,6 +11,7 @@ import {
 } from './access-time';
 import { exactInput, requireManage } from './access-guard';
 import { MAX_ADDS_PER_DAY } from './access-limits';
+import type { TermLimit } from './access-ceiling';
 import { writeTemporary } from './access-temp-write';
 import type { Wanted } from './access-temp-write';
 export { MAX_ADDS_PER_DAY };
@@ -43,14 +44,6 @@ function allowedEmail(raw: unknown, domains: readonly string[] | undefined): str
   return email;
 }
 
-/** What the composition root knows and the engine cannot read: the current term's last day (org zone). */
-export interface TermLimit {
-  readonly termEndsOn: string | null;
-}
-
-export const termEndOf = (limit: TermLimit): string | null =>
-  limit.termEndsOn === null ? null : requireDate(limit.termEndsOn, 'term end');
-
 /**
  * Start today or later and within 90 days; end on or after the start and no later than the
  * current term's last day (P-68). The last day itself is allowed, so a temporary worker added on the term's
@@ -65,8 +58,8 @@ export function checkDates(
   termEndsOn: string | null,
 ): void {
   const latestStart = addDays(today, MAX_START_AHEAD_DAYS);
-  if (startsOn < today || startsOn > latestStart || endsOn < startsOn) throw outOfRange();
-  if (termEndsOn === null || endsOn > termEndsOn) throw afterTerm();
+  if (startsOn < today || startsOn > latestStart || endsOn < startsOn) throw outOfRange('add');
+  if (termEndsOn === null || endsOn > termEndsOn) throw afterTerm(termEndsOn);
 }
 
 async function gradingMinutes(deps: IdentityDeps, orgId: string, value: unknown): Promise<number> {
@@ -110,7 +103,8 @@ export async function addTemporary(
   const startsOn = requireDate(input['startsOn'], 'start date');
   const endsOn = requireDate(input['endsOn'], 'end date');
   const today = todayIn(deps.now().getTime(), zone);
-  checkDates(startsOn, endsOn, today, termEndOf(limit));
+  const termEnd = await limit.termEndOn(startsOn);
+  checkDates(startsOn, endsOn, today, termEnd === null ? null : requireDate(termEnd, 'term end'));
   const minutes = await gradingMinutes(deps, m.orgId, input['gradingMinutesPerWeek']);
   const access: WorkerAccess = {
     startsAt: startsOn === today ? deps.now().toISOString() : startOfDay(startsOn, zone),

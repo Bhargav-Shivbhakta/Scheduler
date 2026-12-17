@@ -1,7 +1,7 @@
 import { MemoryFirestore } from './memory-firestore.fakes';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
 import { callableCode } from './identity-handlers';
-import { firestoreAccessSource } from './access-source';
+import { firestoreAccessSource } from './access-source-firestore';
 import type { AccessRuntimes } from './access-handlers';
 
 export const UNIT = 'orgs/orgA/units/u1';

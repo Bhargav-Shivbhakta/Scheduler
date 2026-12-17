@@ -233,6 +233,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "roles",
+          "arrayConfig": "CONTAINS"
+        },
+        {
           "fieldPath": "workerAccess.endsAt",
           "order": "ASCENDING"
         }
@@ -245,6 +249,10 @@
         {
           "fieldPath": "active",
           "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "roles",
+          "arrayConfig": "CONTAINS"
         },
         {
           "fieldPath": "workerAccess.startsAt",

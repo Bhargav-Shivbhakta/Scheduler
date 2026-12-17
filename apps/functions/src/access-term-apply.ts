@@ -3,6 +3,7 @@ import type { Ctx, TermReapplied } from '@scheduler/engine-identity';
 import { writeTrail } from './audit-trail';
 import { eventKey, queueNotice, parseUnitPath } from './access-queue';
 import { splitRequest } from './access-handlers';
+import { requireUnitRole } from './access-guard';
 import { releaseAndTell } from './access-release';
 import type { AccessRuntimes } from './access-handlers';
 
@@ -86,8 +87,7 @@ export async function accessApplyTermEnd(
   if (Object.keys(rest).some((k) => k !== 'termId' && k !== 'after'))
     throw new IdentityError('INVALID_INPUT', 'The request is not valid.');
   const ctx = await rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
-  if (!(ctx.units[parseUnitPath(unitPath).unitId] ?? []).includes('unit_admin'))
-    throw new IdentityError('NOT_AUTHORIZED', 'You do not have access to this.');
+  requireUnitRole(ctx, unitPath, 'unit_admin');
   const ids = await rt.source.termWorkers(unitPath, termId, after, TERM_PAGE);
   let changed = 0;
   let failed = 0;

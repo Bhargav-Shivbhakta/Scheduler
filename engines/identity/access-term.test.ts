@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { applyTermEnd, setTermAccessEnd } from './access-term-admin';
 import { upsertPeopleFromRoster } from './roster';
 import { OPEN_WINDOW, type World } from './testing.fakes';
-import { UNIT, accessWorld, admin, codeOf, errorOf } from './access.testing.fakes';
+import { UNIT, accessWorld, admin, codeOf, errorOf, termAt } from './access.testing.fakes';
 import type { MembershipDoc } from './types';
 
 let w: World;
@@ -96,7 +96,7 @@ describe('roster commit and the term access end (3/3)', () => {
             gradingMinutesPerWeek: 0,
             hrHireConfirmed: true,
           },
-          { termEndsOn: '2026-05-21' },
+          termAt('2026-05-21'),
           d,
         ),
       ),

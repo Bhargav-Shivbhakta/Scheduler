@@ -8,7 +8,7 @@ import {
 } from '../rules';
 import type { OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
 import { ledgerView } from '../hours';
-import { accessOf } from './access-of';
+import { accessOf, answeredFor } from './access-of';
 import { parseAssignment, parseBooking, parseSlot, parseSlotHold } from './docs';
 import { withoutStale } from './overcap/booking-doc';
 import { loadFlags } from './flags';
@@ -171,7 +171,7 @@ export async function loadBooking(
   const { access, kind } = accessOf(m, isMember);
   const bookingPath = bookingPathFor(env, pid);
   const raw = await tx.get<unknown>(bookingPath);
-  if (raw === undefined && kind === 'temporary')
+  if (kind === 'temporary' && !(await answeredFor(tx, env, pid, raw !== undefined)))
     throw new BookingError(
       'ENROLLMENT_UNANSWERED',
       "Answer the course question first, so you're never offered a course you're taking.",

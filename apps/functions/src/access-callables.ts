@@ -18,7 +18,7 @@ import {
   endingNoticeJob,
   welcomeJob,
 } from './access-jobs';
-import { firestoreAccessSource } from './access-source';
+import { firestoreAccessSource } from './access-source-firestore';
 import { accessApplyTermEnd } from './access-term-apply';
 import { realBookingRuntime } from './booking-wiring';
 import { callableCode } from './identity-handlers';

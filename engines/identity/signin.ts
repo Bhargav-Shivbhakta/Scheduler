@@ -84,6 +84,7 @@ function claimsFor(
 // @rule R-SEC-004
 // @rule R-SEC-005
 // @rule R-ACC-001
+// @rule R-ACC-038
 export async function beforeSignIn(
   event: SignInEvent,
   deps: IdentityDeps,
@@ -114,8 +115,23 @@ export async function beforeSignIn(
     data: { ...m.data, roles: effectiveRoles(m.data, now.getTime()) },
   }));
   const claims = claimsFor(org, ids, effective, event);
-  const audit = hit.first ? [bindingAudit(hit.pid, orgId, subject, now)] : [];
+  const audit = [
+    ...(hit.first ? [bindingAudit(hit.pid, orgId, subject, now)] : []),
+    ...(recordsOnly ? [recordsOnlyAudit(hit.pid, orgId, now)] : []),
+  ];
   return { orgId, pid: hit.pid, claims, audit };
+}
+
+/** Legal LB-3: every records-only sign-in is written down; it names no email. */
+function recordsOnlyAudit(pid: string, orgId: string, at: Date): AuditEntry {
+  return {
+    actorId: pid,
+    action: 'identity.recordsOnlySignIn',
+    target: personPath(orgId, pid),
+    before: null,
+    after: { kind: 'records_only' },
+    at: at.toISOString(),
+  };
 }
 
 function bindingAudit(pid: string, orgId: string, subject: string, at: Date): AuditEntry {
