@@ -69,6 +69,13 @@ Department coordinators can check each ISA's HR timesheet against what the ISA a
 
 `pnpm check` and CI pass, a fresh Opus verifier and the Legal review approve, and HANDOFF and CHANGELOG are updated.
 
+## Pay period and deadline (P-51)
+
+- `summaryPeriods` splits at the last calendar day of the month using org policy `payPeriod: 'calendar_month'`.
+- The ready job for a month-end part must notify by `timesheetDeadlineDay` (default 1). That is the part's close plus the 24 h of R13-6, and is never later than the deadline day.
+- Optional org reminder to ISAs, two days before month end: "Report your {month} hours in your HR timesheet by {deadline}." It contains no hours. Legal must approve the wording.
+- Tests: `[R-RPT-017]` month ends of 28, 29, 30 and 31 days; the ready time falls on or before the deadline.
+
 ## Legal required changes (binding, T-52)
 
 Legal pre-review: `docs/legal/reviews/T2-013-spec-prereview.md`. The "Exact spec change" column of rows **R13-1 to R13-12** is part of this spec, and its text is copied word for word. Where it differs from the text above, the Legal row wins. Summary:

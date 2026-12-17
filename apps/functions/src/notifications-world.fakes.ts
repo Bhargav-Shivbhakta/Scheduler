@@ -34,6 +34,7 @@ const slot = (n: number) => ({
   locationIds: ['r1'],
   holdUntil: null,
   creditMinutes: 90,
+  closeOutBlocked: false,
   version: n,
   ...stamp,
   updatedBy: 'system',

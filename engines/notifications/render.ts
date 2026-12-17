@@ -63,14 +63,33 @@ function staffingText(kind: StaffingKind, f: StaffingFacts): readonly [string, s
 
 /** The weekly summary says what the numbers are not (Legal N10-9). */
 const SUMMARY_NOTE = 'Scheduled credit, not your timesheet; other campus jobs are not included.';
-/** The neutral sentence below the first line of a missing check-in notice (Legal T2-011 A-1). */
-export const NO_CHECKIN_NOTE = 'No check-in recorded. Your host can still confirm within 24 hours.';
-/** Fixed lines some personal emails always carry, after any number lines. */
-const NOTES: Readonly<Partial<Record<string, string>>> = {
-  weekly_summary: SUMMARY_NOTE,
-  no_checkin_recorded: NO_CHECKIN_NOTE,
-  removal_notice: 'If this is a mistake, contact your coordinator.',
+/**
+ * Fixed sentences with `{slots}`, word for word from Legal (T2-011 A-1, T2-009 I9-2). A use case
+ * may replace one through `MailConfig.copy` (the use-case pack names its own kind of access).
+ */
+export const DEFAULT_COPY: Readonly<Record<string, string>> = {
+  no_checkin_recorded:
+    'No check-in was recorded for {what}. If you were there, ask your host to mark you present by {confirmBy}, or ask for a correction by {contestBy}. This is not a timesheet and does not replace any university process.',
+  removal_notice:
+    'Your access in {unit} for {term} ended on {date}. Shifts released: {shifts}. If this is a mistake, contact your coordinator.',
 };
+/** Fixed lines some personal emails always carry, after any number lines. */
+const NOTES: Readonly<Partial<Record<string, string>>> = { weekly_summary: SUMMARY_NOTE };
+
+/** Fills `{slots}`; a missing value fails closed, so a half-filled notice is never sent. */
+export function fillCopy(copy: string, slots: Readonly<Record<string, string>>): string {
+  return copy.replace(/\{(\w+)\}/g, (_m, name: string) => {
+    const value = slots[name];
+    if (value === undefined) throw recordInvalid('A notice value is missing.');
+    return value;
+  });
+}
+
+/** The notice sentence of a kind that has one, or nothing. */
+function copyLine(i: RenderInput): readonly string[] {
+  const copy = i.config.copy?.[i.doc.kind] ?? DEFAULT_COPY[i.doc.kind];
+  return copy === undefined ? [] : [fillCopy(copy, i.slots ?? {})];
+}
 
 /** The outcome of a decided contest, from its fixed code. */
 function outcomeLine(doc: OutboxDoc): readonly string[] {
@@ -93,6 +112,8 @@ export interface RenderInput {
   readonly staffing?: StaffingFacts;
   /** Number-only lines for a personal email body. */
   readonly lines?: readonly string[];
+  /** Values for the `{slots}` of the notice sentence. */
+  readonly slots?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -114,7 +135,7 @@ export function render(i: RenderInput): Rendered {
     [title, body] = [PERSONAL_TITLE, PERSONAL_BODY];
     const given = [...outcomeLine(i.doc), ...(i.lines ?? [])];
     const note = NOTES[i.doc.kind];
-    const lines = note === undefined ? given : [...given, note];
+    const lines = [...given, ...(note === undefined ? [] : [note]), ...copyLine(i)];
     details = lines.map((l) => `\n${l}`).join('');
   } else {
     [title, body] = FIXED[i.doc.kind as CoordinatorKind];

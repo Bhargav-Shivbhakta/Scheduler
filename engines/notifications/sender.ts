@@ -2,7 +2,7 @@ import { pushAll } from './sender-push';
 import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
-import { render, type Rendered } from './render';
+import { DEFAULT_COPY, render, type Rendered } from './render';
 import { profilePathOf } from './paths';
 import { readOrgQuiet, readPrefs } from './prefs';
 import { recordInvalid } from './errors';
@@ -92,7 +92,11 @@ async function load(d: SenderDeps, ref: MessageRef, doc: OutboxDoc, wantsEmail: 
     cls === 'personal' && wantsEmail
       ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : [];
-  return { staffing, lines };
+  const slots =
+    cls === 'personal' && wantsEmail && DEFAULT_COPY[doc.kind] !== undefined
+      ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
+      : undefined;
+  return { staffing, lines, slots };
 }
 
 /** Tries every channel on its own, so one failing channel never loses the other's progress. */
@@ -130,9 +134,9 @@ async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<
   const { recipient, plan } = await contextFor(d, ref, doc);
   const suppress: Outcome = { kind: 'done', delivered: [], skipped: pending(doc) };
   if (!recipient.member && !TEMPLATES[doc.kind].allowInactive) return suppress;
-  const { staffing, lines } = await load(d, ref, doc, plan.send.includes('email'));
+  const { staffing, lines, slots } = await load(d, ref, doc, plan.send.includes('email'));
   if (TEMPLATES[doc.kind].cls === 'staffing' && staffing === undefined) return suppress;
-  const r = render({ doc, config: d.config, staffing, lines });
+  const r = render({ doc, config: d.config, staffing, lines, slots });
   const { delivered, failed } = await deliver(d, ref, doc, r, plan, recipient);
   if (failed) return { kind: 'error', delivered };
   if (plan.waitUntil !== null)

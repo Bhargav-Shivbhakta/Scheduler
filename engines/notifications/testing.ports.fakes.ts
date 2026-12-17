@@ -42,6 +42,17 @@ export const FACTS: StaffingFacts = {
 
 export const ADDRESS = 'worker.one@university.test';
 export const TOKEN = 'device-token-secret-1';
+/** Values for the `{slots}` of the notice sentences. */
+export const SLOTS: Readonly<Record<string, string>> = {
+  what: 'CS 160, Wed, Mar 10',
+  confirmBy: 'Thu, Mar 11, 11:00 AM',
+  contestBy: 'Wed, Mar 31, 10:00 AM',
+  unit: 'Computer Science',
+  term: 'Spring 2027',
+  date: 'Wed, Mar 10',
+  shifts: 'Mar 12, Mar 19',
+};
+
 export const member = (extra: Partial<Recipient> = {}): Recipient => ({
   member: true,
   email: ADDRESS,
@@ -63,6 +74,7 @@ export class World {
   readonly deadTokens = new Set<string>();
   staffing: StaffingFacts | undefined = FACTS;
   lines: string[] = ['Allocated: 10', 'Scheduled: 4'];
+  slots: Record<string, string> = { ...SLOTS };
   hosts: string[] = ['ph1'];
   admins: string[] = ['pa1'];
   startsAt: string | null = new Date(START).toISOString();
@@ -89,6 +101,7 @@ export class World {
   readonly facts: FactsPort = {
     staffing: () => Promise.resolve(this.staffing),
     personal: () => Promise.resolve(this.lines),
+    slots: () => Promise.resolve(this.slots),
   };
   readonly push = {
     send: (r: PushRequest) => {

@@ -58,6 +58,9 @@ importers:
 
   apps/functions:
     dependencies:
+      '@scheduler/engine-attendance':
+        specifier: workspace:*
+        version: link:../../engines/attendance
       '@scheduler/engine-audit':
         specifier: workspace:*
         version: link:../../engines/audit
@@ -76,6 +79,9 @@ importers:
       '@scheduler/engine-notifications':
         specifier: workspace:*
         version: link:../../engines/notifications
+      '@scheduler/pack-proctoring':
+        specifier: workspace:*
+        version: link:../../packs/proctoring
       '@scheduler/platform-firebase':
         specifier: workspace:*
         version: link:../../platform/firebase
@@ -135,6 +141,8 @@ importers:
         specifier: 7.4.1
         version: 7.4.1
 
+  engines/attendance: {}
+
   engines/audit: {}
 
   engines/booking: {}
@@ -149,7 +157,11 @@ importers:
 
   engines/rules: {}
 
-  packs/proctoring: {}
+  packs/proctoring:
+    dependencies:
+      '@scheduler/engine-notifications':
+        specifier: workspace:*
+        version: link:../../engines/notifications
 
   platform/firebase:
     dependencies:

@@ -11,13 +11,15 @@ import { MAX_RECIPIENTS } from './types';
 const HOUR = 3_600_000;
 const REMINDER_LEAD = 24 * HOUR;
 
-/** The check-in, correction and contest events carry the slot path; the event is read from it. */
+/** The check-in record path: one contest has one record, so it keys the reminder. */
 const pathOf = (s: Scope): string => text(s.p['path']);
+/** The event path, which every attendance event carries beside the record path. */
+const eventOf = (s: Scope): string => text(s.p['eventPath']);
 
 /** Only a check-in a host recorded is told; the person's own check-in needs no message. */
 const checkedIn: Handler = (s) =>
   s.p['method'] === 'host'
-    ? toPerson(s, 'checkin_by_host', { path: pathOf(s) }, pathOf(s))
+    ? toPerson(s, 'checkin_by_host', { path: eventOf(s) }, eventOf(s))
     : Promise.resolve();
 
 /** No check-in recorded: the notice carries the two deadlines (host confirms, person contests). */
@@ -26,11 +28,11 @@ const noShow: Handler = (s) =>
     s,
     'no_checkin_recorded',
     {
-      path: pathOf(s),
+      path: eventOf(s),
       confirmUntil: text(s.p['confirmUntil']),
       contestUntil: text(s.p['contestUntil']),
     },
-    pathOf(s),
+    eventOf(s),
   );
 
 /** One contest has one reminder ID, whatever its admins: the same ID is used to cancel it. */
@@ -58,10 +60,10 @@ const corrected: Handler = async (s) => {
   await toPerson(
     s,
     'contest_decided',
-    { path: pathOf(s), outcome: text(s.p['outcome']) },
-    pathOf(s),
+    { path: eventOf(s), outcome: text(s.p['outcome']) },
+    eventOf(s),
   );
-  const unitId = unitOf(s, pathOf(s));
+  const unitId = unitOf(s, eventOf(s));
   const recipientIds = await s.d.directory.adminsOf(s.orgId, unitId);
   const match = { eventId: contestKey(s), kinds: ['contest_decide_by'], recipientIds };
   if (recipientIds.length > 0) await cancelQueued(s.tx, s.orgId, match, s.d);

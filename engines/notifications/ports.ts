@@ -60,6 +60,13 @@ export interface FactsPort {
     data: Readonly<Record<string, string | number>>,
     pid: string,
   ): Promise<readonly string[]>;
+  /** The values for the `{slots}` of a notice's fixed sentence (see `DEFAULT_COPY`). */
+  slots(
+    orgId: string,
+    kind: string,
+    data: Readonly<Record<string, string | number>>,
+    pid: string,
+  ): Promise<Readonly<Record<string, string>>>;
 }
 
 export interface PushRequest {
@@ -93,6 +100,8 @@ export interface MailConfig {
   readonly privacyUrl: string;
   readonly settingsUrl: string;
   readonly baseUrl: string;
+  /** Use-case wording for a notice's sentence, with the same `{slots}` as `DEFAULT_COPY`. */
+  readonly copy?: Readonly<Partial<Record<string, string>>>;
 }
 
 export interface MessageRef {
@@ -123,22 +132,7 @@ export interface JobIndex {
   listOpen(limit: number): Promise<readonly MessageRef[]>;
 }
 
-/** Server-side audiences. Eligibility uses Rules on server-side data (R-ALR-007). */
-export interface AudiencePage {
-  readonly personIds: readonly string[];
-  readonly next: string | null;
-  /** True when the audience is not ready (an event still changing); the job tries again later. */
-  readonly hold?: true;
-}
-export interface AudiencePort {
-  eligibleWorkers(
-    orgId: string,
-    target: string,
-    cursor: string | null,
-    limit: number,
-  ): Promise<AudiencePage>;
-  activeWorkers(orgId: string, cursor: string | null, limit: number): Promise<AudiencePage>;
-}
+export type { AudiencePage, AudiencePort } from './ports-audience';
 
 export interface DirectoryPort {
   hostsOf(orgId: string, eventPath: string): Promise<readonly string[]>;

@@ -36,6 +36,7 @@ import {
   signIn,
   unitsCreate,
 } from './identity-handlers';
+export { attendance, closeOutAttendance } from './attendance-functions';
 import { pingHandler } from './ping';
 import { toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';

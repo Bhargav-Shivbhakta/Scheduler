@@ -21,6 +21,7 @@ import {
   createRateLimiter,
   createRecipientPort,
 } from './notifications-adapters';
+import { PROCTORING_COPY } from '@scheduler/pack-proctoring';
 import { createAlertSource } from './notifications-alert-source';
 import { createAudiencePort } from './notifications-audience';
 import { createFactsPort } from './notifications-facts';
@@ -47,6 +48,7 @@ export function mailConfig(): MailConfig {
     baseUrl: base,
     privacyUrl: `${base}/privacy`,
     settingsUrl: `${base}/settings/notifications`,
+    copy: PROCTORING_COPY,
   };
 }
 

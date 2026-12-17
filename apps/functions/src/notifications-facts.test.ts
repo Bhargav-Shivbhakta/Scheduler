@@ -135,36 +135,44 @@ it('the feed shows a shift whose event or room is missing with fixed words and n
   expect(own.items[0]).toMatchObject({ summary: 'Course shift', room: '' });
 });
 
-it('[R-NOT-023] puts both deadlines of a missing check-in, and the unit and day of a removal, in the personal lines', async () => {
+it('[R-NOT-023] fills the missing check-in and removal sentences from the event, the unit and the organization time zone', async () => {
   const db = fresh();
   db.seed(UNIT_PATH, { name: 'Computer Science' });
+  db.seed(`orgs/${ORG}/terms/t1`, { name: 'Spring 2027' });
   const facts = createFactsPort(db.asFirestore());
-  const lines = await facts.personal(
-    ORG,
-    'no_checkin_recorded',
-    { confirmUntil: iso(START), contestUntil: iso(START + 48 * HOUR) },
-    'w1',
-  );
-  expect(lines).toEqual([
-    'Your host can still confirm until Wed, Mar 10, 10:00 AM.',
-    'You can contest until Fri, Mar 12, 10:00 AM.',
-  ]);
-  const gone = await facts.personal(
-    ORG,
-    'removal_notice',
-    { unitId: 'u1', endedOn: iso(START) },
-    'w1',
-  );
-  expect(gone).toEqual(['Your access in Computer Science ended on Wed, Mar 10.']);
-  await expect(
-    facts.personal(ORG, 'no_checkin_recorded', { confirmUntil: 'x', contestUntil: 'y' }, 'w1'),
-  ).rejects.toThrow('time');
+  const noShow = {
+    path: EVENT_PATH,
+    confirmUntil: iso(START + 25 * HOUR),
+    contestUntil: iso(START + 504 * HOUR),
+  };
+  expect(await facts.slots(ORG, 'no_checkin_recorded', noShow, 'w1')).toEqual({
+    what: 'CS 160, Wed, Mar 10',
+    confirmBy: 'Thu, Mar 11, 11:00 AM',
+    contestBy: 'Wed, Mar 31, 11:00 AM',
+  });
+  const gone = { unitId: 'u1', termId: 't1', endedOn: iso(START) };
+  expect(await facts.slots(ORG, 'removal_notice', gone, 'w1')).toEqual({
+    unit: 'Computer Science',
+    term: 'Spring 2027',
+    date: 'Wed, Mar 10',
+    shifts: 'see your calendar in the app',
+  });
+  const plain = { unitId: 'u9', termId: 'current', endedOn: iso(START) };
+  expect(await facts.slots(ORG, 'removal_notice', plain, 'w1')).toMatchObject({
+    unit: 'your unit',
+    term: 'the current term',
+  });
+});
+
+it('[R-NOT-023] refuses a notice sentence it cannot fill: bad time, other organization, no time zone, other kind', async () => {
+  const db = fresh();
+  const facts = createFactsPort(db.asFirestore());
+  const bad = { path: EVENT_PATH, confirmUntil: 'x', contestUntil: 'y' };
+  await expect(facts.slots(ORG, 'no_checkin_recorded', bad, 'w1')).rejects.toThrow('time');
+  const elsewhere = { ...bad, path: EVENT_PATH.replace(ORG, 'o9') };
+  await expect(facts.slots(ORG, 'no_checkin_recorded', elsewhere, 'w1')).rejects.toThrow('event');
+  await expect(facts.slots(ORG, 'shift_changed', {}, 'w1')).rejects.toThrow('kind');
   db.seed(`orgs/${ORG}/public/profile`, {});
-  await expect(
-    facts.personal(ORG, 'removal_notice', { unitId: 'u9', endedOn: iso(START) }, 'w1'),
-  ).rejects.toThrow('time zone');
-  db.seed(`orgs/${ORG}/public/profile`, { timezone: 'America/Los_Angeles' });
-  expect(
-    await facts.personal(ORG, 'removal_notice', { unitId: 'u9', endedOn: iso(START) }, 'w1'),
-  ).toEqual(['Your access in your unit ended on Wed, Mar 10.']);
+  const gone = { unitId: 'u1', termId: 'current', endedOn: iso(START) };
+  await expect(facts.slots(ORG, 'removal_notice', gone, 'w1')).rejects.toThrow('time zone');
 });

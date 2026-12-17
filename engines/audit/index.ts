@@ -3,6 +3,8 @@ export type { EngineInfo } from './engine-info';
 export { AuditError, isAuditError } from './errors';
 export type { AuditErrorCode } from './errors';
 export type { AuditEntry, ChangeEntry, DomainEvent, ReadEntry } from './entry';
+export { EVENT_PAYLOAD_FIELDS, matchesCatalog } from './event-catalog';
+export type { CatalogEventType } from './event-catalog';
 export { emit, record } from './record';
 export { markProcessed } from './marks';
 export { recordRead, withAuditedRead } from './read';

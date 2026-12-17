@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { payloadOf } from './catalog.fakes';
 import { consumeDomainEvent } from './consumer';
 import { emitEvent, jobsOf } from './drive.fakes';
 import { updatePrefs } from './prefs';
@@ -33,12 +34,7 @@ const deps = (w: World) => ({
   directory: w.directory,
   log: (m: string, d: object) => void w.logs.push([m, d]),
 });
-const NO_SHOW = {
-  path: SLOT_PATH,
-  personId: 'pw1',
-  confirmUntil: '2027-03-09T20:00:00.000Z',
-  contestUntil: '2027-03-12T20:00:00.000Z',
-};
+const NO_SHOW = payloadOf('attendance.noShow');
 const emit = (w: World, type: string, payload: unknown, id: string) =>
   w.store.seed(`orgs/${ORG}/domainEvents/${id}`, { type, payload, at: 'x' });
 
@@ -55,7 +51,7 @@ it('[R-NOT-020] a personal notice reaches the phone and the subject line with no
   expect(own.every((p) => p.body === PERSONAL_BODY)).toBe(true);
   const hostMail = w.emails.find((e) => e.subject === '1 slot reopened');
   expect(hostMail?.text).not.toMatch(/pw1|worker|minutes/);
-  expect(w.emails.find((e) => e.text.includes('No check-in recorded'))?.subject).toBe(
+  expect(w.emails.find((e) => e.text.includes('No check-in was recorded'))?.subject).toBe(
     PERSONAL_TITLE,
   );
 });
@@ -85,9 +81,9 @@ it('[R-NOT-023] a person who switched everything off still gets every required c
     digest: 'off',
     mutedKinds: ['slots_open', 'slot_claimed', 'weekly_summary'],
   });
-  emit(w, 'attendance.checkedIn', { path: SLOT_PATH, personId: 'pw1', method: 'host' }, 'a');
+  emit(w, 'attendance.checkedIn', payloadOf('attendance.checkedIn'), 'a');
   emit(w, 'attendance.noShow', NO_SHOW, 'b');
-  emit(w, 'attendance.corrected', { ...NO_SHOW, eventPath: EVENT_PATH, outcome: 'present' }, 'c');
+  emit(w, 'attendance.corrected', payloadOf('attendance.corrected'), 'c');
   for (const id of ['a', 'b', 'c']) await consumeDomainEvent(deps(w), ORG, id);
   w.clock = START + 2 * HOUR;
   await jobsOf(w).send();
@@ -99,7 +95,7 @@ it('[R-NOT-023] a change tells the hosts and the assigned workers only, required
   const w = worker();
   const at = { path: SLOT_PATH, unitId: 'u1' };
   emit(w, 'event.changed', { path: EVENT_PATH }, 'a');
-  emit(w, 'slot.moved', { ...at, personId: 'pw1' }, 'b');
+  emit(w, 'slot.moved', payloadOf('slot.moved'), 'b');
   emit(w, 'slot.unassigned', { ...at, personId: 'pw2', reason: 'time_conflict' }, 'c');
   for (const id of ['a', 'b', 'c']) await consumeDomainEvent(deps(w), ORG, id);
   const kinds = w.outbox().map((m) => `${m.kind}>${m.recipientId}`);

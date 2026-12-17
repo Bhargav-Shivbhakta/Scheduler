@@ -82,8 +82,9 @@ export async function completeChange(
     throw new CalendarError('VERSION_CONFLICT', 'This event changed again. Reload it.');
   if (event.status !== 'changing') throw invalidInput('This event is not being changed.');
   const now = deps.now().toISOString();
+  const { openBefore, ...kept } = event;
   const next: EventDoc = {
-    ...event,
+    ...kept,
     status: event.cancelling ? 'cancelled' : 'locked',
     changingSince: null,
     cancelling: false,
@@ -102,20 +103,26 @@ export async function completeChange(
     after: { status: next.status, version: next.version },
     event: { type, payload: { path: eventPath, unitId: ref.unitId, version: next.version } },
   });
-  if (!event.cancelling) await announceOpenSlots(deps, eventPath, next);
+  if (!event.cancelling) await announceOpenSlots(deps, eventPath, next, openBefore);
   return { path: eventPath, event: next };
 }
 
 /**
- * Every open slot once a change completes (created by a larger event, or freed by a release)
+ * Every slot a completed change created or freed (compared with the slots open before it began)
  * gets a `slot.reopened` event, so Notifications can re-offer it (P-44). The ID is fixed per
  * slot and version, so a retry writes nothing twice.
  */
-async function announceOpenSlots(deps: CompleteDeps, eventPath: string, next: EventDoc) {
+async function announceOpenSlots(
+  deps: CompleteDeps,
+  eventPath: string,
+  next: EventDoc,
+  openBefore: readonly string[] | undefined,
+) {
   const ref = parseEventPath(eventPath);
   const writeDeps = { newId: deps.newId, now: deps.now, allowField: allowCalendarField };
   for (const row of await deps.tx.list<{ state?: unknown }>(`${eventPath}/slots`)) {
-    if (row.data.state !== 'open') continue;
+    // Only a slot this change created or freed; one already open before it was announced then.
+    if (row.data.state !== 'open' || openBefore?.includes(row.id) === true) continue;
     const payload = {
       path: `${eventPath}/slots/${row.id}`,
       unitId: ref.unitId,

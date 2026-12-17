@@ -46,6 +46,7 @@ function freshSlot(v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
     createdAt: at,
     updatedAt: at,
     updatedBy: SYSTEM,
+    closeOutBlocked: false,
   };
 }
 

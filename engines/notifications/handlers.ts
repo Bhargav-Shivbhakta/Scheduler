@@ -145,7 +145,10 @@ const membershipChanged: Handler = async (s) => {
   const roles = s.p['roles'];
   const gone = s.p['active'] === false || (Array.isArray(roles) && !roles.includes('worker'));
   const endedOn = s.d.now().toISOString().slice(0, 10);
-  if (gone) await toPerson(s, 'removal_notice', { unitId: unitOf(s), endedOn });
+  // The term the roster was for, when the event says; otherwise the notice says "the current term".
+  const term = s.p['termId'];
+  const termId = typeof term === 'string' && CODE.test(term) ? term : 'current';
+  if (gone) await toPerson(s, 'removal_notice', { unitId: unitOf(s), endedOn, termId });
 };
 
 const decided =

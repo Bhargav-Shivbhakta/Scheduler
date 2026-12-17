@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { matchesCatalog } from '../audit';
 import { adminCancelEvent, adminUpdateEvent } from '../calendar';
 import type { CalendarDeps } from '../calendar';
 import { applyEventChange } from './change';
@@ -117,6 +118,7 @@ describe('applyEventChange: odd records (1/2)', () => {
     });
     expect(w.store.at(slotPath(1))).toMatchObject({ locationIds: ['r2'] });
     const moved = trailDocs(w.store).events.filter((e) => e['type'] === 'slot.moved');
+    expect(moved.every((e) => matchesCatalog('slot.moved', e['payload']))).toBe(true);
     expect(moved.map((e) => (e['payload'] as { personId: string }).personId).sort()).toEqual([
       'w1',
       'w2',

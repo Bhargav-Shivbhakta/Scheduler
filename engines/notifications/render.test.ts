@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PERSONAL_BODY, PERSONAL_TITLE, render } from './render';
-import { CONFIG, FACTS } from './testing.ports.fakes';
+import { SLOTS, CONFIG, FACTS } from './testing.ports.fakes';
 import { TEMPLATES, type TemplateKind } from './templates';
 import type { OutboxDoc } from './types';
 
@@ -27,7 +27,13 @@ it('[R-ALR-009] every staffing template renders the same facts', () => {
 
 it('[R-NOT-017] a personal message has fixed push text and a content-free subject and first line', () => {
   for (const kind of kindsOf('personal')) {
-    const r = render({ doc: doc(kind), config: CONFIG, lines: LINES, staffing: FACTS });
+    const r = render({
+      doc: doc(kind),
+      config: CONFIG,
+      lines: LINES,
+      slots: SLOTS,
+      staffing: FACTS,
+    });
     expect([r.pushTitle, r.pushBody, r.subject], kind).toEqual([
       PERSONAL_TITLE,
       PERSONAL_BODY,
@@ -45,6 +51,7 @@ it('[R-NOT-017] numbers of a personal message appear only below the first line o
     doc: doc('allocation_changed', { unitId: 'u1', weekKey: '2027-W10' }),
     config: CONFIG,
     lines: LINES,
+    slots: SLOTS,
   });
   expect(r.text).toContain('Allocated: 10\nScheduled: 4');
   expect(r.text.indexOf('Allocated')).toBeGreaterThan(r.text.indexOf('Open:'));
@@ -52,7 +59,13 @@ it('[R-NOT-017] numbers of a personal message appear only below the first line o
 
 it('[R-NOT-017] a host or coordinator message is fixed text that ignores any facts', () => {
   for (const kind of kindsOf('coordinator')) {
-    const r = render({ doc: doc(kind), config: CONFIG, lines: LINES, staffing: FACTS });
+    const r = render({
+      doc: doc(kind),
+      config: CONFIG,
+      lines: LINES,
+      slots: SLOTS,
+      staffing: FACTS,
+    });
     const all = `${r.pushTitle} ${r.pushBody} ${r.text}`;
     for (const hidden of ['CS 160', 'GMCS', 'Allocated', 'Ada'])
       expect(all, kind).not.toContain(hidden);
@@ -73,7 +86,13 @@ it('tells a coordinator about an over-20 request without a name or hours', () =>
 
 it('[R-ALR-008] no template shows an address or a name', () => {
   for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
-    const r = render({ doc: doc(kind), config: CONFIG, staffing: FACTS, lines: LINES });
+    const r = render({
+      doc: doc(kind),
+      config: CONFIG,
+      staffing: FACTS,
+      lines: LINES,
+      slots: SLOTS,
+    });
     const all = JSON.stringify(r);
     expect(all, kind).not.toMatch(/@[a-z]/);
     expect(all, kind).not.toMatch(/mailto:|tel:/);
@@ -94,9 +113,9 @@ it('links to the one action: the event for a message about it, the app otherwise
     staffing: FACTS,
   });
   expect(a.link).toBe('https://app.test/go?path=orgs%2Fo%2Funits%2Fu%2Fevents%2Fe1');
-  expect(render({ doc: doc('removal_notice', { unitId: 'u1' }), config: CONFIG }).link).toBe(
-    CONFIG.baseUrl,
-  );
+  expect(
+    render({ doc: doc('removal_notice', { unitId: 'u1' }), config: CONFIG, slots: SLOTS }).link,
+  ).toBe(CONFIG.baseUrl);
 });
 
 it('says what the weekly summary is not (Legal N10-9)', () => {
@@ -104,6 +123,7 @@ it('says what the weekly summary is not (Legal N10-9)', () => {
     doc: doc('weekly_summary', { weekKey: '2027-W10' }),
     config: CONFIG,
     lines: LINES,
+    slots: SLOTS,
   });
   expect(r.text).toContain('not your timesheet; other campus jobs are not included');
   expect(render({ doc: doc('weekly_summary', { weekKey: 'w' }), config: CONFIG }).text).toContain(

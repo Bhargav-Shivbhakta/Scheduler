@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import { consumeDomainEvent } from './consumer';
 import { devicePathOf } from './paths';
-import { render, NO_CHECKIN_NOTE, PERSONAL_BODY, PERSONAL_TITLE } from './render';
+import { payloadOf } from './catalog.fakes';
+import { render, PERSONAL_BODY, PERSONAL_TITLE } from './render';
 import { TEMPLATES } from './templates';
-import { CONFIG, EVENT_PATH, ORG, SLOT_PATH, World } from './testing.ports.fakes';
+import { SLOTS, CONFIG, EVENT_PATH, ORG, SLOT_PATH, World } from './testing.ports.fakes';
 import { updatePrefs } from './prefs';
 import type { OutboxDoc } from './types';
 
@@ -24,25 +25,15 @@ const sent = (w: World) =>
 
 it('[R-NOT-023] tells the person when a host records their check-in, and not when they checked in themselves', async () => {
   const w = new World();
-  emit(w, 'attendance.checkedIn', { path: SLOT_PATH, personId: 'pw1', method: 'host' }, 'a');
-  emit(w, 'attendance.checkedIn', { path: SLOT_PATH, personId: 'pw1', method: 'code' }, 'b');
+  emit(w, 'attendance.checkedIn', payloadOf('attendance.checkedIn'), 'a');
+  emit(w, 'attendance.checkedIn', payloadOf('attendance.checkedIn', { method: 'code' }), 'b');
   expect(await consumeDomainEvent(deps(w), ORG, 'a')).toBe('applied');
   expect(await consumeDomainEvent(deps(w), ORG, 'b')).toBe('applied');
   expect(sent(w)).toEqual(['checkin_by_host>pw1']);
 });
 
-const NO_SHOW = {
-  path: SLOT_PATH,
-  personId: 'pw1',
-  confirmUntil: '2027-03-09T20:00:00.000Z',
-  contestUntil: '2027-03-12T20:00:00.000Z',
-};
-const CONTESTED = {
-  path: SLOT_PATH,
-  eventPath: EVENT_PATH,
-  personId: 'pw1',
-  decideBy: '2027-03-20T20:00:00.000Z',
-};
+const NO_SHOW = payloadOf('attendance.noShow');
+const CONTESTED = payloadOf('attendance.contested');
 const consume = (w: World, id: string) => consumeDomainEvent(deps(w), ORG, id);
 const queued = (w: World) => w.outbox().filter((m) => m.kind === 'contest_decide_by');
 
@@ -74,7 +65,7 @@ it('[R-NOT-023] a contest schedules one decide-by reminder for the unit admins, 
 it('[R-NOT-023] a correction tells the person the outcome and withdraws the reminder', async () => {
   const w = new World();
   emit(w, 'attendance.contested', CONTESTED, 'c');
-  emit(w, 'attendance.corrected', { ...CONTESTED, outcome: 'present' }, 'k');
+  emit(w, 'attendance.corrected', payloadOf('attendance.corrected'), 'k');
   await consume(w, 'c');
   await consume(w, 'k');
   expect(queued(w)[0]?.status).toBe('cancelled');
@@ -85,8 +76,8 @@ it('[R-NOT-023] a correction tells the person the outcome and withdraws the remi
 
 it('[R-NOT-023] a malformed contest or re-offer is refused, not guessed', async () => {
   const w = new World();
-  emit(w, 'attendance.contested', { ...CONTESTED, decideBy: 'soon' }, 'a');
-  emit(w, 'slot.reopened', { path: SLOT_PATH, unitId: 'u1', version: 'x' }, 'b');
+  emit(w, 'attendance.contested', payloadOf('attendance.contested', { decideBy: 'soon' }), 'a');
+  emit(w, 'slot.reopened', payloadOf('slot.reopened', { version: 'x' }), 'b');
   expect(await consume(w, 'a')).toBe('malformed');
   expect(await consume(w, 'b')).toBe('malformed');
   expect(w.store.at(`orgs/${ORG}/deadLetters/a`)).toBeDefined();
@@ -94,9 +85,8 @@ it('[R-NOT-023] a malformed contest or re-offer is refused, not guessed', async 
 
 it('[R-NOT-023] re-offers every open slot of a change once, as one job per event version', async () => {
   const w = new World();
-  const at = { unitId: 'u1', version: 3 };
-  emit(w, 'slot.reopened', { ...at, path: `${EVENT_PATH}/slots/s1` }, 'a');
-  emit(w, 'slot.reopened', { ...at, path: `${EVENT_PATH}/slots/s2` }, 'b');
+  emit(w, 'slot.reopened', payloadOf('slot.reopened', { path: `${EVENT_PATH}/slots/s1` }), 'a');
+  emit(w, 'slot.reopened', payloadOf('slot.reopened', { path: `${EVENT_PATH}/slots/s2` }), 'b');
   await consume(w, 'a');
   await consume(w, 'b');
   expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toHaveLength(1);
@@ -140,7 +130,12 @@ it('[R-NOT-020] every template has a content class, and personal push and subjec
   for (const [kind, t] of Object.entries(TEMPLATES)) {
     expect(['staffing', 'personal', 'coordinator']).toContain(t.cls);
     if (t.cls !== 'personal') continue;
-    const r = render({ doc: personalDoc(kind), config: CONFIG, lines: ['Allocated: 10'] });
+    const r = render({
+      doc: personalDoc(kind),
+      config: CONFIG,
+      lines: ['Allocated: 10'],
+      slots: SLOTS,
+    });
     expect([r.pushTitle, r.pushBody, r.subject]).toEqual([
       PERSONAL_TITLE,
       PERSONAL_BODY,
@@ -158,6 +153,7 @@ it('[R-NOT-020] notices to hosts and coordinators never name a worker or show ho
       doc: doc as unknown as OutboxDoc,
       config: CONFIG,
       lines: ['pw1 worked 90'],
+      slots: SLOTS,
     });
     expect(`${r.pushTitle} ${r.pushBody} ${r.text}`).not.toMatch(
       /pw1|minutes|hours worked|worked 90/,
@@ -165,14 +161,31 @@ it('[R-NOT-020] notices to hosts and coordinators never name a worker or show ho
   }
 });
 
-it('[R-NOT-020] the missing check-in notice says it neutrally below a content-free first line', () => {
-  const r = render({ doc: personalDoc('no_checkin_recorded'), config: CONFIG });
+const A1 =
+  'No check-in was recorded for CS 160, Wed, Mar 10. If you were there, ask your host to mark you present by Thu, Mar 11, 11:00 AM, or ask for a correction by Wed, Mar 31, 10:00 AM. This is not a timesheet and does not replace any university process.';
+
+it('[R-NOT-020] the missing check-in notice reads as Legal worded it (A-1), below a content-free first line', () => {
+  const w = new World();
+  const slots = {
+    ...w.slots,
+    confirmBy: 'Thu, Mar 11, 11:00 AM',
+    contestBy: 'Wed, Mar 31, 10:00 AM',
+  };
+  const r = render({ doc: personalDoc('no_checkin_recorded'), config: CONFIG, slots });
   expect(r.text.split('\n')[0]).toBe(PERSONAL_BODY);
-  expect(r.text).toContain(NO_CHECKIN_NOTE);
-  expect(NO_CHECKIN_NOTE).toBe(
-    'No check-in recorded. Your host can still confirm within 24 hours.',
-  );
+  expect(r.text).toContain(A1);
   expect(`${r.pushTitle} ${r.pushBody}`).not.toContain('check-in');
+});
+
+it('[R-NOT-020] a notice with a missing value fails closed, and the default removal sentence is generic', () => {
+  expect(() => render({ doc: personalDoc('no_checkin_recorded'), config: CONFIG })).toThrow(
+    'value',
+  );
+  const w = new World();
+  const r = render({ doc: personalDoc('removal_notice'), config: CONFIG, slots: w.slots });
+  expect(r.text).toContain(
+    'Your access in Computer Science for Spring 2027 ended on Wed, Mar 10. Shifts released: Mar 12, Mar 19. If this is a mistake, contact your coordinator.',
+  );
 });
 
 it('removing a person deletes their device records', async () => {

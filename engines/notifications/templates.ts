@@ -78,7 +78,7 @@ export const TEMPLATES = {
   removal_notice: personal({
     required: true,
     allowInactive: true,
-    fields: ['unitId', 'endedOn'],
+    fields: ['unitId', 'endedOn', 'termId'],
   }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
   checkin_by_host: personal({ required: true }),

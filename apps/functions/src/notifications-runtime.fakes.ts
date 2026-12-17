@@ -51,7 +51,7 @@ export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
     devices: { listExpired: () => Promise.resolve([]) },
     retention: { listExpired: () => Promise.resolve([]) },
     recipients: { resolve: never('recipients') },
-    facts: { staffing: never('facts'), personal: never('facts') },
+    facts: { staffing: never('facts'), personal: never('facts'), slots: never('facts') },
     audience: { eligibleWorkers: never('audience'), activeWorkers: never('audience') },
     directory: {
       hostsOf: never('hosts'),

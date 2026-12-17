@@ -89,21 +89,37 @@ const stamp = (iso: unknown, timeZone: string): string => {
   return `${day}, ${time.split(' to ')[0] as string}`;
 };
 
-/** The two deadlines of a missing check-in, in the organization's time zone (R-NOT-023). */
-async function noCheckinLines(db: Firestore, orgId: string, data: Record<string, unknown>) {
+/** The values of the missing check-in sentence (Legal A-1), in the organization's time zone. */
+async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const ref = parseEventPath(String(data['path']));
+  const event = await read(db, ref.path);
+  if (ref.orgId !== orgId || event === undefined) throw new Error('RECORD_INVALID: event');
+  const offering = await read(
+    db,
+    `orgs/${orgId}/units/${ref.unitId}/offerings/${event['offeringId']}`,
+  );
   const zone = await zoneOf(db, orgId);
-  return [
-    `Your host can still confirm until ${stamp(data['confirmUntil'], zone)}.`,
-    `You can contest until ${stamp(data['contestUntil'], zone)}.`,
-  ];
+  const course = `${str(offering?.['subject'], 'Course')} ${str(offering?.['catalog'], '')}`.trim();
+  const { day } = whenOf(String(event['startsAt']), String(event['endsAt']), zone);
+  return {
+    what: `${course}, ${day}`,
+    confirmBy: stamp(data['confirmUntil'], zone),
+    contestBy: stamp(data['contestUntil'], zone),
+  };
 }
 
-/** The unit and the day access ended, for the person who was removed (Legal L10-2, I9-2). */
-async function removalLines(db: Firestore, orgId: string, data: Record<string, unknown>) {
+/** The values of the removal sentence (Legal I9-2): unit, term, day. The shifts are in the app. */
+async function removalSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
   const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
+  const term = await read(db, `orgs/${orgId}/terms/${String(data['termId'])}`);
   const zone = await zoneOf(db, orgId);
   const { day } = whenOf(String(data['endedOn']), String(data['endedOn']), zone);
-  return [`Your access in ${str(unit?.['name'], 'your unit')} ended on ${day}.`];
+  return {
+    unit: str(unit?.['name'], 'your unit'),
+    term: str(term?.['name'], 'the current term'),
+    date: day,
+    shifts: 'see your calendar in the app',
+  };
 }
 
 /**
@@ -116,9 +132,12 @@ export function createFactsPort(db: Firestore): FactsPort {
     staffing: (orgId, path, pid) => staffing(db, orgId, path, pid),
     personal: async (orgId, kind, data, pid) => {
       if (WITH_WEEK.includes(kind)) return weekLines(db, orgId, pid, data['weekKey']);
-      if (kind === 'no_checkin_recorded') return noCheckinLines(db, orgId, data);
-      if (kind === 'removal_notice') return removalLines(db, orgId, data);
       return [];
+    },
+    slots: async (orgId, kind, data) => {
+      if (kind === 'no_checkin_recorded') return noCheckinSlots(db, orgId, data);
+      if (kind === 'removal_notice') return removalSlots(db, orgId, data);
+      throw new Error('RECORD_INVALID: notice kind');
     },
   };
 }
