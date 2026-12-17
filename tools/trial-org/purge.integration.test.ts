@@ -165,3 +165,12 @@ it('[R-PRV-033] a rehearsal runs on a copy org only, and marks the gate on succe
   await run(p, { orgId: 'rehearsal-1', rehearsal: true });
   expect(p.rehearsed).toBe('2027-04-02T10:00:00.000Z');
 });
+
+it('[R-PRV-033] every subcollection the org has at run time is drained and gets a destruction record, including enrolmentConfirmations, exportRate and releasedByChange', async () => {
+  const names = ['people', 'enrolmentConfirmations', 'exportRate', 'releasedByChange'];
+  const p = new FakePort({ ...Object.fromEntries(names.map((n) => [`orgs/sdsu-trial/${n}`, 5])) });
+  p.collections = () => Promise.resolve(names);
+  const counts = await run(p);
+  for (const n of names) expect(counts[n]).toBe(5);
+  expect(p.written.map((r) => r['collection'])).toEqual(expect.arrayContaining(names));
+});
