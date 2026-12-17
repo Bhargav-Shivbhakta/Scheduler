@@ -1022,7 +1022,7 @@
   design: ["SLOT_TAKEN", "transaction retry"]
   verify_by: [integration, load, unit]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-CLM-017
   rule: "An ISA who loses a claim race is shown similar open slots straight away (attached to SLOT_TAKEN)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"

@@ -62,3 +62,5 @@ Stay `designed`, and why:
 - `replaceOwnBusy` writes into every term's record because the port has no term.
 - `heldSlotsOverlapping` reuses Rules `checkEligibility` as an overlap probe (Rules exports no overlap helper).
 - Emulator tests (`*.emulator.*.test.ts`, rules tests) run in CI only; the emulator could not be downloaded in the build sandbox.
+
+- R-CLM-016 stays `designed`: its unit and 12-worker emulator proofs pass, but its `load` proof is the 300-worker race on the staging Firebase project (T-38).

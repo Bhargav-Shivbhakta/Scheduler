@@ -3,7 +3,7 @@ import { EVENT_PATH, database, outcome, race, seed } from './slots-emulator.fake
 
 // Runs against the Firestore emulator (`pnpm test:rules`), never in the plain unit run.
 describe('claims racing in Firestore', () => {
-  it('[R-PERF-004] 12 workers race for 4 slots: exactly 4 winners, no double assignment, ledgers match, event untouched', async () => {
+  it('[R-PERF-004] [R-CLM-016] 12 workers race for 4 slots: losers get SLOT_TAKEN, exactly 4 winners, no double assignment, ledgers match, event untouched', async () => {
     const workers = await seed(12, 4);
     const before = (await database().doc(EVENT_PATH).get()).data();
     const result = await race(workers);
