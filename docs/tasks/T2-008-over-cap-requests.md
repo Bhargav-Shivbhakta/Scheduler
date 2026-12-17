@@ -1,0 +1,73 @@
+# T2-008 — Over-20 requests (worker request, coordinator decision)
+
+Owner: CTO (spec) · Builder: Development team (Claude Sonnet) · Verifier: fresh session, **Claude Opus**. It is security-critical because it touches the 20-hour limit, FERPA hours records and claim transactions. · Legal: Legal team review · Status: specified (2026-12-16)
+
+## Goal
+
+Some claims would push a worker's grading allocation plus work over the soft limit. Today those claims are refused with `NEEDS_OVER_CAP_REQUEST`. This task replaces that refusal with the P-25 flow:
+
+1. The worker asks the unit coordinator for approval and confirms they won't grade the extra hours that week.
+2. The slot is held for the worker while the request is pending.
+3. The coordinator approves or declines within 24 hours.
+4. On approval, the slot is assigned, and the grading allocation for that unit and week is lowered in the same transaction.
+
+An admin move that pushes an assignee over the soft limit also becomes a request instead of a release (T-35 (2), T-37).
+
+## Sources
+
+- Design pack: flow 10 (over-20 request, `overcap.decide`, `NEEDS_HOUR_REASON`), the data model (requests), API contracts and error table, and the scheduled jobs (request expiry).
+- Decisions: P-07, P-25, P-30, T-17..T-20, T-29..T-33 (the Hours engine: `lowerAllocationForApproval`, `restoreApprovalAllocation`/`removeWork`, ALLOCATION_TOO_LOW), and T-34..T-39 (Booking).
+- Legal reviews: T2-003 (Medium 2: approval assigns only together with the lowered allocation), T2-006 (neutral ALLOCATION_TOO_LOW wording, no silent expiry), T2-007 (labor-relations packet).
+- Rules: R-HRS-002, R-HRS-017..R-HRS-030 (whichever cover the request), R-HRS-034, R-HRS-040, R-HRS-049, R-HRS-050, plus every rule whose `design` names over-cap requests. Rules that need Notifications stay `designed`.
+
+## Build (`engines/booking` plus `engines/hours`, general words only)
+
+1. **Request document** `orgs/{o}/units/{u}/overcapRequests/{id}`. It contains:
+   - `personId`, `slotPath`, `weekKey`, `requestedMinutes`, `reasonCode` (fixed list), `workerConfirmed: true`
+   - `state`: `pending | approved | declined | expired | withdrawn`
+   - `expiresAt` (24 h), `decidedBy`, `decidedAt`, `version`
+
+   Only that unit's coordinator (unit admin) and the worker may read it, and only through audited functions. No client can read or write it directly.
+2. **`requestOverCap(ctx, eventPath, reasonCode, deps)`.** This runs when `claimAny` gets `needsOverCapRequest` from Rules. In one transaction it:
+   - holds one open slot for the worker (`state: requested`, with `updatedBy: system` on the public slot);
+   - writes the request;
+   - audits it;
+   - emits `overcap.requested`.
+
+   The worker must confirm. A worker may have only one pending request per event. The hard limit is still refused outright (HOUR_CAP_HARD).
+3. **`decideOverCap(ctx, requestPath, decision, version, deps)`.** Only the unit admin of the slot's unit may call it, and it uses an optimistic version check. Before deciding, it must:
+   - refuse at or after `expiresAt` (REQUEST_EXPIRED);
+   - re-run every check against current state, except the soft limit (Rules `mode: 'approval'`).
+
+   On **approve**, in one transaction:
+   - `hours.lowerAllocationForApproval`, which may refuse with ALLOCATION_TOO_LOW (the request then stays pending and the coordinator is told why in neutral words);
+   - assign the slot;
+   - `hours.addWork`;
+   - audit and emit.
+
+   On **decline**, the slot reopens.
+
+   Approval never raises any allocation.
+4. **Expiry job.** It runs every 5 minutes. A pending request past `expiresAt` becomes `expired`, its slot reopens, and both the worker and the coordinator get an event. A request never expires silently.
+5. **Withdraw.** The worker may withdraw a pending request, and the slot reopens.
+6. **Admin moves.** In `applyEventChange`, an assignee pushed over the soft limit (but not the hard limit) keeps the assignment, and the engine creates a pending request on the worker's behalf with reason `event_moved`. If it is declined or expires, the slot is released. That release is never a drop.
+7. **Release and moves.** Releasing or moving an approved slot restores the allocation through `removeWork` or `moveWork` (T-31/T-33). Add tests for the request lifecycle combined with those paths.
+8. **Remove `NEEDS_OVER_CAP_REQUEST`** from the API and the error table, and add the request API rows.
+9. **Firestore rules and tests.** Requests are deny-all for clients.
+
+## Constraints
+
+- Follow CLAUDE.md.
+- Fakes buffer writes and are at least as strict as `FirestoreDocTx`.
+- No free text: reasons are fixed codes.
+- Audit entries carry minutes, codes and paths only.
+- Coverage: 100% on `engines/booking` and `engines/hours`.
+- Branch: `phase2/t2-008-overcap`. Worktree: `/home/claude/wt-t2-008`.
+
+## Definition of done
+
+- `pnpm check` and CI are green.
+- Every fully decided rule has a tagged test that proves it.
+- Untagged behaviours are reported.
+- The Opus verifier approves.
+- A legal review is recorded.
