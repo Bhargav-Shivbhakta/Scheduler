@@ -765,7 +765,7 @@
   design: ["engines/booking claimAny"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-STF-001
   rule: "Staffing tier 1-30 students requires 1 ISA."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"

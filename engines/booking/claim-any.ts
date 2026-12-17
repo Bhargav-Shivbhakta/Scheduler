@@ -46,13 +46,6 @@ function ordered(list: Candidate[], random: () => number): Candidate[] {
   return [...list.filter((c) => c.mine), ...rest];
 }
 
-/**
- * Claimants who all arrive at the instant a slot opens are spread over this many milliseconds
- * before their first try (the emulator showed that claimants arriving together all hold a read lock on the same slot, none can commit, and every one aborts). This happens once;
- * moving from one slot to the next never waits (T-36).
- */
-export const START_SPREAD_MS = 1000;
-
 function unit(random: () => number): number {
   const r = random();
   if (!(r >= 0 && r < 1)) throw invalidInput('The random number must be in [0, 1).');
@@ -89,7 +82,6 @@ export async function claimAny(
   const ref = parseEventPath(eventPath);
   requireUnitRole(who, unitPathOf(ref.orgId, ref.unitId), 'worker');
   await takeClaimAttempt(who, runtime);
-  await runtime.sleep(Math.floor(unit(runtime.random) * START_SPREAD_MS));
   const lost = new Set<string>();
   let contended = new Set<string>();
   const list = () => runtime.snapshot((r) => listCandidates(r, eventPath, who.pid, nowMs(r.now)));

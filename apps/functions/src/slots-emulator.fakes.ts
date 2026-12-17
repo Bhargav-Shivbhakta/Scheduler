@@ -87,10 +87,11 @@ function observed(rt: BookingRuntime, tally: Tally): BookingRuntime {
   };
 }
 
-/** One worker asks for any free slot; BUSY_RETRY is retried (as the app would), SLOT_TAKEN is final. */
+/** One worker asks for any free slot; BUSY_RETRY is retried (as the app would), SLOT_TAKEN is final.
+ *  At most 10 attempts, so a worker never trips the 10-per-10-seconds rate limit (R-CLM-035). */
 async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tally) {
   let last = 'NONE';
-  for (let round = 0; round < 12; round += 1) {
+  for (let round = 0; round < 10; round += 1) {
     tally.attempts += 1;
     try {
       await claimAny(ctxOf(pid), event, rt);

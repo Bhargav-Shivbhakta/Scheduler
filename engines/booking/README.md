@@ -64,3 +64,4 @@ Stay `designed`, and why:
 - Emulator tests (`*.emulator.*.test.ts`, rules tests) run in CI only; the emulator could not be downloaded in the build sandbox.
 
 - R-CLM-016 stays `designed`: its unit and 12-worker emulator proofs pass, but its `load` proof is the 300-worker race on the staging Firebase project (T-38).
+- R-CLM-038 stays `designed` with R-CLM-016 until the 300-worker staging load test passes (T-39).
