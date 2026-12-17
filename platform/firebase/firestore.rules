@@ -150,6 +150,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Over-the-limit requests hold the worker's own hour numbers (a FERPA education record).
+    // Nobody reads or writes them from a browser, the worker and unit admins included: reads go
+    // through the audited `getOverCapRequest` and `listOverCapRequests` functions (R-PRV-031),
+    // writes through Cloud Functions only (R-HRS-032).
+    // @rule R-PRV-031
+    // @rule R-HRS-032
+    match /orgs/{o}/units/{u}/overcapRequests/{id} {
+      allow read, write: if false;
+    }
+
     // ---- Audit ----------------------------------------------------------------------------
     // No client reads or writes the audit log, not even an admin (R-SEC-048, T-22). Admins read it
     // only through the audit engine's `list` function, which checks their role, logs the call and
