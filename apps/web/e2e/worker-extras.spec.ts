@@ -81,7 +81,7 @@ test('[R-UX-048] P-48: each claimed slot shows its punch note, helper line and a
   const c = page.getByRole('article', { name: 'Quiz, CS 107' });
   const note = c.locator('.app-url');
   await expect(note).toHaveText(
-    /^Proctoring: CS 107 Quiz, [A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \(scheduled \d\d:\d\d–\d\d:\d\d [A-Z]{3}\)$/,
+    /^Proctoring: CS 107 Quiz, [A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2} \(scheduled \d\d:\d\d–(?:[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}, )?\d\d:\d\d [A-Z]{3}\)$/,
   );
   await expect(c.getByText(S.punch.help)).toBeVisible();
   await c.getByRole('button', { name: 'Copy punch note: Quiz, CS 107' }).click();
