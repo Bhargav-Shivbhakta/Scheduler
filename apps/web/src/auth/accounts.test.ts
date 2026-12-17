@@ -19,12 +19,12 @@ const signIn = (account: string) =>
       (e: unknown) => e,
     );
 
-it('P-44: an account on an active roster signs in', async () => {
+it('[R-UX-043] P-44: an account on an active roster signs in', async () => {
   expect(accountFailure(MOCK_ROSTERED_ACCOUNT)).toBeUndefined();
   expect(await signIn(MOCK_ROSTERED_ACCOUNT)).not.toBeInstanceOf(Error);
 });
 
-it('P-44: every university account that is not on a roster gets exactly the same refusal', async () => {
+it('[R-UX-043] P-44: every university account that is not on a roster gets exactly the same refusal', async () => {
   const a = await signIn('first.person@example.edu');
   const b = await signIn('someone.else@example.edu');
   expect(a).toBeInstanceOf(SignInError);
@@ -34,7 +34,7 @@ it('P-44: every university account that is not on a roster gets exactly the same
   expect((a as Error).message).not.toContain('@');
 });
 
-it('P-44: a personal account is told to use the official university account, whatever its name', async () => {
+it('[R-UX-043] P-44: a personal account is told to use the official university account, whatever its name', async () => {
   for (const account of ['sam@gmail.example', 'isa@example.edu.evil.example', 'plain']) {
     expect(await signIn(account), account).toMatchObject({ failure: 'WRONG_ACCOUNT' });
   }

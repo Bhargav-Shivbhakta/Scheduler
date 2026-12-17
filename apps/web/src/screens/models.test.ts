@@ -1,3 +1,4 @@
+import { shownOutcomes } from './outcomes';
 import { expect, it } from 'vitest';
 import {
   CONFIRMATION_TEXT_VERSION,
@@ -149,4 +150,13 @@ it('C-13: the over-20 confirmation text is pinned to wording version worker-v1',
   expect(S.overcap.confirmText).toBe(
     'I will grade no more than {max} for {unit} in the week of {week}, so my total stays within {limit}. If I end up working more, I will tell my coordinator so all my hours are recorded and paid.',
   );
+});
+
+it('R2-5: an approval without its maximum is not shown, other outcomes are', () => {
+  const items = [
+    { id: 'a', kind: 'approved', title: 'Midterm, CS 150', maxMinutes: 600 },
+    { id: 'b', kind: 'approved', title: 'Final, CS 150' },
+    { id: 'c', kind: 'declined', title: 'Quiz, CS 107' },
+  ] as const;
+  expect(shownOutcomes(items).map((o) => o.id)).toEqual(['a', 'c']);
 });

@@ -1,0 +1,185 @@
+/* App layout. Tokens only; the components bring their own styles. */
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.app-shell > * {
+  min-width: 0;
+}
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-4)
+    calc(var(--size-touch) + var(--space-7) + env(safe-area-inset-bottom));
+}
+.app-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.app-sidebar {
+  display: none;
+  padding: var(--space-5) var(--space-3);
+  border-radius: 0;
+  border-width: 0 1px 0 0;
+}
+.app-sidebar ul,
+.app-tabs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-sidebar ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.app-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  min-width: var(--size-touch);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  font-size: calc(14px * var(--sc-scale, 1));
+  line-height: calc(20px * var(--sc-scale, 1));
+}
+.app-link__text {
+  white-space: nowrap;
+}
+.app-tabs .app-link {
+  flex-direction: column;
+  gap: 2px;
+}
+.app-sidebar .app-link {
+  justify-content: flex-start;
+  text-align: left;
+}
+.app-icon-20 {
+  width: 20px;
+  height: 20px;
+}
+.app-icon-24 {
+  width: 24px;
+  height: 24px;
+}
+.app-link:hover {
+  background: var(--surface-sunken);
+}
+.app-link[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.app-link:focus-visible,
+.app-skip:focus-visible,
+.app-linkbtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-tabs {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1);
+}
+.app-tabs > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.app-skip {
+  position: absolute;
+  left: var(--space-2);
+  top: -100px;
+  z-index: 20;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  color: var(--accent-text);
+  border-radius: var(--radius-md);
+}
+.app-skip:focus {
+  top: var(--space-2);
+}
+.app-notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.app-notice--error {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.app-notice--ok {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+.app-notice--ok .sc-icon {
+  color: var(--success);
+}
+.app-notice .sc-icon {
+  margin-top: 4px;
+}
+.app-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+.app-muted {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: calc(14px * var(--sc-scale, 1));
+  line-height: calc(20px * var(--sc-scale, 1));
+  overflow-wrap: anywhere;
+}
+.app-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.app-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.app-radio {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-touch);
+  overflow-wrap: anywhere;
+}

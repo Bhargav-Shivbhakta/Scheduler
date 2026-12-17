@@ -21,17 +21,13 @@ export function PunchNotes({ weekStart, tz }: { readonly weekStart: string; read
       <h3 className="sc-heading" id="punch-h">
         {S.punch.title}
       </h3>
-      {mine.length === 0 ? (
-        <p className="app-text">{S.punch.none}</p>
-      ) : (
-        <p className="app-muted">{S.punch.help}</p>
-      )}
+      {mine.length === 0 ? <p className="app-text">{S.punch.none}</p> : null}
       {mine.map((s) => (
         <div key={s.slotPath} className="app-stack">
           <p className="app-text">
             <strong>{s.title}</strong>
           </p>
-          <PunchNote slot={s} tz={tz} help={false} />
+          <PunchNote slot={s} tz={tz} />
         </div>
       ))}
     </section>

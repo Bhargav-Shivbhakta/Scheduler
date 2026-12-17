@@ -10,8 +10,10 @@ registerSW({ immediate: true });
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
-createRoot(root).render(
-  <StrictMode>
-    <App {...createDeps()} />
-  </StrictMode>,
+void createDeps().then((deps) =>
+  createRoot(root).render(
+    <StrictMode>
+      <App {...deps} />
+    </StrictMode>,
+  ),
 );

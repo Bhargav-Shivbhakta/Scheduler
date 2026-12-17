@@ -7,7 +7,7 @@ React and Vite PWA. Task spec: `docs/tasks/T3-001-app-shell-and-worker-screens.m
 | Path | What |
 | --- | --- |
 | `src/strings.json`, `src/copy.ts` | All user-facing copy, in one file, for Legal review. Screens hold no sentences. |
-| `src/ds/` | Bridge to `design-system/`: loads its bundle and CSS, `tokens.css` (generated: `pnpm --filter @scheduler/web tokens`), `app.css` (layout from tokens only). |
+| `src/ds/` | Bridge to `design-system/`: loads its bundle and CSS, `tokens.css` (generated: `pnpm --filter @scheduler/web tokens`), `app-*.css` (layout from tokens only). |
 | `src/api/` | Typed callables client (`client.ts`), HTTP transport (`transport.ts`), typed errors and their fixed sentences (`errors.ts`), claim rate limiter, and the mock server (`mock/`). |
 | `src/auth/` | Session rules (12 h inactivity, 7 days total, per-org), theme choice, sign-in screen, mock sign-in. |
 | `src/app/` | App root, shell, navigation, routes, hooks. |
@@ -43,9 +43,16 @@ For the real backend set `VITE_API_MODE=http` and `VITE_FUNCTIONS_URL`. The sign
 
 ## Design-system gaps
 
-- `SlotCard` hard-codes "Claim slot" and "slots left". Worker screens need "Claim a spot" (T-36), so the exam card is built from the same card classes, `Button` and `StatusBadge`. Suggested fix: a `claimLabel` prop.
-- No `Select` component: the weekday picker uses `<select class="sc-input">` with the design system's field classes.
-- Geist is not loaded (Google Fonts would be a third-party request); the system font stack applies.
+What the design system's snapshot lacks, and what the app does until it has it (T-57):
+
+- **No `Sheet`.** `app/Sheet.tsx` is the one frame for every sheet: a `GlassSurface` frame, a solid body for the content (R-UX-047), focus moved to the title, Tab kept inside, Escape to close, focus returned to the trigger (R-UX-046). Suggested: promote it into the design system.
+- **No `CodeInput`.** The check-in PIN uses `TextField` with `inputMode="numeric"`; the error goes to its `error` prop.
+- **No `Select`.** The weekday picker uses `<select class="sc-input">` with the design system's field classes.
+- **No radio or choice group.** `screens/Choice.tsx` draws a fieldset of radio buttons with the design system's tokens.
+- **No toast or banner.** `.app-toast` ("Copied") and `.app-draft` (the draft banner) are in `ds/app-*.css`, tokens only.
+- **Chips and the place line** were added to the design system in round 2 (`.sc-chip`, `.sc-card__place`); see "Round 2" for every changed file.
+- **Fonts:** Geist is not loaded (Google Fonts would be a third-party request); the system font stack applies.
+- `SlotCard` no longer hard-codes "Claim slot": it takes an `actions` slot (round 2).
 
 ## Round 2 (verifier, Legal and CEO changes)
 
@@ -66,3 +73,11 @@ For the real backend set `VITE_API_MODE=http` and `VITE_FUNCTIONS_URL`. The sign
 - QR check-in (`Scan.tsx`, `scan-text.ts`): uses the browser `BarcodeDetector`; no support, denied permission or 15 s without a code switches to the PIN input. `CodeInput` is not in the design-system snapshot, so the PIN uses `TextField`.
 - Punch note (`PunchNote.tsx`, `punch.ts`): per T-52 it never shows minutes and never fills a time field; the Legal helper line sits beside every Copy button.
 - Device re-registration (`app/device.ts`): a `PushPort` mock stands in for the FCM token source; `devices.register` is `TODO(T2-012)`.
+
+### Round 3 (T-57)
+
+- **Production build:** `pnpm --filter @scheduler/web build:production` (`VITE_API_MODE=http`) removes every mock file from the bundle; `check:production` fails if one is found. With `--release` (tags) it also fails while `src/legal-config.json` has `draft: true` or a placeholder operator or contact, or `VITE_UNIVERSITY_NAME` is missing. Until the Firebase Auth adapter exists a production build cannot sign anyone in (`auth/unconfigured-auth.ts`).
+- **Legal details:** `src/legal-config.json` holds the operator and contact placeholders and the draft flag; the university name comes from the organization config (`app/org.tsx`; mock: `mockOrg`).
+- **Scanner:** the QR holds `checkin:v1:<eventId>:<code>`; the event id is the last part of the event path.
+- **Correction:** `attendance.contest` takes `{ checkinPath, reason }`; `CONTEST_REASONS` mirrors the engine's list and a test compares the two files.
+- **Callable conflicts for T2-012:** `docs/tasks/T2-012-read-callables-contract.md`.

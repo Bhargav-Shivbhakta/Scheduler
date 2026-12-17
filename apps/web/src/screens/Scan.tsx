@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { S } from '../copy';
 import { Button } from '../ds';
-import { digitsOf, SCAN_TIMEOUT_MS, type ScanFallback } from './scan-text';
+import { openCamera } from './scan-camera';
+import { readScan, SCAN_TIMEOUT_MS, type ScanFallback, type ScanResult } from './scan-text';
 
 interface Detector {
   detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]>;
@@ -11,11 +12,16 @@ type DetectorCtor = new (options: { formats: string[] }) => Detector;
 const detectorCtor = (): DetectorCtor | undefined =>
   (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
 
-async function scanLoop(video: HTMLVideoElement, detector: Detector, stopped: () => boolean) {
+async function scanLoop(
+  video: HTMLVideoElement,
+  detector: Detector,
+  eventId: string,
+  stopped: () => boolean,
+): Promise<ScanResult | undefined> {
   while (!stopped()) {
     const found = (await detector.detect(video).catch(() => []))[0];
-    const digits = found === undefined ? undefined : digitsOf(found.rawValue);
-    if (digits !== undefined) return digits;
+    const result = found === undefined ? undefined : readScan(found.rawValue, eventId);
+    if (result !== undefined && result.kind !== 'ignore') return result;
     await new Promise((r) => setTimeout(r, 300));
   }
   return undefined;
@@ -25,12 +31,13 @@ const denied = (e: unknown): boolean =>
   e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
 
 interface Props {
+  readonly eventId: string;
   readonly onCode: (code: string) => void;
   readonly onFallback: (why: ScanFallback) => void;
 }
 
-/** Starts the camera, reports the first 6-digit code, and always stops the camera again. */
-function useScanner({ onCode, onFallback }: Props) {
+/** Starts the camera, reports the first code for this exam, and always stops the camera again. */
+function useScanner({ eventId, onCode, onFallback }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const handlers = useRef({ onCode, onFallback });
   handlers.current = { onCode, onFallback };
@@ -47,13 +54,15 @@ function useScanner({ onCode, onFallback }: Props) {
       handlers.current.onFallback('timeout');
     }, SCAN_TIMEOUT_MS);
     const run = async () => {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      stream = await openCamera(navigator.mediaDevices, () => stop);
       const el = video.current;
-      if (el === null || stop) return;
+      if (stream === undefined || el === null) return;
       el.srcObject = stream;
       await el.play().catch(() => undefined);
-      const code = await scanLoop(el, new Ctor({ formats: ['qr_code'] }), () => stop);
-      if (code !== undefined && !stop) handlers.current.onCode(code);
+      const found = await scanLoop(el, new Ctor({ formats: ['qr_code'] }), eventId, () => stop);
+      if (found === undefined || stop) return;
+      if (found.kind === 'code') handlers.current.onCode(found.code);
+      else handlers.current.onFallback('wrongEvent');
     };
     run().catch((e: unknown) => {
       if (!stop) handlers.current.onFallback(denied(e) ? 'denied' : 'error');

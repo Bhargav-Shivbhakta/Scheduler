@@ -45,6 +45,7 @@ export function Hours() {
   );
 }
 
+// @rule R-UX-042
 function UnitBreakdown({ units }: { readonly units: readonly UnitHours[] }) {
   return (
     <section className="app-stack" aria-labelledby="hours-units-h">

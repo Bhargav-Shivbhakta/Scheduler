@@ -9,8 +9,8 @@ export interface PushPort {
   token(): Promise<string | undefined>;
 }
 
-/** Stands in until Firebase Messaging is wired (TODO(T2-012) with the devices callable). */
-export const mockPush: PushPort = { token: () => Promise.resolve('mock-fcm-token') };
+/** No token source: the device has no push token. The real one wraps Firebase Messaging (TODO(T2-012)). */
+export const noPush: PushPort = { token: () => Promise.resolve(undefined) };
 
 const allowed = (): boolean => 'Notification' in window && Notification.permission === 'granted';
 

@@ -4,7 +4,7 @@ import { S } from '../copy';
 import { Button } from '../ds';
 import { IconLabel } from '../app/IconLabel';
 import type { IconName } from '../app/Icon';
-import { contactText, LegalLinks } from './Legal';
+import { LegalLinks, useLegalText } from './Legal';
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -75,6 +75,7 @@ const LINKS: readonly (readonly [string, string, IconName])[] = [
 
 export function More() {
   const { signOut } = useApp();
+  const legalText = useLegalText();
   return (
     <>
       <ul className="app-stack app-plain">
@@ -91,7 +92,7 @@ export function More() {
           {S.more.group}
         </h2>
         <LegalLinks />
-        <p className="app-muted">{contactText()}</p>
+        <p className="app-muted">{legalText.contact}</p>
       </section>
       <Appearance />
       <Install />

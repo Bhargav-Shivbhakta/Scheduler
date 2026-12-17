@@ -17,8 +17,8 @@ it('defines every theme the design system names', () => {
   }
 });
 
-it('app.css uses tokens only: no literal colours, no gradients, no blur of its own', () => {
-  const css = read('./app.css');
+it('app-*.css use tokens only: no literal colours, no gradients, no blur of its own', () => {
+  const css = ['./app-base.css', './app-layout.css', './app-small.css'].map(read).join('\n');
   expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   expect(css).not.toMatch(/\b(rgb|hsl)a?\(/i);
   expect(css).not.toMatch(/gradient|backdrop-filter/i);

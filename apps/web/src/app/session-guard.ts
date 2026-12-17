@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { clearFilter } from '../screens/filter';
 import { sessionStatus, type AuthPort, type Session } from '../auth/session';
 
 export type EndNotice = 'expired' | 'inactive' | undefined;
@@ -34,6 +35,7 @@ export function useSessionGuard(auth: AuthPort, now: () => number): Guarded {
   live.current = session;
   const end = (n: EndNotice) => {
     auth.signOut();
+    clearFilter();
     setSession(null);
     setNotice(n);
   };

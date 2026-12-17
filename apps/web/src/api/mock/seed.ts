@@ -147,7 +147,11 @@ function noCheckinSlot(base: MySlot, now: number): MySlot {
     startsAt: iso(past),
     endsAt: iso(past + 2 * HOUR),
     state: 'no_checkin',
-    noCheckin: { confirmBy: iso(now + 20 * HOUR), contestBy: iso(now + 44 * HOUR) },
+    noCheckin: {
+      confirmBy: iso(now + 20 * HOUR),
+      contestBy: iso(now + 44 * HOUR),
+      checkinPath: 'orgs/o1/units/u1/events/n1/records/mine',
+    },
   };
 }
 

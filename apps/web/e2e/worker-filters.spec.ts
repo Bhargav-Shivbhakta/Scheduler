@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { card, claimIn, goTo, openApp, reload, S } from './helpers';
 
-test("P-43: department chips are All plus only the worker's own departments", async ({ page }) => {
+test("[R-UX-041] P-43: department chips are All plus only the worker's own departments", async ({
+  page,
+}) => {
   await openApp(page, '/exams');
   const group = page.getByRole('group', { name: S.filters.units });
   await expect(group.getByRole('button')).toHaveText([
@@ -17,7 +19,7 @@ test("P-43: department chips are All plus only the worker's own departments", as
   await expect(page.getByRole('group', { name: S.filters.courses })).toHaveCount(0);
 });
 
-test('P-43: a department shows only its exams, with class chips that carry the course colour', async ({
+test('[R-UX-041] P-43: a department shows only its exams, with class chips that carry the course colour', async ({
   page,
 }) => {
   await openApp(page, '/exams');
@@ -37,7 +39,7 @@ test('P-43: a department shows only its exams, with class chips that carry the c
   await expect(card(page, 'Final, MATH 252')).toHaveAttribute('data-course', tone ?? '');
 });
 
-test('P-43: the last filter is remembered on the device and holds no personal data', async ({
+test('[R-UX-041] P-43: the last filter is remembered on the device and holds no personal data', async ({
   page,
 }) => {
   await openApp(page, '/exams');
@@ -53,7 +55,17 @@ test('P-43: the last filter is remembered on the device and holds no personal da
   expect(JSON.parse(stored ?? '{}')).toEqual({ unit: 'u2', course: 'MATH 252' });
 });
 
-test("P-43: My hours shows the total across departments and each department's part", async ({
+test('[R-UX-041] T-57: signing out forgets the remembered filter', async ({ page }) => {
+  await openApp(page, '/exams');
+  await page.getByRole('button', { name: 'Mathematics', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('scheduler.filter'))).not.toBeNull();
+  await goTo(page, '/more');
+  await page.getByRole('button', { name: S.signin.signOut }).click();
+  await expect(page.getByRole('button', { name: S.signin.button })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('scheduler.filter'))).toBeNull();
+});
+
+test("[R-UX-042] P-43: My hours shows the total across departments and each department's part", async ({
   page,
 }) => {
   await openApp(page, '/hours');
@@ -65,12 +77,12 @@ test("P-43: My hours shows the total across departments and each department's pa
   await expect(page.getByText(S.hours.unitsNote)).toBeVisible();
 });
 
-test('P-42: the first claim for a course asks for the not-enrolled confirmation, once', async ({
+test('[R-UX-040] P-42: the first claim for a course asks for the not-enrolled confirmation, once', async ({
   page,
 }) => {
   await openApp(page, '/exams', 'mockScenario=enrolment');
   await claimIn(page, 'Midterm 2, CS 160').click();
-  const sheet = page.getByRole('region', { name: /not enrolled in CS 160 this semester/ });
+  const sheet = page.getByRole('dialog', { name: /not enrolled in CS 160 this semester/ });
   await expect(sheet).toHaveClass(/sc-glass/);
   await sheet.getByRole('button', { name: S.enrol.cancel }).click();
   await expect(sheet).toHaveCount(0);
@@ -83,10 +95,10 @@ test('P-42: the first claim for a course asks for the not-enrolled confirmation,
   await goTo(page, '/slots');
   await goTo(page, '/exams');
   await claimIn(page, 'Midterm, CS 210').click();
-  await expect(page.getByRole('region', { name: /not enrolled in CS 210/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /not enrolled in CS 210/ })).toBeVisible();
 });
 
-test('P-42: the server code alone opens the sheet and never shows as raw text', async ({
+test('[R-UX-040] P-42: the server code alone opens the sheet and never shows as raw text', async ({
   page,
 }) => {
   await openApp(page, '/exams');

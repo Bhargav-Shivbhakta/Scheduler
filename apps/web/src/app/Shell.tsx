@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { S } from '../copy';
 import { NavBar } from '../ds';
+import { DraftBanner } from './DraftBanner';
 import { Notice } from './Notice';
 import { Sidebar, TabBar, titleFor } from './nav';
 import { useOnline } from './online';
@@ -41,6 +42,9 @@ export function Shell({ path, org, children }: ShellProps) {
             {children}
           </div>
         </main>
+        <footer className="app-footer">
+          <DraftBanner />
+        </footer>
         <TabBar path={path} />
       </div>
     </div>

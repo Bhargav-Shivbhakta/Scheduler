@@ -50,13 +50,25 @@ it('refuses to resolve a shift that was not moved', async () => {
   ).rejects.toMatchObject({ code: 'SLOT_STATE' });
 });
 
-it('accepts a correction request only for a missed check-in', async () => {
+const CHECKIN = `${E}/n1/records/mine`;
+
+it('[R-UX-049] accepts a correction request only for a missed check-in, with a fixed reason', async () => {
   const server = make({ scenarios: ['nocheckin'] });
-  const slotPath = `${E}/n1/slots/mine`;
-  expect(await server.call('attendance.contest', { slotPath })).toEqual({ slotPath });
+  expect(
+    await server.call('attendance.contest', { checkinPath: CHECKIN, reason: 'was_present' }),
+  ).toEqual({ checkinPath: CHECKIN });
   await expect(
-    server.call('attendance.contest', { slotPath: `${E}/m1/slots/mine` }),
+    server.call('attendance.contest', { checkinPath: `${E}/m1/records/mine`, reason: 'other' }),
   ).rejects.toMatchObject({ code: 'SLOT_STATE' });
+});
+
+it('[R-UX-049] refuses a correction request whose reason is not one of the fixed codes', async () => {
+  const server = make({ scenarios: ['nocheckin'] });
+  for (const reason of ['health', 'accommodation', '', 'was present']) {
+    await expect(
+      server.call('attendance.contest', { checkinPath: CHECKIN, reason: reason as never }),
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  }
 });
 
 it('refuses an over-20 request that carries a wording version it does not know', async () => {

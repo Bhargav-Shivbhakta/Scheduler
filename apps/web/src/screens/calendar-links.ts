@@ -10,6 +10,7 @@ export interface CalendarEvent {
   readonly endsAt: string;
 }
 
+// @rule R-UX-044
 export function eventOf(slot: MySlot): CalendarEvent {
   return {
     title: fmt(S.calendar.eventTitle, { course: slot.courseCode, exam: examName(slot) }),
@@ -32,7 +33,14 @@ export function googleUrl(e: CalendarEvent): string {
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
 
-export function outlookUrl(e: CalendarEvent): string {
+/** Microsoft 365 (outlook.office.com, SDSU's mail) or personal Outlook.com (outlook.live.com). */
+export type OutlookHost = 'office' | 'live';
+const OUTLOOK_HOST: Readonly<Record<OutlookHost, string>> = {
+  office: 'https://outlook.office.com',
+  live: 'https://outlook.live.com',
+};
+
+export function outlookUrl(e: CalendarEvent, host: OutlookHost = 'office'): string {
   const q = new URLSearchParams({
     path: '/calendar/action/compose',
     rru: 'addevent',
@@ -41,7 +49,7 @@ export function outlookUrl(e: CalendarEvent): string {
     enddt: e.endsAt,
     location: e.location,
   });
-  return `https://outlook.live.com/calendar/0/deeplink/compose?${q.toString()}`;
+  return `${OUTLOOK_HOST[host]}/calendar/0/deeplink/compose?${q.toString()}`;
 }
 
 const escapeText = (t: string): string =>
@@ -82,6 +90,9 @@ export function icsText(e: CalendarEvent, nowIso: string): string {
   return `${lines.map(fold).join('\r\n')}\r\n`;
 }
 
+const outlookSubscribe = (host: OutlookHost, https: string): string =>
+  `${OUTLOOK_HOST[host]}/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=Scheduler`;
+
 /** The feed's one-tap subscribe links (P-46). The feed address is the person's secret. */
 export function subscribeLinks(feedUrl: string) {
   const https = feedUrl.replace(/^webcal:/, 'https:');
@@ -89,6 +100,7 @@ export function subscribeLinks(feedUrl: string) {
   return {
     google: `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`,
     apple: webcal,
-    outlook: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(https)}&name=Scheduler`,
+    outlook: outlookSubscribe('office', https),
+    outlookCom: outlookSubscribe('live', https),
   };
 }

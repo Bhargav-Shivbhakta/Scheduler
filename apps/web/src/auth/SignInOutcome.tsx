@@ -13,6 +13,7 @@ interface Props {
  * The two sign-in outcome screens (P-44). The words are fixed and the same for every account that
  * lands here: they never say who is or is not on a roster.
  */
+// @rule R-UX-043
 export function SignInOutcome({ failure, busy, onSignOut, onSignInAgain }: Props) {
   const registered = failure === 'NOT_ON_ROSTER';
   return (

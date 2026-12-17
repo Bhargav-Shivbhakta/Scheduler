@@ -83,7 +83,7 @@ it("asks for approval with the worker's own numbers, then holds the spot with an
   });
 });
 
-it('P-42: refuses a first claim for a course without the confirmation, then accepts it once', async () => {
+it('[R-UX-040] P-42: refuses a first claim for a course without the confirmation, then accepts it once', async () => {
   const server = make({ scenarios: ['enrolment'] });
   const eventPath = `${E}/e1`;
   await expect(server.call('slots.claim', { eventPath })).rejects.toMatchObject({

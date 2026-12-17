@@ -26,7 +26,7 @@
     "ORG_INACTIVE": "Your university has not switched Scheduler on yet. Contact your department coordinator.",
     "FAILED": "Sign-in did not finish. Try again.",
     "signOut": "Sign out",
-    "notice": "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
+    "notice": "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins, your confirmations that you are not enrolled in a course you proctor, the devices you turn on push notifications for, and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
     "WRONG_ACCOUNT": "Use your official university account.",
     "signInAgain": "Sign in again"
   },
@@ -164,6 +164,7 @@
     "scanDenied": "The camera is not allowed, so enter your 6-digit code instead.",
     "scanTimeout": "No code was read in 15 seconds. Enter your 6-digit code instead.",
     "scanUnsupported": "This browser can't scan codes. Enter your 6-digit code.",
+    "scanWrongEvent": "That code is for a different exam. Enter your 6-digit code instead.",
     "scanFound": "Code read. Checking in."
   },
   "hours": {
@@ -230,6 +231,7 @@
     "google": "Google Calendar",
     "apple": "Apple Calendar",
     "outlook": "Outlook",
+    "outlookCom": "Outlook.com",
     "ics": "Download .ics",
     "close": "Close",
     "eventTitle": "Proctoring: {course} {exam}",
@@ -237,7 +239,8 @@
     "subscribeNote": "These open your calendar app with your private link. Anyone with the link can see your shifts.",
     "subscribeGoogle": "Subscribe with Google Calendar",
     "subscribeApple": "Subscribe with Apple Calendar",
-    "subscribeOutlook": "Subscribe with Outlook"
+    "subscribeOutlook": "Subscribe with Outlook",
+    "subscribeOutlookCom": "Subscribe with Outlook.com"
   },
   "more": {
     "title": "More",
@@ -297,10 +300,7 @@
     "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot."
   },
   "legal": {
-    "draft": "draft pending Legal",
-    "operator": "the Scheduler project team",
-    "university": "San Diego State University",
-    "privacyContact": "your department coordinator",
+    "draftBanner": "Draft — not for use with real data",
     "group": "About and privacy",
     "privacy": "Privacy notice",
     "ferpa": "Your records and FERPA rights",
@@ -310,9 +310,22 @@
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
     "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details."
   },
+  "contest": {
+    "title": "Ask for a correction: {title}",
+    "legend": "Why are you asking?",
+    "help": "Choose one. Your coordinator decides. Don't add any other details.",
+    "reasons": {
+      "was_present": "I was there",
+      "host_did_not_confirm": "My professor did not mark me present",
+      "code_problem": "My code did not work",
+      "other": "Another reason"
+    },
+    "send": "Send request",
+    "cancel": "Don't ask"
+  },
   "enrol": {
     "title": "Confirm you're not enrolled in {course} this semester",
-    "body": "You can't proctor an exam for a course you are taking. We ask once for each course each semester.",
+    "body": "You can't proctor an exam for a course you are taking. We ask once for each course each semester. We keep only your Yes for this course and term.",
     "confirm": "I'm not enrolled — claim spot",
     "cancel": "Cancel"
   },

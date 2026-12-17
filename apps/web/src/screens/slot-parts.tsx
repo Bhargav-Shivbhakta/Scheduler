@@ -1,3 +1,4 @@
+import { shownOutcomes } from './outcomes';
 import type { MySlot, RequestOutcome } from '../api/types';
 import { IconLabel } from '../app/IconLabel';
 import { Notice } from '../app/Notice';
@@ -12,6 +13,7 @@ const CHANGED_WHAT = {
 } as const;
 
 /** "Changed": says what changed, the new details and where to read the notice. */
+// @rule R-UX-050
 export function ChangeNote({ slot, tz }: { readonly slot: MySlot; readonly tz: string }) {
   const change = slot.change;
   if (change === undefined) return null;
@@ -84,7 +86,7 @@ function MoveNote(props: { readonly slot: MySlot; readonly limit: number; readon
 export function Outcomes({ items }: { readonly items: readonly RequestOutcome[] }) {
   return (
     <>
-      {items.map((o) => (
+      {shownOutcomes(items).map((o) => (
         <Notice key={o.id} kind={o.kind === 'approved' ? 'ok' : 'info'}>
           {fmt(S.overcap[o.kind], { title: o.title, max: formatHours(o.maxMinutes ?? 0) })}
         </Notice>

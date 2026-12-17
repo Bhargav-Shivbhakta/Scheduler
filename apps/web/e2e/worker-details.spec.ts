@@ -59,11 +59,11 @@ test('sheets, the top bar and the desktop sidebar use the glass surface; no flat
   await expect(page.locator('header.sc-glass')).toBeVisible();
   await expect(page.locator('aside.app-sidebar.sc-glass')).toBeVisible();
   await page.getByRole('button', { name: 'Drop this slot: Quiz, CS 107' }).click();
-  await expect(page.getByRole('group', { name: /Drop Quiz, CS 107/ })).toHaveClass(/sc-glass/);
+  await expect(page.getByRole('dialog', { name: /Drop Quiz, CS 107/ })).toHaveClass(/sc-glass/);
   await goTo(page, '/exams');
   await claimIn(page, 'Midterm 1, CS 150').click();
-  await expect(page.getByRole('region', { name: /Ask for approval/ })).toHaveClass(/sc-glass/);
-  await expect(page.locator('.app-sheet')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Ask for approval/ })).toHaveClass(/sc-glass/);
+  await expect(page.locator('.app-sheet:not(.sc-glass)')).toHaveCount(0);
 });
 
 test('every tab has a Lucide icon drawn in the text colour and a one-word label', async ({

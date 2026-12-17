@@ -9,6 +9,18 @@ export interface Unit {
 /** Version of the over-20 confirmation wording (C-13). A wording change bumps it and needs Legal review. */
 export const CONFIRMATION_TEXT_VERSION = 'worker-v1';
 
+/**
+ * The fixed reasons for asking for a correction. Mirrors Attendance's `CONTEST_REASONS`; a test
+ * compares the two. Never free text, never an accommodation or health option (Legal C-10).
+ */
+export const CONTEST_REASONS = [
+  'was_present',
+  'host_did_not_confirm',
+  'code_problem',
+  'other',
+] as const;
+export type ContestReason = (typeof CONTEST_REASONS)[number];
+
 export const OVER_CAP_REASONS = [
   'no_grading_assigned',
   'grading_moved_to_other_week',

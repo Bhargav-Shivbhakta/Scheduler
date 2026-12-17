@@ -1,90 +1,18 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { goTo, openApp, S } from './helpers';
 
-/** A camera and a QR reader that are only pretend: the page reads whatever `__qr` holds. */
-async function fakeCamera(page: Page, options: { qr?: string; deny?: boolean } = {}) {
-  await page.addInitScript((o) => {
-    const w = window as unknown as Record<string, unknown>;
-    w['BarcodeDetector'] = class {
-      detect() {
-        return Promise.resolve(o.qr === undefined ? [] : [{ rawValue: o.qr }]);
-      }
-    };
-    navigator.mediaDevices.getUserMedia = () => {
-      if (o.deny === true) return Promise.reject(new DOMException('no', 'NotAllowedError'));
-      const canvas = document.createElement('canvas');
-      canvas.width = 32;
-      canvas.height = 32;
-      canvas.getContext('2d')?.fillRect(0, 0, 32, 32);
-      return Promise.resolve(canvas.captureStream());
-    };
-  }, options);
-}
-
-const PIN = (page: Page) => page.getByLabel(S.checkin.field);
-
-test('P-47: Scan code reads the QR and checks the person in', async ({ page }) => {
-  await fakeCamera(page, { qr: '482913' });
-  await openApp(page, '/checkin');
-  await page.getByRole('button', { name: S.checkin.scan }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'You are checked in for' }),
-  ).toBeVisible();
-});
-
-test('P-47: Enter code instead opens the PIN input, and the PIN checks in', async ({ page }) => {
-  await fakeCamera(page);
-  await openApp(page, '/checkin');
-  await page.getByRole('button', { name: S.checkin.scan }).click();
-  await expect(PIN(page)).toHaveCount(0);
-  await page.getByRole('button', { name: S.checkin.enterInstead }).click();
-  await expect(PIN(page)).toBeVisible();
-  await PIN(page).fill('482913');
-  await page.getByRole('button', { name: S.checkin.button }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'You are checked in for' }),
-  ).toBeVisible();
-});
-
-test('P-47: a denied camera switches to the PIN input with a short message', async ({ page }) => {
-  await fakeCamera(page, { deny: true });
-  await openApp(page, '/checkin');
-  await page.getByRole('button', { name: S.checkin.scan }).click();
-  await expect(page.getByText(S.checkin.scanDenied)).toBeVisible();
-  await expect(PIN(page)).toBeVisible();
-});
-
-test('P-47: no code in 15 seconds switches to the PIN input', async ({ page }) => {
-  await page.clock.install();
-  await fakeCamera(page);
-  await openApp(page, '/checkin');
-  await page.getByRole('button', { name: S.checkin.scan }).click();
-  await expect(page.getByText(S.checkin.scanning)).toBeVisible();
-  await page.clock.fastForward(14_000);
-  await expect(page.getByText(S.checkin.scanning)).toBeVisible();
-  await page.clock.fastForward(2_000);
-  await expect(page.getByText(S.checkin.scanTimeout)).toBeVisible();
-  await expect(PIN(page)).toBeVisible();
-});
-
-test('P-47: a browser that cannot scan still reaches the PIN input at once', async ({ page }) => {
-  await openApp(page, '/checkin');
-  await page.getByRole('button', { name: S.checkin.scan }).click();
-  await expect(page.getByText(S.checkin.scanUnsupported)).toBeVisible();
-  await expect(PIN(page)).toBeVisible();
-});
-
-test('P-46: Add to calendar offers four options, one line about a one-time copy, and no personal text', async ({
+test('[R-UX-044] P-46: Add to calendar offers four options, one line about a one-time copy, and no personal text', async ({
   page,
 }) => {
   await openApp(page, '/slots');
   await page.getByRole('button', { name: 'Add to calendar: Quiz, CS 107' }).click();
-  const sheet = page.getByRole('region', { name: 'Add Quiz, CS 107 to your calendar' });
+  const sheet = page.getByRole('dialog', { name: 'Add Quiz, CS 107 to your calendar' });
   await expect(sheet).toHaveClass(/sc-glass/);
   await expect(sheet.getByRole('link')).toHaveText([
     S.calendar.google,
     S.calendar.apple,
     S.calendar.outlook,
+    S.calendar.outlookCom,
     S.calendar.ics,
   ]);
   await expect(sheet.getByText(S.calendar.oneTime)).toBeVisible();
@@ -101,7 +29,7 @@ test('P-46: Add to calendar offers four options, one line about a one-time copy,
   await expect(sheet).toHaveCount(0);
 });
 
-test('P-46: the .ics file holds only the class, the exam, the room and the times', async ({
+test('[R-UX-044] P-46: the .ics file holds only the class, the exam, the room and the times', async ({
   page,
 }) => {
   await openApp(page, '/slots');
@@ -113,7 +41,9 @@ test('P-46: the .ics file holds only the class, the exam, the room and the times
   expect(text).not.toMatch(/DESCRIPTION|ATTENDEE|ORGANIZER|orgs\//);
 });
 
-test('P-46: a held or requested slot has no Add to calendar button', async ({ page }) => {
+test('[R-UX-044] P-46: a held or requested slot has no Add to calendar button', async ({
+  page,
+}) => {
   await openApp(page, '/slots', 'mockScenario=moved');
   await expect(page.getByRole('button', { name: /Add to calendar: Midterm, CS 210/ })).toHaveCount(
     0,
@@ -121,7 +51,7 @@ test('P-46: a held or requested slot has no Add to calendar button', async ({ pa
   await expect(page.getByRole('button', { name: /Add to calendar: Quiz, CS 107/ })).toHaveCount(1);
 });
 
-test('P-46: the feed screen has one-tap subscribe for Google, Apple and Outlook', async ({
+test('[R-UX-044] P-46: the feed screen has one-tap subscribe for Google, Apple and Outlook', async ({
   page,
 }) => {
   await openApp(page, '/calendar');
@@ -133,13 +63,16 @@ test('P-46: the feed screen has one-tap subscribe for Google, Apple and Outlook'
     'href',
     /^https:\/\/calendar\.google\.com\/calendar\/r\?cid=webcal/,
   );
-  await expect(page.getByRole('link', { name: S.calendar.subscribeOutlook })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: S.calendar.subscribeOutlook, exact: true }),
+  ).toHaveAttribute('href', /^https:\/\/outlook\.office\.com\/calendar\/0\/addfromweb\?url=https/);
+  await expect(page.getByRole('link', { name: S.calendar.subscribeOutlookCom })).toHaveAttribute(
     'href',
     /^https:\/\/outlook\.live\.com\/calendar\/0\/addfromweb\?url=https/,
   );
 });
 
-test('P-48: each claimed slot shows its punch note, helper line and a Copy button with a toast', async ({
+test('[R-UX-048] P-48: each claimed slot shows its punch note, helper line and a Copy button with a toast', async ({
   page,
   context,
 }) => {
@@ -156,11 +89,19 @@ test('P-48: each claimed slot shows its punch note, helper line and a Copy butto
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await note.innerText());
 });
 
-test("P-48: My hours lists this week's punch notes with one helper line", async ({ page }) => {
+test("[R-UX-048] P-48: My hours lists this week's punch notes, each with its own helper line", async ({
+  page,
+}) => {
   await openApp(page, '/hours');
   await expect(page.getByRole('heading', { name: S.punch.title })).toBeVisible();
   await expect(page.locator('.app-url').first()).toHaveText(/^Proctoring: CS \d+ /);
-  await expect(page.getByText(S.punch.help)).toHaveCount(1);
+  const copies = page.getByRole('button', { name: /^Copy punch note: / });
+  const count = await copies.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(page.getByText(S.punch.help, { exact: true })).toHaveCount(count);
+  for (let i = 0; i < count; i++) {
+    await expect(copies.nth(i)).toHaveAccessibleDescription(S.punch.help);
+  }
 });
 
 test('L10-9: a signed-in start with push allowed registers the device again, once per start', async ({

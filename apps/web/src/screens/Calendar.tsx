@@ -53,6 +53,7 @@ function Subscribe({ url }: { readonly url: string }) {
     [links.google, S.calendar.subscribeGoogle, true],
     [links.apple, S.calendar.subscribeApple, false],
     [links.outlook, S.calendar.subscribeOutlook, true],
+    [links.outlookCom, S.calendar.subscribeOutlookCom, true],
   ] as const;
   return (
     <section className="app-stack" aria-labelledby="cal-sub">

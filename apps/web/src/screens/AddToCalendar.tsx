@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react';
 import type { MySlot } from '../api/types';
 import { IconLabel } from '../app/IconLabel';
 import { fmt, S } from '../copy';
-import { Button, GlassSurface } from '../ds';
+import { Sheet } from '../app/Sheet';
+import { Button } from '../ds';
 import { eventOf, type CalendarEvent, googleUrl, icsText, outlookUrl } from './calendar-links';
 
 /** A blob address for the event's .ics file, released when the sheet closes. */
@@ -42,18 +43,23 @@ export function AddToCalendar(props: { readonly slot: MySlot; readonly onClose: 
   const ics = useIcs(event);
   const title = fmt(S.calendar.addTitle, { title: props.slot.title });
   return (
-    <GlassSurface as="section" strength="strong" className="app-pad app-stack" aria-label={title}>
-      <p className="sc-heading">{title}</p>
+    <Sheet title={title} onClose={props.onClose}>
       <ul className="app-stack app-plain">
         <Option href={googleUrl(event)} icon="calendar" label={S.calendar.google} external />
         <Option href={ics} icon="calendar" label={S.calendar.apple} />
         <Option href={outlookUrl(event)} icon="calendar" label={S.calendar.outlook} external />
+        <Option
+          href={outlookUrl(event, 'live')}
+          icon="calendar"
+          label={S.calendar.outlookCom}
+          external
+        />
         <Option href={ics} icon="records" label={S.calendar.ics} download="exam.ics" />
       </ul>
       <p className="app-muted">{S.calendar.oneTime}</p>
       <Button variant="secondary" block onClick={props.onClose}>
         {S.calendar.close}
       </Button>
-    </GlassSurface>
+    </Sheet>
   );
 }

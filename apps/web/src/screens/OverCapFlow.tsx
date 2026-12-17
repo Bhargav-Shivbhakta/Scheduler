@@ -7,8 +7,10 @@ import {
   type OverCapReason,
 } from '../api/types';
 import { fmt, S } from '../copy';
-import { Button, GlassSurface, WarningBanner } from '../ds';
+import { Sheet } from '../app/Sheet';
+import { Button, WarningBanner } from '../ds';
 import { formatDateTime } from '../time';
+import { Choice } from './Choice';
 import { confirmText, overCapWarning } from './overcap-text';
 
 interface Props {
@@ -18,33 +20,6 @@ interface Props {
   readonly busy: boolean;
   readonly onSend: (confirm: OverCapConfirm) => void;
   readonly onCancel: () => void;
-}
-
-function Choice<T extends string>(props: {
-  readonly legend: string;
-  readonly name: string;
-  readonly value: T | '';
-  readonly options: readonly (readonly [T, string])[];
-  readonly help?: string;
-  readonly onChange: (v: T) => void;
-}) {
-  return (
-    <fieldset className="app-fieldset">
-      <legend>{props.legend}</legend>
-      {props.help === undefined ? null : <p className="app-muted">{props.help}</p>}
-      {props.options.map(([value, label]) => (
-        <label key={value} className="app-radio">
-          <input
-            type="radio"
-            name={props.name}
-            checked={props.value === value}
-            onChange={() => props.onChange(value)}
-          />
-          <span>{label}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
 }
 
 function AskStep(props: {
@@ -127,15 +102,7 @@ export function OverCapFlow({ title, numbers, tz, busy, onSend, onCancel }: Prop
     onSend(confirmationOf(reason, job, numbers));
   };
   return (
-    <GlassSurface
-      as="section"
-      strength="strong"
-      className="app-pad app-stack"
-      aria-labelledby="overcap-h"
-    >
-      <h2 className="sc-heading" id="overcap-h">
-        {S.overcap.title}: {title}
-      </h2>
+    <Sheet title={`${S.overcap.title}: ${title}`} onClose={onCancel}>
       <p className="app-text">{overCapWarning(numbers)}</p>
       {step === 1 ? (
         <AskStep
@@ -151,6 +118,6 @@ export function OverCapFlow({ title, numbers, tz, busy, onSend, onCancel }: Prop
       <Button variant="secondary" block onClick={step === 2 ? () => setStep(1) : onCancel}>
         {step === 2 ? S.overcap.back : S.overcap.cancel}
       </Button>
-    </GlassSurface>
+    </Sheet>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { MySlot } from '../api/types';
 import { fmt, S } from '../copy';
 import { Button } from '../ds';
@@ -19,23 +19,24 @@ export function useCopy(): { copied: boolean; copy: (text: string) => Promise<vo
 }
 
 /** The ready-made punch note for one slot, with a Copy button (P-48). Not a timesheet. */
-export function PunchNote(props: {
-  readonly slot: MySlot;
-  readonly tz: string;
-  /** Lists show the helper line once, above the notes. */
-  readonly help?: boolean;
-}) {
+// @rule R-UX-048
+export function PunchNote(props: { readonly slot: MySlot; readonly tz: string }) {
   const { slot, tz } = props;
   const { copied, copy } = useCopy();
   const note = punchNote(slot, tz);
+  const helpId = useId();
   return (
     <div className="app-stack">
       <p className="app-url">{note}</p>
-      {props.help === false ? null : <p className="app-muted">{S.punch.help}</p>}
+      {/* R13-1: the helper line sits beside every Copy button, never once for a list. */}
+      <p className="app-muted" id={helpId}>
+        {S.punch.help}
+      </p>
       <Button
         variant="secondary"
         block
         aria-label={fmt(S.punch.copyLabel, { title: slot.title })}
+        aria-describedby={helpId}
         onClick={() => void copy(note)}
       >
         {S.punch.copy}

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { MySlot } from '../api/types';
 import { Notice } from '../app/Notice';
 import { useApp } from '../app/ctx';
@@ -8,7 +8,7 @@ import { Button, TextField } from '../ds';
 import { formatDateTime } from '../time';
 import { codeProblem, openForCheckIn } from './checkin-model';
 import { Scanner } from './Scan';
-import { fallbackText, type ScanFallback } from './scan-text';
+import { eventIdOf, fallbackText, type ScanFallback } from './scan-text';
 
 function useCheckIn(slot: MySlot) {
   const { api, session } = useApp();
@@ -34,27 +34,34 @@ type View = 'pin' | 'scan';
 function PinInput({
   c,
   busy,
+  focusIt,
 }: {
   readonly c: ReturnType<typeof useCheckIn>;
   readonly busy: boolean;
+  readonly focusIt: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  // After the scanner hands over, the person lands in the PIN input (T-57).
+  // An error is read with the field, so focus goes to it when one appears.
+  useEffect(() => {
+    if (focusIt || c.problem !== undefined) box.current?.querySelector('input')?.focus();
+  }, [focusIt, c.problem]);
   return (
-    <>
-      {c.problem === undefined ? null : <Notice kind="error">{c.problem}</Notice>}
+    <div ref={box} className="app-stack">
       <TextField
         label={S.checkin.field}
         help={S.checkin.help}
+        error={c.problem}
         value={c.code}
         inputMode="numeric"
         autoComplete="off"
         maxLength={6}
-        aria-invalid={c.problem === undefined ? undefined : 'true'}
         onChange={(e) => c.change(e.target.value)}
       />
       <Button block disabled={busy} onClick={() => void c.submit()}>
         {busy ? S.checkin.checking : S.checkin.button}
       </Button>
-    </>
+    </div>
   );
 }
 
@@ -62,15 +69,19 @@ function PinInput({
 function useEntry(c: ReturnType<typeof useCheckIn>) {
   const [view, setView] = useState<View>('pin');
   const [why, setWhy] = useState<string | undefined>(undefined);
+  const [handedOver, setHandedOver] = useState(false);
   return {
     view,
     why,
+    handedOver,
     startScan: () => {
       setWhy(undefined);
+      setHandedOver(false);
       setView('scan');
     },
     toPin: (reason: ScanFallback) => {
       setWhy(fallbackText(reason));
+      setHandedOver(true);
       setView('pin');
     },
     onCode: (code: string) => {
@@ -94,10 +105,10 @@ function CodeForm({ slot }: { readonly slot: MySlot }) {
       {e.why === undefined ? null : <Notice kind="info">{e.why}</Notice>}
       {c.action.error === undefined ? null : <Notice kind="error">{c.action.error.message}</Notice>}
       {e.view === 'scan' ? (
-        <Scanner onCode={e.onCode} onFallback={e.toPin} />
+        <Scanner eventId={eventIdOf(slot.eventPath)} onCode={e.onCode} onFallback={e.toPin} />
       ) : (
         <>
-          <PinInput c={c} busy={c.action.busy} />
+          <PinInput c={c} busy={c.action.busy} focusIt={e.handedOver} />
           <Button variant="secondary" block onClick={e.startScan}>
             {S.checkin.scan}
           </Button>

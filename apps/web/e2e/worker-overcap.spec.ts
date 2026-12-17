@@ -6,7 +6,7 @@ const TITLE = 'Midterm 1, CS 150';
 test("[R-UX-006] the warning is a sentence with the person's own numbers", async ({ page }) => {
   await openApp(page);
   await claimIn(page, TITLE).click();
-  const sheet = page.getByRole('region', { name: /Ask for approval/ });
+  const sheet = page.getByRole('dialog', { name: /Ask for approval/ });
   await expect(sheet).toContainText(
     'This would bring you to 22 hours this week (14 hours grading allocated + 8 hours proctoring). The limit is 20 hours.',
   );

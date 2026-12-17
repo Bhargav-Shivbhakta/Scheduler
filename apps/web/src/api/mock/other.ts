@@ -1,5 +1,5 @@
 import { ApiError } from '../errors';
-import type { BusyBlock, Input, Output, PrefType } from '../types';
+import { CONTEST_REASONS, type BusyBlock, type Input, type Output, type PrefType } from '../types';
 import { MOCK_CODE, type MockState } from './state';
 
 const DAY = 86_400_000;
@@ -84,9 +84,14 @@ export function contest(
   state: MockState,
   input: Input<'attendance.contest'>,
 ): Output<'attendance.contest'> {
-  const slot = state.mine.find((s) => s.slotPath === input.slotPath && s.state === 'no_checkin');
+  if (!(CONTEST_REASONS as readonly string[]).includes(input.reason)) {
+    throw new ApiError('INVALID_INPUT');
+  }
+  const slot = state.mine.find(
+    (s) => s.noCheckin?.checkinPath === input.checkinPath && s.state === 'no_checkin',
+  );
   if (slot === undefined) throw new ApiError('SLOT_STATE');
-  return { slotPath: slot.slotPath };
+  return { checkinPath: input.checkinPath };
 }
 
 export function registerDevice(

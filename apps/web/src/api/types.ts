@@ -1,6 +1,12 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
 
-import type { HoursByUnit, OverCapConfirm, OverCapNumbers, Unit } from './types-hours';
+import type {
+  ContestReason,
+  HoursByUnit,
+  OverCapConfirm,
+  OverCapNumbers,
+  Unit,
+} from './types-hours';
 
 export * from './types-hours';
 
@@ -83,7 +89,12 @@ export interface MySlot {
     readonly noticeUrl: string;
   };
   /** state `no_checkin`: the times by which a professor can mark the worker present or a correction can be asked for. */
-  readonly noCheckin?: { readonly confirmBy: string; readonly contestBy: string };
+  readonly noCheckin?: {
+    readonly confirmBy: string;
+    readonly contestBy: string;
+    /** The check-in record the correction is about. */
+    readonly checkinPath: string;
+  };
   /** state `moved`: an admin move now takes the worker over the limit; keep (ask) or release. */
   readonly move?: { readonly decideBy: string; readonly numbers: OverCapNumbers };
 }
@@ -156,7 +167,10 @@ export interface Contracts {
     in: { eventPath: string; code: string };
     out: { checkedInAt: string };
   };
-  'attendance.contest': { in: { slotPath: string }; out: { slotPath: string } };
+  'attendance.contest': {
+    in: { checkinPath: string; reason: ContestReason };
+    out: { checkinPath: string };
+  };
   'hours.mine': { in: Record<string, never>; out: HoursByUnit };
   'prefs.get': { in: Record<string, never>; out: Prefs };
   'prefs.update': { in: { muted: readonly PrefType[] }; out: Prefs };

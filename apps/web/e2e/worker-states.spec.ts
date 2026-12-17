@@ -26,7 +26,7 @@ test('ended over-20 requests show the approved, declined and expired sentences',
   ).toBeVisible();
 });
 
-test('a missing check-in says so in the review wording, with both ways to correct it', async ({
+test('[R-UX-049] a missing check-in says so in the review wording, with both ways to correct it', async ({
   page,
 }) => {
   await openApp(page, '/slots', ALL);
@@ -36,6 +36,13 @@ test('a missing check-in says so in the review wording, with both ways to correc
   await expect(c.getByText('or ask for a correction by')).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/no-show|absent|missed|failed/i);
   await c.getByRole('button', { name: S.slots.correct }).click();
+  const sheet = page.getByRole('dialog', { name: /Ask for a correction: Final, CS 096/ });
+  // Only the four fixed reasons, no free text, and Send waits for a choice.
+  await expect(sheet.getByRole('radio')).toHaveCount(4);
+  await expect(sheet.locator('textarea, input[type="text"]')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: S.contest.send })).toBeDisabled();
+  await sheet.getByRole('radio', { name: S.contest.reasons.host_did_not_confirm }).check();
+  await sheet.getByRole('button', { name: S.contest.send }).click();
   await expect(page.getByText('Your correction request for Final, CS 096 was sent.')).toBeVisible();
 });
 

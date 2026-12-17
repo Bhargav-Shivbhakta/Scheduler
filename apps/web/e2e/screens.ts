@@ -82,6 +82,16 @@ export const SCREENS: readonly ScreenCase[] = [
       await expect(page.getByText(S.calendar.oneTime)).toBeVisible();
     },
   },
+  {
+    name: 'correction reason',
+    hash: '/slots',
+    prepare: async (page) => {
+      await goTo(page, '/more');
+      await goTo(page, '/slots');
+      await page.getByRole('button', { name: 'Ask for a correction: Final, CS 096' }).click();
+      await expect(page.getByRole('dialog', { name: /Ask for a correction/ })).toBeVisible();
+    },
+  },
   { name: 'check in', hash: '/checkin' },
   {
     name: 'check in scanning',

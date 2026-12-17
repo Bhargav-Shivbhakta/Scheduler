@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import legalConfig from './legal-config.json';
+import { productionProblems, type GateInput } from './production-gate';
+
+const READY: GateInput = {
+  legal: {
+    draft: false,
+    operator: 'Example Operator LLC',
+    privacyContact: 'privacy@operator.example',
+    placeholders: legalConfig.placeholders,
+  },
+  files: { 'dist/assets/index.js': 'console.log("clean build")' },
+  env: { VITE_API_MODE: 'http', VITE_UNIVERSITY_NAME: 'Example University' },
+};
+
+describe('R-SEC-060: the production gate', () => {
+  it('[R-SEC-060] passes a production build with approved legal details', () => {
+    expect(productionProblems(READY)).toEqual({ build: [], legal: [] });
+  });
+
+  it('[R-SEC-060] fails while legal.draft is true', () => {
+    const r = productionProblems({ ...READY, legal: { ...READY.legal, draft: true } });
+    expect(r.legal).toEqual(['legal.draft is true: the notices are drafts pending Legal']);
+  });
+
+  it('[R-SEC-060] fails while the operator or the privacy contact is a placeholder', () => {
+    const r = productionProblems({
+      ...READY,
+      legal: { ...READY.legal, operator: legalConfig.operator, privacyContact: '  ' },
+    });
+    expect(r.legal).toEqual([
+      'legal.operator is still a placeholder',
+      'legal.privacyContact is still a placeholder',
+    ]);
+  });
+
+  it('[R-SEC-060] fails without a university name from organization config', () => {
+    const r = productionProblems({ ...READY, env: { VITE_API_MODE: 'http' } });
+    expect(r.legal).toHaveLength(1);
+    expect(r.legal[0]).toContain('VITE_UNIVERSITY_NAME');
+  });
+});
+
+describe('R-SEC-060: the production gate on built files', () => {
+  it('[R-SEC-060] fails a build made in mock mode', () => {
+    const r = productionProblems({ ...READY, env: { ...READY.env, VITE_API_MODE: 'mock' } });
+    expect(r.build).toEqual(['VITE_API_MODE is not http: this is not a production build']);
+  });
+
+  it.each(['mock-fcm-token', '__schedulerMock', 'isa@example.edu'])(
+    '[R-SEC-060] fails a build that holds %s',
+    (marker) => {
+      const r = productionProblems({
+        ...READY,
+        files: { 'dist/assets/a.js': `x="${marker}"`, 'dist/assets/b.js': 'clean' },
+      });
+      expect(r.build).toEqual([`dist/assets/a.js contains mock code (${marker})`]);
+    },
+  );
+
+  it('[R-SEC-060] the mock window handles are caught by the one marker', () => {
+    const files = { 'dist/a.js': 'window.__schedulerMockAuth=1;window.__schedulerMock=2' };
+    expect(productionProblems({ ...READY, files }).build).toHaveLength(1);
+  });
+
+  it('[R-SEC-060] the repository still holds placeholders and drafts, so a release is blocked', () => {
+    const r = productionProblems({ ...READY, legal: legalConfig });
+    expect(r.legal.length).toBeGreaterThanOrEqual(3);
+  });
+});

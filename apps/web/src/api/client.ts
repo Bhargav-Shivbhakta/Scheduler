@@ -1,7 +1,15 @@
 import { ApiError, toApiError } from './errors';
 import { createLimiter } from './limiter';
 import type { Transport } from './transport';
-import type { BusyInput, CallableName, Input, Output, OverCapConfirm, PrefType } from './types';
+import type {
+  BusyInput,
+  CallableName,
+  ContestReason,
+  Input,
+  Output,
+  OverCapConfirm,
+  PrefType,
+} from './types';
 
 export interface ClientDeps {
   readonly transport: Transport;
@@ -77,7 +85,8 @@ export function createClient(deps: ClientDeps) {
     listMine: () => call('slots.listMine', {}),
     claim: makeClaim(call, deps),
     resolveMove: (input: Input<'slots.resolveMove'>) => call('slots.resolveMove', input),
-    contest: (slotPath: string) => call('attendance.contest', { slotPath }),
+    contest: (checkinPath: string, reason: ContestReason) =>
+      call('attendance.contest', { checkinPath, reason }),
     drop: (slotPath: string) => call('slots.drop', { slotPath }),
     hold: (slotPath: string) => call('slots.hold', { slotPath }),
     registerDevice: (token: string) => call('devices.register', { token }),

@@ -22,7 +22,7 @@ const slot: MySlot = {
   lateFrom: '2026-12-16T18:00:00Z',
 };
 
-it('P-48 (T-52): the punch note has the exact format, in the organization time zone', () => {
+it('[R-UX-048] P-48 (T-52): the punch note has the exact format, in the organization time zone', () => {
   expect(punchNote(slot, TZ)).toBe(
     'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 10:00–11:50)',
   );
@@ -31,13 +31,13 @@ it('P-48 (T-52): the punch note has the exact format, in the organization time z
   );
 });
 
-it('P-48: a note that runs past midnight names the second day', () => {
+it('[R-UX-048] P-48: a note that runs past midnight names the second day', () => {
   expect(formatPunchWhen('2026-12-18T07:00:00Z', '2026-12-18T09:00:00Z', TZ)).toBe(
     'Thu Dec 17 (scheduled 23:00–Fri Dec 18, 01:00)',
   );
 });
 
-it('P-48: takes the exam name from the title, and only claimed slots get a note', () => {
+it('[R-UX-048] P-48: takes the exam name from the title, and only claimed slots get a note', () => {
   expect(examName(slot)).toBe('Midterm 2');
   expect(examName({ title: 'Odd title', courseCode: 'CS 160' })).toBe('Odd title');
   expect(isClaimed(slot)).toBe(true);
@@ -48,7 +48,7 @@ it('P-48: takes the exam name from the title, and only claimed slots get a note'
   expect(punchNote(slot, TZ)).not.toMatch(/minute|hours? \d|\d+ ?min/i);
 });
 
-it('P-46: the event text is the class, the exam, the room and the times, and nothing else', () => {
+it('[R-UX-044] P-46: the event text is the class, the exam, the room and the times, and nothing else', () => {
   const event = eventOf(slot);
   expect(event).toEqual({
     title: 'Proctoring: CS 160 Midterm 2',
@@ -66,7 +66,7 @@ it('P-46: the event text is the class, the exam, the room and the times, and not
   expect(ics.split('\r\n').every((l) => l.length <= 75)).toBe(true);
 });
 
-it('P-46: the Google and Outlook links carry the same few fields', () => {
+it('[R-UX-044] P-46: the Google and Outlook links carry the same few fields', () => {
   const event = eventOf(slot);
   const google = new URL(googleUrl(event));
   expect(google.origin).toBe('https://calendar.google.com');
@@ -74,21 +74,25 @@ it('P-46: the Google and Outlook links carry the same few fields', () => {
   expect(google.searchParams.get('dates')).toBe('20261217T180000Z/20261217T195000Z');
   expect(google.searchParams.get('location')).toBe('GMCS 333');
   const outlook = new URL(outlookUrl(event));
+  expect(outlook.origin).toBe('https://outlook.office.com');
   expect(outlook.searchParams.get('subject')).toBe('Proctoring: CS 160 Midterm 2');
+  expect(new URL(outlookUrl(event, 'live')).origin).toBe('https://outlook.live.com');
   expect([...google.searchParams.keys()].sort()).toEqual(['action', 'dates', 'location', 'text']);
 });
 
-it('P-46: the one-time-copy line is the approved sentence', () => {
+it('[R-UX-044] P-46: the one-time-copy line is the approved sentence', () => {
   expect(S.calendar.oneTime).toBe(
     'This is a one-time copy. Subscribe to your calendar feed to get changes automatically.',
   );
 });
 
-it('P-46: one-tap subscribe links for Google, Apple (webcal) and Outlook', () => {
+it('[R-UX-044] P-46: one-tap subscribe links for Google, Apple (webcal) and Outlook', () => {
   const feed = 'https://scheduler.example.invalid/ics/abc123';
   const links = subscribeLinks(feed);
   expect(links.apple).toBe('webcal://scheduler.example.invalid/ics/abc123');
   expect(decodeURIComponent(links.google.split('cid=')[1] ?? '')).toBe(links.apple);
   expect(decodeURIComponent(links.outlook.split('url=')[1]?.split('&')[0] ?? '')).toBe(feed);
+  expect(links.outlook.startsWith('https://outlook.office.com/')).toBe(true);
+  expect(links.outlookCom.startsWith('https://outlook.live.com/')).toBe(true);
   expect(subscribeLinks(links.apple).apple).toBe(links.apple);
 });

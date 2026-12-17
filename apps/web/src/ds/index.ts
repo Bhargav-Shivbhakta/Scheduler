@@ -2,11 +2,13 @@ import './boot';
 import '../../../../design-system/project/components/bundle.js';
 import '../../../../design-system/project/components/bundle.css';
 import './tokens.css';
-import './app.css';
+import './app-base.css';
+import './app-layout.css';
+import './app-small.css';
 
 const ds = window.Scheduler;
 
-// Layout comes from the design system and ds/app.css, which use only tokens and its classes:
+// Layout comes from the design system and ds/app-*.css, which use only tokens and its classes:
 // @rule R-UX-023
 // @rule R-UX-027
 // @rule R-UX-028

@@ -6,9 +6,11 @@ import { NavBar } from '../ds';
 import { SignIn } from '../auth/SignIn';
 import { themeFor, type AuthPort, type Mode } from '../auth/session';
 import { AppContext, useApp, type AppContextValue } from './ctx';
-import { mockPush, useDeviceRegistration, type PushPort } from './device';
+import { noPush, useDeviceRegistration, type PushPort } from './device';
 import { useHashPath } from './hooks';
 import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
+import { OrgProvider, type OrgConfig } from './org';
+import { DraftBanner } from './DraftBanner';
 import { Screen } from './routes';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
@@ -18,6 +20,8 @@ export interface AppDeps {
   readonly transport: Transport;
   readonly now?: () => number;
   readonly push?: PushPort;
+  /** The organization's own configuration, known before sign-in (T-57). */
+  readonly org: OrgConfig;
 }
 
 const MODE_KEY = 'scheduler.mode';
@@ -61,6 +65,9 @@ function PublicLegal({ path }: { readonly path: LegalPath }) {
           <LegalPage path={path} />
         </div>
       </main>
+      <footer className="app-footer">
+        <DraftBanner />
+      </footer>
     </>
   );
 }
@@ -72,7 +79,15 @@ function DeviceRegistration() {
   return null;
 }
 
-export function App({ auth, transport, now = Date.now, push = mockPush }: AppDeps) {
+export function App({ org, ...deps }: AppDeps) {
+  return (
+    <OrgProvider org={org}>
+      <AppInner {...deps} />
+    </OrgProvider>
+  );
+}
+
+function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDeps, 'org'>) {
   const guard = useSessionGuard(auth, now);
   const [mode, setMode] = useModePreference();
   const path = useHashPath();

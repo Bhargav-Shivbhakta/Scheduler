@@ -12,6 +12,7 @@ import { ChangeNote, Outcomes, SlotNote } from './slot-parts';
 import { useSlotActions, type SlotActions } from './slot-actions';
 import { placeOf } from './place';
 import { AddToCalendar } from './AddToCalendar';
+import { ContestSheet } from './ContestSheet';
 import { isClaimed } from './punch';
 import { PunchNote } from './PunchNote';
 
@@ -60,13 +61,45 @@ function dropActions({ slot, a }: RowProps): SlotCardAction[] {
   }
   if (slot.state === 'no_checkin') {
     const aria = fmt(S.slots.correctLabel, { title: slot.title });
-    return [{ label: S.slots.correct, ariaLabel: aria, onClick: () => void a.correct(slot) }];
+    return [
+      { label: S.slots.correct, ariaLabel: aria, onClick: () => a.setCorrecting(slot.slotPath) },
+    ];
   }
   return [];
 }
 
+/** The sheets that open inside a slot's card: calendar, correction, move choice and drop. */
+function Sheets({ slot, tz, late, a }: RowProps) {
+  const dropping = a.asking === slot.slotPath;
+  return (
+    <>
+      {a.adding === slot.slotPath ? (
+        <AddToCalendar slot={slot} onClose={() => a.setAdding(undefined)} />
+      ) : null}
+      {a.correcting === slot.slotPath ? (
+        <ContestSheet
+          title={slot.title}
+          busy={a.busy}
+          onSend={(reason) => void a.correct(slot, reason)}
+          onCancel={() => a.setCorrecting(undefined)}
+        />
+      ) : null}
+      {slot.state === 'moved' ? <MoveChoice slot={slot} tz={tz} onDone={a.notify} /> : null}
+      {dropping ? (
+        <DropPanel
+          title={slot.title}
+          late={late}
+          busy={a.busy}
+          onConfirm={() => void a.drop(slot)}
+          onCancel={a.keep}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function SlotRow(props: RowProps) {
-  const { slot, tz, late, a } = props;
+  const { slot, tz, a } = props;
   const dropping = a.asking === slot.slotPath;
   const badge = BADGE[slot.state];
   return (
@@ -83,19 +116,7 @@ function SlotRow(props: RowProps) {
       <ChangeNote slot={slot} tz={tz} />
       <SlotNote slot={slot} tz={tz} />
       {isClaimed(slot) ? <PunchNote slot={slot} tz={tz} /> : null}
-      {a.adding === slot.slotPath ? (
-        <AddToCalendar slot={slot} onClose={() => a.setAdding(undefined)} />
-      ) : null}
-      {slot.state === 'moved' ? <MoveChoice slot={slot} tz={tz} onDone={a.notify} /> : null}
-      {dropping ? (
-        <DropPanel
-          title={slot.title}
-          late={late}
-          busy={a.busy}
-          onConfirm={() => void a.drop(slot)}
-          onCancel={a.keep}
-        />
-      ) : null}
+      <Sheets {...props} />
     </SlotCard>
   );
 }

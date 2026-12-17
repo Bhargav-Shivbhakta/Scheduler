@@ -1,0 +1,39 @@
+/* App layout, part 3. Tokens only. */
+/* Small phones and the flip phone: long button words stay on one line by getting a little smaller. */
+@media (max-width: 340px) {
+  .sc-btn {
+    font-size: 12px;
+    padding-inline: var(--space-1);
+    letter-spacing: -0.01em;
+  }
+  .app-pad {
+    padding: var(--space-2);
+  }
+}
+.app-toast {
+  margin: 0;
+  min-height: 0;
+  color: var(--success);
+  font-weight: 600;
+}
+.app-sheet__title:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-sheet__body {
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+.app-draft {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-weight: 600;
+}
+.app-footer {
+  padding: var(--space-3) var(--space-4);
+}

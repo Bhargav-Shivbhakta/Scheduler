@@ -26,10 +26,14 @@ test('keeps digits only and at most 6', async ({ page }) => {
 test('a short code is explained with the count, and nothing is sent', async ({ page }) => {
   await openApp(page, '/checkin');
   await page.getByRole('button', { name: S.checkin.button }).click();
-  await expect(page.getByRole('alert')).toHaveText(S.checkin.none);
-  await page.getByLabel(S.checkin.field).fill('12345');
+  const field = page.getByLabel(S.checkin.field);
+  await expect(page.locator('.sc-error')).toHaveText(S.checkin.none);
+  // The error is read with the field: focus is on it and it is described by the error.
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAccessibleDescription(new RegExp(S.checkin.none));
+  await field.fill('12345');
   await page.getByRole('button', { name: S.checkin.button }).click();
-  await expect(page.getByRole('alert')).toHaveText('That code has 5 digits. Enter all 6.');
+  await expect(page.locator('.sc-error')).toHaveText('That code has 5 digits. Enter all 6.');
 });
 
 test('a wrong code says so and does not check in', async ({ page }) => {

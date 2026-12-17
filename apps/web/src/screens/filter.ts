@@ -20,6 +20,15 @@ export function readFilter(storage: Pick<Storage, 'getItem'> = window.localStora
   }
 }
 
+/** Forgets the remembered filter. Called whenever a session ends, so the next person starts clean. */
+export function clearFilter(storage: Pick<Storage, 'removeItem'> = window.localStorage): void {
+  try {
+    storage.removeItem(KEY);
+  } catch {
+    // Storage may be blocked; there is then nothing remembered to clear.
+  }
+}
+
 /** A remembered filter that no longer matches the worker's own units or classes falls back to All. */
 export function effectiveFilter(
   filter: Filter,
@@ -32,6 +41,7 @@ export function effectiveFilter(
   return unit === ALL ? { unit, course: ALL } : { unit, course };
 }
 
+// @rule R-UX-041
 export function applyFilter(exams: readonly OpenExam[], filter: Filter): OpenExam[] {
   return exams.filter(
     (e) =>

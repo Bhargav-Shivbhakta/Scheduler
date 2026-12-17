@@ -82,7 +82,7 @@ const APPROVED: readonly (readonly [string, string])[] = [
   ],
   [
     'signin.notice',
-    "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
+    "Scheduler is run by {operator} for {university}. To schedule exam proctoring, it collects your name and university email, your department roster role, the courses you are enrolled in that can clash with exams, the busy times you add, the exams you claim or drop, your check-ins, your confirmations that you are not enrolled in a course you proctor, the devices you turn on push notifications for, and your hours credit. Our servers' request logs record your IP address for security and are kept for up to 30 days. We do not sell or share your information and never use it for ads. Your hours and check-in records are education records under FERPA, controlled by {university}.",
   ],
   [
     'legal.ferpaText',
@@ -130,8 +130,8 @@ it.each(APPROVED)('uses the Legal-approved wording for %s', (path, text) => {
   expect(at(path)).toBe(text);
 });
 
-it('marks the privacy, FERPA and accessibility pages as drafts pending Legal', () => {
-  expect(S.legal.draft).toBe('draft pending Legal');
+it('T-57: the draft banner says the pages are not for real data', () => {
+  expect(S.legal.draftBanner).toBe('Draft — not for use with real data');
 });
 
 it('C-7: says a late drop affects nothing else, without naming any score or penalty', () => {

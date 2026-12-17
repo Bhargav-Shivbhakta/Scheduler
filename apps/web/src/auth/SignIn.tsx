@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Notice } from '../app/Notice';
 import { S } from '../copy';
 import { Button, NavBar } from '../ds';
-import { LegalLinks, noticeText } from '../screens/Legal';
+import { DraftBanner } from '../app/DraftBanner';
+import { LegalLinks, useLegalText } from '../screens/Legal';
 import { SignInOutcome } from './SignInOutcome';
 import { SignInError, type SignInFailure } from './session';
 
@@ -16,6 +17,7 @@ interface Props {
 const failureText = (f: SignInFailure): string => S.signin[f];
 
 export function SignIn({ onSignIn, notice, onSignOut }: Props) {
+  const legal = useLegalText();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<SignInFailure | undefined>(undefined);
   const start = () => {
@@ -44,7 +46,8 @@ export function SignIn({ onSignIn, notice, onSignOut }: Props) {
           <Button block onClick={start} disabled={busy}>
             {busy ? S.signin.working : S.signin.button}
           </Button>
-          <p className="app-muted">{noticeText()}</p>
+          <DraftBanner />
+          <p className="app-muted">{legal.notice}</p>
           <LegalLinks />
         </div>
       </main>

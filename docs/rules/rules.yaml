@@ -4019,3 +4019,107 @@
   verify_by: [e2e]
   severity: major
   status: specified
+- id: R-UX-040
+  rule: "The first claim for a course in a term asks \"Confirm you're not enrolled in <course> this semester\" and sends the confirmation with the claim; the server refuses a claim without it and keeps only the Yes for that course and term."
+  source: "decisions/README.md#product-decisions"
+  decision: P-42
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-041
+  rule: "Open exams can be filtered by department (All plus the worker's own units) and by class inside a department with the course colour; the last filter is remembered on the device as a department id and a course code only, and forgotten when the session ends."
+  source: "decisions/README.md#product-decisions"
+  decision: P-43
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-042
+  rule: "My hours shows the total across units plus each unit's part, only to the worker themself."
+  source: "decisions/README.md#product-decisions"
+  decision: P-43
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-043
+  rule: "A university account that is not on a roster and a non-university account each get one fixed sign-in outcome screen, the same response for every account, and neither says who is on any roster."
+  source: "decisions/README.md#product-decisions"
+  decision: P-44
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-044
+  rule: "Add to calendar offers Google, Apple, Outlook (Microsoft 365 first, Outlook.com second) and a .ics download; the event text holds only the class, the exam, the room and the times; the one-time-copy line is shown; the feed screen has one-tap subscribe."
+  source: "decisions/README.md#product-decisions"
+  decision: P-46
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-045
+  rule: "Check-in offers an in-app QR scanner and a 6-digit PIN input; denied permission, no code in 15 seconds or no support switches to the PIN input and focus moves to it; only checkin:v1:<eventId>:<code> for the current exam is read, a code for another exam is refused, and a camera that starts late is stopped."
+  source: "decisions/README.md#product-decisions"
+  decision: P-47
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-046
+  rule: "Every sheet moves focus to its title when it opens, announces it, keeps Tab inside, closes on Escape and returns focus to the control that opened it."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e, a11y]
+  severity: major
+  status: implemented
+- id: R-UX-047
+  rule: "A sheet's frame may be glass, but every form and all text inside it sits on a solid surface (amends T-47; R-UX-017 stands)."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e, a11y]
+  severity: major
+  status: implemented
+- id: R-UX-048
+  rule: "The punch note describes the shift for a timesheet comment (\"scheduled\" times, never minutes), never fills a time field, and the R13-1 helper line is shown beside every Copy button, on My slots and on My hours."
+  source: "decisions/README.md#product-decisions"
+  decision: T-52
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-049
+  rule: "A missing check-in is shown as \"No check-in recorded\"; \"Ask for a correction\" asks for one of Attendance's fixed reason codes (no free text, no accommodation or health option) and sends the check-in path and the code."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-050
+  rule: "My slots shows a \"Changed\" notice, with the new details and a link to the change notice, when an assigned exam's time or room changed."
+  source: "decisions/README.md#product-decisions"
+  decision: P-44
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-051
+  rule: "While the legal notices are drafts, a visible \"Draft — not for use with real data\" banner shows on the legal pages, above the sign-in notice and in the app footer; the university name in the notices comes from the organization's configuration."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-SEC-060
+  rule: "A production build of the web app contains no mock sign-in or mock device token, and a release is blocked while legal.draft is true, an operator detail is a placeholder or the university name is not configured."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented

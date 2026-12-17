@@ -1,5 +1,6 @@
 import { fmt, S } from '../copy';
-import { Button, GlassSurface } from '../ds';
+import { Sheet } from '../app/Sheet';
+import { Button } from '../ds';
 
 interface Props {
   readonly title: string;
@@ -13,14 +14,10 @@ interface Props {
 // @rule R-UX-009
 export function DropPanel({ title, late, busy, onConfirm, onCancel }: Props) {
   return (
-    <GlassSurface
-      strength="strong"
-      className="app-pad app-stack"
-      role="group"
-      aria-label={fmt(S.slots.confirmTitle, { title })}
-    >
-      <p className="sc-heading">{fmt(S.slots.confirmTitle, { title })}</p>
+    <Sheet title={fmt(S.slots.confirmTitle, { title })} onClose={onCancel}>
       <p className="app-text">{S.slots.confirmBody}</p>
+      {/* T-55: while P-30 is off a late drop changes no score, rank, claim order or eligibility, so the
+          sentence below says only what the spot does and that other claims are unaffected (Legal C-7). */}
       {late ? (
         <p className="app-text">
           <strong>{S.slots.late}</strong>
@@ -32,6 +29,6 @@ export function DropPanel({ title, late, busy, onConfirm, onCancel }: Props) {
       <Button variant="secondary" block onClick={onCancel}>
         {S.slots.cancel}
       </Button>
-    </GlassSurface>
+    </Sheet>
   );
 }

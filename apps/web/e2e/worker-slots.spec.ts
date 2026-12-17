@@ -7,7 +7,7 @@ const drop = (page: Page, title: string) =>
 test('[R-UX-009] a drop asks once, says what will happen, and then drops', async ({ page }) => {
   await openApp(page, '/slots');
   await drop(page, 'Midterm, CS 108').click();
-  const panel = page.getByRole('group', { name: 'Drop Midterm, CS 108?' });
+  const panel = page.getByRole('dialog', { name: 'Drop Midterm, CS 108?' });
   await expect(panel).toContainText(S.slots.confirmBody);
   await expect(panel.getByText(S.slots.late)).toHaveCount(0);
   await panel.getByRole('button', { name: S.slots.confirm }).click();
@@ -15,7 +15,7 @@ test('[R-UX-009] a drop asks once, says what will happen, and then drops', async
     page.getByRole('status').filter({ hasText: 'You dropped Midterm, CS 108.' }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Midterm, CS 108' })).toHaveCount(0);
-  await expect(page.getByRole('group')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('[R-UX-009] a drop inside 24 hours warns that it is recorded as a late drop before confirming', async ({
@@ -23,7 +23,7 @@ test('[R-UX-009] a drop inside 24 hours warns that it is recorded as a late drop
 }) => {
   await openApp(page, '/slots');
   await drop(page, 'Quiz, CS 107').click();
-  const panel = page.getByRole('group', { name: 'Drop Quiz, CS 107?' });
+  const panel = page.getByRole('dialog', { name: 'Drop Quiz, CS 107?' });
   await expect(panel.getByText(S.slots.late)).toBeVisible();
   await panel.getByRole('button', { name: S.slots.confirm }).click();
   await expect(
@@ -37,7 +37,7 @@ test('keeping the slot closes the confirmation and drops nothing', async ({ page
   await openApp(page, '/slots');
   await drop(page, 'Quiz, CS 107').click();
   await page.getByRole('button', { name: S.slots.cancel }).click();
-  await expect(page.getByRole('group')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Quiz, CS 107' })).toBeVisible();
 });
 
@@ -73,7 +73,7 @@ test('every refusal on a drop shows its sentence and keeps the slot', async ({ p
     await expect(page.getByRole('alert')).toContainText(
       S.errors[code as keyof typeof S.errors] as string,
     );
-    await expect(page.getByRole('heading', { name: 'Midterm, CS 108' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Midterm, CS 108', exact: true })).toBeVisible();
     await page.getByRole('button', { name: S.slots.cancel }).click();
   }
 });

@@ -4,12 +4,12 @@ import { openApp, S } from './helpers';
 const signedIn = (page: Page) =>
   expect(page.getByRole('heading', { level: 1, name: S.exams.title })).toBeVisible();
 
-test('P-44: an account on an active roster lands on its dashboard', async ({ page }) => {
+test('[R-UX-043] P-44: an account on an active roster lands on its dashboard', async ({ page }) => {
   await openApp(page, '/exams', 'mockAccount=isa@example.edu');
   await signedIn(page);
 });
 
-test('P-44: a university account that is not on a roster sees the not-registered screen', async ({
+test('[R-UX-043] P-44: a university account that is not on a roster sees the not-registered screen', async ({
   page,
 }) => {
   await page.goto('/?mockAccount=new.person@example.edu');
@@ -21,7 +21,7 @@ test('P-44: a university account that is not on a roster sees the not-registered
   await expect(page.getByRole('button', { name: S.signin.button })).toBeVisible();
 });
 
-test('P-44: two different unregistered accounts get exactly the same screen', async ({
+test('[R-UX-043] P-44: two different unregistered accounts get exactly the same screen', async ({
   browser,
 }) => {
   const texts: string[] = [];
@@ -37,7 +37,7 @@ test('P-44: two different unregistered accounts get exactly the same screen', as
   expect(texts[0]).toBe(texts[1]);
 });
 
-test('P-44: a personal account is told to use the official university account and can try again', async ({
+test('[R-UX-043] P-44: a personal account is told to use the official university account and can try again', async ({
   page,
 }) => {
   await page.goto('/?mockAccount=sam@gmail.example');
@@ -48,7 +48,7 @@ test('P-44: a personal account is told to use the official university account an
   await expect(page.getByRole('button', { name: S.signin.signOut })).toHaveCount(0);
 });
 
-test('P-44: My slots says Changed, with the new details and a link to the change notice', async ({
+test('[R-UX-050] P-44: My slots says Changed, with the new details and a link to the change notice', async ({
   page,
 }) => {
   await openApp(page, '/slots', 'mockScenario=changed');
