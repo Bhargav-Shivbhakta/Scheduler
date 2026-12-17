@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "public": "apps/web/dist",
+    "predeploy": [
+      "pnpm --filter @scheduler/web build:production",
+      "pnpm --filter @scheduler/web check:production -- --release"
+    ],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }]
+  }
+}

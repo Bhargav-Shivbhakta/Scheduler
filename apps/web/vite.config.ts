@@ -9,7 +9,11 @@ const icon = (src: string, sizes: string, purpose = 'any') => ({
   purpose,
 });
 
+// With VITE_API_MODE=http no mock code is bundled (see scripts/check-production.mjs).
+const mocks = process.env['VITE_API_MODE'] !== 'http';
+
 export default defineConfig({
+  define: { __MOCKS__: JSON.stringify(mocks) },
   plugins: [
     react(),
     VitePWA({

@@ -6,4 +6,4 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 pnpm check
 pnpm deploy:check-import-bucket --bucket "$IMPORT_BUCKET"
-firebase deploy --config platform/firebase/firebase.json
+firebase deploy --config platform/firebase/firebase.json --only firestore,storage,functions

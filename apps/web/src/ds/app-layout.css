@@ -1,0 +1,186 @@
+/* App layout, part 2. Tokens only. */
+.app-radio input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.app-radio input:focus-visible,
+.app-radio select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-pad {
+  padding: var(--space-4);
+}
+.app-linkbtn {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.app-url {
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: calc(14px * var(--sc-scale, 1));
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+select.sc-input {
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .app-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .app-sidebar {
+    display: block;
+  }
+  .app-main {
+    padding-bottom: var(--space-6);
+  }
+  .sc-tabbar {
+    display: none;
+  }
+}
+/* Foldables: content stays inside one segment and never crosses the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  .app-shell {
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+  .app-sidebar {
+    display: none;
+  }
+  .sc-tabbar {
+    display: flex;
+    right: auto;
+    width: env(viewport-segment-width 0 0);
+  }
+}
+@media (horizontal-viewport-segments: 3) {
+  .app-shell {
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0) env(
+        viewport-segment-width 2 0
+      );
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+  .app-sidebar {
+    display: none;
+  }
+  .sc-tabbar {
+    display: flex;
+    right: auto;
+    width: env(viewport-segment-width 0 0);
+  }
+}
+@media (vertical-viewport-segments: 2) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 320px) {
+  .app-tabs .app-link {
+    padding-inline: 0;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+.app-dd {
+  margin: 0;
+}
+.app-video {
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+.app-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-plain .app-link {
+  justify-content: flex-start;
+}
+.app-iconlabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-iconlabel > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-legal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.app-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app-filter[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.app-filter:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-filter[data-course='1'] {
+  --course: var(--course-1, var(--course-placeholder));
+}
+.app-filter[data-course='2'] {
+  --course: var(--course-2, var(--course-placeholder));
+}
+.app-filter[data-course='3'] {
+  --course: var(--course-3, var(--course-placeholder));
+}
+.app-filter[data-course='4'] {
+  --course: var(--course-4, var(--course-placeholder));
+}
+.app-filter[data-course='5'] {
+  --course: var(--course-5, var(--course-placeholder));
+}
+.app-filter[data-course='6'] {
+  --course: var(--course-6, var(--course-placeholder));
+}
+.app-filter[data-course='7'] {
+  --course: var(--course-7, var(--course-placeholder));
+}
+.app-filter[data-course='8'] {
+  --course: var(--course-8, var(--course-placeholder));
+}

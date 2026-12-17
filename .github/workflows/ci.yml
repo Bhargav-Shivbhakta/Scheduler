@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v*']
   schedule:
     - cron: '0 10 * * *'
 
@@ -131,6 +132,14 @@ jobs:
         with:
           name: reports-a11y
           path: reports/playwright.json
+
+  # Production build of apps/web (VITE_API_MODE=http): no mock sign-in or mock device token may be
+  # reachable. On a release tag it also fails while legal.draft is true, an operator detail is a
+  # placeholder or the university name is empty or a stand-in (T-57, T-65, R-SEC-060).
+  web-production:
+    uses: ./.github/workflows/web-production.yml
+    with:
+      release: ${{ startsWith(github.ref, 'refs/tags/v') }}
 
   # Production dependencies: high and critical advisories fail the build.
   audit:

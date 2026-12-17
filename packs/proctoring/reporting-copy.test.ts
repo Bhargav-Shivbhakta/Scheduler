@@ -24,7 +24,7 @@ const slot = {
 
 it('[R-RPT-008] is the spec example in the organization zone', () => {
   expect(punchNote(slot, 'America/Los_Angeles').note).toBe(
-    'Proctoring: CS 160 Midterm 2, Thu Dec 18 (scheduled 10:00\u201311:50)',
+    'Proctoring: CS 160 Midterm 2, Thu Dec 18 (scheduled 10:00\u201311:50 PST)',
   );
 });
 

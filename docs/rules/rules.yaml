@@ -3423,7 +3423,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-003
   rule: "Semester setup for an admin is 3 uploads plus one review screen."
   source: "plan-and-spec.md#design-rules"
@@ -3455,7 +3455,7 @@
   design: []
   verify_by: [unit, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-007
   rule: "ISA screens are mobile first; professor and admin screens use the same layouts, wider."
   source: "plan-and-spec.md#design-rules"
@@ -3479,7 +3479,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-010
   rule: "Destructive actions can be undone for 10 seconds where possible."
   source: "plan-and-spec.md#design-rules"
@@ -3487,7 +3487,7 @@
   design: []
   verify_by: [e2e]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-011
   rule: "Typed errors are shown to users as plain sentences, never raw codes."
   source: "system-design-pack.md#api-contracts"
@@ -3495,7 +3495,7 @@
   design: ["typed errors"]
   verify_by: [unit, e2e]
   severity: major
-  status: designed
+  status: implemented
 - id: R-UX-012
   rule: "The product has its own neutral brand (pine accent, warm neutrals) by default and supports one theme per university."
   source: "plan-and-spec.md#design-rules"
@@ -3503,7 +3503,7 @@
   design: []
   verify_by: [unit, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-013
   rule: "A university theme changes only brand-carrying tokens; status colours, type, spacing and radii never change."
   source: "plan-and-spec.md#design-rules"
@@ -3527,7 +3527,7 @@
   design: []
   verify_by: [manual]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-016
   rule: "Nobody types data the platform already knows, and no free-text entry is required for a claim, drop or check-in."
   source: "plan-and-spec.md#design-rules"
@@ -3535,7 +3535,7 @@
   design: []
   verify_by: [e2e]
   severity: minor
-  status: specified
+  status: implemented
 - id: R-UX-017
   rule: "Glass (backdrop blur) is never placed behind long text, forms, tables or the check-in code; those surfaces are solid."
   source: "plan-and-spec.md#design-rules"
@@ -3591,7 +3591,7 @@
   design: []
   verify_by: [a11y, e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-024
   rule: "Release 1 is a web app only: an installable PWA that works from the iPhone home screen and on Android."
   source: "decisions/README.md#product-decisions"
@@ -3599,7 +3599,7 @@
   design: []
   verify_by: [e2e, manual]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-025
   rule: "An optional Android APK is a Trusted Web Activity wrapper of the same web app, with no separate app code."
   source: "decisions/README.md#product-decisions"
@@ -3623,7 +3623,7 @@
   design: []
   verify_by: [e2e, a11y]
   severity: critical
-  status: specified
+  status: implemented
 - id: R-UX-028
   rule: "No text is clipped or overflows its container at any supported viewport."
   source: "decisions/README.md#product-decisions"
@@ -3631,7 +3631,7 @@
   design: []
   verify_by: [e2e, a11y]
   severity: critical
-  status: specified
+  status: implemented
 - id: R-UX-029
   rule: "The 240x320 flip-phone viewport is supported for every screen."
   source: "decisions/README.md#product-decisions"
@@ -3639,7 +3639,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-030
   rule: "Phone viewports from 320 to 430 CSS px wide are supported for every screen."
   source: "decisions/README.md#product-decisions"
@@ -3647,7 +3647,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-031
   rule: "Foldable devices are supported folded and unfolded."
   source: "decisions/README.md#product-decisions"
@@ -3703,7 +3703,7 @@
   design: []
   verify_by: [e2e]
   severity: major
-  status: specified
+  status: implemented
 - id: R-UX-038
   rule: "The check-in code never wraps and fits within a 240 px wide viewport."
   source: "decisions/README.md#product-decisions"
@@ -4408,6 +4408,118 @@
   verify_by: [e2e]
   severity: major
   status: specified
+- id: R-UX-040
+  rule: "The first claim for a course in a term asks \"Confirm you're not enrolled in <course> this semester\" and sends the confirmation with the claim; the server refuses a claim without it and keeps only the Yes for that course and term."
+  source: "decisions/README.md#product-decisions"
+  decision: P-42
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-041
+  rule: "Open exams can be filtered by department (All plus the worker's own units) and by class inside a department with the course colour; the last filter is remembered on the device as a department id and a course code only, and forgotten when the session ends."
+  source: "decisions/README.md#product-decisions"
+  decision: P-43
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-042
+  rule: "My hours shows the total across units plus each unit's part, only to the worker themself."
+  source: "decisions/README.md#product-decisions"
+  decision: P-43
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-043
+  rule: "A university account that is not on a roster and a non-university account each get one fixed sign-in outcome screen, the same response for every account, and neither says who is on any roster."
+  source: "decisions/README.md#product-decisions"
+  decision: P-44
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-044
+  rule: "Add to calendar offers Google, Apple, Outlook (Microsoft 365 first, Outlook.com second) and a .ics download; the event text holds only the class, the exam, the room and the times; the one-time-copy line is shown; the feed screen has one-tap subscribe."
+  source: "decisions/README.md#product-decisions"
+  decision: P-46
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-045
+  rule: "Check-in offers an in-app QR scanner and a 6-digit PIN input; denied permission, no code in 15 seconds or no support switches to the PIN input and focus moves to it; only checkin:v1:<eventId>:<code> for the current exam is read, a code for another exam is refused, and a camera that starts late is stopped."
+  source: "decisions/README.md#product-decisions"
+  decision: P-47
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-046
+  rule: "Every sheet moves focus to its title when it opens, announces it, keeps Tab inside, closes on Escape and returns focus to the control that opened it."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e, a11y]
+  severity: major
+  status: implemented
+- id: R-UX-047
+  rule: "A sheet's frame may be glass, but every form and all text inside it sits on a solid surface (amends T-47; R-UX-017 stands)."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e, a11y]
+  severity: major
+  status: implemented
+- id: R-UX-048
+  rule: "The punch note describes the shift for a timesheet comment (\"scheduled\" times, never minutes), never fills a time field, and the R13-1 helper line is shown beside every Copy button, on My slots and on My hours."
+  source: "decisions/README.md#product-decisions"
+  decision: T-52
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-049
+  rule: "A missing check-in is shown as \"No check-in recorded\"; \"Ask for a correction\" asks for one of Attendance's fixed reason codes (no free text, no accommodation or health option) and sends the check-in path and the code."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-050
+  rule: "My slots shows a \"Changed\" notice, with the new details and a link to the change notice, when an assigned exam's time or room changed."
+  source: "decisions/README.md#product-decisions"
+  decision: P-44
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-051
+  rule: "While the legal notices are drafts, a visible \"Draft — not for use with real data\" banner shows on the legal pages, above the sign-in notice and in the app footer; the university name in the notices comes from the organization's configuration."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-SEC-060
+  rule: "A production build of the web app contains no mock sign-in or mock device token, and a release is blocked while legal.draft is true, an operator detail is a placeholder or the university name is not configured."
+  source: "decisions/README.md#product-decisions"
+  decision: T-57
+  design: []
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-UX-052
+  rule: "Every time on every screen is shown in the organization's zone with its abbreviation (for example 10:00 AM PST); a device set to a zone that reads differently gets a second line with its own time; check-in and late checks use the device clock corrected against the server's; calendar files carry the organization's TZID."
+  source: "decisions/README.md#product-decisions"
+  decision: T-66
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
 - id: R-RPT-001
   rule: "A pay period splits at month end: a Monday–Sunday week crossing a month boundary yields two parts, each summarised and reported separately."
   source: "plan-and-spec.md#timesheets"

@@ -7,6 +7,7 @@ export interface Viewport {
   readonly height: number;
 }
 
+/** The design system's gallery, bp-xs (240) to bp-tv (3840). */
 export const VIEWPORTS: readonly Viewport[] = [
   { name: 'tiny 240x320', width: 240, height: 320 },
   { name: 'small phone 320x568', width: 320, height: 568 },
@@ -38,6 +39,7 @@ export async function findLayoutProblems(page: Page): Promise<string[]> {
       );
       if (!hasText) continue;
       const style = getComputedStyle(el);
+      if (style.position === 'absolute' && el.clientWidth <= 1) continue;
       const name = el.tagName.toLowerCase();
       if (clips(style.overflowX) && el.scrollWidth > el.clientWidth) {
         problems.push(`text clipped horizontally in <${name}>`);
@@ -50,10 +52,57 @@ export async function findLayoutProblems(page: Page): Promise<string[]> {
   });
 }
 
-export async function expectLayoutAndAxeClean(page: Page): Promise<void> {
-  expect(await findLayoutProblems(page)).toEqual([]);
+export async function axeViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
-  expect(results.violations).toEqual([]);
+  return results.violations.map(
+    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+  );
+}
+
+export async function expectLayoutAndAxeClean(page: Page): Promise<void> {
+  expect(await findLayoutProblems(page)).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+}
+
+/** Visible interactive elements smaller than the minimum touch target (CSS px). */
+export async function smallTargets(page: Page, min: number): Promise<string[]> {
+  return page.evaluate((limit) => {
+    const sel = 'a[href], button, select, input:not([type=checkbox]):not([type=radio]), label';
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+      if (el.closest('.app-skip') || (el.tagName === 'LABEL' && !el.querySelector('input')))
+        continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (r.width + 0.5 < limit || r.height + 0.5 < limit) {
+        out.push(
+          `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`,
+        );
+      }
+    }
+    return out;
+  }, min);
+}
+
+/** Tab, sidebar and button labels that break onto more than one line (they must stay on one). */
+export async function wrappedLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const sel = '.sc-tabbar .app-link__text, .app-sidebar .app-link__text, button.sc-btn';
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+      if (el.getBoundingClientRect().width === 0) continue;
+      const tops = new Set<number>();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        if ((n.textContent ?? '').trim() === '') continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of Array.from(range.getClientRects())) tops.add(Math.round(r.top / 4));
+      }
+      if (tops.size > 1) out.push(`"${(el.textContent ?? '').trim().slice(0, 40)}" wraps`);
+    }
+    return out;
+  });
 }

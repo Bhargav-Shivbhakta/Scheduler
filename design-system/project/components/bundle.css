@@ -148,3 +148,20 @@ body { margin: 0; min-width: 0; overflow-wrap: break-word; font-family: var(--fo
 .sc-truncate-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .sc-truncate-toggle[aria-expanded="true"] .sc-truncate { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .sc-card__meta--row { flex-wrap: wrap; }
+
+/* SlotCard: place line, course marker, action slot. Course colours are placeholders until the palette is approved. */
+.sc-card__place { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+.sc-card__place > .sc-icon { color: var(--ink); }
+.sc-card__map { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-touch); color: var(--accent-text); font-weight: 500; }
+.sc-card__map:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.sc-card--course { border-left: 4px solid var(--course, var(--course-placeholder)); }
+.sc-chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--ink); font-weight: 500; white-space: nowrap; }
+.sc-chip__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--course, var(--course-placeholder)); }
+.sc-card[data-course="1"] { --course: var(--course-1, var(--course-placeholder)); }
+.sc-card[data-course="2"] { --course: var(--course-2, var(--course-placeholder)); }
+.sc-card[data-course="3"] { --course: var(--course-3, var(--course-placeholder)); }
+.sc-card[data-course="4"] { --course: var(--course-4, var(--course-placeholder)); }
+.sc-card[data-course="5"] { --course: var(--course-5, var(--course-placeholder)); }
+.sc-card[data-course="6"] { --course: var(--course-6, var(--course-placeholder)); }
+.sc-card[data-course="7"] { --course: var(--course-7, var(--course-placeholder)); }
+.sc-card[data-course="8"] { --course: var(--course-8, var(--course-placeholder)); }

@@ -189,7 +189,7 @@ The browser calls HTTPS callable Cloud Functions only, protected by App Check. E
 | `events.create` | host of the offering | offeringPath, kind, startsAt, endsAt, locationIds\[\], inPerson, extraSlots | event (locked and open if short notice) |
 | `events.update` / `events.cancel` | host before lock; unit\_admin after | eventPath, patch or reason, version | event |
 | `slots.listOpen` | worker | range? | open slots with eligibility reason |
-| `slots.claim` | worker | slotPath, overCapReason? | assignment |
+| `slots.claim` | worker | eventPath (Booking `claimAny` picks the slot; `slotPath` only for the caller's own hold), overCapReason? | assignment (T-47) |
 | `slots.drop` | assignee | slotPath | slot, late flag |
 | `slots.hold` | worker with a pending survey | slotPath | holdUntil |
 | `busy.add` / `busy.remove` | worker (own) | interval or pattern / id | busy block |

@@ -17,6 +17,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
         day: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
+        timeZoneName: 'short',
       });
     } catch {
       throw invalidInput('The time zone is not valid.');
@@ -33,6 +34,8 @@ export interface LocalClock {
   readonly time: string;
   /** `Thu Dec 18`. */
   readonly short: string;
+  /** The zone's own abbreviation at that instant: `PST`, `PDT`. */
+  readonly zone: string;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -51,6 +54,7 @@ export function localClock(instant: number, timeZone: string): LocalClock {
     date: `${p.get('year')}-${pad(month)}-${pad(p.get('day') as string)}`,
     time: `${p.get('hour')}:${p.get('minute')}`,
     short: `${p.get('weekday')} ${p.get('month')} ${p.get('day')}`,
+    zone: p.get('timeZoneName') as string,
   };
 }
 

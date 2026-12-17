@@ -1,0 +1,63 @@
+/* App layout, part 3. Tokens only. */
+/* Small phones and the flip phone: long button words stay on one line by getting a little smaller. */
+@media (max-width: 340px) {
+  .sc-btn {
+    font-size: 12px;
+    padding-inline: var(--space-1);
+    letter-spacing: -0.01em;
+  }
+  .app-pad,
+  .app-sheet__body {
+    padding: var(--space-2);
+  }
+}
+.app-toast {
+  margin: 0;
+  min-height: 0;
+  color: var(--success);
+  font-weight: 600;
+}
+.app-sheet__title:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-sheet__body {
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+.app-draft {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-weight: 600;
+}
+.app-footer {
+  padding: var(--space-3) var(--space-4);
+}
+/* Sheets on phones (the 340px rule above already shrinks buttons further): less nested padding so a long button word stays on one line in any font. */
+@media (min-width: 341px) and (max-width: 420px) {
+  .app-sheet.app-pad,
+  .app-sheet__body {
+    padding: var(--space-2);
+  }
+  .app-sheet .sc-btn {
+    padding-inline: var(--space-2);
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+}
+/* The narrowest screens (240 px): the longest button word must still fit on one line. */
+@media (max-width: 260px) {
+  .sc-btn {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  .app-sheet.app-pad,
+  .app-sheet__body {
+    padding: var(--space-1);
+  }
+}
