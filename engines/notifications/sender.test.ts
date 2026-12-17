@@ -172,6 +172,6 @@ it('fails closed when the organization time zone is missing', async () => {
 
 it('keeps a template list with a recipient role for every kind', () => {
   for (const t of Object.values(TEMPLATES))
-    expect(['worker', 'host', 'unit_admin']).toContain(t.audience);
+    expect(['worker', 'host', 'unit_admin', 'org_admin']).toContain(t.audience);
   expect(EVENT_PATH).toContain('events');
 });

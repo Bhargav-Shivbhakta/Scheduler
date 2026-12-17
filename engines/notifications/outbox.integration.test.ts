@@ -122,7 +122,10 @@ it('[R-NOT-017] no message sent to anyone carries a name, an address or another 
   w.lines = ['Allocated: 10'];
   for (const kind of Object.keys(TEMPLATES) as TemplateKind[]) {
     const data = Object.fromEntries(
-      TEMPLATES[kind].fields.map((f) => [f, f === 'path' ? EVENT_PATH : 'u1']),
+      TEMPLATES[kind].fields.map((f) => [
+        f,
+        f === 'path' ? EVENT_PATH : f === 'outcome' ? 'present' : 'u1',
+      ]),
     );
     await queue(w, kind, { data });
   }

@@ -35,6 +35,8 @@ export interface OutboxDoc {
   readonly emailSnapshot?: string | null;
   /** Retention category, so the 30-day deletion finds it. */
   readonly category?: string;
+  /** The fan-out job that must finish queuing before this message may be sent (fairness, L10-3b). */
+  readonly gate?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

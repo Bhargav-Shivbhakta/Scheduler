@@ -98,7 +98,7 @@ const slotIds = (w: World, path: string) =>
 const setState = (w: World, path: string, id: string, state: string) =>
   w.store.seed(`${path}/slots/${id}`, { ...w.store.at(`${path}/slots/${id}`), state });
 
-it('[R-EXM-016] a completed change re-announces only the slots it created or freed, once, and none for a cancellation', async () => {
+it('[R-EXM-016] [R-NOT-036] a completed change re-announces only the slots it created or freed, once, and none for a cancellation', async () => {
   const w = makeWorld();
   const path = await locked(w);
   const [first, second] = slotIds(w, path) as [string, string];
@@ -119,7 +119,7 @@ it('[R-EXM-016] a completed change re-announces only the slots it created or fre
   expect(reopened(w)).toHaveLength(1);
 });
 
-it('[R-EXM-016] a change that frees nothing announces nothing, and a missing "open before" list announces every open slot', async () => {
+it('[R-EXM-016] [R-NOT-036] a change that frees nothing announces nothing, and a missing "open before" list announces every open slot', async () => {
   const w = makeWorld();
   const path = await locked(w);
   await change(w, path, shift);

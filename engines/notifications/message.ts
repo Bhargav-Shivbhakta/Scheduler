@@ -20,6 +20,8 @@ export interface MessageInput {
   readonly sendAfter?: string;
   /** University address on record when a notice to a former member is queued (L10-2). */
   readonly emailSnapshot?: string | null;
+  /** The fan-out job whose completion releases this message (all of one fan-out go together). */
+  readonly gate?: string | null;
 }
 
 export interface CleanMessage {
@@ -31,6 +33,7 @@ export interface CleanMessage {
   readonly startsAt: string | null;
   readonly sendAfter: string | null;
   readonly emailSnapshot: string | null;
+  readonly gate: string | null;
 }
 
 /** The deterministic outbox ID `{eventId}_{kind}_{recipientId}` (R-NOT-015). */
@@ -90,5 +93,6 @@ export function cleanMessage(input: unknown): CleanMessage {
     startsAt: isoOrNull(m['startsAt'], 'start time'),
     sendAfter: isoOrNull(m['sendAfter'], 'send time'),
     emailSnapshot: addressOrNull(m['emailSnapshot']),
+    gate: m['gate'] === undefined || m['gate'] === null ? null : requireId(m['gate'], 'job'),
   };
 }

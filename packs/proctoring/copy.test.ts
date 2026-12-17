@@ -27,3 +27,16 @@ it('[R-NOT-034] the removal notice reads exactly as Legal worded it (I9-2)', () 
   );
   expect(`${pushBody} ${subject}`).not.toMatch(/proctoring|ended/);
 });
+
+it('[R-NOT-034] with no shifts released the sentence says "None" in their place', () => {
+  const slots = {
+    unit: 'Computer Science',
+    term: 'Spring 2027',
+    date: 'Wed, Dec 16',
+    shifts: 'None',
+  };
+  const { text } = render({ doc: doc('removal_notice'), config, slots });
+  expect(text).toContain(
+    'Your proctoring access in Computer Science for Spring 2027 ended on Wed, Dec 16. Shifts released: None. If this is a mistake, contact your coordinator.',
+  );
+});

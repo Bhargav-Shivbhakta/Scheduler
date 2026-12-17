@@ -26,6 +26,8 @@ export interface JobDoc extends JobSpec {
   /** Failed runs in a row; at 3 the job is parked and an ops alert is raised (R-NOT-027). */
   readonly failures?: number;
   readonly parked?: boolean;
+  /** When the whole fan-out was queued; its competitive messages are sent only from then on. */
+  readonly releasedAt?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -101,12 +103,14 @@ async function runPage(d: FanOutDeps, orgId: string, id: string): Promise<boolea
       const sendAfter = race
         ? new Date(Date.parse(job.createdAt) - pick(SPREAD_MS)).toISOString()
         : undefined;
-      await enqueue(tx, orgId, { ...job, recipientId, sendAfter }, d);
+      await enqueue(tx, orgId, { ...job, recipientId, sendAfter, gate: race ? id : null }, d);
     }
     tx.set(path, {
       ...job,
       cursor: page.next,
       done: page.next === null,
+      // Set once the last page is queued: only then may any message of the fan-out be sent.
+      ...(page.next === null && race ? { releasedAt: d.now().toISOString() } : {}),
       failures: 0,
       updatedAt: d.now().toISOString(),
     });
@@ -129,6 +133,7 @@ async function recordFailure(d: FanOutDeps, orgId: string, id: string): Promise<
         failures,
         parked: park,
         done: park || job.done,
+        ...(park && job.releasedAt === undefined ? { releasedAt: d.now().toISOString() } : {}),
         updatedAt: d.now().toISOString(),
       });
       return park;

@@ -49,7 +49,13 @@ export async function appointAdmin(
   const at = deps.now().toISOString();
   const where = { orgId: ref.orgId, unitId: ref.unitId, personId: pid };
   const events = [
-    makeEvent(deps, 'membership.changed', { ...where, role: 'unit_admin', roles, active: true }),
+    makeEvent(deps, 'membership.changed', {
+      ...where,
+      role: 'unit_admin',
+      roles,
+      previousRoles: roles.filter((r) => r !== 'unit_admin'),
+      active: true,
+    }),
   ];
   const audit = [
     {

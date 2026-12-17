@@ -52,7 +52,7 @@ it('[R-NOT-021] still sends the removal notice and own released-shift notices to
   w.people.set('pw1', gone);
   const emailSnapshot = ADDRESS;
   await queue(w, 'removal_notice', {
-    data: { unitId: 'u1', endedOn: '2027-03-01', termId: 'current' },
+    data: { unitId: 'u1', endedOn: '2027-03-01', termId: 'current', source: 'sr1' },
     emailSnapshot,
   });
   await queue(w, 'shift_released', {
@@ -68,7 +68,7 @@ it('[R-NOT-021] sends nothing to a former member when no address was saved with 
   const w = new World();
   w.people.set('pw1', member({ member: false }));
   await queue(w, 'removal_notice', {
-    data: { unitId: 'u1', endedOn: '2027-03-01', termId: 'current' },
+    data: { unitId: 'u1', endedOn: '2027-03-01', termId: 'current', source: 'sr1' },
   });
   expect(await sendOnce(w)).toMatchObject({ due: 1, sent: 0 });
   expect(w.emails).toHaveLength(0);

@@ -26,7 +26,9 @@ type CoordinatorKind =
   | 'review_restore_skipped'
   | 'review_over_soft_limit'
   | 'review_kept_checked_in'
-  | 'contest_decide_by';
+  | 'contest_decide_by'
+  | 'contest_opened'
+  | 'contest_escalated';
 
 const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
   slots_open: 'Slots are open',
@@ -47,6 +49,14 @@ const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
   review_restore_skipped: ['You have an allocation item to review', 'Open Scheduler to review it.'],
   review_over_soft_limit: ['You have an allocation item to review', 'Open Scheduler to review it.'],
   review_kept_checked_in: ['You have a shift item to review', 'Open Scheduler to review it.'],
+  contest_opened: [
+    'A correction request needs a decision',
+    'A correction request was opened in your unit. Open Scheduler to review it before the due date.',
+  ],
+  contest_escalated: [
+    'A correction request is overdue',
+    'A correction request passed its decide-by time. Open Scheduler to follow up; nothing is decided automatically.',
+  ],
   contest_decide_by: [
     'A contest needs a decision',
     'A contest is waiting for a decision. Open Scheduler to decide by the due date.',
@@ -72,7 +82,23 @@ export const DEFAULT_COPY: Readonly<Record<string, string>> = {
     'No check-in was recorded for {what}. If you were there, ask your host to mark you present by {confirmBy}, or ask for a correction by {contestBy}. This is not a timesheet and does not replace any university process.',
   removal_notice:
     'Your access in {unit} for {term} ended on {date}. Shifts released: {shifts}. If this is a mistake, contact your coordinator.',
+  // The two outcomes of a correction request, as Legal worded them (L10-12): "upheld" must never
+  // be shown, because a worker reads it as "my request was upheld".
+  'contest_decided.present':
+    'Your correction request was decided: you are now recorded as present.',
+  'contest_decided.upheld':
+    'Your correction request was decided: the record stays as no check-in. This is not a timesheet and does not replace any university process.',
+  // Sent when the decide-by time passes; nothing is ever decided automatically. Wording to be
+  // confirmed by Legal (T-58).
+  contest_overdue:
+    'Your correction request has not been decided yet. The record is unchanged and nothing is decided automatically. This is not a timesheet and does not replace any university process.',
 };
+/** The kinds whose sentence has `{slots}` that the facts port fills. */
+export const SLOTTED: ReadonlySet<string> = new Set(['no_checkin_recorded', 'removal_notice']);
+
+/** The sentence key of a message: a decided contest has one sentence per outcome. */
+const copyKey = (doc: OutboxDoc): string =>
+  doc.kind === 'contest_decided' ? `contest_decided.${String(doc.data['outcome'])}` : doc.kind;
 /** Fixed lines some personal emails always carry, after any number lines. */
 const NOTES: Readonly<Partial<Record<string, string>>> = { weekly_summary: SUMMARY_NOTE };
 
@@ -87,15 +113,11 @@ export function fillCopy(copy: string, slots: Readonly<Record<string, string>>):
 
 /** The notice sentence of a kind that has one, or nothing. */
 function copyLine(i: RenderInput): readonly string[] {
-  const copy = i.config.copy?.[i.doc.kind] ?? DEFAULT_COPY[i.doc.kind];
+  const key = copyKey(i.doc);
+  const copy = i.config.copy?.[key] ?? DEFAULT_COPY[key];
+  if (copy === undefined && i.doc.kind === 'contest_decided')
+    throw recordInvalid('The correction outcome is not known.');
   return copy === undefined ? [] : [fillCopy(copy, i.slots ?? {})];
-}
-
-/** The outcome of a decided contest, from its fixed code. */
-function outcomeLine(doc: OutboxDoc): readonly string[] {
-  return doc.kind === 'contest_decided'
-    ? [`Outcome: ${String(doc.data['outcome']).replaceAll('_', ' ')}`]
-    : [];
 }
 
 const footer = (c: MailConfig): string =>
@@ -133,7 +155,7 @@ export function render(i: RenderInput): Rendered {
     [title, body] = staffingText(i.doc.kind as StaffingKind, i.staffing);
   } else if (cls === 'personal') {
     [title, body] = [PERSONAL_TITLE, PERSONAL_BODY];
-    const given = [...outcomeLine(i.doc), ...(i.lines ?? [])];
+    const given = [...(i.lines ?? [])];
     const note = NOTES[i.doc.kind];
     const lines = [...given, ...(note === undefined ? [] : [note]), ...copyLine(i)];
     details = lines.map((l) => `\n${l}`).join('');

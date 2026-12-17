@@ -4,8 +4,10 @@ import { SLOTS, CONFIG, FACTS } from './testing.ports.fakes';
 import { TEMPLATES, type TemplateKind } from './templates';
 import type { OutboxDoc } from './types';
 
-const doc = (kind: TemplateKind, data: object = { path: 'orgs/o/units/u/events/e1' }): OutboxDoc =>
-  ({ kind, data, channels: TEMPLATES[kind].channels }) as unknown as OutboxDoc;
+const doc = (
+  kind: TemplateKind,
+  data: object = { path: 'orgs/o/units/u/events/e1', outcome: 'present' },
+): OutboxDoc => ({ kind, data, channels: TEMPLATES[kind].channels }) as unknown as OutboxDoc;
 const kindsOf = (cls: string) =>
   (Object.keys(TEMPLATES) as TemplateKind[]).filter((k) => TEMPLATES[k].cls === cls);
 const LINES = ['Allocated: 10', 'Scheduled: 4'];

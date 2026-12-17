@@ -33,9 +33,7 @@ it('[R-NOT-023] tells the person when a host records their check-in, and not whe
 });
 
 const NO_SHOW = payloadOf('attendance.noShow');
-const CONTESTED = payloadOf('attendance.contested');
 const consume = (w: World, id: string) => consumeDomainEvent(deps(w), ORG, id);
-const queued = (w: World) => w.outbox().filter((m) => m.kind === 'contest_decide_by');
 
 it('[R-NOT-023] tells the person about a missing check-in with both deadlines', async () => {
   const w = new World();
@@ -49,31 +47,6 @@ it('[R-NOT-023] tells the person about a missing check-in with both deadlines', 
   });
 });
 
-it('[R-NOT-023] a contest schedules one decide-by reminder for the unit admins, a day before, without naming the worker', async () => {
-  const w = new World();
-  emit(w, 'attendance.contested', CONTESTED, 'c');
-  await consume(w, 'c');
-  expect(sent(w)).toEqual(['contest_decide_by>pa1']);
-  const [reminder] = queued(w);
-  expect(reminder?.sendAfter).toBe('2027-03-19T20:00:00.000Z');
-  expect(JSON.stringify(reminder)).not.toContain('pw1');
-  emit(w, 'attendance.contested', CONTESTED, 'c2');
-  await consume(w, 'c2');
-  expect(queued(w)).toHaveLength(1);
-});
-
-it('[R-NOT-023] a correction tells the person the outcome and withdraws the reminder', async () => {
-  const w = new World();
-  emit(w, 'attendance.contested', CONTESTED, 'c');
-  emit(w, 'attendance.corrected', payloadOf('attendance.corrected'), 'k');
-  await consume(w, 'c');
-  await consume(w, 'k');
-  expect(queued(w)[0]?.status).toBe('cancelled');
-  const decided = w.outbox().find((m) => m.kind === 'contest_decided');
-  expect(decided?.recipientId).toBe('pw1');
-  expect(decided?.data).toMatchObject({ outcome: 'present' });
-});
-
 it('[R-NOT-023] a malformed contest or re-offer is refused, not guessed', async () => {
   const w = new World();
   emit(w, 'attendance.contested', payloadOf('attendance.contested', { decideBy: 'soon' }), 'a');
@@ -83,7 +56,7 @@ it('[R-NOT-023] a malformed contest or re-offer is refused, not guessed', async 
   expect(w.store.at(`orgs/${ORG}/deadLetters/a`)).toBeDefined();
 });
 
-it('[R-NOT-023] re-offers every open slot of a change once, as one job per event version', async () => {
+it('[R-NOT-023] [R-NOT-036] re-offers every open slot of a change once, as one job per event version', async () => {
   const w = new World();
   emit(w, 'slot.reopened', payloadOf('slot.reopened', { path: `${EVENT_PATH}/slots/s1` }), 'a');
   emit(w, 'slot.reopened', payloadOf('slot.reopened', { path: `${EVENT_PATH}/slots/s2` }), 'b');
@@ -124,7 +97,11 @@ it('[R-NOT-023] every required notice, check-in notices included, refuses to be 
 });
 
 const personalDoc = (kind: string): OutboxDoc =>
-  ({ kind, recipientId: 'pw1', data: { path: SLOT_PATH } }) as unknown as OutboxDoc;
+  ({
+    kind,
+    recipientId: 'pw1',
+    data: { path: SLOT_PATH, outcome: 'present' },
+  }) as unknown as OutboxDoc;
 
 it('[R-NOT-020] every template has a content class, and personal push and subjects carry no content', () => {
   for (const [kind, t] of Object.entries(TEMPLATES)) {

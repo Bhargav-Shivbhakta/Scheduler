@@ -133,12 +133,15 @@ export interface JobIndex {
 }
 
 export type { AudiencePage, AudiencePort } from './ports-audience';
+export type { HoldPort, OutboxHold } from './ports-holds';
 
 export interface DirectoryPort {
   hostsOf(orgId: string, eventPath: string): Promise<readonly string[]>;
   adminsOf(orgId: string, unitId: string): Promise<readonly string[]>;
   /** Start of the event (ISO, UTC), or null when it is unknown. Drives the quiet-hours exceptions. */
   startOf(orgId: string, eventPath: string): Promise<string | null>;
+  /** The organization's active administrators, by ID only (at most 100; more fails closed). */
+  orgAdminsOf(orgId: string): Promise<readonly string[]>;
   /** The university address on record, whatever the person's status; null when there is none. */
   emailOf(orgId: string, pid: string): Promise<string | null>;
 }

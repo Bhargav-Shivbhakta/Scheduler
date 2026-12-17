@@ -108,17 +108,29 @@ async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string,
   };
 }
 
-/** The values of the removal sentence (Legal I9-2): unit, term, day. The shifts are in the app. */
+/** `Wed, Mar 12, 10:00 AM` for each shift start, in the organization's zone; "None" for no shifts. */
+function shiftDates(starts: unknown, zone: string): string {
+  const list = Array.isArray(starts) ? starts.map((t) => stamp(t, zone)) : [];
+  return list.length === 0 ? 'None' : list.join('; ');
+}
+
+/**
+ * The values of the removal sentence (Legal I9-2): unit, term, the day it ended and the shifts
+ * released. The day is the removal instant shown in the organization's zone (L10-11); the shifts
+ * come from Booking's `person.shiftsReleased` event, named by `source`.
+ */
 async function removalSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
   const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
   const term = await read(db, `orgs/${orgId}/terms/${String(data['termId'])}`);
+  const source = await read(db, `orgs/${orgId}/domainEvents/${String(data['source'])}`);
   const zone = await zoneOf(db, orgId);
   const { day } = whenOf(String(data['endedOn']), String(data['endedOn']), zone);
+  const payload = source?.['payload'] as { startsAt?: unknown } | undefined;
   return {
     unit: str(unit?.['name'], 'your unit'),
     term: str(term?.['name'], 'the current term'),
     date: day,
-    shifts: 'see your calendar in the app',
+    shifts: shiftDates(payload?.startsAt, zone),
   };
 }
 

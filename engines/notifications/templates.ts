@@ -6,7 +6,7 @@
  * subjects; `coordinator` text never names a worker and carries no minutes.
  */
 export type ContentClass = 'staffing' | 'personal' | 'coordinator';
-export type Audience = 'worker' | 'host' | 'unit_admin';
+export type Audience = 'worker' | 'host' | 'unit_admin' | 'org_admin';
 export const CHANNELS = ['push', 'email'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -78,7 +78,7 @@ export const TEMPLATES = {
   removal_notice: personal({
     required: true,
     allowInactive: true,
-    fields: ['unitId', 'endedOn', 'termId'],
+    fields: ['unitId', 'endedOn', 'termId', 'source'],
   }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
   checkin_by_host: personal({ required: true }),
@@ -88,6 +88,9 @@ export const TEMPLATES = {
   }),
   contest_decided: personal({ required: true, fields: ['path', 'outcome'] }),
   contest_decide_by: coordinator('unit_admin', { required: true, fields: ['unitId', 'path'] }),
+  contest_opened: coordinator('unit_admin', { required: true, fields: ['unitId', 'path'] }),
+  contest_escalated: coordinator('org_admin', { required: true, fields: ['unitId', 'path'] }),
+  contest_overdue: personal({ required: true, fields: ['path'] }),
   review_overcap: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_restore_skipped: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_over_soft_limit: coordinator('unit_admin', { required: true, fields: ['unitId'] }),

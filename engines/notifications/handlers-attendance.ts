@@ -1,26 +1,21 @@
-import { cancelQueued, enqueue } from './enqueue';
 import { removeAllDevices } from './devices';
 import { startFanOut } from './jobs';
-import { sha256Hex } from './hash';
+import { contested, corrected, withdraw } from './handlers-contest';
 import { personOf, text, toPerson, unitOf } from './handlers';
 import type { Handler, Scope } from './handlers';
 import { invalidInput } from './errors';
 import { feedPathOf, feedPointerPathOf, parseEventPath, requireId } from './paths';
-import { MAX_RECIPIENTS } from './types';
 
-const HOUR = 3_600_000;
-const REMINDER_LEAD = 24 * HOUR;
-
-/** The check-in record path: one contest has one record, so it keys the reminder. */
-const pathOf = (s: Scope): string => text(s.p['path']);
 /** The event path, which every attendance event carries beside the record path. */
 const eventOf = (s: Scope): string => text(s.p['eventPath']);
 
 /** Only a check-in a host recorded is told; the person's own check-in needs no message. */
-const checkedIn: Handler = (s) =>
-  s.p['method'] === 'host'
-    ? toPerson(s, 'checkin_by_host', { path: eventOf(s) }, eventOf(s))
-    : Promise.resolve();
+const checkedIn: Handler = async (s) => {
+  if (s.p['method'] !== 'host') return;
+  await toPerson(s, 'checkin_by_host', { path: eventOf(s) }, eventOf(s));
+  // A host's confirmation makes any open contest moot: its reminders and escalation go (L10-13).
+  await withdraw(s, unitOf(s, eventOf(s)));
+};
 
 /** No check-in recorded: the notice carries the two deadlines (host confirms, person contests). */
 const noShow: Handler = (s) =>
@@ -34,40 +29,6 @@ const noShow: Handler = (s) =>
     },
     eventOf(s),
   );
-
-/** One contest has one reminder ID, whatever its admins: the same ID is used to cancel it. */
-const contestKey = (s: Scope): string =>
-  `c_${sha256Hex(`${pathOf(s)}:${personOf(s)}`).slice(0, 24)}`;
-
-/** A contest was opened: remind the unit's admins a day before the decide-by time, once. */
-const contested: Handler = async (s) => {
-  const decideBy = Date.parse(text(s.p['decideBy']));
-  if (Number.isNaN(decideBy)) throw invalidInput('The decide-by time is not valid.');
-  const unitId = parseEventPath(text(s.p['eventPath'])).unitId;
-  const sendAfter = new Date(Math.max(s.d.now().getTime(), decideBy - REMINDER_LEAD));
-  const admins = await s.d.directory.adminsOf(s.orgId, unitId);
-  if (admins.length > MAX_RECIPIENTS) throw invalidInput('Too many recipients.');
-  for (const recipientId of new Set(admins)) {
-    const data = { unitId, path: parseEventPath(text(s.p['eventPath'])).path };
-    const at = sendAfter.toISOString();
-    const m = { eventId: contestKey(s), kind: 'contest_decide_by', recipientId, unitId, data };
-    await enqueue(s.tx, s.orgId, { ...m, startsAt: null, sendAfter: at }, s.d);
-  }
-};
-
-/** A correction decides the contest: the person hears the outcome and the reminder is withdrawn. */
-const corrected: Handler = async (s) => {
-  await toPerson(
-    s,
-    'contest_decided',
-    { path: eventOf(s), outcome: text(s.p['outcome']) },
-    eventOf(s),
-  );
-  const unitId = unitOf(s, eventOf(s));
-  const recipientIds = await s.d.directory.adminsOf(s.orgId, unitId);
-  const match = { eventId: contestKey(s), kinds: ['contest_decide_by'], recipientIds };
-  if (recipientIds.length > 0) await cancelQueued(s.tx, s.orgId, match, s.d);
-};
 
 /** A re-offer for every open slot of a completed change: one job per event and version. */
 const slotReopened: Handler = async (s) => {
@@ -85,6 +46,19 @@ const slotReopened: Handler = async (s) => {
   };
   await startFanOut(s.tx, s.orgId, job, s.d);
 };
+
+/**
+ * Booking announces the shifts it freed once a roster removal is done. The required removal notice
+ * (Legal I9-2) is sent from it, so it names the real term and shifts; no membership event sends it
+ * (a grant is never a removal, Legal L10-10). The shift times are read from this event at send time.
+ */
+const shiftsReleased: Handler = (s) =>
+  toPerson(s, 'removal_notice', {
+    unitId: unitOf(s),
+    endedOn: s.d.now().toISOString(),
+    termId: text(s.p['termId']),
+    source: s.eventId,
+  });
 
 /** A removed person's devices and calendar link go with them (Legal N10-7, L10-8). */
 const personRemoved: Handler = async (s) => {
@@ -109,4 +83,5 @@ export const ATTENDANCE_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.corrected': corrected,
   'slot.reopened': slotReopened,
   'person.removed': personRemoved,
+  'person.shiftsReleased': shiftsReleased,
 };

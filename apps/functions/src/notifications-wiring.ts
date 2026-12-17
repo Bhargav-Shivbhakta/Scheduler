@@ -14,6 +14,7 @@ import {
 } from '@scheduler/platform-firebase';
 import type { EmailProvider } from '@scheduler/platform-firebase';
 import type { MailConfig } from '@scheduler/engine-notifications';
+import { createHoldPort } from './notifications-holds';
 import type { NotificationsRuntime } from './notifications-handlers';
 import {
   createDirectoryPort,
@@ -78,6 +79,7 @@ export function realNotificationsRuntime(): NotificationsRuntime {
     jobs: createJobIndex(db),
     devices: createDeviceIndex(db),
     retention: createOutboxRetentionIndex(db),
+    holds: createHoldPort(db),
     recipients: createRecipientPort(db, () => new Date()),
     directory: createDirectoryPort(db),
     orgs: createOrgSource(db),

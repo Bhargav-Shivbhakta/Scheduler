@@ -49,14 +49,3 @@ it('[R-NOT-031] a roster removal re-offers the freed slot and tells the hosts', 
   expect(sent(w)).toEqual(['host_slot_reopened>ph1', 'shift_released>pw1']);
   expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toHaveLength(1);
 });
-
-it('[R-NOT-034] the removal notice carries the term of the event, or "current" when it names none or a bad one', async () => {
-  const w = new World();
-  const base = { personId: 'pw1', unitId: 'u1', active: false };
-  const terms: unknown[] = ['t1', undefined, 'bad term!'];
-  for (const [i, termId] of terms.entries())
-    emit(w, 'membership.changed', { ...base, termId }, `m${i}`);
-  for (const i of [0, 1, 2]) await consume(w, `m${i}`);
-  const used = w.outbox().map((m) => m.data['termId']);
-  expect(used).toEqual(expect.arrayContaining(['t1', 'current']));
-});

@@ -6,7 +6,15 @@ import { bookingCollectionOf, parsePersonPath, parseUnitPath } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
 import { releaseAssignment } from './release';
 import { withRetry } from './retry';
+import { announceShiftsReleased } from './shifts-released';
+import type { ShiftsNotice } from './shifts-released';
 import { nowMs } from './validate';
+
+/** A slot this call released: when it started and the term of its course. */
+interface Released {
+  readonly startsAt: number;
+  readonly termId: string;
+}
 
 export interface RemovalOutcome {
   readonly released: number;
@@ -26,11 +34,11 @@ async function futureSlots(scope: TxScope, orgId: string, pid: string, unitId: s
 }
 
 // @rule R-CLM-034, R-DRP-013
-async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promise<boolean> {
+async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promise<Released | null> {
   const env = await loadEnv(scope.tx, slotPath);
   const now = nowMs(scope.now);
   const mine = env.assignment.assigneeId === pid && env.slot.state === 'assigned';
-  if (!mine || now >= env.event.startsAt) return false;
+  if (!mine || now >= env.event.startsAt) return null;
   const person = await loadBooking(scope.tx, env, pid);
   const noticeMinutes = noticeOf(bookedOf(person, slotPath), now);
   const request = {
@@ -45,7 +53,7 @@ async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promis
     noticeMinutes,
   } as const;
   await releaseAssignment(scope, request);
-  return true;
+  return { startsAt: env.event.startsAt, termId: env.offering.termId };
 }
 
 /**
@@ -58,15 +66,19 @@ export async function releaseAllForPerson(
   personPath: string,
   unitPath: string,
   runtime: BookingRuntime,
+  notice?: ShiftsNotice,
 ): Promise<RemovalOutcome> {
   const { orgId, pid } = parsePersonPath(personPath);
   const unit = parseUnitPath(unitPath);
   if (unit.orgId !== orgId)
     throw invalidInput('The person and the unit are in different organizations.');
   const paths = await withRetry(runtime, (scope) => futureSlots(scope, orgId, pid, unit.unitId));
-  let released = 0;
+  const done: Released[] = [];
   for (const path of paths) {
-    if (await withRetry(runtime, (scope) => releaseOne(scope, path, pid))) released += 1;
+    const one = await withRetry(runtime, (scope) => releaseOne(scope, path, pid));
+    if (one !== null) done.push(one);
   }
-  return { released, skipped: paths.length - released };
+  if (notice !== undefined)
+    await announceShiftsReleased(runtime, orgId, pid, unit.unitId, done, notice);
+  return { released: done.length, skipped: paths.length - done.length };
 }

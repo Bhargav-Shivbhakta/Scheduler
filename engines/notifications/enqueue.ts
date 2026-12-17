@@ -44,6 +44,7 @@ export async function enqueue(
     status: 'queued',
     sendAfter: m.sendAfter ?? at,
     emailSnapshot: m.emailSnapshot,
+    gate: m.gate,
     category: NOTIFICATIONS_CATEGORY,
     leaseUntil: null,
     attempts: 0,

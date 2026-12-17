@@ -131,7 +131,15 @@ export async function grantRole(
     const where = { orgId: path.orgId, unitId: path.unitId, personId: pid };
     if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));
     if (roles !== null)
-      events.push(makeEvent(deps, 'membership.changed', { ...where, role, roles, active: true }));
+      events.push(
+        makeEvent(deps, 'membership.changed', {
+          ...where,
+          role,
+          roles,
+          previousRoles: roles.filter((r) => r !== role),
+          active: true,
+        }),
+      );
     if (isNew) added++;
     else if (roleChanged) changed++;
   }

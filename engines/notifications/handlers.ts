@@ -140,17 +140,6 @@ const keptCheckedIn: Handler = async (s) => {
   await toAdmins(s, 'review_kept_checked_in', ref.unitId, { path: text(s.p['path']) });
 };
 
-/** A person who lost the worker role is told, without a reason (Legal I9-2). */
-const membershipChanged: Handler = async (s) => {
-  const roles = s.p['roles'];
-  const gone = s.p['active'] === false || (Array.isArray(roles) && !roles.includes('worker'));
-  const endedOn = s.d.now().toISOString().slice(0, 10);
-  // The term the roster was for, when the event says; otherwise the notice says "the current term".
-  const term = s.p['termId'];
-  const termId = typeof term === 'string' && CODE.test(term) ? term : 'current';
-  if (gone) await toPerson(s, 'removal_notice', { unitId: unitOf(s), endedOn, termId });
-};
-
 const decided =
   (item: string): Handler =>
   async (s) => {
@@ -180,7 +169,6 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
   'ledger.restoreSkipped': review('review_restore_skipped'),
   'ledger.overSoftLimit': review('review_over_soft_limit'),
   'booking.changeKeptCheckedIn': keptCheckedIn,
-  'membership.changed': membershipChanged,
   'overcap.requested': review('review_overcap'),
   'overcap.approved': decided('approved'),
   'overcap.declined': decided('declined'),

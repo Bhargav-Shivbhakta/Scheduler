@@ -4027,6 +4027,22 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-NOT-035
+  rule: "A change notice goes only to the event's hosts and registered workers, a room-only change included; nobody else is told."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-58
+  design: ["engines/notifications", "engines/booking"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-NOT-036
+  rule: "A re-offer is sent only for slots a change created or freed, only to eligible workers, and only after the change has completed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-58
+  design: ["engines/notifications", "engines/calendar"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-ALR-011
   rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"

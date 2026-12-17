@@ -41,7 +41,8 @@ export function createRecipientPort(db: Firestore, now: () => Date): RecipientPo
   return {
     async resolve(orgId, pid, role, unitId): Promise<Recipient> {
       const person = await db.doc(`orgs/${orgId}/people/${pid}`).get();
-      const data = person.data() as { status?: string; emailLower?: string } | undefined;
+      const data = person.data() as
+        { status?: string; emailLower?: string; orgAdmin?: boolean } | undefined;
       const active = person.exists && data?.status === 'active';
       const email =
         typeof data?.emailLower === 'string' && data.emailLower !== '' ? data.emailLower : null;
@@ -58,7 +59,11 @@ export function createRecipientPort(db: Firestore, now: () => Date): RecipientPo
           ? [token]
           : [];
       });
-      return { member: await holdsRole(db, orgId, pid, role, unitId), email, pushTokens };
+      const member =
+        role === 'org_admin'
+          ? data?.orgAdmin === true
+          : await holdsRole(db, orgId, pid, role, unitId);
+      return { member, email, pushTokens };
     },
   };
 }
@@ -78,6 +83,15 @@ export function createDirectoryPort(db: Firestore): DirectoryPort {
         .limit(MAX_PEOPLE + 1)
         .get();
       return snap.docs.filter((d) => (d.data() as MemberData).active === true).map((d) => d.id);
+    },
+    async orgAdminsOf(orgId) {
+      const snap = await db
+        .collection(`orgs/${orgId}/people`)
+        .where('orgAdmin', '==', true)
+        .limit(MAX_PEOPLE + 1)
+        .get();
+      const active = snap.docs.filter((d) => (d.data() as { status?: string }).status === 'active');
+      return active.map((d) => d.id);
     },
     async emailOf(orgId, pid) {
       const person = await db.doc(`orgs/${orgId}/people/${pid}`).get();

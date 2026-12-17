@@ -91,7 +91,7 @@ it('[R-NOT-023] a person who switched everything off still gets every required c
   expect(w.emails.every((e) => e.to === 'worker.one@university.test')).toBe(true);
 });
 
-it('[R-NOT-023] a change tells the hosts and the assigned workers only, required, with no name or hours in the preview', async () => {
+it('[R-NOT-023] [R-NOT-035] a change tells the hosts and the assigned workers only, required, with no name or hours in the preview', async () => {
   const w = worker();
   const at = { path: SLOT_PATH, unitId: 'u1' };
   emit(w, 'event.changed', { path: EVENT_PATH }, 'a');

@@ -30,6 +30,7 @@ import type {
   OrgSource,
   OutboxIndex,
   OutboxRetentionIndex,
+  HoldPort,
   PrefsInput,
   PushPort,
   RateLimitPort,
@@ -59,6 +60,7 @@ export interface NotificationsRuntime extends Clock {
   readonly jobs: JobIndex;
   readonly devices: DeviceIndex;
   readonly retention: OutboxRetentionIndex;
+  readonly holds: HoldPort;
   readonly recipients: RecipientPort;
   readonly facts: FactsPort;
   readonly audience: AudiencePort;
@@ -116,7 +118,7 @@ export async function deviceCleanupJob(rt: NotificationsRuntime) {
   const devices = await runDeviceCleanup({ ...rt, run: rt.run, devices: rt.devices });
   rt.log('device cleanup', { removed: devices });
   // The finished messages and the addresses saved on them go 30 days after their last change.
-  const outbox = await runOutboxCleanup({ ...rt, outbox: rt.retention });
+  const outbox = await runOutboxCleanup({ ...rt, outbox: rt.retention, holds: rt.holds });
   rt.log('outbox cleanup', { removed: outbox });
   return { devices, outbox };
 }

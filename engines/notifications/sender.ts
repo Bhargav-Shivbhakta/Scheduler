@@ -1,8 +1,9 @@
 import { pushAll } from './sender-push';
+import { gateWait } from './sender-gate';
 import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
-import { DEFAULT_COPY, render, type Rendered } from './render';
+import { SLOTTED, render, type Rendered } from './render';
 import { profilePathOf } from './paths';
 import { readOrgQuiet, readPrefs } from './prefs';
 import { recordInvalid } from './errors';
@@ -93,7 +94,7 @@ async function load(d: SenderDeps, ref: MessageRef, doc: OutboxDoc, wantsEmail: 
       ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : [];
   const slots =
-    cls === 'personal' && wantsEmail && DEFAULT_COPY[doc.kind] !== undefined
+    cls === 'personal' && wantsEmail && SLOTTED.has(doc.kind)
       ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : undefined;
   return { staffing, lines, slots };
@@ -131,6 +132,8 @@ async function deliver(
 
 /** One attempt on a leased message. Any throw becomes a retry; nothing is logged but the kind. */
 async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Outcome> {
+  const gate = await gateWait(d, ref.orgId, doc);
+  if (gate !== null) return { kind: 'wait', delivered: [], skipped: [], until: gate };
   const { recipient, plan } = await contextFor(d, ref, doc);
   const suppress: Outcome = { kind: 'done', delivered: [], skipped: pending(doc) };
   if (!recipient.member && !TEMPLATES[doc.kind].allowInactive) return suppress;
@@ -180,8 +183,7 @@ export async function runSender(d: SenderDeps): Promise<SenderSummary> {
   const count = { sent: 0, suppressed: 0, failed: 0, queued: 0, skipped: 0 };
   for (let i = 0; i < due.length; i += CONCURRENCY) {
     const part = due.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(part.map((ref) => processGuarded(d, ref)));
-    for (const r of results) count[r] += 1;
+    for (const r of await Promise.all(part.map((ref) => processGuarded(d, ref)))) count[r] += 1;
   }
   return { due: due.length, ...count, retried: count.queued };
 }

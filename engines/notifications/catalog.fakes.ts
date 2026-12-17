@@ -3,7 +3,7 @@ import { EVENT_PATH, ORG, SLOT_PATH } from './testing.ports.fakes';
 
 export const CHECKIN_PATH = `orgs/${ORG}/units/u1/checkins/e1_pw1`;
 
-const SAMPLE: Readonly<Record<string, string | number>> = {
+const SAMPLE: Readonly<Record<string, unknown>> = {
   path: CHECKIN_PATH,
   eventPath: EVENT_PATH,
   personId: 'pw1',
@@ -15,6 +15,15 @@ const SAMPLE: Readonly<Record<string, string | number>> = {
   unitId: 'u1',
   version: 3,
   minutes: 60,
+  termId: 't1',
+  orgPath: `orgs/${ORG}`,
+  startsAt: ['2027-03-12T18:00:00.000Z'],
+  active: true,
+  roles: ['worker'],
+  previousRoles: [],
+  orgId: ORG,
+  reason: 'roster_removal',
+  state: 'open',
   noticeMinutes: 5000,
 };
 

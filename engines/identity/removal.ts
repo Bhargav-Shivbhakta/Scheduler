@@ -66,7 +66,14 @@ export async function releaseOnRemoval(
   }
   const personRemoved = await closeMembership(ctx, { orgId, unitId, pid }, current, person, deps);
   const payload = { orgId, unitId, personId: pid };
-  const events = [makeEvent(deps, 'membership.changed', { ...payload, roles: [], active: false })];
+  const events = [
+    makeEvent(deps, 'membership.changed', {
+      ...payload,
+      roles: [],
+      previousRoles: current.roles,
+      active: false,
+    }),
+  ];
   if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
   const at = deps.now().toISOString();
   const audit = [

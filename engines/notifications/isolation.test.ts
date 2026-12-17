@@ -8,6 +8,8 @@ import { devicePathOf } from './paths';
 import { member, ORG, SLOT_PATH, TOKEN, World } from './testing.ports.fakes';
 import type { SenderDeps } from './sender';
 
+const NO_HOLDS = { holdsOf: () => Promise.resolve([]) };
+
 /** A runner whose transactions fail whenever they read a path that contains `poison`. */
 const poisoned = (w: World, poison: string): SenderDeps => ({
   ...w.sender(),
@@ -71,7 +73,7 @@ it('[R-NOT-028] deletes finished messages 30 days after their last change, and o
     id: p.slice(`orgs/${ORG}/outbox/`.length),
   }));
   const outbox = { listExpired: () => Promise.resolve(refs) };
-  const run = { run: w.run, outbox, now: w.now, log: w.log };
+  const run = { run: w.run, outbox, holds: NO_HOLDS, now: w.now, log: w.log };
   expect(await runOutboxCleanup(run)).toBe(1);
   expect(w.store.at(old)).toBeUndefined();
   expect(w.store.at(fresh)).toBeDefined();
@@ -94,10 +96,14 @@ it('[R-NOT-028] pages through every expired message and survives one that cannot
         .map((p) => ({ orgId: ORG, id: p.split('/')[3] as string })),
     );
   const outbox = { listExpired: async (_c: string, n: number) => (await listed()).slice(0, n) };
-  expect(await runOutboxCleanup({ run: w.run, outbox, now: w.now, log: w.log })).toBe(501);
+  expect(
+    await runOutboxCleanup({ run: w.run, outbox, holds: NO_HOLDS, now: w.now, log: w.log }),
+  ).toBe(501);
   const failing = { listExpired: () => Promise.resolve([{ orgId: ORG, id: 'x' }]) };
   const run = () => Promise.reject(new Error('down'));
-  expect(await runOutboxCleanup({ run, outbox: failing, now: w.now, log: w.log })).toBe(0);
+  expect(
+    await runOutboxCleanup({ run, outbox: failing, holds: NO_HOLDS, now: w.now, log: w.log }),
+  ).toBe(0);
   expect(w.logs.some(([m]) => m.includes('outbox message could not be swept'))).toBe(true);
 });
 
@@ -138,4 +144,41 @@ it('[R-NOT-031] a cancelled event reopens nothing and tells no host that a slot 
   expect(await consumeDomainEvent(d, ORG, 'a')).toBe('applied');
   expect(w.outbox().map((m) => m.kind)).toEqual(['shift_released']);
   expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toEqual([]);
+});
+
+const seedOld = (w: World, id: string, recipientId: string) =>
+  w.store.seed(`orgs/${ORG}/outbox/${id}`, {
+    status: 'sent',
+    recipientId,
+    updatedAt: '2000-01-01T00:00:00.000Z',
+  });
+
+it("[R-NOT-028] a message under a legal hold is not swept, and a hold on one person keeps only that person's messages", async () => {
+  const w = new World();
+  seedOld(w, 'a', 'p1');
+  seedOld(w, 'b', 'p2');
+  const refs = ['a', 'b'].map((id) => ({ orgId: ORG, id }));
+  const outbox = { listExpired: () => Promise.resolve(refs) };
+  const holds = { holdsOf: () => Promise.resolve([{ subjectId: 'p1' }]) };
+  expect(await runOutboxCleanup({ run: w.run, outbox, holds, now: w.now, log: w.log })).toBe(1);
+  expect(w.store.at(`orgs/${ORG}/outbox/a`)).toBeDefined();
+  expect(w.store.at(`orgs/${ORG}/outbox/b`)).toBeUndefined();
+  const all = { holdsOf: () => Promise.resolve([{ category: 'notifications' }]) };
+  expect(await runOutboxCleanup({ run: w.run, outbox, holds: all, now: w.now, log: w.log })).toBe(
+    0,
+  );
+  const other = { holdsOf: () => Promise.resolve([{ category: 'attendance', subjectId: 'p1' }]) };
+  expect(await runOutboxCleanup({ run: w.run, outbox, holds: other, now: w.now, log: w.log })).toBe(
+    1,
+  ); // a hold on another category does not hold it
+  expect(w.store.at(`orgs/${ORG}/outbox/a`)).toBeUndefined();
+});
+
+it('[R-NOT-028] when the holds cannot be read nothing of that organization is swept', async () => {
+  const w = new World();
+  seedOld(w, 'a', 'p1');
+  const outbox = { listExpired: () => Promise.resolve([{ orgId: ORG, id: 'a' }]) };
+  const holds = { holdsOf: () => Promise.reject(new Error('down')) };
+  expect(await runOutboxCleanup({ run: w.run, outbox, holds, now: w.now, log: w.log })).toBe(0);
+  expect(w.store.at(`orgs/${ORG}/outbox/a`)).toBeDefined();
 });

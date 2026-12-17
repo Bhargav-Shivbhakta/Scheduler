@@ -1,0 +1,46 @@
+import { emit } from '../audit';
+import { allowBookingField } from './trail';
+import type { BookingRuntime } from './ports';
+import { withRetry } from './retry';
+import { iso } from './validate';
+
+/**
+ * What the caller (the consumer of the removal event) gives so the removed person can be told
+ * which shifts went: the domain event's ID (so a repeat writes nothing twice) and the term of the
+ * membership that was closed, used when no slot was released.
+ */
+export interface ShiftsNotice {
+  readonly eventKey: string;
+  readonly closedTermId: string;
+}
+
+interface Released {
+  readonly startsAt: number;
+  readonly termId: string;
+}
+
+/**
+ * Once every release of a roster removal is done, writes `person.shiftsReleased`: the person, the
+ * unit, the term and the start times of the shifts freed (empty when there were none). Notifications
+ * sends the required removal notice from it (Legal I9-2, L10-15). One event per removal event.
+ */
+// @rule R-NOT-034
+export async function announceShiftsReleased(
+  runtime: BookingRuntime,
+  orgId: string,
+  pid: string,
+  unitId: string,
+  released: readonly Released[],
+  notice: ShiftsNotice,
+): Promise<void> {
+  const termId = released[0]?.termId ?? notice.closedTermId;
+  const startsAt = released.map((r) => iso(r.startsAt)).sort();
+  const id = `shiftsReleased_${notice.eventKey}`;
+  await withRetry(runtime, async (scope) => {
+    const path = `orgs/${orgId}/domainEvents/${id}`;
+    if ((await scope.auditTx.get(path)) !== undefined) return;
+    const deps = { newId: scope.newId, now: scope.now, allowField: allowBookingField };
+    const payload = { orgPath: `orgs/${orgId}`, personId: pid, unitId, termId, startsAt };
+    await emit(scope.auditTx, orgId, { type: 'person.shiftsReleased', payload }, deps, id);
+  });
+}

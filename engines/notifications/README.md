@@ -101,3 +101,12 @@ the person's own worker assignments only (a host's own events are not in it yet)
 - **Cancellations (R-NOT-031):** `slot.unassigned` with `event_cancelled` tells the worker only.
 - **Known limits:** the feed rate limiter is per instance; `slot.reopened` over-announces slots that were already open; R-NOT-024 stays `designed` until the go-live path rewrite.
 
+
+## Round 4 (decision T-58)
+
+- **Removal notice (R-NOT-034):** sent only from `person.shiftsReleased` (Booking emits it once per removal). `membership.changed` sends nothing; Booking decides a real loss from `previousRoles`. The pack supplies the exact sentence; the shifts are listed or "None".
+- **Fairness gate (R-NOT-026):** competitive fan-out messages carry `gate` (the job ID). The sender re-queues them (+30 s, no attempt counted) until the job has `releasedAt`, set when the last page is queued or the job is parked.
+- **Contest notices (R-NOT-023):** `contest_opened` (unit admins), reminders at 3 days and 1 day, `contest_escalated` (organization admins) and `contest_overdue` (worker) at decide-by; all withdrawn on a decision or a host confirmation. Nothing is decided automatically.
+- **Legal holds (R-NOT-028):** the outbox sweep skips held messages (`HoldPort`); unreadable holds skip the organization.
+- **Change and re-offer scope (R-NOT-035, R-NOT-036)** are tested here and in Booking and Calendar.
+- **Go-live, not done:** shift day and time in the `shift_released` email to a former member; failed-message alert for required kinds; Legal to confirm the `contest_overdue` wording and the `legalHolds` path.

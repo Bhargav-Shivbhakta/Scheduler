@@ -112,6 +112,7 @@ export async function completeChange(
  * gets a `slot.reopened` event, so Notifications can re-offer it (P-44). The ID is fixed per
  * slot and version, so a retry writes nothing twice.
  */
+// @rule R-NOT-036
 async function announceOpenSlots(
   deps: CompleteDeps,
   eventPath: string,

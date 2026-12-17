@@ -105,7 +105,7 @@ describe('applyEventChange: odd records (1/2)', () => {
     return { w, version: event.version, id: domainEventId(w.store, 'event.changed') };
   }
 
-  it('[R-EXM-018] tells each assignee of a room-only change with slot.moved (P-44), and moves no hours', async () => {
+  it('[R-EXM-018] [R-NOT-035] tells each assignee of a room-only change with slot.moved (P-44), and moves no hours', async () => {
     const w = await held(2);
     w.store.seed('orgs/o1/locations/r2', { name: 'r2' });
     const { event } = await calendar(w, (d) =>

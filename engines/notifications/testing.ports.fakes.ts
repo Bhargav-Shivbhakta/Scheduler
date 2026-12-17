@@ -77,6 +77,7 @@ export class World {
   slots: Record<string, string> = { ...SLOTS };
   hosts: string[] = ['ph1'];
   admins: string[] = ['pa1'];
+  orgAdmins: string[] = ['po1'];
   startsAt: string | null = new Date(START).toISOString();
   workers: string[] = ['pw1', 'pw2', 'pw3'];
   candidates: AlertCandidate[] = [];
@@ -123,6 +124,7 @@ export class World {
     hostsOf: () => Promise.resolve(this.hosts),
     adminsOf: () => Promise.resolve(this.admins),
     startOf: () => Promise.resolve(this.startsAt),
+    orgAdminsOf: () => Promise.resolve(this.orgAdmins),
     emailOf: (_o, pid) => Promise.resolve(this.people.get(pid)?.email ?? null),
   };
   readonly audience: AudiencePort = {

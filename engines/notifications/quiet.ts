@@ -66,7 +66,7 @@ const within = (startsAt: Date | null, now: Date, ms: number): boolean =>
   startsAt !== null && startsAt.getTime() - now.getTime() <= ms;
 
 /**
- * When a push must wait until, or null to send now. Email is never held (Legal N10-3).
+ * When a push must wait until, or null to send now. Email follows `delivery.ts` (R-NOT-022).
  * - Competitive alerts: the organization's window, the same for everyone, personal hours
  *   ignored; released together at its end unless the shift starts within 24 hours.
  * - Required notices: personal hours, only while the shift is more than 12 hours away.

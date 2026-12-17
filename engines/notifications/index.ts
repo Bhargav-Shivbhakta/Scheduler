@@ -74,4 +74,6 @@ export type {
   RecipientPort,
   StaffingFacts,
   TxRunner,
+  HoldPort,
+  OutboxHold,
 } from './ports';

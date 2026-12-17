@@ -150,17 +150,35 @@ it('[R-NOT-023] fills the missing check-in and removal sentences from the event,
     confirmBy: 'Thu, Mar 11, 11:00 AM',
     contestBy: 'Wed, Mar 31, 11:00 AM',
   });
-  const gone = { unitId: 'u1', termId: 't1', endedOn: iso(START) };
+  db.seed(`orgs/${ORG}/domainEvents/sr1`, {
+    type: 'person.shiftsReleased',
+    payload: { startsAt: [iso(START), iso(START + 24 * HOUR)] },
+  });
+  const gone = { unitId: 'u1', termId: 't1', endedOn: iso(START), source: 'sr1' };
   expect(await facts.slots(ORG, 'removal_notice', gone, 'w1')).toEqual({
     unit: 'Computer Science',
     term: 'Spring 2027',
     date: 'Wed, Mar 10',
-    shifts: 'see your calendar in the app',
+    shifts: 'Wed, Mar 10, 10:00 AM; Thu, Mar 11, 10:00 AM',
   });
-  const plain = { unitId: 'u9', termId: 'current', endedOn: iso(START) };
+  const plain = { unitId: 'u9', termId: 'current', endedOn: iso(START), source: 'none' };
   expect(await facts.slots(ORG, 'removal_notice', plain, 'w1')).toMatchObject({
     unit: 'your unit',
     term: 'the current term',
+    shifts: 'None',
+  });
+});
+
+it('[R-NOT-034] formats the removal date in the organization time zone: 10:00 Pacific on Dec 16 is that day, not the day before (L10-11)', async () => {
+  const facts = createFactsPort(fresh().asFirestore());
+  const dec16 = {
+    unitId: 'u1',
+    termId: 'current',
+    endedOn: '2026-12-16T18:00:00.000Z',
+    source: 'x',
+  };
+  expect(await facts.slots(ORG, 'removal_notice', dec16, 'w1')).toMatchObject({
+    date: 'Wed, Dec 16',
   });
 });
 
@@ -173,6 +191,6 @@ it('[R-NOT-023] refuses a notice sentence it cannot fill: bad time, other organi
   await expect(facts.slots(ORG, 'no_checkin_recorded', elsewhere, 'w1')).rejects.toThrow('event');
   await expect(facts.slots(ORG, 'shift_changed', {}, 'w1')).rejects.toThrow('kind');
   db.seed(`orgs/${ORG}/public/profile`, {});
-  const gone = { unitId: 'u1', termId: 'current', endedOn: iso(START) };
+  const gone = { unitId: 'u1', termId: 'current', endedOn: iso(START), source: 'none' };
   await expect(facts.slots(ORG, 'removal_notice', gone, 'w1')).rejects.toThrow('time zone');
 });

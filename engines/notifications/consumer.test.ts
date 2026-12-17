@@ -106,17 +106,3 @@ it('allocation changes and review items go to the right people with IDs only', a
   const all = JSON.stringify(w.outbox().map((m) => m.data));
   expect(all).not.toMatch(/pw1|600|minutes/);
 });
-
-it('tells a person who lost the worker role or the unit, without a reason, and nobody else', async () => {
-  const w = new World();
-  const base = { orgId: ORG, unitId: 'u1', personId: 'pw1' };
-  emit(w, 'membership.changed', { ...base, role: 'host', roles: ['host'], active: true }, 'a');
-  emit(w, 'membership.changed', { ...base, roles: ['worker'], active: true }, 'b');
-  emit(w, 'membership.changed', { ...base, roles: ['worker'], active: false }, 'c');
-  emit(w, 'membership.changed', { ...base, active: true }, 'd');
-  for (const id of ['a', 'b', 'c', 'd']) await consume(w, id);
-  expect(w.outbox().map((m) => `${m.eventId}:${m.kind}`)).toEqual([
-    'a:removal_notice',
-    'c:removal_notice',
-  ]);
-});
