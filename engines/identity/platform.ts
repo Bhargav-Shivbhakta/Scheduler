@@ -104,9 +104,7 @@ async function setOrgAdmin(
   const uid = person.authUid;
   if (uid !== null) deps.afterCommit(() => deps.auth.revokeRefreshTokens(uid));
   const action = flag ? 'orgAdmin.grant' : 'orgAdmin.revoke';
-  const events = [
-    makeEvent(deps, 'membership.changed', { orgId: o, personId: pid, orgAdmin: flag }),
-  ];
+  const events = [makeEvent(deps, 'orgAdmin.changed', { orgId: o, personId: pid, orgAdmin: flag })];
   return {
     value: { changed: true },
     audit: [audit(owner, action, personPath(o, pid), { orgAdmin: flag }, at)],

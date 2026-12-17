@@ -20,12 +20,23 @@ beforeEach(() => {
   seedWorld(w);
 });
 
+/** Mirrors `membership.changed` in the Audit event catalog (apps/functions checks them together). */
+const MEMBERSHIP_FIELDS = ['active', 'orgId', 'personId', 'previousRoles', 'roles', 'unitId'];
+
 describe('releaseOnRemoval', () => {
   it('[R-ACC-011] closes the last membership and emits membership.changed and person.removed', async () => {
     const out = await w.run((d) => releaseOnRemoval(admin, 'orgs/orgA/units/u1', 'pw1', d));
     expect(out.value).toEqual({ removed: true, personRemoved: true });
     expect(out.events.map((e) => e.type)).toEqual(['membership.changed', 'person.removed']);
     expect(out.events[0]?.payload).toMatchObject({ unitId: 'u1', personId: 'pw1', active: false });
+    // The payload carries the roles the person held, so consumers can tell a real loss (T-58).
+    expect(out.events[0]?.payload).toMatchObject({ previousRoles: ['worker'], roles: [] });
+    expect(Object.keys(out.events[0]?.payload ?? {}).sort()).toEqual(MEMBERSHIP_FIELDS);
+    expect(Object.keys(out.events[1]?.payload ?? {}).sort()).toEqual([
+      'orgId',
+      'personId',
+      'unitId',
+    ]);
     expect(out.audit[0]).toMatchObject({ action: 'roster.remove', actorId: 'pu1' });
     expect(await w.store.get('orgs/orgA/units/u1/memberships/pw1')).toMatchObject({
       active: false,

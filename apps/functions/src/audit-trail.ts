@@ -21,6 +21,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'name',
   'role',
   'roles',
+  'previousRoles',
   'active',
   'createdAt',
   'updatedAt',

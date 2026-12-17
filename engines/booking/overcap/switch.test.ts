@@ -55,7 +55,7 @@ it('[R-HRS-064] switching off voids every open request: held slots reopen, kept 
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
   const types = trailDocs(w.store).events.map((e) => e['type']);
   expect(types).toEqual(
-    expect.arrayContaining(['overcap.voided', 'slot.reopened', 'overcap.switched']),
+    expect.arrayContaining(['overcap.voided', 'slot.holdEnded', 'overcap.switched']),
   );
   expect(doc(w, FLAGS)).toMatchObject({ overCapRequestsEnabled: false });
   expect((await errorOf(claimAny(ctxOf('w1'), EVENT_PATH, w.runtime))).code).toBe('HOUR_CAP_SOFT');

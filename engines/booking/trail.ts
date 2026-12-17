@@ -26,6 +26,9 @@ const FIELDS: ReadonlySet<string> = new Set([
   'enabled',
   'instructionRef',
   'voided',
+  'orgPath',
+  'termId',
+  'startsAt',
 ]);
 export const allowBookingField = (path: string): boolean => FIELDS.has(path);
 
@@ -68,4 +71,26 @@ export async function writeTrail(deps: TrailDeps, orgId: string, w: TrailWrite):
     writeDeps,
   );
   await emit(deps.auditTx, orgId, w.event, writeDeps);
+}
+
+/** One audit entry and no domain event, for a state change nobody needs to be told about. */
+export async function writeAuditOnly(
+  deps: TrailDeps,
+  orgId: string,
+  w: Omit<TrailWrite, 'event'>,
+): Promise<void> {
+  const writeDeps = { newId: deps.newId, now: deps.now, allowField: allowBookingField };
+  await record(
+    deps.auditTx,
+    orgId,
+    {
+      actorId: w.actorId,
+      action: w.action,
+      target: w.target,
+      categories: w.categories ?? [BOOKING_CATEGORY],
+      after: w.after,
+      subjectIds: [w.subjectId],
+    },
+    writeDeps,
+  );
 }

@@ -18,11 +18,12 @@ beforeAll(async () => {
     const db = ctx.firestore();
     await setDoc(doc(db, slot), {
       state: 'assigned',
+      offeringId: 'off1',
       version: 2,
       updatedBy: 'system',
       held: false,
     });
-    await setDoc(doc(db, 'orgs/o1/units/u1/events/e1'), { hostIds: ['p4'] });
+    await setDoc(doc(db, 'orgs/o1/units/u1/offerings/off1'), { hostIds: ['p4'] });
     await setDoc(doc(db, priv), { assigneeId: 'p1', hostIds: ['p4'] });
     await setDoc(doc(db, drop), { personId: 'p1', slotId: 's1', late: false });
     await setDoc(doc(db, 'orgs/o1/units/u1/memberships/p4'), { roles: ['host'], active: true });

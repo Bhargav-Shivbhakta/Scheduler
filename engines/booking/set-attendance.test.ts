@@ -47,7 +47,6 @@ describe('findWorkerSlot', () => {
       assigneeId: 'w2',
       hostIds: ['h1'],
       claimedAt: iso(NOW),
-      holdBy: null,
     });
     expect(await find(w, 'w1')).toBeUndefined();
   });

@@ -111,7 +111,7 @@ it('[R-HRS-052] Release: the slot is released with hours_limit, never as a drop,
   const release = trailDocs(w.store).audit.find((a) => a['action'] === 'slot.unassigned');
   expect(release).toMatchObject({ reason: 'hours_limit' });
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.holdEnded']));
 });
 
 it('[R-HRS-052] the worker dropping the slot while it waits is Release, not a drop', async () => {
@@ -134,7 +134,7 @@ it('[R-HRS-052] no answer by the expiry releases the slot with hours_limit, neve
   const release = trailDocs(w.store).audit.find((a) => a['action'] === 'slot.unassigned');
   expect(release).toMatchObject({ reason: 'hours_limit', actorId: 'system' });
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.holdEnded']));
 });
 
 it('[R-HRS-052] a worker who confirmed but whose coordinator never answered is released at the expiry too', async () => {

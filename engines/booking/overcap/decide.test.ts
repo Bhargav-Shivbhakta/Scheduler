@@ -79,7 +79,7 @@ it('[R-HRS-040] at the expiry instant it is refused and ends as expired; one mil
   expect(doc(late, r2.requestPath)).toMatchObject({ state: 'expired' });
   expect(late.store.at(r2.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(late.store.at(`${r2.slotPath}/private/assignment`)).toMatchObject({ assigneeId: null });
-  expect(types(late)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.reopened']));
+  expect(types(late)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.holdEnded']));
 });
 
 it('[R-HRS-027] runs the claim checks again: a worker who has since left the unit, or who now clashes, is refused', async () => {

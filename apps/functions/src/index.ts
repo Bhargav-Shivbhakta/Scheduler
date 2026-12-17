@@ -15,9 +15,7 @@ import {
   slotsDrop,
   slotsHold,
 } from './booking-handlers';
-import { sweepOverCap } from './overcap-handlers';
 import { overcapCallables } from './overcap-callables';
-import { realOverCapSource } from './overcap-source';
 import { SWEEP_SCHEDULE, sweepStuckChanges } from './booking-sweeper';
 import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
 import { realSweepSource } from './sweep-source';
@@ -41,6 +39,7 @@ import {
   unitsCreate,
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
+export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
 import { toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
@@ -190,9 +189,7 @@ export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
 
 export const overcap = overcapCallables(options, booking, bookingRuntimes);
 
-export { sweepLapsedHoldsJob } from './hold-job';
+export { sweepLapsedHoldsJob, sweepOverCapJob } from './overcap-jobs';
 
-/** Expires over-20 requests at their time and sends the halfway reminder, every 5 minutes. */
-export const sweepOverCapJob = onSchedule(SWEEP_SCHEDULE, async () => {
-  await sweepOverCap(realOverCapSource(), realBookingRuntime());
-});
+// Notifications (T2-010): preferences, calendar feed, event consumer and the scheduled jobs.
+export * from './notifications-functions';

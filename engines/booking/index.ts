@@ -36,7 +36,10 @@ export type {
   ReadDeps,
   ReadResult,
 } from './admin-reads';
+export { readOwnShifts, readSlotShift } from './shift-reads';
+export type { OwnShift, SlotShift } from './shift-reads';
 export { claimAny } from './claim-any';
+export { holdEndedEvent } from './overcap/hold-ended';
 export { clearLapsedHold, sweepLapsedHolds } from './clear-holds';
 export type { ClearOutcome, HeldSlotSource } from './clear-holds';
 export { HOST_VIEW, readHostSlots } from './host-reads';
@@ -78,6 +81,8 @@ export {
   WORKER_CONFIRMATION_TEXT,
   WORKER_TEXT_VERSION,
 } from './overcap/text';
+export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
+export type { EligibilityReader } from './eligible';
 export { findWorkerSlot, moveWorkerSlot } from './set-attendance';
 export { MAX_CLOSE_OUT_ATTEMPTS, noteCloseOutFailure } from './close-out-block';
 export type { CloseOutNote } from './close-out-block';

@@ -22,6 +22,9 @@ export interface BookingTx extends CalendarTx {
   ): Promise<readonly { readonly unitId: string; readonly data: unknown }[]>;
 }
 
+/** The one read every loader needs; a read-only snapshot has it too. */
+export type ReadOnlyTx = Pick<BookingTx, 'get'>;
+
 /** Read-only access to one consistent snapshot: no write methods exist, and no locks are taken. */
 export interface SnapshotReader {
   get<T>(path: string): Promise<T | undefined>;

@@ -23,7 +23,7 @@ import {
   unitPathOf,
 } from './paths';
 import type { SlotRef } from './paths';
-import type { BookingTx } from './ports';
+import type { BookingTx, ReadOnlyTx } from './ports';
 import type { AssignmentDoc, BookingDoc, SlotDoc, SlotHoldDoc } from './types';
 import { parseEvent } from './event-doc';
 import type { EventState } from './event-doc';
@@ -58,7 +58,7 @@ const pick = (doc: Record<string, unknown>, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, doc[k]]));
 
 async function required(
-  tx: BookingTx,
+  tx: ReadOnlyTx,
   path: string,
   what: string,
 ): Promise<Record<string, unknown>> {
@@ -67,7 +67,7 @@ async function required(
   return doc;
 }
 
-async function loadOffering(tx: BookingTx, path: string) {
+async function loadOffering(tx: ReadOnlyTx, path: string) {
   const doc = await required(tx, path, 'offering');
   const hosts = doc['hostIds'];
   const ok = isId(doc['termId']) && Array.isArray(hosts) && hosts.every((h) => isId(h));
@@ -75,7 +75,7 @@ async function loadOffering(tx: BookingTx, path: string) {
   return { termId: doc['termId'] as string, hostIds: hosts as string[] };
 }
 
-async function loadOrg(tx: BookingTx, orgId: string, unitId: string) {
+async function loadOrg(tx: ReadOnlyTx, orgId: string, unitId: string) {
   const org = await required(tx, `orgs/${orgId}`, 'organization');
   const profile = await required(tx, `orgs/${orgId}/public/profile`, 'organization profile');
   const zone = profile['timezone'];
@@ -103,7 +103,7 @@ async function loadOrg(tx: BookingTx, orgId: string, unitId: string) {
  * transaction. A stored record that is malformed, or whose copy disagrees with its path,
  * throws; nothing is defaulted.
  */
-export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
+export async function loadEnv(tx: ReadOnlyTx, slotPath: string): Promise<Env> {
   const ref = parseSlotPath(slotPath);
   const eventPath = eventPathOf(ref);
   const slot = parseSlot(await tx.get<unknown>(slotPath));
@@ -153,7 +153,7 @@ export function bookingPathFor(env: Env, pid: string): string {
 /** Membership and booking record. A missing record is refused: Import creates it. */
 // @rule R-CLM-032
 export async function loadBooking(
-  tx: BookingTx,
+  tx: ReadOnlyTx,
   env: Env,
   pid: string,
   now: number,

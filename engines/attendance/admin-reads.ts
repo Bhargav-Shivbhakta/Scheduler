@@ -98,7 +98,7 @@ export async function readEventCheckins(
   return { ok: true, value: rows };
 }
 
-function rowOf(d: CheckinDoc): CheckinRow {
+export function rowOf(d: CheckinDoc): CheckinRow {
   const {
     personId,
     status,

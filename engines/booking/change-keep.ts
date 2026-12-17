@@ -53,13 +53,13 @@ export async function keepAndMove(
     next.startsAt === booked.startsAt &&
     next.endsAt === booked.endsAt &&
     next.minutes === booked.minutes;
-  if (same) return 'kept';
+  // Any version change is told to the assignee, a room-only change included (P-44, L10-1).
   await trailMove(deps, env, p.pid, {
     before: booked.minutes,
     after: next.minutes,
     notice: noticeOf({ ...booked, startsAt: Math.min(booked.startsAt, next.startsAt) }, now),
   });
-  return 'moved';
+  return same ? 'kept' : 'moved';
 }
 
 async function trailMove(

@@ -18,7 +18,7 @@ it('[R-HRS-020] the worker takes back an open request: the slot reopens, nothing
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(w.store.at(`${r.slotPath}/private/hold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.holdEnded']));
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
   const again = await withdrawOverCap(w1, r.requestPath, w.runtime);
   expect(again).toMatchObject({ state: 'withdrawn', version: 2 });
@@ -118,7 +118,7 @@ it('[R-HRS-060] ends a request at its expiry, reopens its slot and tells both si
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired' });
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.holdEnded']));
   const commits = w.store.commits.length;
   expect(await sweepOverCapRequests(UNIT_PATH, w.runtime)).toMatchObject({ expired: 0 });
   expect(w.store.commits.length).toBe(commits);

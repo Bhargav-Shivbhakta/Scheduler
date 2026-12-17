@@ -7,6 +7,7 @@ import type { Env, BookingState } from '../load';
 import type { TxScope } from '../ports';
 import { releaseAssignment } from '../release-assignment';
 import { allowBookingField } from '../trail';
+import { holdEndedEvent } from './hold-ended';
 import type { BookedSlot, ReleaseReason, SlotDoc } from '../types';
 import { iso } from '../validate';
 import { withoutPending } from './booking-doc';
@@ -99,7 +100,7 @@ async function releaseKept(a: EndArgs): Promise<void> {
 
 /**
  * Ends an open request: the request document, the worker's booking record, the slot and the
- * audit entry and events all change in this transaction. A held slot reopens (`slot.reopened`);
+ * audit entry and events all change in this transaction. A held slot reopens (`slot.holdEnded`);
  * a kept assignment is released with `hours_limit` (or the event's own reason), never as a drop.
  * Nothing here is a drop or an input to score or discipline (R-HRS-033, R-HRS-058).
  */
@@ -130,9 +131,9 @@ export async function endRequest(a: EndArgs): Promise<RequestDoc> {
   return request;
 }
 
-/** `slot.reopened` tells Notifications to alert eligible workers as for a drop (R-HRS-029). */
+/** `slot.holdEnded` (built by `holdEndedEvent`): eligible workers are offered the slot, no host is told. */
 async function announceReopened(a: EndArgs): Promise<void> {
-  const payload = { path: a.env.slotPath, state: 'open' };
+  const event = holdEndedEvent(a.env.slotPath, a.endReason ?? a.state);
   const deps = { newId: a.scope.newId, now: a.scope.now, allowField: allowBookingField };
-  await emit(a.scope.auditTx, a.env.ref.orgId, { type: 'slot.reopened', payload }, deps);
+  await emit(a.scope.auditTx, a.env.ref.orgId, event, deps);
 }

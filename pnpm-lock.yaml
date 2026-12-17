@@ -70,9 +70,21 @@ importers:
       '@scheduler/engine-calendar':
         specifier: workspace:*
         version: link:../../engines/calendar
+      '@scheduler/engine-hours':
+        specifier: workspace:*
+        version: link:../../engines/hours
       '@scheduler/engine-identity':
         specifier: workspace:*
         version: link:../../engines/identity
+      '@scheduler/engine-notifications':
+        specifier: workspace:*
+        version: link:../../engines/notifications
+      '@scheduler/engine-reporting':
+        specifier: workspace:*
+        version: link:../../engines/reporting
+      '@scheduler/pack-proctoring':
+        specifier: workspace:*
+        version: link:../../packs/proctoring
       '@scheduler/platform-firebase':
         specifier: workspace:*
         version: link:../../platform/firebase
@@ -144,9 +156,20 @@ importers:
 
   engines/identity: {}
 
+  engines/notifications: {}
+
+  engines/reporting: {}
+
   engines/rules: {}
 
-  packs/proctoring: {}
+  packs/proctoring:
+    dependencies:
+      '@scheduler/engine-notifications':
+        specifier: workspace:*
+        version: link:../../engines/notifications
+      '@scheduler/engine-reporting':
+        specifier: workspace:*
+        version: link:../../engines/reporting
 
   platform/firebase:
     dependencies:

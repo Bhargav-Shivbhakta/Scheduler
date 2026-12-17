@@ -16,8 +16,7 @@ import { ADMIN, APPROVE, ask, overWorld } from './testing.fakes';
 
 type W = ReturnType<typeof overWorld>;
 const h1 = ctxOf('h1', 'host');
-const view = (w: W, ctx = h1) =>
-  w.runtime.transact((scope) => readHostSlots(ctx, EVENT_PATH, scope.tx));
+const view = (w: W, ctx = h1) => w.runtime.snapshot((r) => readHostSlots(ctx, EVENT_PATH, r));
 
 // hosts never see hold state: an approved request looks exactly like a direct claim (T-56)
 it('[R-PRV-031] the host view of an ordinary claim and of an approved over-20 request is the same sequence', async () => {

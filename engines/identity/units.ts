@@ -1,6 +1,7 @@
 import { invalidInput } from './errors';
 import { requireRole } from './guards';
-import { ensureRole, makeEvent, requireActiveUnit } from './people';
+import { membershipChangedEvent } from './membership-event';
+import { ensureRole, requireActiveUnit } from './people';
 import { membershipPath, orgPath, parseUnitPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { Ctx, PersonDoc, Written } from './types';
@@ -46,20 +47,10 @@ export async function appointAdmin(
   const roles = await ensureRole(deps, target, { orgId: ref.orgId, pid }, 'unit_admin', ctx.pid);
   const value = { membershipPath: target };
   if (roles === null) return { value, audit: [], events: [] };
+  const previousRoles = roles.filter((r) => r !== 'unit_admin');
+  const where = { orgPath: orgPath(ref.orgId), unitId: ref.unitId, personId: pid };
+  const events = [membershipChangedEvent({ ...where, roles, previousRoles }, deps)];
   const at = deps.now().toISOString();
-  const where = { orgId: ref.orgId, unitId: ref.unitId, personId: pid };
-  const events = [
-    makeEvent(deps, 'membership.changed', { ...where, role: 'unit_admin', roles, active: true }),
-  ];
-  const audit = [
-    {
-      actorId: ctx.pid,
-      action: 'admin.appoint',
-      target,
-      before: null,
-      after: { role: 'unit_admin' },
-      at,
-    },
-  ];
-  return { value, audit, events };
+  const entry = { actorId: ctx.pid, action: 'admin.appoint', target, before: null, at };
+  return { value, audit: [{ ...entry, after: { role: 'unit_admin' } }], events };
 }

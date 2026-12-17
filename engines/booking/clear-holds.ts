@@ -2,6 +2,7 @@ import { parseSlot, parseSlotHold } from './docs';
 import { holdPathOf, parseSlotPath } from './paths';
 import type { BookingRuntime } from './ports';
 import { withRetry } from './retry';
+import { writeAuditOnly } from './trail';
 import { iso, nowMs } from './validate';
 
 /** Slots that have `held: true`, one page at a time (the real source pages a collection-group query). */
@@ -37,6 +38,13 @@ export async function clearLapsedHold(slotPath: string, runtime: BookingRuntime)
     };
     scope.tx.set(slotPath, cleared);
     scope.tx.delete(holdPathOf(slotPath));
+    await writeAuditOnly(scope, parseSlotPath(slotPath).orgId, {
+      actorId: 'system',
+      action: 'slot.holdLapsed',
+      target: slotPath,
+      subjectId: hold.holderId,
+      after: { state: cleared.state, version: cleared.version },
+    });
     return true;
   });
 }

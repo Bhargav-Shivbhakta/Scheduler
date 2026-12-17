@@ -3,7 +3,15 @@ import { claimSlot } from '../claim';
 import { clearLapsedHold, sweepLapsedHolds } from '../clear-holds';
 import type { HeldSlotSource } from '../clear-holds';
 import { holdSlot } from '../hold';
-import { bookingOf, ctxOf, emptyBooking, errorOf, slotPath, START } from '../testing.fakes';
+import {
+  bookingOf,
+  ctxOf,
+  emptyBooking,
+  errorOf,
+  slotPath,
+  START,
+  trailDocs,
+} from '../testing.fakes';
 import { ask, doc, overWorld } from './testing.fakes';
 
 const MIN = 60_000;
@@ -40,7 +48,10 @@ it('[R-SRV-014] the sweeper clears held on the public slot once an ordinary hold
     version: before.version + 1,
   });
   expect(w.store.at(`${slotPath(2)}/private/hold`)).toBeUndefined();
+  const logged = trailDocs(w.store).audit.filter((a) => a['action'] === 'slot.holdLapsed');
+  expect(logged).toMatchObject([{ target: slotPath(2), subjectIds: ['w2'] }]);
   expect(await clearLapsedHold(slotPath(2), w.runtime)).toBe(false); // a repeat does nothing
+  expect(trailDocs(w.store).audit.filter((a) => a['action'] === 'slot.holdLapsed')).toHaveLength(1);
 });
 
 it('[R-SRV-014] correctness never depends on the sweeper: a claim over a lapsed hold still succeeds', async () => {

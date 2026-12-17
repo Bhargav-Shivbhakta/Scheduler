@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AuditEntry, DomainEvent } from '@scheduler/engine-identity';
+import { matchesCatalog } from '@scheduler/engine-audit';
 import { toAuditEntry, writeTrail } from './audit-trail';
 import {
   adminsAppoint,
@@ -59,6 +60,7 @@ describe('identity handlers: people and events', () => {
     const [event] = keysOf('domainEvents').map((p) => docOf(p));
     expect(event).toMatchObject({ type: 'membership.changed', at: AT });
     expect(event).not.toHaveProperty('processedBy');
+    expect(matchesCatalog('membership.changed', event?.['payload'])).toBe(true);
   });
 });
 

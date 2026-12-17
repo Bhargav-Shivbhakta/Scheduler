@@ -81,7 +81,7 @@ describe('SlotPort.createSlots (2/4)', () => {
   it('rewrites the copied fields of existing slots and removes surplus ones', async () => {
     const w = fresh();
     await run(w, (tx) => port(w).createSlots(tx, EVENT_PATH, 3, view(), 'closed'));
-    w.store.seed(assignmentOf(3), { assigneeId: null, hostIds: [], claimedAt: null, holdBy: 'x' });
+    w.store.seed(assignmentOf(3), { assigneeId: null, hostIds: [], claimedAt: null });
     const moved = view({
       previousCount: 3,
       startsAt: iso(START + 60_000),

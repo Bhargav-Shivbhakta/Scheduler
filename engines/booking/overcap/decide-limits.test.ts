@@ -129,7 +129,7 @@ it('declining reopens the slot with a fixed code and tells Notifications; it is 
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
   expect(w.store.at(ledgerOf('w1'))).toBeUndefined();
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.declined', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.declined', 'slot.holdEnded']));
 });
 
 it('refuses a stale version, a closed request and a missing one, and writes nothing', async () => {

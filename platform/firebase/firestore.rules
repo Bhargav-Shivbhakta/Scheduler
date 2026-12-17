@@ -88,6 +88,52 @@ service cloud.firestore {
         allow read: if isSelf(o, p);
         allow write: if false;
       }
+
+      // Notification preferences: the person reads their own; only a function writes them.
+      match /prefs/{id} {
+        allow read: if isSelf(o, p);
+        allow write: if false;
+      }
+
+      // Device tokens for push: written and read only by functions, never by a client.
+      // @rule R-NOT-025
+      match /devices/{id} {
+        allow read, write: if false;
+      }
+
+      // The pointer to the person's calendar feed token hash: never readable from a client.
+      match /feed/{id} {
+        allow read, write: if false;
+      }
+    }
+
+    // Notifications are server-only: the outbox, its fan-out jobs and alert markers,
+    // the organization's quiet-hours setting and the calendar feed token hashes.
+    match /orgs/{o}/outbox/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/notificationJobs/{id} {
+      allow read, write: if false;
+    }
+
+    // Malformed required notices parked for operations: type and reason code only.
+    // @rule R-NOT-029
+    match /orgs/{o}/deadLetters/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/alertMarks/{id} {
+      allow read, write: if false;
+    }
+
+    match /orgs/{o}/notificationSettings/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-NOT-013
+    match /orgs/{o}/calendarFeeds/{hash} {
+      allow read, write: if false;
     }
 
     // Memberships: the person themself and the unit admin of that unit (R-ACC-004, R-SEC-024).
@@ -130,11 +176,12 @@ service cloud.firestore {
     // The event's hosts are the exception: they never read slot documents, so a host cannot tell a
     // held slot (the only holds that exist when surveys are off are over-20 holds) from an open one.
     // They read slot statuses through the `slots.hostSlots` function, which shows a held slot as open
-    // (T-56). The hosts come from the event document; a missing event document denies everyone.
+    // (T-56). The hosts are the slot's offering's current hosts, the same source `readHostSlots` uses;
+    // a missing offering document denies everyone.
     // @rule R-PRV-031
     match /orgs/{o}/units/{u}/events/{e}/slots/{s} {
       allow read: if isUnitMember(o, u)
-        && !(request.auth.token.get('pid', '') in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/events/$(e)).data.get('hostIds', []));
+        && !(request.auth.token.get('pid', '') in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/offerings/$(resource.data.offeringId)).data.get('hostIds', []));
       allow write: if false;
     }
 
@@ -187,6 +234,22 @@ service cloud.firestore {
     // @rule R-PRV-031
     // @rule R-HRS-032
     match /orgs/{o}/units/{u}/overcapRequests/{id} {
+      allow read, write: if false;
+    }
+
+    // ---- Reports -----------------------------------------------------------------------------
+    // A weekly summary is computed on request and never stored (R13-9); an export file lives in a
+    // private bucket, never in Firestore. So no summary or export document exists, and none can be
+    // created or read from a browser. A unit admin reads hours, bookings and check-ins only through
+    // the audited `reports.*` functions, which check the unit and log a disclosure (R-RPT-003,
+    // R-RPT-013); the rules above already deny those documents to every admin.
+    // @rule R-RPT-003
+    match /orgs/{o}/units/{u}/summaries/{id} {
+      allow read, write: if false;
+    }
+
+    // @rule R-RPT-007
+    match /orgs/{o}/units/{u}/exports/{id} {
       allow read, write: if false;
     }
 

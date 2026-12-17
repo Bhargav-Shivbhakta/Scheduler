@@ -25,6 +25,8 @@ export interface EventDoc {
   /** True while the pending admin change is a cancellation. */
   readonly cancelling: boolean;
   readonly cancelReason: string | null;
+  /** Slot IDs that were open when the current change began, so only newly open slots are re-offered. */
+  readonly openBefore?: readonly string[];
   readonly version: number;
   readonly createdAt: string;
   readonly updatedAt: string;

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ATTENDANCE_FILES } from './privacy-files.fakes';
 
 const ROOT = join(__dirname, '..', '..');
 function walk(dir: string, out: string[] = []): string[] {
@@ -27,7 +28,9 @@ const outside = () => [
   ...sources('engines').filter((p) => !p.includes('/engines/attendance/')),
   ...sources('packs'),
   ...sources('apps/web'),
-  ...sources('apps/functions/src').filter((p) => !p.includes('/attendance-')),
+  ...sources('apps/functions/src').filter(
+    (p) => !ATTENDANCE_FILES.some((a) => p.endsWith(`/${a}`)),
+  ),
 ];
 
 describe('privacy of attendance records (integration)', () => {

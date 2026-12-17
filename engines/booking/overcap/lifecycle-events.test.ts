@@ -43,7 +43,7 @@ it('[R-HRS-058] an event move voids the request and reopens its slot', async () 
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'event_moved' });
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
-  expect(types(w)).toEqual(expect.arrayContaining(['overcap.voided', 'slot.reopened']));
+  expect(types(w)).toEqual(expect.arrayContaining(['overcap.voided', 'slot.holdEnded']));
 });
 
 it('[R-HRS-058] a cancelled event voids it and cancels the slot', async () => {
@@ -52,7 +52,7 @@ it('[R-HRS-058] a cancelled event voids it and cancels the slot', async () => {
   await cancelEventNow(w);
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'event_cancelled' });
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'cancelled', held: false });
-  expect(types(w)).not.toContain('slot.reopened');
+  expect(types(w)).not.toContain('slot.holdEnded');
 });
 
 it('[R-HRS-058] removing the worker from the roster voids their open requests in that unit only', async () => {
