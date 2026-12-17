@@ -44,3 +44,9 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 27. **Disabled means a sentence.** A disabled button always has words nearby that say why. A visible button label must be part of its accessible name. (T3-001)
 28. **Permissions on a tap.** Notifications, camera and install prompts start only from a tap, never on load. (T3-001)
 
+
+## Screens
+24. **No tokens in web storage.** The app never writes session tokens, codes or personal records to localStorage, sessionStorage or IndexedDB; Firebase Auth's own persistence is the only exception. (T3-001 M7)
+25. **Use the design system, don't rebuild it.** Extend a component when it lacks a feature; never copy its markup into a new component. Glass surfaces use `GlassSurface` and the glass tokens. (T3-001 H1, M5)
+26. **One-line labels.** Navigation and button labels never wrap at any width; assert it. (T3-001 H3)
+27. **Approved copy is used word for word** from the strings file and the Legal review that approved it. (T3-001)
