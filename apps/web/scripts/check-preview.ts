@@ -18,7 +18,7 @@ function text(dir: string): string {
   return out;
 }
 
-const all = text(process.argv[2] ?? 'dist');
+const all = text(process.argv.at(-1) ?? 'dist');
 const problems: string[] = [];
 if (!MOCK_MARKERS.some((m) => all.includes(m))) problems.push('not the mock build');
 if (!all.includes('Draft — not for use with real data')) problems.push('draft banner missing');

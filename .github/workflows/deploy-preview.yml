@@ -39,6 +39,8 @@ jobs:
       # Build and check with no credentials in the environment.
       - run: pnpm --filter @scheduler/web build:preview
       - run: pnpm --filter @scheduler/web check:preview
+      # Firebase only serves files inside the config's own folder, so copy the checked build there.
+      - run: rm -rf deploy/preview/public && cp -R apps/web/dist deploy/preview/public
       - name: Deploy to the preview channel only
         if: github.ref == 'refs/heads/main'
         env:
