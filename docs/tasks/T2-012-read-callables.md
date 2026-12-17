@@ -3,8 +3,8 @@
 - **Owner:** CTO (spec)
 - **Builder:** Development team (Claude Sonnet)
 - **Verifier:** fresh Opus session. It covers claim transactions, FERPA hours reads and sign-in-dependent pages, which makes it security-critical.
-- **Legal:** pre-review of this spec (not-enrolled confirmation storage, `reports.myRecords`, the change-notice page), then a build review
-- **Status:** specified 2026-12-17. Engines T2-002 to T2-013 are merged on main, so the build can start once Legal's pre-review is folded in.
+- **Legal:** pre-review done (`docs/legal/reviews/2026-12-17-T2-012-017-spec-prereview.md`, no High), its changes folded in by T-71; then a build review
+- **Status:** specified 2026-12-17. Engines T2-002 to T2-013 are merged on main, and Legal's pre-review is folded in, so the build can start.
 
 ## Goal
 
@@ -18,19 +18,19 @@ The ISA screens of T3-001 work against real Cloud Functions on staging. Every ca
 - Engines (public `index.ts` only): Booking (`claimAny`, `requestOverCap`, `readOwnShifts`, `readSlotShift`, `holdSlot`, `releaseSlot`, `eligibleAmong`), Hours (`readOwnWeek`), Attendance (`checkIn`, `contest`, `readOwnCheckin`), Calendar (`parseEventPath`, busy), Notifications (`readPrefs`, `updatePrefs`, `rotateFeedToken`, devices), Reporting (`mySummary`, `publishExport`), Rules (`weekKeyFor`, `checkEligibility`)
 - `docs/process/build-checklist.md`: every item. Items 1–8, 16–18, 23, 33, 35, 43, 49, 54 and 55 apply most.
 
-## Settled contract conflicts (CTO to confirm each)
+## Settled contract conflicts (confirmed by the CTO, T-70)
 
 | # | Conflict | Ruling |
 | --- | --- | --- |
 | C1 | `slots.claim` options | The web name `slots.claim` maps to the deployed `slots-claimAny`. Its input is `{eventPath, notEnrolledConfirmed?: true, overCap?}`, and nothing else is accepted. **Order of steps:** (1) validate the input; (2) if `notEnrolledConfirmed` is present, store the confirmation in **its own transaction** first (CL-07), so it survives a lost race; (3) with `overCap`, call Booking `requestOverCap(ctx, eventPath, overCap)` and return `state: 'requested'` with `expiresAt`; without it, call `claimAny`. A claim that would go over 20 h without `overCap` stays `NEEDS_OVER_CAP_REQUEST` with the numbers. |
-| C1a | P-42 server enforcement | **New in Booking:** inside the claim transaction and inside `requestOverCap`, the caller's own confirmation document is read. If it is missing, the claim is refused with `NOT_ENROLLED_CONFIRMATION_REQUIRED`. This check runs **after** the imported `ENROLLED_IN_OFFERING` block (checklist 10), so a worker who is enrolled is never offered the question. The document is `orgs/{o}/people/{p}/enrolmentConfirmations/{offeringId}__{termId}` with `{offeringId, termId, confirmedAt, textVersion: 'enrol-v1', category: 'enrollment'}`. It holds a yes only, and the person's own document is the only one read. A `textVersion` the server does not know is refused with `INVALID_INPUT`. |
-| C1b | Over-20 payload | `overCap` is `OverCapConfirm`: `reasonCode` ∈ `REQUEST_REASONS`, `otherCampusJob` 'yes'/'no', `confirmedMaxGradingMinutes` as a whole number from 0 to 1200, and `confirmationTextVersion` = `worker-v1`. Any other version is refused (Legal C-13). It goes to Booking unchanged. The separate `overcap-request` callable stays for T3-003. |
+| C1a | P-42 server enforcement | **New in Booking:** inside the claim transaction and inside `requestOverCap`, the caller's own confirmation document is read. If it is missing, the claim is refused with `NOT_ENROLLED_CONFIRMATION_REQUIRED`. This check runs **after** the imported `ENROLLED_IN_OFFERING` block (checklist 10), so a worker who is enrolled is never offered the question. The document is `orgs/{o}/people/{p}/enrolmentConfirmations/{offeringId}__{termId}` with `{offeringId, termId, confirmedAt, textVersion: 'enrol-v1', category: 'enrolmentConfirmation'}` (TR-12). It holds a yes only, and the person's own document is the only one read. A `textVersion` the server does not know is refused with `INVALID_INPUT`. **The confirmation is an education record (TR-11): owner-only reads, included in `reports.myRecords`, and its write is audited.** **No coordinator, host, org admin or platform owner sees it in any screen, list, summary, CSV or callable; only the server uses it (TR-13).** **Retention (TR-12):** kept as long as the longest-kept booking record for that person, offering and term, or the term's end if there is none, and never deleted before the university sets a schedule (T-23, R-PRV-010); in a trial org the purge deletes it. The category is added to the retention schedule list in R-PRV-010's notes. |
+| C1b | Over-20 payload | `overCap` is `OverCapConfirm`: `reasonCode` ∈ `REQUEST_REASONS`, `otherCampusJob` 'yes'/'no', `confirmedMaxGradingMinutes` as a whole number from 0 to 1200, and `confirmationTextVersion` = `worker-v1`. Any other version is refused (Legal C-13). It goes to Booking unchanged. In a `kind: 'trial'` org over-20 requests are off (L3-10): `overCap` is refused with `NOT_AUTHORIZED` and the screen shows "Over-20 requests are off in this trial." (`admin.overcap.trialOff` text). The separate `overcap-request` callable stays for T3-003. |
 | C2 | `attendance.contest` | Input `{checkinPath, reason}`, where `reason` ∈ `CONTEST_REASONS`. Output `{checkinPath, decideBy}`; the screens read `checkinPath` only. |
 | C3 | `attendance.checkIn` | The engine is not changed. The web contract changes from `checkedInAt` to `at: string \| null`, plus `existing`. `at === null` means "not checked in". The screens and the mock are updated. |
 | C4 | `hours.mine` | Input `{weekKey?}`. See "hours.mine" below. |
 | C5 | Device token | The server stays `^[A-Za-z0-9_:.-]{20,4096}$`. The mock token becomes `mock-fcm-token-000000000000` (27 characters). The production gate still looks for the `mock-fcm-token` prefix (R-SEC-060). |
 | C6 | `Date` header | Callables are served **same-origin** through Firebase Hosting rewrites, `/api/<functionId>` to the function. A same-origin answer exposes `Date` without CORS. Hosting `headers` set `Cache-Control: no-store` and `Access-Control-Expose-Headers: Date` on `/api/**`, which also covers a cross-origin dev setup. A staging smoke test asserts `Date` is present, `Cache-Control` is `no-store`, and `Age` is absent or 0. |
-| C7 | Change-notice page | The route is `#/notices/{unitId}/{eventId}`, with no token and no person ID in it. If nobody is signed in, the page goes to sign-in and comes back afterwards (`returnTo`: internal `#/` paths only, kept in memory, used once, SI-15). It calls `notices.change {eventPath}`. That answer goes only to a current host of the event's offering, or to a worker with an assignment on the event (assigned, checked in, or released by this change). Everyone else gets `NOT_AUTHORIZED`, and an unknown event gets the same answer, so the call does not reveal whether an event exists. The answer holds the old and new times and rooms and the course and exam title, and nothing else. |
+| C7 | Change-notice page | The route is `#/notices/{unitId}/{eventId}`, with no token and no person ID in it. If nobody is signed in, the page goes to sign-in and comes back afterwards (`returnTo`: internal `#/` paths only, kept in memory, used once, SI-15). It calls `notices.change {eventPath}`. That answer goes only to a current host of the event's offering, or to a worker with an assignment on the event (assigned, checked in, or released by this change). Everyone else gets `NOT_AUTHORIZED`, and an unknown event gets the same answer, so the call does not reveal whether an event exists. The answer holds the old and new times and rooms and the course and exam title, and nothing else. **Page copy (TR §5.7, word for word):** title "This exam has changed"; body "{course} {exam title}. Was: {old time}, {old room}. Now: {new time}, {new room}."; if the caller was released by the change, "Your spot was released because of this change. It does not count as a late drop."; refused or unknown: "You can't view this notice." (the same sentence for both). R2-7 closes when built (TR-15). |
 
 ## Callables (deployed names in brackets; `apps/functions` only, ≤ 200 lines a file)
 
@@ -51,6 +51,8 @@ Every callable runs with `enforceAppCheck: true`. Each one: `resolveSessionCheck
 13. **`notices.change`** [`notices-change`, new]: C7.
 14. **`reports.mySummary`** [`reports-mySummary`]: used by My hours for the selected week's punch notes, so the week bounds come from the server (HR-13). The web app stops building a week as 7 × 24 h.
 15. **`reports.myRecords`** [`reports-myRecords`, new] (**R-RPT-020**). Input `{}`. It builds the caller's own records as a CSV and publishes it with `publishExport`: a signed link of at most 15 minutes, file deleted at 24 h, with a destruction record. The records are enrolment confirmations, the enrollment-match flag per offering (yes/no only), booking records, ledger entries per week, check-in records and their contests, and own over-20 requests. There are no other people's names and no host notes. It is an inspection disclosure (FERPA 99.10): a `ReadEntry` with basis `self`. Limits: 1 per 10 minutes per person (`RATE_LIMITED` with seconds) and 10 000 rows. Over the row limit it returns `INVALID_INPUT`, and the runbook covers the manual path. The screen is More → Privacy → "Download my records".
+   - **Formula escaping (TR-14).** Every text cell is escaped: a value starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. Test: `[R-RPT-020] escapes formula-leading cells`.
+   - **Copy (TR §5.6, word for word).** Screen: "Download my records" — "Get a file of everything the app holds about you: your shifts, hours, check-ins, requests and "not enrolled" confirmations. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes." CSV notice row (first row after the header): "Your records from Quarters, created {date time zone}. Hours here are not official; your HR timesheet is the record. To ask for a correction, contact your department coordinator." In a trial org, add: "Trial data, deleted on {TRIAL_END_DATE}." Rate limit: "You can download your records again in {seconds} seconds." Too many rows: "Your records are too large to download here. Contact {PRIVACY_CONTACT} and we will send them." Screen and CSV use the "not enrolled" confirmation wording consistently (TR-14).
 
 ### hours.mine (P-53)
 
@@ -103,7 +105,7 @@ Every callable runs with `enforceAppCheck: true`. Each one: `resolveSessionCheck
 **What each role sees:**
 - A **worker** sees only their own units, slots, hours and records.
 - A **host** gets `notices.change` for their own events only.
-- A **unit admin** gets nothing new here, because their reads stay in Reporting and Booking admin reads.
+- A **unit admin** gets nothing new here, because their reads stay in Reporting and Booking admin reads. They never see a not-enrolled confirmation (TR-13); a test asserts no admin read or report contains one.
 - The **platform owner** is refused by every callable in this task (P-37).
 - A **worker in two units** sees both in `units`, and never a third.
 
@@ -115,7 +117,7 @@ Every callable runs with `enforceAppCheck: true`. Each one: `resolveSessionCheck
 
 - The browser never writes to Firestore. Every state change in this task, including the confirmation write and the token revoke, is a callable that writes its audit entry in the same transaction.
 - **Org check:** every path is parsed and its `orgId` must equal the claims' org. **Unit check:** the caller must hold the role in that unit. **Ownership:** own documents only, by `pid` from the session and never from the input.
-- **FERPA least access:** hours, check-ins, booking records and enrolment confirmations go to their owner only. No list selects on another person's documents (checklist 23, 33). `listOpen`'s `spotsLeft` reveals no person.
+- **FERPA least access:** hours, check-ins, booking records and enrolment confirmations go to their owner only. The confirmation is never shown to the coordinator (TR-13), unlike hours and check-ins, which the coordinator reads through Reporting's audited reads. No list selects on another person's documents (checklist 23, 33). `listOpen`'s `spotsLeft` reveals no person.
 - **Firestore rules:** clients are denied read and write on `enrolmentConfirmations`. A rules test proves it.
 - **Logs:** a callable logs its name, the typed code and a duration only. No paths with person IDs, no tokens, no feed URLs (R-PRV-014).
 
@@ -135,9 +137,14 @@ R-CLM-039 (P-42 confirmation enforced in the claim and the over-20 request), R-C
   - unknown version: refused
 - `hours.mine`: every allowed week, a fifth week refused, 2027-W53 refused, DST weeks, midnight crossings, a left unit shown as "Other department".
 - `notices.change`: host, assignee, released assignee, another worker in the unit, another unit, an unknown event (the same answer as refused), signed out.
-- `myRecords`: content, the rate limit, link expiry, deletion record, no other person's data.
+- `myRecords`: content (including confirmations), the rate limit, link expiry, deletion record, no other person's data, formula escaping, the notice row (and the trial line in a trial org).
+- Confirmation: `category: 'enrolmentConfirmation'`; no unit-admin, host or owner read path returns it; retention follows the booking record.
 - Firestore rules tests for the new collections. The adapter's `FUNCTION_ID` completeness test. A staging smoke test of the headers (C6).
 - Web: the mock is updated to the new shapes (C3, C5, ISO weekday), and every screen state is in `e2e/screens.ts` (checklist 42).
+
+## Legal required changes (folded, T-71)
+
+From `docs/legal/reviews/2026-12-17-T2-012-017-spec-prereview.md` (no High): TR-11 (M) C1a education record, owner-only, in `myRecords`, audited · TR-12 (M) C1a category `enrolmentConfirmation` and retention tied to the claims it supports · TR-13 (M) C1a, security rules and roles: the coordinator never sees the confirmation (the privacy-notice row is Legal's next draft) · TR-14 (M) §15 formula escaping, notice row and screen copy · TR-15 (L) C7 page copy, R2-7 · TR-16 (L) none. From the T3 pre-review: L3-10 over-20 refused in trial orgs (C1b).
 
 ## Done when
 

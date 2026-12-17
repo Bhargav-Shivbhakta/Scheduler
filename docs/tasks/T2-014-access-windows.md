@@ -4,7 +4,7 @@
 - **Builder:** Development team (Claude Sonnet), on `phase2/t2-014-access-windows`
 - **Verifier:** fresh Opus session. The task covers sign-in, tenant isolation and roles, which are security-critical.
 - **Legal:** pre-review of this spec (P-49 asks for it), then a full review. This task is a precondition for any org going `active` (Legal T2-009 L-7).
-- **Status:** specified 2026-12-17. T2-009 Import has merged.
+- **Status:** specified 2026-12-17; Legal's pre-review (`docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md`) folded in 2026-12-17 (T-72). T2-009 Import has merged. L14-3 must be built before testers are invited.
 
 ## Goal
 
@@ -17,7 +17,7 @@ Every worker membership has an access window: a start and an end (P-49).
 
 ## Sources
 
-- **Decisions:** P-38, P-44, P-49, P-56 (5), P-64 (staging testers), T-54, T-61, T-62, T-64
+- **Decisions:** P-38, P-44, P-49, P-56 (5), P-64 (staging testers), P-65 (trial), T-72, T-54, T-61, T-62, T-64
 - **Feature register:** section 16 (TP-01..TP-13), and IM-18 in the Top 25 list
 - **Code:**
   - `engines/identity`: `close-role.ts` `closeMembership`, `membership-event.ts`, `removal.ts`, `session.ts`, `signin.ts`, `roster.ts`
@@ -39,7 +39,7 @@ Every worker membership has an access window: a start and an end (P-49).
   - Set by the unit admin. Never defaulted in code (checklist 2).
   - The setup screen pre-fills it with the term's `endsOn`, and the admin confirms it.
   - It must be on or after the last day of any event in that unit and term, so finals are covered (IM-18), and no later than `endsOn` + 60 days.
-  - The +60-day ceiling is a **CEO to decide** number.
+  - The +60-day ceiling is a **CEO to decide** number. Legal accepts any ceiling up to 60 days and prefers 30 (L14-6).
 - **Migration.** Existing worker memberships get `workerAccess` from the latest term roster they appear on. Where there is none, the migration refuses that row and lists it for the CTO; it never guesses.
 
 ## Exact behaviour
@@ -50,7 +50,7 @@ Every worker membership has an access window: a start and an end (P-49).
    - Their `startsAt` stays as it is. A new worker gets the commit time.
    - A roster removal still closes the role, as in R-IMP-021.
    - Changing `workerAccessEndsOn` later re-applies it to that term's workers, in pages of 100, and is audited. A shorter end on a worker who has no later term behaves like an early end (step 4).
-2. **Adding a temporary proctor (P-49 (2), (3), (6)).** `access.addTemporary(ctx, unitPath, {email, startsOn, endsOn, gradingMinutesPerWeek, enrolledCourses | noneEnrolled})`.
+2. **Adding a temporary proctor (P-49 (2), (3), (6)).** `access.addTemporary(ctx, unitPath, {email, startsOn, endsOn, gradingMinutesPerWeek, hrHireConfirmed: true})`.
    - **Who.** Unit admin (department coordinator) of that unit only. Org admin is not included, for least access (**CTO to confirm**). Professors, workers and anyone else are refused with `NOT_AUTHORIZED`.
    - **Email.**
      - It must be in the org's allowed SSO domains (SDSU accounts only; on staging, the P-64 tester allow-list) and is lowercased.
@@ -60,34 +60,37 @@ Every worker membership has an access window: a start and an end (P-49).
      - `startsOn` must be today or later in the org zone, and no more than 90 days ahead.
      - `endsOn` must be on or after `startsOn`, and on or before `startsOn` + 12 calendar months, using the same day of the month. If that day does not exist, the last day of the month is used, so 31 Jan gives 30 or 31 Dec of the same year.
    - **Grading minutes.** `gradingMinutesPerWeek` is required, with 0 allowed. Hours has no default (R-HRS-046).
-   - **Not-enrolled check (P-49 (3)).** The not-enrolled check needs the person's courses.
-     - The form takes the course codes they are enrolled in this term. These are stored as Import's enrollment records, retention category `enrollment`.
-     - Or it takes an explicit "None" tick, which is audited as the coordinator's statement.
-     - With neither, the add is refused. This is **CEO to decide**, because a temporary proctor has no roster enrollment data.
+   - **HR hires, not the app (L14-1).** The form requires the checkbox `admin.temp.hrAttest`: "I confirm SDSU HR has already hired this person to work as an ISA in {unit} for these dates. {product} doesn't hire." The callable takes `hrHireConfirmed: true` and refuses without it. Only the yes and the time are stored, in the `access.temporaryAdded` audit entry. No hire date, job code, pay rate, employee ID or HR document is accepted.
+   - **Not-enrolled check (P-49 (3), L14-2).** At first sign-in, before any claim, the temporary proctor answers `temp.enrollment.ask` for the unit's offerings in the current term (the same course list Import uses): "Are you enrolled in any of these courses this term? You won't be offered shifts in a course you're taking. Only a yes or no is kept, and nobody in the app sees it." · button "None of these".
+     - Only a yes/no match per offering is stored, as Import's enrollment-match record (category `enrollment`). Courses outside the app are never asked for.
+     - Until they answer, every claim is refused with `ENROLLMENT_UNANSWERED`. The coordinator never enters or sees it.
+     - The P-42 per-course 'I'm not enrolled' confirmation still applies.
+   - **Trial orgs (L14-3, L3-14).** In a `kind: 'trial'` org, `access.addTemporary`, `extend`, `endEarly` and `reopen` refuse with `NOT_AUTHORIZED`, and the screen shows `admin.temp.trialOff`. Testers' access follows `trialEndsAt` (T2-017).
    - **Write.**
      - One Identity transaction creates or updates the person and the membership. The membership gets `roles: ['worker']`, `workerAccess.kind: 'temporary'` and `setBy: 'coordinator'`.
      - The transaction writes the audit entry `access.temporaryAdded`, which carries the dates and the unit, never the email in clear. It emits the typed `membership.changed` with `previousRoles` (T-62).
    - **Limit.** At most 50 adds a day per coordinator (TP-11). Past that the add is refused with `RATE_LIMITED`.
-   - **Welcome notice.** On `startsAt`, an hourly job queues the required welcome notice: "Your proctoring access for {unit} is open until {date}."
+   - **Welcome notice (L14-7).** On `startsAt`, an hourly job queues the required notice `access.welcome`: "Your ISA access for {unit} in {product} is open from {startDate} until 11:59 PM {TZ} on {endDate}. Sign in with your @sdsu.edu email. Read how {product} uses your information: {privacyLink}."
 3. **Extending (P-49 (2), (5)).** `access.extend(ctx, membershipPath, newEndsOn, reasonCode)`.
    - Unit admin of that unit only. This works for any worker membership, temporary or term.
    - `newEndsOn` must be later than the current end and on or before today + 12 months (**CTO to confirm**: each extension counts from today, not from the first start).
-   - Fixed reason codes: `more_exams`, `term_extended`, `hr_extended`, `correction`.
-   - Clears `noticeSentFor`, so a new 7-day notice is due. Audited (`access.extended`, old and new dates).
-4. **Early end.** `access.endEarly(ctx, membershipPath, newEndsOn, reasonCode)`, reason codes `hr_ended`, `no_longer_needed`, `correction`.
+   - Fixed reason codes: `more_exams`, `term_extended`, `dates_changed`, `correction` (L14-5; no `hr_extended`, R-PRV-004).
+   - Clears `noticeSentFor`, so a new 7-day notice is due. Audited (`access.extended`, old and new dates). The worker gets `access.extended`: "Your ISA access to {unit} now lasts until 11:59 PM {TZ} on {date}."
+4. **Early end.** `access.endEarly(ctx, membershipPath, newEndsOn, reasonCode)`, reason codes `dates_changed`, `no_longer_needed`, `correction` (L14-5; no `hr_ended`). The worker is never shown the reason. An early end is not discipline, and the labour packet says so.
    - `newEndsOn` may be today or later. Today means the access closes at the next run of the job.
    - Slots that start at or after the new `endsAt` are released **at once**, in the same transaction as the end change, through Booking's release port. They are re-offered with the normal fan-out, and the worker and host notices of step 6 go out (**CTO to confirm**: P-49 only says the release happens "at the end date").
    - A slot that has started is never touched (checklist 12).
-   - The confirmation sheet shows how many slots will be released. Audited.
+   - The confirmation sheet uses `admin.temp.endEarlyConfirm`: "End {name}'s access on {date}? {n} shifts after that date will be released now and offered to other ISAs. {name} is told the new date, not the reason." Audited.
+   - The worker gets `access.endedEarly`: "Your ISA access to {unit} now ends at 11:59 PM {TZ} on {date}. {n} shifts after that date were released and offered to other ISAs. Ask your department coordinator if you have questions."
 5. **No claims after the end (P-49 (4)).**
    - Rules eligibility refuses with `ACCESS_ENDS` when the slot's **credited end** is after `endsAt`. This is TP-07: a shift must finish while access is still open. It is stricter than P-49's "starts after", so it is **CEO to decide**.
    - It refuses with `ACCESS_NOT_STARTED` when the credited start is before `startsAt`.
    - The same check applies to over-20 approvals, admin moves (with a reconfirm) and walk-in substitutes (T2-016).
-   - Open-exam lists show these exams as "After your access ends" with the date.
+   - Open-exam lists show these exams as "After your access ends ({date})".
 6. **Seven-day notice (P-49 (4), TP-05).**
    - A daily job runs at 09:00 org time. It selects worker memberships whose end date is within the next 7 days and whose `noticeSentFor` differs from the current `endsAt`.
-   - It queues a required notice to the worker: "Your proctoring access for {unit} ends at 11:59 PM {TZ} on {date}. Ask your coordinator if you need longer."
-   - It queues a required notice to the unit admins that names no worker: "{n} proctor accesses in {unit} end in the next 7 days. Open the roster to extend."
+   - It queues a required notice to the worker: "Your ISA access for {unit} ends at 11:59 PM {TZ} on {date}. Ask your department coordinator if you need longer. To keep a copy of your records, download them from My hours before then."
+   - It queues a required notice to the unit admins that names no worker: "{n} ISA accesses in {unit} end in the next 7 days. Open People to review them." (n = 1: "1 ISA access in {unit} ends in the next 7 days.")
    - It then sets `noticeSentFor`, so the notice goes once per end date.
    - An end set or changed to less than 7 days ahead queues the notice at once, in the same transaction.
    - An end that is extended and then shortened again gets a new notice.
@@ -95,17 +98,18 @@ Every worker membership has an access window: a start and an end (P-49).
    - **Exact instant.** Access stops at `endsAt` itself, by server time, before any job runs. `resolveSession`, `beforeSignIn`, the claims builder and every callable treat a worker role outside `[startsAt, endsAt)` as absent.
    - **The close job.** It runs every 15 minutes, finds memberships with `workerAccess.endsAt ≤ now`, and closes them through Identity's `closeMembership(role: 'worker', reason: 'access_ended')`.
      - That emits the typed `membership.changed` with `previousRoles` and the latest `termId`. Booking's existing `losesWorkerRole` consumer then releases every slot that has not started and writes `person.shiftsReleased`.
-     - Notifications sends the worker's `removal_notice` and `shift_released`, and the host notice for each released slot (the existing `host_slot_reopened`, with no name). Eligible workers get the normal re-offer.
+     - Notifications sends the worker's `removal_notice` as `access.ended`: "Your ISA access to {unit} in {product} ended at 11:59 PM {TZ} on {date}. Shifts after that date were released. Your records are kept under SDSU's rules. To get a copy or ask for a correction, write to your department coordinator or {PRIVACY_CONTACT}." It also sends `shift_released`, and the host notice for each released slot (the existing `host_slot_reopened`, with no name). Eligible workers get the normal re-offer.
      - The job pages 100 at a time, handles one membership per transaction, and catches each failure on its own (checklist 25). It retries after a crash through the removal plan (T-62, R-NOT-039).
-   - **Last membership.** When this was the person's last open membership, Identity emits `person.removed` as in R-ACC-016. Its consumers revoke refresh tokens (R-ACC-012), delete devices, and revoke the calendar feed token (R-NOT-024). Next sign-in shows the P-44 "not registered" screen.
+   - **Last membership.** When this was the person's last open membership, Identity emits `person.removed` as in R-ACC-016. Its consumers revoke refresh tokens (R-ACC-012), delete devices, and revoke the calendar feed token (R-NOT-024). Next sign-in shows the records-only view for 30 days (step 8), then the P-44 "not registered" screen.
    - **Other roles.** A person who still holds host or admin roles keeps those and loses only the worker role.
 8. **Data kept, and reopening (P-49 (5), TP-10).**
    - Nothing is deleted at expiry. Hours, attendance, audit and summaries stay under normal retention, and appear in summaries for the periods worked (R13-9).
-   - The person can still sign in for `reports.myRecords` (R-RPT-020) only while another membership is open. Otherwise the coordinator handles a records request (**CTO to confirm**).
+   - **Records-only view (L14-4, adopted by the CTO, T-72).** For 30 days after `endsAt`, a person with no other open membership may sign in to a **records-only** view: My hours, their own records download and the contest form, nothing else (no claims, no feed, no devices, no notices except contest outcomes). Audited. After 30 days, the P-44 'not registered' screen, and records requests go to the coordinator or `{PRIVACY_CONTACT}`.
+   - The person document of a temporary proctor follows retention category `people` like any ISA; the HR attestation is in the audit entry only (L14-8).
    - **Reopen.** `access.reopen(ctx, membershipPath, newEndsOn, reasonCode)`, by the unit admin only, within the same 12-month cap. It restores the worker role and a new window.
      - Released slots stay released, and nothing is restored automatically.
      - Devices and the feed must be registered again, and a new feed token is issued on request.
-     - Audited.
+     - Audited. The worker gets `access.reopened`: "Your ISA access to {unit} is open again until 11:59 PM {TZ} on {date}. Shifts that were released aren't given back, but you can claim open ones."
 9. **Start date in the future (TP-09).** Until `startsAt`, sign-in shows the same "not registered" screen as anyone else (P-44, checklist 46). Nothing reveals that an add is pending.
 
 ## Small behaviours
@@ -116,11 +120,12 @@ Every worker membership has an access window: a start and an end (P-49).
   - Sessions are rechecked at every call, so access ends within one call, not one hour.
 - **Empty states**
   - A term with no workers needs no end date until a roster is committed.
-  - A coordinator with no temporary proctors sees "No temporary proctors in {unit}."
+  - A coordinator with no temporary proctors sees "No temporary ISAs in {unit}."
   - A worker with no slots after the end gets the end notice only.
 - **Loading, offline and error**
   - Every action needs a connection.
-  - Errors use fixed codes: `ACCESS_END_UNSET`, `EMAIL_DOMAIN_NOT_ALLOWED`, `ALREADY_A_WORKER`, `DATE_OUT_OF_RANGE`, `ACCESS_ENDS`, `ACCESS_NOT_STARTED`, `RATE_LIMITED`, `NOT_AUTHORIZED`. Each has one sentence in strings.
+  - Errors use fixed codes: `ACCESS_END_UNSET`, `EMAIL_DOMAIN_NOT_ALLOWED`, `ALREADY_A_WORKER`, `DATE_OUT_OF_RANGE`, `ACCESS_ENDS`, `ACCESS_NOT_STARTED`, `RATE_LIMITED`, `VERSION_CONFLICT`, `ENROLLMENT_UNANSWERED`, `NOT_AUTHORIZED`. Each has the one sentence of Legal review §6.2, word for word (`ALREADY_A_WORKER` and `DUPLICATE_MEMBER` share the text "This person already has access in {unit}."; rename one code so they match).
+  - Home and More show "Access until 11:59 PM {TZ}, {Ddd Mmm D}".
   - A failed close is retried and blocked after 3 failures with an ops alert that names no one. The T2-015 health check lists it.
 - **Double taps, retries and two devices**
   - Add is idempotent on (unit, email): a retry with the same dates returns the same membership, and different dates give `ALREADY_A_WORKER`.
@@ -151,13 +156,13 @@ Every worker membership has an access window: a start and an end (P-49).
 
 - **FERPA and least access.** Access ends exactly when the department intended (Legal L-7). Reads of the worker list with dates are audited `school_official` disclosures.
 - **Notices.** Coordinator notices name no worker (R-NOT-020).
-- **Enrollment data.** Courses a temporary proctor gives are enrollment data. They are stored only under the person (R-PRV-012), in retention category `enrollment` (T-54).
+- **Enrollment data.** A temporary proctor's own yes/no answers are enrollment matches, stored only under the person (R-PRV-012), in retention category `enrollment` (T-54). The coordinator never types or sees them (L14-2).
 - **R-PRV.**
-  - There is no field for employment status, visa or immigration status, or HR hire details (R-PRV-004). The platform records only that a coordinator added the person (P-38).
+  - There is no field for employment status, visa or immigration status, or HR hire details (R-PRV-004). The platform records only that a coordinator added the person and confirmed HR hired them, yes only (P-38, L14-1). No reason code records employment status (L14-5).
   - No free text: reasons are codes.
   - Emails are never logged.
 - **Sign-in.** SDSU domain only for now. A sign-in from any other domain gets the P-44 wrong-account screen. Accounts from other campuses are a later decision (P-49 (6)).
-- **Union.** An access end or early end is not discipline. Release notices use the neutral wording "Your access to {unit} has ended" and give no reason. Legal checks this wording.
+- **Union.** An access end or early end is not discipline. Release notices use the neutral §6.2 wording (`access.ended`, `access.endedEarly`) and give no reason. The labour packet has a T2-014 entry.
 
 ## Rule IDs
 
@@ -174,6 +179,8 @@ Add these rules (no existing rule changes meaning; R-ACC-010 stays):
 | R-ACC-024 | Nothing is deleted at expiry; reopening restores access only | P-49 (5) |
 | R-CLM-039 | A claim is refused when its credited window falls outside the access window | P-49 (4); TP-07, CEO to decide |
 | R-NOT-050 | The 7-day notice goes once per end date, at once when less than 7 days are left, and names no worker to coordinators | P-49 (4) |
+| R-ACC-025 | Temporary add needs the HR attestation; the worker answers the enrollment question before any claim; trial orgs refuse temporary access | L14-1, L14-2, L14-3 |
+| R-ACC-026 | 30-day records-only view after the end for a person with no other open membership | L14-4 |
 | R-NOT-051 | At the end, the worker, the hosts of released slots and eligible workers are notified; the feed and devices are revoked when no membership is left | P-49 (4) |
 
 ## Tests (tagged)
@@ -186,7 +193,8 @@ Add these rules (no existing rule changes meaning; R-ACC-010 stays):
    - an end 12 months + 1 day away;
    - the 31 Jan case and the leap-day case;
    - a missing grading value;
-   - no courses and no "None" tick;
+   - a missing `hrHireConfirmed`, and an extra HR field (`[R-ACC-025]`);
+   - `extend` with `hr_extended` and `endEarly` with `hr_ended` (codes no longer exist);
    - the 51st add in a day.
 4. `[R-ACC-021]` Extend clears the notice marker. Early end releases slots that have not started and keeps a slot that has started. A stale version conflicts. Reopen leaves released slots released.
 5. `[R-ACC-022]` A call at `endsAt − 1 ms` is accepted and one at `endsAt` is refused, before the job runs. A start in the future gives the not-registered reply with the same response as an unknown account (checklist 46).
@@ -194,6 +202,15 @@ Add these rules (no existing rule changes meaning; R-ACC-010 stays):
 7. `[R-CLM-039]` A credited end exactly at `endsAt` is allowed and 1 minute later is refused. This holds for over-20 approval and admin moves too.
 8. `[R-NOT-050]` / `[R-NOT-051]` One notice per end date, an immediate notice when under 7 days are left, the DST days, and coordinator text with no name. After the end, devices and the feed are revoked only when no membership is left.
 9. `[R-ACC-024]` After expiry, hours, attendance and audit records are all still present, and summaries still list the worked periods.
+10. `[R-ACC-025]` A claim before the enrollment answer gives `ENROLLMENT_UNANSWERED`; only yes/no matches are stored; the coordinator's read has no enrollment field; in a trial org, add, extend, end-early and reopen give `NOT_AUTHORIZED`.
+11. `[R-ACC-026]` Day 29 after the end: records-only view with no claims, feed or devices; day 31: the not-registered screen; a person with another open membership is unaffected.
+
+## Legal required changes (folded)
+
+From `docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md`, folded 2026-12-17 (T-72):
+- **Medium:** L14-1 (step 2, HR attestation); L14-2 (step 2, enrollment answered by the ISA; removes the CEO-to-decide item); L14-3 (step 2, trial orgs); L14-4 (step 8, Legal's records-only view adopted); L14-5 (steps 3–4, reason codes and confirm sheet).
+- **Low:** L14-6 noted at the ceiling (still CEO to decide); L14-7 (welcome copy); L14-8 (retention line).
+- Copy: review §6.2, word for word.
 
 ## Done when
 
