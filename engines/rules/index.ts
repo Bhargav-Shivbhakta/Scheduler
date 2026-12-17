@@ -21,7 +21,12 @@ export { busyBlock as validateBusyBlock } from './validate';
 export { checkEligibility } from './eligibility';
 export { API_CODE_FOR_REASON } from './reasons';
 export type { ApiError } from './reasons';
-export type { Eligibility, EligibilityInput, EligibilityReason } from './eligibility';
+export type {
+  AccessWindowView,
+  Eligibility,
+  EligibilityInput,
+  EligibilityReason,
+} from './eligibility';
 export { checkDrop } from './drop';
 export type { DropDecision, DropInput } from './drop';
 export { checkHold, HOLD_MAX_PER_DAY, HOLD_MINUTES, HOLD_WINDOW_HOURS } from './hold';

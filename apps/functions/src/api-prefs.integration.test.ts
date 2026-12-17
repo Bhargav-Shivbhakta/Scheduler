@@ -126,3 +126,13 @@ it('[R-API-011] prefs.get allows 60 calls a minute per person, then waits', asyn
   };
   expect(await wait()).toMatchObject({ code: 'resource-exhausted', appCode: 'RATE_LIMITED' });
 });
+
+it('[R-ACC-038] in the records-only 30 days the screen cannot change notices or end the calendar link', async () => {
+  const { rt, identity } = makeRuntime();
+  const path = 'orgs/orgA/units/u1/memberships/workerA';
+  const m = identity.docs.get(path) as { workerAccess: object };
+  const endsAt = new Date(Date.parse('2026-01-05T10:00:00.000Z') - 10 * 86_400_000).toISOString();
+  identity.put(path, { ...m, workerAccess: { ...m.workerAccess, endsAt } });
+  expect(await code(prefsUpdateAny('tW', { muted: ['slotsOpen'] }, rt))).toBe('permission-denied');
+  expect(await code(calendarRevoke('tW', {}, rt))).toBe('permission-denied');
+});

@@ -41,12 +41,23 @@ const slot = (n: number) => ({
   updatedBy: 'system',
 });
 
+/** A worker window that is open for every test date (T2-014). */
+const OPEN_WINDOW = {
+  startsAt: '2020-01-01T00:00:00.000Z',
+  endsAt: '2099-01-01T00:00:00.000Z',
+  kind: 'term',
+  termIds: [],
+  setBy: 'import',
+  noticeSentFor: null,
+};
+
 /** A person with a membership in the unit, a person record and an address on record. */
 export function person(db: MemoryFirestore, pid: string, roles: string[], active = true) {
   db.seed(`${UNIT_PATH}/memberships/${pid}`, {
     orgId: ORG,
     personId: pid,
     roles,
+    ...(roles.includes('worker') ? { workerAccess: OPEN_WINDOW } : {}),
     active,
     defaultGradingMinutesPerWeek: 600,
   });

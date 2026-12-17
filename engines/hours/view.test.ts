@@ -54,6 +54,7 @@ it('[R-HRS-046] sums every unit stored in the ledger, whatever the caller knows,
 const claimInput = (ledger: { allocatedMinutes: number; workMinutes: number }) => ({
   workerId: PID,
   isActiveMember: true,
+  access: { startsAt: 0, endsAt: Number.MAX_SAFE_INTEGER },
   booking: {
     assignments: [],
     busy: [],

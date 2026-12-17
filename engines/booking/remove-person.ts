@@ -11,6 +11,12 @@ import { withRetry } from './retry';
 import { announceShiftsReleased } from './shifts-released';
 import type { ShiftsNotice } from './shifts-released';
 import { nowMs } from './validate';
+import type { ReleaseReason } from './types';
+
+/** An early end of access: only shifts that start at or after `fromMs` are freed, with the reason `access_ended`. */
+export interface ReleaseFrom {
+  readonly fromMs: number;
+}
 
 export interface RemovalOutcome {
   readonly released: number;
@@ -49,6 +55,7 @@ async function releaseOne(
   slotPath: string,
   pid: string,
   mark: ((scope: TxScope) => Promise<void>) | null,
+  reason: ReleaseReason,
 ): Promise<boolean> {
   const env = await loadEnv(scope.tx, slotPath);
   const now = nowMs(scope.now);
@@ -61,7 +68,7 @@ async function releaseOne(
     person,
     now,
     actorId: SYSTEM,
-    reason: 'roster_removal',
+    reason,
     toState: 'open',
     eventType: 'slot.unassigned',
     late: null,
@@ -83,18 +90,22 @@ export async function releaseAllForPerson(
   unitPath: string,
   runtime: BookingRuntime,
   notice?: ShiftsNotice,
+  from?: ReleaseFrom,
 ): Promise<RemovalOutcome> {
   const { orgId, pid } = parsePersonPath(personPath);
   const unit = parseUnitPath(unitPath);
   if (unit.orgId !== orgId)
     throw invalidInput('The person and the unit are in different organizations.');
   const key = notice?.eventKey;
-  const planned = await planRemoval(runtime, orgId, pid, unit.unitId, key);
+  const planned = await planRemoval(runtime, orgId, pid, unit.unitId, key, from?.fromMs);
+  const reason = from === undefined ? 'roster_removal' : 'access_ended';
   let released = 0;
   for (const slot of planned.filter((p) => !p.released)) {
     const mark =
       key === undefined ? null : (sc: TxScope) => markFreed(sc, orgId, key, slot.slotPath);
-    const one = await withRetry(runtime, (scope) => releaseOne(scope, slot.slotPath, pid, mark));
+    const one = await withRetry(runtime, (scope) =>
+      releaseOne(scope, slot.slotPath, pid, mark, reason),
+    );
     if (one) released += 1;
   }
   if (notice !== undefined)
@@ -107,6 +118,7 @@ export async function releaseAllForPerson(
       notice,
     );
   const skipped = planned.filter((p) => !p.released).length - released;
-  const voided = await voidOpenRequests(runtime, orgId, pid, unit.unitId);
+  // An early end frees only the later shifts; open over-20 requests are decided against the window.
+  const voided = from === undefined ? await voidOpenRequests(runtime, orgId, pid, unit.unitId) : 0;
   return { released, skipped, voided };
 }

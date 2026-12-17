@@ -15,7 +15,8 @@ export type ImportErrorCode =
   | 'SECOND_CONFIRMATION_REQUIRED'
   | 'TOO_MANY_REMOVALS'
   | 'ATTESTATION_REQUIRED'
-  | 'ADDITIONS_NOT_CONFIRMED';
+  | 'ADDITIONS_NOT_CONFIRMED'
+  | 'ACCESS_END_UNSET';
 
 /** A typed import failure; the message is a plain sentence and never carries file contents. */
 export class ImportError extends Error {

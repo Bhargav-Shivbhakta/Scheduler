@@ -109,9 +109,20 @@ export function seedWorld(store: FakeStore, workers: string[], slots = 2): void 
   for (const w of workers) seedWorker(store, w);
 }
 
+/** Access open for the whole test (T2-014 needs a window on every worker). */
+const OPEN_ACCESS = {
+  startsAt: '2020-01-01T00:00:00.000Z',
+  endsAt: '2099-01-01T00:00:00.000Z',
+  kind: 'term',
+  termIds: [],
+  setBy: 'import',
+  noticeSentFor: null,
+};
+
 function seedWorker(store: FakeStore, w: string): void {
   store.seedMember(`${UNIT_PATH}/memberships/${w}`, {
     roles: ['worker'],
+    workerAccess: OPEN_ACCESS,
     active: true,
     defaultGradingMinutesPerWeek: 600,
   });

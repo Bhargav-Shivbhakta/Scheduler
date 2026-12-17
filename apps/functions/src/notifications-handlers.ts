@@ -37,7 +37,7 @@ import type {
   RecipientPort,
   TxRunner,
 } from '@scheduler/engine-notifications';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
+import { IdentityError, resolveSessionChecked } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
 import type { Runtime } from './identity-handlers';
@@ -89,8 +89,14 @@ export function notificationsCallableCode(error: unknown) {
   return { code: CODES[error.code], message, appCode: error.code };
 }
 
+/** Legal LB-3: during the records-only 30 days no preference, device or feed can change (R-ACC-038). */
 const session = (rawToken: unknown, rt: NotificationsRuntime): Promise<Ctx> =>
-  rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+  rt.identity.transact(async (deps) => {
+    const ctx = await resolveSessionChecked(rawToken, deps);
+    if (ctx.recordsOnly === true)
+      throw new IdentityError('NOT_AUTHORIZED', 'You do not have access to this.');
+    return ctx;
+  });
 
 /** Callable `prefs.update`: the caller sets their own preferences. */
 export async function prefsUpdate(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {

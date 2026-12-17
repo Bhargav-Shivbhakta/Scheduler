@@ -131,6 +131,8 @@ it('[R-CLM-002] reason codes map to API errors exactly as decision T-17 (amended
     SURVEY_PENDING: notEligible('SURVEY_PENDING'),
     HOLD_BY_OTHER: notEligible('HOLD_BY_OTHER'),
     ENROLLED_IN_OFFERING: notEligible('ENROLLED_IN_OFFERING'),
+    ACCESS_NOT_STARTED: notEligible('ACCESS_NOT_STARTED'),
+    ACCESS_ENDS: notEligible('ACCESS_ENDS'),
   };
   expect(API_CODE_FOR_REASON).toEqual(expected);
   const r = checkEligibility(baseInput({ isActiveMember: false }));

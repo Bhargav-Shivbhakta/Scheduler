@@ -8,6 +8,7 @@ import {
 } from '../rules';
 import type { OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
 import { ledgerView } from '../hours';
+import { accessOf, answeredFor } from './access-of';
 import { parseAssignment, parseBooking, parseSlot, parseSlotHold } from './docs';
 import { withoutStale } from './overcap/booking-doc';
 import { loadFlags } from './flags';
@@ -136,6 +137,8 @@ export interface BookingState {
   readonly pid: string;
   readonly personPath: string;
   readonly isMember: boolean;
+  /** The worker's access window in epoch ms (P-49); a non-member has none, and the member check refuses first. */
+  readonly access: { readonly startsAt: number; readonly endsAt: number };
   readonly bookingPath: string;
   readonly booking: BookingDoc;
 }
@@ -150,7 +153,11 @@ export function bookingPathFor(env: Env, pid: string): string {
   return bookingPathOf(env.ref.orgId, pid, env.offering.termId);
 }
 
-/** Membership and booking record. A missing record is refused: Import creates it. */
+/**
+ * Membership and booking record. A missing record is refused: Import creates it for a term
+ * worker, and a temporary worker's own enrolment answer creates it (`ENROLLMENT_UNANSWERED`
+ * until then, R-ACC-037).
+ */
 // @rule R-CLM-032
 export async function loadBooking(
   tx: ReadOnlyTx,
@@ -161,12 +168,19 @@ export async function loadBooking(
   const m = asRecord(await tx.get<unknown>(membershipPathOf(env.ref.orgId, env.ref.unitId, pid)));
   const roles = m?.['roles'];
   const isMember = m?.['active'] === true && Array.isArray(roles) && roles.includes('worker');
+  const { access, kind } = accessOf(m, isMember);
   const bookingPath = bookingPathFor(env, pid);
   const raw = await tx.get<unknown>(bookingPath);
+  if (kind === 'temporary' && !(await answeredFor(tx, env, pid, raw !== undefined)))
+    throw new BookingError(
+      'ENROLLMENT_UNANSWERED',
+      "Answer the course question first, so you're never offered a course you're taking.",
+    );
   if (raw === undefined)
     throw new BookingError('BOOKING_RECORD_MISSING', 'This worker has no booking record yet.');
   const personPath = personPathOf(env.ref.orgId, pid);
-  return { pid, personPath, isMember, bookingPath, booking: withoutStale(parseBooking(raw), now) };
+  const booking = withoutStale(parseBooking(raw), now);
+  return { pid, personPath, isMember, access, bookingPath, booking };
 }
 
 /** `loadBooking` plus the ledger view of the week the slot starts in (all units, T-30). */

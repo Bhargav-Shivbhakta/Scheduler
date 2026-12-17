@@ -1,5 +1,6 @@
 import { parseEligibilityInput } from './eligibility-input';
 import {
+  accessCheck,
   conflictCheck,
   dailyCapCheck,
   enrollmentCheck,
@@ -14,7 +15,7 @@ import {
   type EligibilityReason,
 } from './eligibility-checks';
 
-export type { EligibilityInput, EligibilityReason } from './eligibility-checks';
+export type { AccessWindowView, EligibilityInput, EligibilityReason } from './eligibility-checks';
 
 export type Eligibility =
   | { readonly ok: true; readonly needsOverCapRequest: boolean }
@@ -25,6 +26,7 @@ const CHECKS: readonly Check[] = [
   eventCheck,
   slotCheck,
   memberCheck,
+  accessCheck,
   enrollmentCheck,
   conflictCheck,
   weeklyCapCheck,

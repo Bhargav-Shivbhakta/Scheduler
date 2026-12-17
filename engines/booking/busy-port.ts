@@ -56,6 +56,8 @@ function overlaps(block: BusyBlock, a: BookedSlot, timeZone: string, now: number
     checkEligibility({
       workerId: 'probe',
       isActiveMember: true,
+      // The probe tests busy time only; the access window is checked on the real claim.
+      access: { startsAt: 0, endsAt: Number.MAX_SAFE_INTEGER },
       booking: {
         assignments: [],
         busy: [block],

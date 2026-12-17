@@ -22,7 +22,14 @@ export interface Runtime {
 }
 
 export type CallableCode =
-  'permission-denied' | 'invalid-argument' | 'unauthenticated' | 'failed-precondition' | 'internal';
+  | 'permission-denied'
+  | 'invalid-argument'
+  | 'unauthenticated'
+  | 'failed-precondition'
+  | 'already-exists'
+  | 'resource-exhausted'
+  | 'aborted'
+  | 'internal';
 
 const CODES = {
   NOT_AUTHORIZED: 'permission-denied',
@@ -30,6 +37,14 @@ const CODES = {
   SESSION_EXPIRED: 'unauthenticated',
   MFA_REQUIRED: 'failed-precondition',
   TRIAL_NOTICE_REQUIRED: 'permission-denied',
+  RECORD_INVALID: 'internal',
+  ACCESS_END_UNSET: 'failed-precondition',
+  EMAIL_DOMAIN_NOT_ALLOWED: 'invalid-argument',
+  ALREADY_A_WORKER: 'already-exists',
+  DATE_OUT_OF_RANGE: 'invalid-argument',
+  END_AFTER_TERM: 'invalid-argument',
+  RATE_LIMITED: 'resource-exhausted',
+  VERSION_CONFLICT: 'aborted',
 } as const;
 
 /** Maps an engine error to a callable error; `appCode` lets the app show the right screen. */
@@ -37,9 +52,14 @@ export function callableCode(error: unknown): {
   code: CallableCode;
   message: string;
   appCode?: string;
+  details?: Record<string, string | number>;
 } {
   if (isIdentityError(error)) {
-    return { code: CODES[error.code], message: error.message, appCode: error.code };
+    // A stored-record fault never shows its sentence; the app shows the generic one.
+    const message =
+      error.code === 'RECORD_INVALID' ? 'Something went wrong. Try again.' : error.message;
+    const details = error.details === undefined ? {} : { details: { ...error.details } };
+    return { code: CODES[error.code], message, appCode: error.code, ...details };
   }
   if (isTrialRefusal(error)) {
     return { code: 'permission-denied', message: TRIAL_MESSAGES[error.code], appCode: error.code };

@@ -167,6 +167,9 @@ export function makeWorld(options: { agreement?: boolean; domains?: unknown } = 
     allowedEmailDomains: options.domains ?? ['campus.test'],
   });
   db.seed(UNIT_PATH, { name: 'Unit', status: 'active' });
+  db.seed(`orgs/${ORG}/public/profile`, { timezone: 'America/Los_Angeles' });
+  // The unit has set when worker access ends for the test term (P-49 (1)); a test may delete it.
+  db.seed(`${UNIT_PATH}/terms/t2027s`, { workerAccessEndsOn: '2027-05-21' });
   db.seed(`orgs/${ORG}/policy/current`, {
     softWeeklyMinutes: 1200,
     hardWorkWeeklyMinutes: 1200,

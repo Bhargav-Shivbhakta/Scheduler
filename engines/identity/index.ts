@@ -84,3 +84,32 @@ export {
 } from './trial-erase';
 export type { Destruction } from './trial-erase';
 export { eraseQueuePath } from './trial-remove';
+export {
+  MAX_ACCESS_TERMS,
+  RECORDS_ONLY_DAYS,
+  accessState,
+  effectiveRoles,
+  inRecordsWindow,
+  isRecordsOnly,
+  parseWorkerAccess,
+} from './access-window';
+export type { AccessState } from './access-window';
+export { closeExpiredWorker } from './access-close';
+export type { ExpiredClose } from './access-close';
+export { endEarly, extendAccess } from './access-manage';
+export { reopenAccess } from './access-reopen';
+export { markEndingNoticeSent } from './access-notice';
+export type { NoticeMark } from './access-notice';
+export type { AccessChanged } from './access-manage';
+export { addTemporary, MAX_ADDS_PER_DAY } from './access-temp';
+export type { TermLimit } from './access-ceiling';
+export type { AddedTemporary } from './access-temp';
+export { applyTermEnd, setTermAccessEnd } from './access-term-admin';
+export type { TermEndSet, TermReapplied } from './access-term-admin';
+export { MAX_DAYS_AFTER_TERM, unitTermPath } from './access-term';
+export type { UnitTermDoc } from './access-term';
+export { planAccessMigration } from './access-migrate';
+export type { MigrationPlan, MigrationRow } from './access-migrate';
+export { endExclusive, lastDayOf, startOfDay, todayIn } from './access-time';
+export { END_EARLY_REASONS, EXTEND_REASONS, REOPEN_REASONS, SEVEN_DAYS_MS } from './access-guard';
+export type { WorkerAccess } from './types';

@@ -184,6 +184,14 @@ export function seedRuntime(rt: MemoryRuntime): void {
     orgId: 'orgA',
     personId: 'workerA',
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     ...stamp,
   });

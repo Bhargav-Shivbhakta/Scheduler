@@ -4,6 +4,7 @@ import { readOnlyHours } from '@scheduler/engine-booking';
 import { parseEventPath } from '@scheduler/engine-notifications';
 import type { FactsPort, StaffingFacts } from '@scheduler/engine-notifications';
 import { runReadView } from '@scheduler/platform-firebase';
+import { ACCESS_KINDS, accessSlots } from './notifications-access-facts';
 
 type Data = Record<string, unknown> | undefined;
 const read = async (db: Firestore, path: string): Promise<Data> =>
@@ -163,7 +164,8 @@ export function createFactsPort(db: Firestore): FactsPort {
       if (WITH_WEEK.includes(kind)) return weekLines(db, orgId, pid, data['weekKey']);
       return [];
     },
-    slots: async (orgId, kind, data) => {
+    slots: async (orgId, kind, data, pid) => {
+      if (ACCESS_KINDS.includes(kind)) return accessSlots(db, orgId, kind, data, pid);
       if (kind === 'no_checkin_recorded') return noCheckinSlots(db, orgId, data);
       if (kind === 'removal_notice') return removalSlots(db, orgId, data);
       if (kind === 'shift_released') return releasedShift(db, orgId, data);

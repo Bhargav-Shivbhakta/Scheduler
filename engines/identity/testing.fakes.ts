@@ -149,9 +149,22 @@ export function orgDoc(tenant: string, provider: string, extra = {}): object {
 
 const stamp = { createdAt: T0, updatedAt: T0, updatedBy: 'seed' };
 
+/** A wide-open term window so existing tests keep working; access tests build their own. */
+export const OPEN_WINDOW = {
+  startsAt: '2026-01-01T08:00:00.000Z',
+  endsAt: '2027-12-31T08:00:00.000Z',
+  kind: 'term',
+  termIds: ['t1'],
+  setBy: 'import',
+  noticeSentFor: null,
+} as const;
+
 /** Generated test data: two organizations, two units in the first, a few people. */
 export function seedWorld(w: World): void {
-  w.store.seed('orgs/orgA', orgDoc('tenant-a', 'saml.alpha'));
+  w.store.seed('orgs/orgA', orgDoc('tenant-a', 'saml.alpha', { allowedEmailDomains: ['a.test'] }));
+  w.store.seed('orgs/orgA/public/profile', { timezone: 'America/Los_Angeles' });
+  w.store.seed('orgs/orgA/policy/current', { softWeeklyMinutes: 1200 });
+  w.store.seed('orgs/orgA/units/u1/terms/t1', { workerAccessEndsOn: '2026-05-21' });
   w.store.seed('orgs/orgB', orgDoc('tenant-b', 'saml.beta'));
   for (const u of ['u1', 'u2']) {
     w.store.seed(`orgs/orgA/units/${u}`, { name: `Unit ${u}`, status: 'active', ...stamp });
@@ -187,6 +200,7 @@ export function member(w: World, org: string, unit: string, pid: string, roles: 
     personId: pid,
     roles,
     active: true,
+    ...(roles.includes('worker') ? { workerAccess: OPEN_WINDOW } : {}),
     ...stamp,
   });
 }

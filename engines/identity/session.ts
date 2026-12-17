@@ -1,3 +1,4 @@
+import { effectiveRoles, isRecordsOnly } from './access-window';
 import { mfaEvidenceOf, hasMfa, withoutAdminRoles, withoutTrialPrivileged } from './mfa';
 import { notAuthorized, sessionExpired } from './errors';
 import { orgPath, personPath } from './paths';
@@ -28,8 +29,11 @@ function checkIdentity(
   token: VerifiedToken,
   org: OrgDoc | undefined,
   person: PersonDoc | undefined,
+  recordsOnly: boolean,
 ) {
-  if (org?.status !== 'active' || person?.status !== 'active') throw notAuthorized();
+  // A removed person may still sign in to their own records for 30 days after access ended (R-ACC-038).
+  const personOk = person?.status === 'active' || (recordsOnly && person?.status === 'removed');
+  if (org?.status !== 'active' || !personOk) throw notAuthorized();
   if (token.tenantId !== org.ssoTenantId) throw notAuthorized();
   if (person.authUid === null || person.authUid !== token.uid) throw notAuthorized();
   if (token.authTime * 1000 < person.tokensValidAfter.getTime())
@@ -73,14 +77,20 @@ async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOpti
   const org = await deps.tx.get<OrgDoc>(orgPath(orgId));
   const path = personPath(orgId, pid);
   const person = await deps.tx.get<PersonDoc>(path);
-  checkIdentity(token, org, person);
+  const memberships = await deps.tx.listMemberships(orgId, pid);
+  const nowMs = deps.now().getTime();
+  const recordsOnly = isRecordsOnly(memberships, nowMs) && person?.orgAdmin !== true;
+  checkIdentity(token, org, person, recordsOnly);
   if (!org || !person) throw notAuthorized();
   checkExpiry(token, org, person, deps.now());
   requireTrialNotice(org, person, deps.now(), opts.skipTrialNotice === true);
   touch(person, path, deps);
-  const memberships = await deps.tx.listMemberships(orgId, pid);
   const units: Record<string, readonly UnitRole[]> = {};
-  for (const m of memberships) if (m.data.active) units[m.unitId] = m.data.roles;
+  for (const m of memberships) {
+    const roles = effectiveRoles(m.data, nowMs);
+    if (roles.length > 0) units[m.unitId] = roles;
+  }
+  if (recordsOnly) return { orgId, pid, oa: false, units: {}, recordsOnly: true };
   if (hasSessionMfa(org, token)) return { orgId, pid, oa: person.orgAdmin, units };
   const stripped = org.kind === 'trial' ? withoutTrialPrivileged(units) : withoutAdminRoles(units);
   const mfaRequired = stripped.removed || person.orgAdmin;

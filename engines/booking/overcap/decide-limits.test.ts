@@ -31,6 +31,14 @@ it('[R-HRS-050] when this unit’s grading cannot cover the cut it answers with 
   const r = await ask(w);
   w.store.seedMember('orgs/o1/units/u2/memberships/w1', {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     defaultGradingMinutesPerWeek: 1150,
   });

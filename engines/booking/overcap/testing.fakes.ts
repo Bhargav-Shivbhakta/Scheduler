@@ -50,6 +50,14 @@ export function overWorld(o: Options = {}): World {
   for (const pid of workers) {
     w.store.seedMember(`${UNIT_PATH}/memberships/${pid}`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: true,
       defaultGradingMinutesPerWeek: o.grades?.[pid] ?? o.grading ?? 1150,
     });

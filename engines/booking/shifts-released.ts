@@ -12,6 +12,8 @@ import { iso } from './validate';
 export interface ShiftsNotice {
   readonly eventKey: string;
   readonly closedTermId: string;
+  /** `access_ended` when the worker's access window ran out; the notice then says so. */
+  readonly reason?: 'access_ended';
 }
 
 interface Released {
@@ -43,7 +45,8 @@ export async function announceShiftsReleased(
     const path = `orgs/${orgId}/domainEvents/${id}`;
     if ((await scope.auditTx.get(path)) !== undefined) return;
     const deps = { newId: scope.newId, now: scope.now, allowField: allowBookingField };
-    const payload = { orgPath: `orgs/${orgId}`, personId: pid, unitId, termId, startsAt };
+    const base = { orgPath: `orgs/${orgId}`, personId: pid, unitId, termId, startsAt };
+    const payload = notice.reason === undefined ? base : { ...base, reason: notice.reason };
     await emit(scope.auditTx, orgId, { type: 'person.shiftsReleased', payload }, deps, id);
   });
 }

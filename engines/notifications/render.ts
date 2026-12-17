@@ -1,3 +1,4 @@
+import { ACCESS_COPY, ACCESS_SLOTTED, endedEarlyKey } from './access-copy';
 import { recordInvalid } from './errors';
 import type { MailConfig, StaffingFacts } from './ports';
 import { TEMPLATES } from './templates';
@@ -32,7 +33,8 @@ type CoordinatorKind =
   | 'review_kept_checked_in'
   | 'contest_decide_by'
   | 'contest_opened'
-  | 'contest_escalated';
+  | 'contest_escalated'
+  | 'access_ending_admin';
 
 const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
   slots_open: 'Slots are open',
@@ -61,6 +63,7 @@ const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
     'A correction request is overdue',
     'A correction request passed its decide-by time. Open Scheduler to follow up; nothing is decided automatically.',
   ],
+  access_ending_admin: ['Access ends soon', 'Open Scheduler to review it.'],
   contest_decide_by: [
     'A contest needs a decision',
     'A contest is waiting for a decision. Open Scheduler to decide by the due date.',
@@ -95,12 +98,17 @@ export const DEFAULT_COPY: Readonly<Record<string, string>> = {
   // Sent when the decide-by time passes; nothing is ever decided automatically (Legal round 4).
   contest_overdue:
     "Your correction request was not decided by its due date. Your record is unchanged, and nothing is decided automatically. Your organization's administrators have been told. If you have questions, contact your coordinator. This is not a timesheet and does not replace any university process.",
+  ...ACCESS_COPY,
   // A released shift named for a former member, who can no longer open the app (Legal L10-15).
   'shift_released.former':
     'Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.',
 };
 /** The kinds whose sentence has `{slots}` that the facts port fills. */
-export const SLOTTED: ReadonlySet<string> = new Set(['no_checkin_recorded', 'removal_notice']);
+export const SLOTTED: ReadonlySet<string> = new Set([
+  'no_checkin_recorded',
+  'removal_notice',
+  ...ACCESS_SLOTTED,
+]);
 
 /**
  * The sentence key of a message: a decided contest has one sentence per outcome, and a shift
@@ -110,6 +118,9 @@ export const SLOTTED: ReadonlySet<string> = new Set(['no_checkin_recorded', 'rem
 // @rule R-NOT-044
 export function copyKey(doc: OutboxDoc, former = false): string {
   if (doc.kind === 'contest_decided') return `contest_decided.${String(doc.data['outcome'])}`;
+  if (doc.kind === 'access_ending_admin' && doc.data['count'] === 1)
+    return 'access_ending_admin.one';
+  if (doc.kind === 'access_endedEarly') return endedEarlyKey(doc.data['count']);
   if (doc.kind === 'shift_released' && former && doc.data['item'] !== 'roster_removal')
     return 'shift_released.former';
   return doc.kind;
@@ -185,6 +196,11 @@ export function render(i: RenderInput): Rendered {
     details = lines.map((l) => `\n${l}`).join('');
   } else {
     [title, body] = FIXED[i.doc.kind as CoordinatorKind];
+    // A coordinator notice with a number and a unit name carries its sentence below the fixed lines.
+    if (SLOTTED.has(i.doc.kind))
+      details = copyLine(i)
+        .map((l) => `\n${l}`)
+        .join('');
   }
   const tail = i.trial === true ? `\n\n${TRIAL_FOOTER}` : '';
   const text = `${body}\nOpen: ${link}${details}${footer(i.config)}${tail}`;

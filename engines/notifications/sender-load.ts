@@ -21,7 +21,7 @@ export async function load(
       ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : [];
   const slots =
-    cls === 'personal' && wantsEmail && needsSlots(doc, former)
+    cls !== 'staffing' && wantsEmail && needsSlots(doc, former)
       ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : undefined;
   return { staffing, lines, slots };

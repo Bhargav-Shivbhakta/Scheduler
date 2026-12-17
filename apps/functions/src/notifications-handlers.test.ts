@@ -162,3 +162,22 @@ it('[R-NOT-027] the sender still runs when the fan-out fails, and the failure is
   await expect(senderJob(other.rt)).rejects.toThrow('down');
   expect(other.logs.map(([m]) => m)).toEqual(['ops alert: sender run failed']);
 });
+
+it('[R-ACC-038] in the records-only 30 days no device, feed link or preference can change', async () => {
+  const { rt, identity, docs } = makeRuntime();
+  const path = 'orgs/orgA/units/u1/memberships/workerA';
+  const m = identity.docs.get(path) as { workerAccess: object };
+  identity.put(path, {
+    ...m,
+    workerAccess: {
+      ...m.workerAccess,
+      endsAt: new Date(Date.parse('2026-01-05T10:00:00.000Z') - 10 * 86_400_000).toISOString(),
+    },
+  });
+  expect(await code(prefsUpdate('tW', PREFS, rt))).toBe('permission-denied');
+  expect(await code(devicesRegister('tW', { token: 'x'.repeat(40) }, rt))).toBe(
+    'permission-denied',
+  );
+  expect(await code(calendarRotateToken('tW', rt))).toBe('permission-denied');
+  expect([...docs.keys()].filter((k) => k.includes('/calendarFeeds/'))).toHaveLength(0);
+});
