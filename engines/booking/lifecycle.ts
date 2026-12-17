@@ -8,7 +8,8 @@ export const TRANSITIONS: Readonly<Record<SlotState, readonly SlotState[]>> = {
   assigned: ['open', 'checked_in', 'no_show', 'cancelled'],
   checked_in: ['completed'],
   completed: [],
-  no_show: [],
+  // A worker who was there is moved back by a host's confirmation or an admin's correction.
+  no_show: ['checked_in'],
   cancelled: [],
 };
 

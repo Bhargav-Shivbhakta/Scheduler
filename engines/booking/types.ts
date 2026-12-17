@@ -24,14 +24,16 @@ export interface SlotDoc {
   readonly locationIds: readonly string[];
   /** True while any hold is live, so nobody sees an open slot that refuses them. No end time here. */
   readonly held: boolean;
-  /** True while a close-out problem blocks this slot (Attendance, T-50); false when the slot is created. */
-  readonly closeOutBlocked: boolean;
   readonly creditMinutes: number;
   /** Grows by one on every write Booking makes to this slot. */
   readonly version: number;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
+  /** Failed close-out attempts (Attendance sweep); absent until the first failure. */
+  readonly closeOutAttempts?: number;
+  /** True once the sweep gave up on this slot; the sweep query filters on it, so it is required. */
+  readonly closeOutBlocked: boolean;
 }
 
 /** `.../slots/{s}/private/assignment`: who holds or has held the slot. */

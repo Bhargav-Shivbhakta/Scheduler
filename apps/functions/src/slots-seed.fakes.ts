@@ -81,6 +81,7 @@ export function eventDocs(slots: number): Doc[] {
     requestedExtraSlots: 0,
     requiredSlots: slots,
     creditMinutes: 90,
+    closeOutBlocked: false,
     shortNotice: false,
     status: 'locked',
     lockAt: locked,

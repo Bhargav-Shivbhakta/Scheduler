@@ -41,12 +41,12 @@ function freshSlot(v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
     endsAt: v.endsAt,
     locationIds: [...v.locationIds],
     held: false,
-    closeOutBlocked: false,
     creditMinutes: v.creditMinutes,
     version: 1,
     createdAt: at,
     updatedAt: at,
     updatedBy: SYSTEM,
+    closeOutBlocked: false,
   };
 }
 

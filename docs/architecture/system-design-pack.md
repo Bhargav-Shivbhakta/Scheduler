@@ -56,8 +56,9 @@ Every record lives under its organization. Records about a person's whole week (
 | `orgs/{o}/terms/{termId}`, `orgs/{o}/locations/{id}` | Terms, rooms | name, dates / code, name | Org admin, Import engine |
 | `orgs/{o}/units/{u}/offerings/{id}` | Offering | termId, subject, catalog, section, classNbr, component, hostIds\[\], pattern, locationId, enrollment, mode, noExams | Import engine |
 | `orgs/{o}/units/{u}/events/{e}` | Event | offeringId, hostIds\[\], kind, startsAt, endsAt, locationIds\[\], headcount, requestedExtraSlots, requiredSlots, shortNotice, status, lockAt, lockedAt, alertsSent\[\], version | Calendar engine |
-| `orgs/{o}/units/{u}/events/{e}/slots/{s}` | Slot, public part | state, unitId, eventId, offeringId, startsAt, endsAt, locationId, holdUntil, creditMinutes, version | Booking engine only |
-| `…/slots/{s}/private/assignment` | Who holds the slot | assigneeId, hostIds\[\], claimedAt, holdBy | Booking engine only |
+| `orgs/{o}/units/{u}/events/{e}/slots/{s}` | Slot, public part | state, unitId, eventId, offeringId, startsAt, endsAt, locationId, held, creditMinutes, version | Booking engine only |
+| `…/slots/{s}/private/assignment` | Who holds the slot | assigneeId, hostIds\[\], claimedAt | Booking engine only |
+| `…/slots/{s}/private/hold` | Who holds the slot and until when (server-only, T-53) | holderId, until, requestId | Booking engine only |
 | `orgs/{o}/units/{u}/drops/{id}` | Drop history | eventId, slotId, personId, at, late | Booking engine |
 | `orgs/{o}/units/{u}/checkins/{e}_{p}` | Check-in | personId, hostIds\[\], method, at, hostConfirmedAt | Attendance engine |
 | `orgs/{o}/units/{u}/surveys/{e}_{rater}_{ratee}` | Pending or done survey | kind, raterId, rateeId, status, dueAt, lastEventOfTerm | Feedback engine |
@@ -107,7 +108,7 @@ Each engine exposes a small set of functions in its `index.ts` and emits events;
 
 ## Slot lifecycle
 
-Every slot moves through seven states, and only the Booking engine changes a slot's state.
+Every slot moves through seven states, and only the Booking engine changes a slot's state. One move leads back out of `no_show`: `no_show → checked_in`, used only for an approved correction or for a host's confirmation within 24 hours after the event ends (T-42, T-44).
 
 *Diagram: A slot opens 7 days out and ends completed, no-show or cancelled (Slot lifecycle · 7 states)*
 

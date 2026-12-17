@@ -52,6 +52,23 @@ describe('stored document parsers fail closed (1/3)', () => {
   });
 });
 
+describe('the sweep flag is required on every slot', () => {
+  it('[R-CHK-023] refuses a slot with no closeOutBlocked field, or a non-boolean one', () => {
+    const without = Object.fromEntries(
+      Object.entries(slotDoc()).filter(([k]) => k !== 'closeOutBlocked'),
+    );
+    for (const bad of [without, { ...slotDoc(), closeOutBlocked: undefined }])
+      expect(() => parseSlot(bad)).toThrowError(
+        expect.objectContaining({ code: 'RECORD_INVALID' }),
+      );
+    for (const bad of [null, 'false', 0, 1])
+      expect(() => parseSlot({ ...slotDoc(), closeOutBlocked: bad })).toThrowError(
+        expect.objectContaining({ code: 'RECORD_INVALID' }),
+      );
+    expect(parseSlot({ ...slotDoc(), closeOutBlocked: true }).closeOutBlocked).toBe(true);
+  });
+});
+
 describe('stored document parsers fail closed (2/3)', () => {
   it('refuses an assignment with a wrong field', () => {
     const ok = {
