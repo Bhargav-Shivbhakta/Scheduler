@@ -49,3 +49,21 @@ Each ISA has a personal check-in code, which the host hands out in person (P-21,
 - Every rule is proven.
 - The Opus verifier approves.
 - The legal review is recorded.
+
+## Required changes from the Legal pre-review (these override the sections above)
+
+Every Attendance finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md` is binding. The main ones are below.
+
+1. **(High) A worked shift must not become an unfair no-show.**
+   - Hosts can confirm attendance until 24 h after the event.
+   - The worker gets a notice before anything becomes a no-show.
+   - Contest-and-correct path: the worker has 21 days to contest. An admin who is not the worker decides. Hours update through events.
+2. **No-show data never affects eligibility, removal or hiring.** Each of these gets a tested rule. Wording is neutral: "No check-in recorded".
+3. **Reasons for marking present are fixed codes.** None may refer to an accommodation or to health.
+4. **Admins read check-ins only through an audited function (T-41).** This applies to admins only. The person and the event's hosts still read their own records directly.
+5. **What is never collected or stored:**
+   - no location, IP address, device fingerprint or images
+   - no person ID in the QR payload
+6. **Retention and timing.**
+   - Records use the retention category `attendance`.
+   - Record `firstCodeShownAt`, so a host's delay never counts as lateness.
