@@ -120,8 +120,9 @@ describe('access.extend and access.endEarly (2/2)', () => {
       body(personId, { newEndsOn: '2026-02-01', reason: 'correction' }),
       w.runtimes,
     );
-    expect(outbox(w, 'access_endedEarly')).toHaveLength(0);
-    expect(outbox(w, 'access_extended')).toHaveLength(1);
+    expect(outbox(w, 'access_endedEarly')).toHaveLength(1);
+    expect(outbox(w, 'access_endedEarly')[0]?.[1]).toMatchObject({ data: { count: 'pending' } });
+    expect(outbox(w, 'access_extended')).toHaveLength(0);
   });
 });
 

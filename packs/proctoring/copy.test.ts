@@ -96,7 +96,7 @@ it('[R-NOT-050] [R-NOT-051] the access notices read exactly as Legal worded them
     'Your ISA access for Computer Science ends at 11:59 PM PDT on Fri, May 21. Ask your department coordinator if you need longer. To keep a copy of your records, download them from My hours before then.',
   );
   expect(textOf('access_ended')).toContain(
-    "Your ISA access to Computer Science in the scheduling app ended at 11:59 PM PDT on Fri, May 21. Shifts after that date were released. Your records are kept under SDSU's rules. To get a copy or ask for a correction, write to your department coordinator or privacy@sdsu.example.",
+    "Your ISA access to Computer Science in the scheduling app ended at 11:59 PM PDT on Fri, May 21. Any shifts after that date were released. Your records are kept under SDSU's rules. To get a copy or ask for a correction, write to your department coordinator or privacy@sdsu.example.",
   );
   expect(textOf('access_endedEarly', { unitId: 'u1', count: 2 })).toContain(
     'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. 2 shifts after that date were released and offered to other ISAs. Ask your department coordinator if you have questions.',
@@ -116,4 +116,15 @@ it('[R-NOT-050] the coordinator notice says "ISA accesses" for many and "1 ISA a
   expect(textOf('access_ending_admin', { unitId: 'u1', count: 1 })).toContain(
     '1 ISA access in Computer Science ends in the next 7 days.',
   );
+});
+
+it('[R-NOT-050] [R-NOT-051] an early end with no shifts, or whose release failed, reads exactly as Legal worded it (LB-4)', () => {
+  const early = (data: Record<string, string | number>) => textOf('access_endedEarly', data);
+  expect(early({ unitId: 'u1', count: 0 })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. Ask your department coordinator if you have questions.',
+  );
+  expect(early({ unitId: 'u1', count: 'pending' })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. Any shifts after that date will be released and offered to other ISAs. Ask your department coordinator if you have questions.',
+  );
+  expect(early({ unitId: 'u1', count: 2 })).toContain('2 shifts after that date were released');
 });

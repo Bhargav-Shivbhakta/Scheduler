@@ -1,4 +1,4 @@
-import { ACCESS_COPY, ACCESS_SLOTTED } from './access-copy';
+import { ACCESS_COPY, ACCESS_SLOTTED, endedEarlyKey } from './access-copy';
 import { recordInvalid } from './errors';
 import type { MailConfig, StaffingFacts } from './ports';
 import { TEMPLATES } from './templates';
@@ -116,6 +116,7 @@ export function copyKey(doc: OutboxDoc, former = false): string {
   if (doc.kind === 'contest_decided') return `contest_decided.${String(doc.data['outcome'])}`;
   if (doc.kind === 'access_ending_admin' && doc.data['count'] === 1)
     return 'access_ending_admin.one';
+  if (doc.kind === 'access_endedEarly') return endedEarlyKey(doc.data['count']);
   if (doc.kind === 'shift_released' && former && doc.data['item'] !== 'roster_removal')
     return 'shift_released.former';
   return doc.kind;

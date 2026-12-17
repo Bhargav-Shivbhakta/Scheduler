@@ -47,7 +47,7 @@ export async function queueNotice(
     readonly key: string;
     readonly recipientId: string;
     readonly unitId: string;
-    readonly count?: number;
+    readonly count?: number | 'pending';
   },
 ): Promise<void> {
   const data: Record<string, string | number> = { unitId: notice.unitId };

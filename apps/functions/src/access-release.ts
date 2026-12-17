@@ -6,8 +6,8 @@ import type { AccessRuntimes } from './access-handlers';
 
 /**
  * Frees the shifts from the new end on, then tells the worker the new date and how many shifts
- * were released. When a release fails the worker still gets the date (`access_extended` wording
- * is true for any new end), and the close at the end releases whatever is left (R-ACC-035).
+ * were released. When a release fails the worker still gets the date (`count: 'pending'` picks the `pending` wording of
+ * `access_endedEarly`, Legal LB-4: it never reads as a longer access), and the close at the end releases whatever is left (R-ACC-035).
  */
 export async function releaseAndTell(
   rt: AccessRuntimes,
@@ -36,7 +36,8 @@ export async function releaseAndTell(
   await rt.identity.transact(async (deps) => {
     const key = eventKey('early', unitId, c.version);
     const base = { key, recipientId: c.personId, unitId };
-    if (count === null) await queueNotice(deps, orgId, { kind: 'access_extended', ...base });
+    if (count === null)
+      await queueNotice(deps, orgId, { kind: 'access_endedEarly', ...base, count: 'pending' });
     else await queueNotice(deps, orgId, { kind: 'access_endedEarly', ...base, count });
   });
 }
