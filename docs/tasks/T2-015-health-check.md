@@ -94,6 +94,7 @@ An A fix may change a held record only when its before value is written to the a
 
 - **Storage.** `orgs/{o}/units/{u}/attention/{checkId}_{targetHash}`, with a deterministic ID, so seeing the same fault again only updates `lastSeenAt`.
 - **Fields:** `kind` (the check ID), `targetPath`, `createdAt`, `lastSeenAt`, `status` (`open` or `resolved`), `resolvedAt`, `resolvedHow` (`condition_cleared` or `by_action`), and `category`. The category is the retention category of the record it points to (`attendance`, `hours`, `bookings`). There is no new category.
+- **Items from T2-016** use the same store and callable: "Check-in record to review" (Mark-present-only run, P-66 (1)), "Walk-in to approve" marked "Not eligible for this shift" (no reason code, L16-1) and "Over-20 shift with no check-in recorded" (L16-11); plus "Week corrected by an automatic check" (L15-3).
 - **Resolving.** The item resolves itself on the next run once the condition has cleared, for example when a coordinator confirms attendance.
 - **Reading.** Through the audited callable `health.attention(unitPath, page)`, for the unit admin of that unit only. Display names are shown, and each read writes a `school_official` disclosure naming the people listed (checklist 16). The list shows 50 items per page.
 - **Notice.** When new items appear, one required daily notice goes to the unit admins: "{n} items in {unit} need your attention." (n = 1: "1 item in {unit} needs your attention.") It names no one and shows no hours (R-NOT-020).

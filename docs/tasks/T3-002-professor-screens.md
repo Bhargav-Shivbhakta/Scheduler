@@ -218,7 +218,7 @@ From `docs/legal/reviews/2026-12-17-T3-002-003-spec-prereview.md`: L3-3 (M) Priv
 ## Done when
 
 - `pnpm check` and CI pass, including a11y and viewports on every new screen and state.
-- Each screen is tested against the mock server for every error code; every small behaviour above has a passing, tagged test (rule IDs assigned by the CTO in `docs/rules/rules.yaml` before the build, from R-UX-053).
+- Each screen is tested against the mock server for every error code; every small behaviour above has a passing, tagged test (rule IDs assigned by the CTO in `docs/rules/rules.yaml` before the build, from R-UX-060 to R-UX-079).
 - Opus verifier (check-in parts) and Sonnet verifier approve, recorded in `docs/verification/`.
 - Legal pre-review and copy review recorded with no open High; every "Legal to approve" string replaced by the approved text word for word.
 - Screenshots attached to the PR; visual polish re-checked once the CEO signs off the design canvas.
