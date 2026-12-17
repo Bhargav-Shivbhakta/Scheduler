@@ -51,9 +51,22 @@ jobs:
           trap 'rm -f "$KEY"' EXIT
           printf '%s' "$SA_KEY" > "$KEY"
           export GOOGLE_APPLICATION_CREDENTIALS="$KEY"
-          npx --yes firebase-tools@13.29.1 hosting:channel:deploy "$CHANNEL" \
+          # On failure, print the CLI's JSON result (it holds the error message, never the key).
+          if ! npx --yes firebase-tools@13.29.1 hosting:channel:deploy "$CHANNEL" \
             --expires 30d --project "$PROJECT_ID" --config deploy/preview/firebase.json \
-            --json > "$RUNNER_TEMP/out.txt"
+            --json > "$RUNNER_TEMP/out.txt"; then
+            MSG=$(node -e '
+              const t = require("fs").readFileSync(process.argv[1], "utf8");
+              const i = t.lastIndexOf("\n{");
+              let m = t.slice(-300);
+              try { const j = JSON.parse(t.slice(i + 1)); m = j.error || j.message || m; } catch {}
+              console.log(String(m).replace(/\s+/g, " ").slice(0, 900));' "$RUNNER_TEMP/out.txt" || true)
+            echo "::error::Preview deploy failed: $MSG"
+            tail -c 4000 "$RUNNER_TEMP/out.txt"
+            echo '### CEO preview failed' >> "$GITHUB_STEP_SUMMARY"
+            tail -c 2000 "$RUNNER_TEMP/out.txt" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           URL=$(node -e '
             const t = require("fs").readFileSync(process.argv[1], "utf8");
             const j = JSON.parse(t.slice(t.lastIndexOf("\n{") + 1));
