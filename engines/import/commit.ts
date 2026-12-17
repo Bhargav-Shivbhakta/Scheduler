@@ -93,7 +93,7 @@ async function runStep(
 ): Promise<boolean> {
   return deps.runtime.transact(async (s) => {
     const job = await loadJob(s, at.orgId, at.unitId, at.importId);
-    if (job.status === 'committed' || job.commit.next > index) return false;
+    if (job.commit.next > index) return false;
     if (job.commit.next !== index)
       throw new ImportError('WRONG_STATE', 'The commit steps are out of order.');
     const step = steps[index] as string;

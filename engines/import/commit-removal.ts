@@ -154,7 +154,7 @@ export async function applyDueRemovals(
     )
       .filter((d) => d.data.termId === termId)
       .slice(0, REMOVALS_PER_STEP);
-    for (const d of due) s.tx.delete(duePath(at.orgId, at.unitId, termId, d.id));
+    for (const d of due) s.tx.delete(`${dueOf(at.orgId, at.unitId)}/${d.id}`);
     const keys = due.map((d) => d.id.slice(termId.length + 1));
     const tally = await removeKeys({ ctx, s, deps, unitPath, at, tag: `due-${s.newId()}` }, keys);
     return tally.removed;

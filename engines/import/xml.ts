@@ -23,5 +23,5 @@ export function requireSafeXml(xml: string): string {
 /** The text of every `<t>` inside a fragment, joined (rich-text runs become one string). */
 export function textOf(fragment: string): string {
   const parts = [...fragment.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)];
-  return parts.map((m) => decode(m[1] ?? '')).join('');
+  return parts.map((m) => decode(m[1] as string)).join('');
 }

@@ -66,6 +66,31 @@ describe('xlsx', () => {
     const bomb = xlsxOf(rows, { extraParts: {} });
     expect(parseXlsx(bomb).length).toBe(2);
   });
+  it('reads a number as its text, a missing shared string as empty and a self-closing string', () => {
+    const sheet = `<worksheet><sheetData><row><c r="A1"><v>3.5</v></c><c r="B1" t="s"><v>99</v></c><c r="C1" t="s"/><c r="D1" t="s"><v>1</v></c></row></sheetData></worksheet>`;
+    const out = parseXlsx(
+      xlsxOf([['x']], {
+        extraParts: {
+          'xl/worksheets/sheet1.xml': sheet,
+          'xl/sharedStrings.xml': '<sst><si/><si><t>two</t></si></sst>',
+        },
+      }),
+    );
+    expect(out[0]).toEqual(['3.5', '', '', 'two']);
+  });
+  it('reads a workbook with no shared strings and rows or cells that are missing', () => {
+    const sheet = `<worksheet><sheetData><row><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="C1" t="inlineStr"><is><t>c</t></is></c></row><row><c r="A3" t="inlineStr"><is><t>z</t></is></c></row></sheetData></worksheet>`;
+    const bytes = xlsxOf([['x']], {
+      extraParts: { 'xl/worksheets/sheet1.xml': sheet },
+      omit: ['xl/sharedStrings.xml'],
+    });
+    expect(parseXlsx(bytes)).toEqual([['a', '', 'c'], [], ['z']]);
+  });
+  it('refuses a workbook with no worksheet part', () => {
+    expect(code(() => parseXlsx(xlsxOf([['x']], { omit: ['xl/worksheets/sheet1.xml'] })))).toBe(
+      'BAD_FILE',
+    );
+  });
   it('maps column letters', () => {
     expect(columnIndex('A')).toBe(0);
     expect(columnIndex('AA')).toBe(26);

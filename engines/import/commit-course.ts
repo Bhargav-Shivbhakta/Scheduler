@@ -78,7 +78,7 @@ function offeringDoc(
   existing: Record<string, unknown> | undefined,
   at: string,
 ) {
-  const roomText = row.room ?? null;
+  const roomText = row.room;
   return {
     ...existing,
     orgId: job.orgId,

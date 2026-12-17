@@ -138,6 +138,7 @@ export class FakeFiles implements FileStore {
   readonly files = new Map<string, Uint8Array>();
   readonly removed: string[] = [];
   failRemove = false;
+  onRemove: (() => void) | undefined;
   read(ref: string): Promise<Uint8Array> {
     const f = this.files.get(ref);
     return f === undefined ? Promise.reject(new Error('NO_FILE')) : Promise.resolve(f);
@@ -146,6 +147,7 @@ export class FakeFiles implements FileStore {
     if (this.failRemove) return Promise.reject(new Error('STORAGE_DOWN'));
     this.files.delete(ref);
     this.removed.push(ref);
+    this.onRemove?.();
     return Promise.resolve();
   }
 }

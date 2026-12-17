@@ -119,6 +119,18 @@ describe('startImport', () => {
     ])
       expect(await reject(startImport(w.admin, bad, w.deps))).toBe('INVALID_INPUT');
   });
+  it('refuses a unit path that points below the unit', async () => {
+    const w = worldWithDirectory();
+    const ref = put(w.files, csvOf([SCHEDULE_HEADER, lecture('1')]));
+    const body = {
+      unitPath: `${UNIT_PATH}/imports/x`,
+      kind: 'schedule',
+      fileRef: ref,
+      termId: TERM_ID,
+      term: TERM,
+    };
+    expect(await reject(startImport(w.admin, body, w.deps))).toBe('INVALID_INPUT');
+  });
   it('accepts only a file under this organization and unit prefix', async () => {
     const w = worldWithDirectory();
     const body = { unitPath: UNIT_PATH, kind: 'schedule', termId: TERM_ID, term: TERM };

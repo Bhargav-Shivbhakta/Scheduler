@@ -27,7 +27,10 @@ const KEYS = [
 ];
 
 /** One read of the input: a plain copy is validated, so a getter cannot change what is stored. */
-export function cleanInput(raw: unknown): StartInput {
+/** A request after validation: the mapping is always present. */
+export type CleanStart = StartInput & { readonly mapping: Mapping };
+
+export function cleanInput(raw: unknown): CleanStart {
   const copy =
     typeof raw === 'object' && raw !== null && !Array.isArray(raw)
       ? ({ ...(raw as object) } as Record<string, unknown>)

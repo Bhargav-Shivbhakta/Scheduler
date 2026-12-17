@@ -1,6 +1,6 @@
 import type { Ctx } from '../identity';
 import { audit } from './trail';
-import type { StartInput } from './start-input';
+import type { CleanStart } from './start-input';
 import { ABANDON_DAYS } from './limits';
 import { jobPath, requireFileRef, termPath } from './paths';
 import { loadTerm, requireGradingDefault, requireOrg } from './preflight';
@@ -43,7 +43,7 @@ function newJob(s: ImportScope, ctx: Ctx, p: Pre): JobDoc {
     term: p.term,
     defaultGradingMinutesPerWeek: p.grading,
     fileRef: p.input.fileRef,
-    mapping: p.input.mapping ?? {},
+    mapping: p.input.mapping,
     chunks: 0,
     counts: EMPTY,
     issues: [],
@@ -61,7 +61,7 @@ function newJob(s: ImportScope, ctx: Ctx, p: Pre): JobDoc {
 export interface Pre {
   readonly orgId: string;
   readonly unitId: string;
-  readonly input: StartInput;
+  readonly input: CleanStart;
   readonly term: TermInput;
   readonly grading: number | null;
 }
@@ -151,7 +151,7 @@ async function accept(
 export async function begin(
   s: ImportScope,
   ctx: Ctx,
-  input: StartInput,
+  input: CleanStart,
   deps: ImportDeps,
 ): Promise<Begun> {
   const { orgId, unitId } = parseUnitPath(input.unitPath);
@@ -164,7 +164,7 @@ export async function begin(
   const { term, newTerm } = await loadTerm(s, orgId, input.termId, input.term);
   const base = newJob(s, ctx, { orgId, unitId, input, term, grading });
   const bytes = await deps.files.read(input.fileRef);
-  const out = await analyzeBytes(input.kind, bytes, input.mapping ?? {}, {
+  const out = await analyzeBytes(input.kind, bytes, input.mapping, {
     orgId,
     domains,
     directory: deps.directory,

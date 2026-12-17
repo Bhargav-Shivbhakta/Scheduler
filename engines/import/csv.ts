@@ -7,8 +7,7 @@ const bad = (why: string): ImportError =>
 /** Parses RFC 4180 text into rows of strings. A cell is always text; nothing is evaluated. */
 export function parseCsv(bytes: Uint8Array): string[][] {
   if (bytes.includes(0)) throw bad('binary data');
-  let text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';

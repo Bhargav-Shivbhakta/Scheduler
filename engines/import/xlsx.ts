@@ -58,7 +58,7 @@ function cellValue(attrs: string, inner: string, strings: readonly string[]): st
 function cellsOf(xml: string, strings: readonly string[]): Cell[] {
   const out: Cell[] = [];
   for (const m of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-    const ref = /\br="([A-Z]{1,3})(\d{1,7})"/.exec(m[1] ?? '');
+    const ref = /\br="([A-Z]{1,3})(\d{1,7})"/.exec(m[1] as string);
     if (ref === null) throw bad();
     const row = Number.parseInt(ref[2] as string, 10) - 1;
     const col = columnIndex(ref[1] as string);
@@ -68,7 +68,7 @@ function cellsOf(xml: string, strings: readonly string[]): Cell[] {
     out.push({
       row,
       col,
-      text: cellValue(m[1] ?? '', m[2] ?? '', strings).slice(0, MAX_CELL_CHARS),
+      text: cellValue(m[1] as string, m[2] ?? '', strings).slice(0, MAX_CELL_CHARS),
     });
   }
   return out;

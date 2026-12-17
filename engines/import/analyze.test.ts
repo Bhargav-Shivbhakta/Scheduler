@@ -195,6 +195,10 @@ describe('schedule checks', () => {
     const bad = Array.from({ length: MAX_ISSUES + 5 }, (_, i) => lec(String(i), { 7: 'x' }));
     await expect(run('schedule', [SCHEDULE_HEADER, ...bad])).rejects.toBeInstanceOf(ImportError);
   });
+  it('an ONLINE lecture with no size given is not a large one', async () => {
+    const out = parsed(await run('schedule', [SCHEDULE_HEADER, lec('1', { 9: 'ONLINE', 10: '' })]));
+    expect(codes(out.issues)).not.toContain('LARGE_ONLINE');
+  });
   it('[R-IMP-001] a mapping from the admin reads a column the header did not name', async () => {
     const header = SCHEDULE_HEADER.map((h) => (h === 'Facil ID' ? 'Where' : h));
     const out = parsed(await run('schedule', [header, lec('1')], { J: 'room' }));
@@ -268,6 +272,15 @@ describe('roster checks', () => {
       ]),
     );
     expect(out.issues.filter((i) => i.code === 'BAD_TIME')).toHaveLength(1);
+  });
+  it('a section listed twice for one person is kept once', async () => {
+    const row = p('Test One', 'one@campus.test', ['1001', '01', 'MW', '09:00 AM', '10:00 AM']);
+    const out = parsed(await run('roster', [ROSTER_HEADER, row, row]));
+    expect((out.staged[0] as RosterPerson).sections).toHaveLength(1);
+  });
+  it('refuses a roster with too many problems', async () => {
+    const bad = Array.from({ length: MAX_ISSUES + 5 }, (_, i) => p(`N${i}`, `bad${i}`));
+    await expect(run('roster', [ROSTER_HEADER, ...bad])).rejects.toBeInstanceOf(ImportError);
   });
   it('[R-IMP-012] a roster keeps no student column: only name, email and sections reach staging', async () => {
     const out = parsed(

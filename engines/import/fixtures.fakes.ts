@@ -71,6 +71,8 @@ export interface XlsxOptions {
   readonly inline?: boolean;
   readonly extraParts?: Record<string, string>;
   readonly method?: number;
+  /** Part names left out of the archive. */
+  readonly omit?: readonly string[];
 }
 
 /** A minimal generated workbook: one sheet, shared strings, optional formula cells. */
@@ -91,15 +93,16 @@ export function xlsxOf(rows: readonly (readonly string[])[], o: XlsxOptions = {}
   const sheetRows = rows.map((r, i) => `<row r="${i + 1}">${cells(r, i)}</row>`).join('');
   const sheet = `<?xml version="1.0"?><worksheet><sheetData>${sheetRows}</sheetData></worksheet>`;
   const strings = `<?xml version="1.0"?><sst>${shared.map((t) => `<si><t>${esc(t)}</t></si>`).join('')}</sst>`;
-  return zip(
-    {
-      'xl/workbook.xml': '<workbook/>',
-      'xl/worksheets/sheet1.xml': sheet,
-      'xl/sharedStrings.xml': strings,
-      ...o.extraParts,
-    },
-    o.method ?? 8,
+  const parts = {
+    'xl/workbook.xml': '<workbook/>',
+    'xl/worksheets/sheet1.xml': sheet,
+    'xl/sharedStrings.xml': strings,
+    ...o.extraParts,
+  };
+  const kept = Object.fromEntries(
+    Object.entries(parts).filter(([name]) => !o.omit?.includes(name)),
   );
+  return zip(kept, o.method ?? 8);
 }
 
 export const SCHEDULE_HEADER = [

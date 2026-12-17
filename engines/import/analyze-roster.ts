@@ -94,9 +94,9 @@ function addRow(b: Builder, r: SheetRow, domains: readonly string[]): void {
   if (bad !== null) return flag(b, who, bad.code, bad.col);
   const { section, bad: col } = sectionOf(r, b.columns);
   if (col !== null) flag(b, who, 'BAD_TIME', col);
-  const dup = (x: RosterSection) =>
-    x.classNbr === section?.classNbr && x.section === section.section;
-  if (section !== null && !who.sections.some(dup)) who.sections.push(section);
+  const same = (x: RosterSection, y: RosterSection) =>
+    x.classNbr === y.classNbr && x.section === y.section;
+  if (section !== null && !who.sections.some((x) => same(x, section))) who.sections.push(section);
   const patterns = new Set(who.sections.flatMap((x) => x.meetings.map((m) => JSON.stringify(m))));
   if (who.sections.length > MAX_SECTIONS || patterns.size > MAX_PATTERNS)
     flag(b, who, 'TOO_MANY_SECTIONS', 'classNbr');

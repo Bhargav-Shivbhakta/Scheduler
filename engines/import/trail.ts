@@ -25,6 +25,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'skipped',
   'unmatched',
   'minutes',
+  'defaultGradingMinutesPerWeek',
   'before',
   'after',
   'reason',
@@ -40,7 +41,8 @@ const FIELDS: ReadonlySet<string> = new Set([
   'importId',
   'dueOn',
 ]);
-export const allowImportField = (path: string): boolean => FIELDS.has(path.split('.')[0] ?? '');
+export const allowImportField = (path: string): boolean =>
+  FIELDS.has(path.split('.', 1)[0] as string);
 
 const writeDeps = (s: ImportScope) => ({
   newId: s.newId,
