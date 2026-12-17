@@ -4,7 +4,7 @@ import type { CloseOutSource } from '@scheduler/engine-attendance';
 
 /**
  * The Firestore source of the close-out job: slots that are still `assigned` and ended by the
- * cutoff (one collection-group query, ordered by `endsAt`, paged after the last slot path), and
+ * cutoff and not flagged `closeOutBlocked` (one collection-group query, ordered by `endsAt`, paged after the last slot path), and
  * the worker of each from its private assignment. Plain reads, hints only: the engine checks
  * every worker again inside its own transaction. A slot that is closed out, confirmed or
  * cancelled leaves `assigned`, so there is no look-back limit and nothing is read twice.
@@ -17,6 +17,7 @@ export function realCloseOutSource(): CloseOutSource {
       let q = db
         .collectionGroup('slots')
         .where('state', '==', 'assigned')
+        .where('closeOutBlocked', '==', false)
         .where('endsAt', '<=', endedBy)
         .orderBy('endsAt');
       if (after !== undefined) q = q.startAfter(await db.doc(after).get());
@@ -27,13 +28,20 @@ export function realCloseOutSource(): CloseOutSource {
         const personId = docs[i]?.data()?.['assigneeId'];
         const eventPath = d.ref.parent.parent?.path;
         return typeof personId === 'string' && eventPath !== undefined
-          ? [{ eventPath, personId }]
+          ? [{ eventPath, personId, slotPath: d.ref.path }]
           : [];
       });
       const last = slots[slots.length - 1];
       return slots.length === limit && last !== undefined
         ? { rows, next: last.ref.path }
         : { rows };
+    },
+    async blockedCount() {
+      const q = db
+        .collectionGroup('slots')
+        .where('state', '==', 'assigned')
+        .where('closeOutBlocked', '==', true);
+      return (await q.count().get()).data().count;
     },
   };
 }

@@ -114,10 +114,11 @@ describe('check-in flow (integration, 2) (2)', () => {
       dueWorkers: () =>
         Promise.resolve({
           rows: [
-            { eventPath: EVENT_PATH, personId: 'w1' },
-            { eventPath: EVENT_PATH, personId: 'w2' },
+            { eventPath: EVENT_PATH, personId: 'w1', slotPath: slotPath(1) },
+            { eventPath: EVENT_PATH, personId: 'w2', slotPath: slotPath(2) },
           ],
         }),
+      blockedCount: () => Promise.resolve(0),
     };
     const run = () => closeOutAttendance(source, w.runtime, new Date(w.clock));
     expect(await run()).toMatchObject({ recorded: 1, failed: 0 });
@@ -133,7 +134,11 @@ describe('correction flow (integration)', () => {
     const w = makeWorld();
     w.clock = END + 15 * MIN;
     const source = {
-      dueWorkers: () => Promise.resolve({ rows: [{ eventPath: EVENT_PATH, personId: 'w1' }] }),
+      dueWorkers: () =>
+        Promise.resolve({
+          rows: [{ eventPath: EVENT_PATH, personId: 'w1', slotPath: slotPath(1) }],
+        }),
+      blockedCount: () => Promise.resolve(0),
     };
     await closeOutAttendance(source, w.runtime, new Date(w.clock));
     w.clock += 24 * 60 * MIN;

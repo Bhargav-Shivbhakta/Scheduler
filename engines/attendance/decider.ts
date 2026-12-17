@@ -1,6 +1,7 @@
 import type { BookingTx } from '../booking';
 import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
+import { AttendanceError } from './errors';
 import { notAuthorized } from './guard';
 
 const PAGE = 100;
@@ -17,7 +18,10 @@ export function deciderRole(ctx: Ctx, unitPath: string): 'unit' | 'org' {
   }
 }
 
-/** True when an active unit admin outside `excluded` exists (bounded: at most 500 memberships). */
+/**
+ * True when an active unit admin outside `excluded` exists. Bounded to 500 memberships: a unit
+ * with more cannot be checked, so the answer is DECIDER_UNKNOWN, never "no other admin" (T-48).
+ */
 async function otherAdminExists(
   tx: Pick<BookingTx, 'listPage'>,
   unitPath: string,
@@ -40,7 +44,10 @@ async function otherAdminExists(
     if (rows.length < PAGE) return false;
     afterId = rows[rows.length - 1]?.id;
   }
-  return false;
+  throw new AttendanceError(
+    'DECIDER_UNKNOWN',
+    'Could not tell whether a unit admin can decide this; try again or ask a unit admin.',
+  );
 }
 
 /**

@@ -45,6 +45,8 @@ async function confirmOne(scope: TxScope, c: Confirm, pid: string): Promise<Chec
   const slot = await requireAssigned(scope.tx, c.eventPath, pid);
   const target = checkinPathOf(c.ref, pid);
   const existing = await loadCheckin(scope.tx, c.ref, pid);
+  if (existing?.correction != null && existing.correction.outcome !== 'moot')
+    throw new AttendanceError('CORRECTION_DECIDED', 'An admin has already decided this record.');
   if (existing?.status === 'present' && slot.state === 'checked_in')
     return resultOf(target, existing, true);
   moveWorkerSlot(scope.tx, slot, 'checked_in', scope.now);

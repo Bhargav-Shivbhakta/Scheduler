@@ -4,7 +4,11 @@ import type { CloseOutSource, DuePage } from './close-out';
 import { EVENT_PATH, END, MIN, iso, makeWorld, slotPath } from './testing.fakes';
 
 const AFTER = END + 15 * MIN;
-const row = (personId: string) => ({ eventPath: EVENT_PATH, personId });
+const row = (personId: string, n = 1) => ({
+  eventPath: EVENT_PATH,
+  personId,
+  slotPath: slotPath(n),
+});
 
 /** A source that serves the given pages in order and records each call. */
 const source = (pages: DuePage[]): CloseOutSource & { calls: unknown[][] } => {
@@ -15,6 +19,7 @@ const source = (pages: DuePage[]): CloseOutSource & { calls: unknown[][] } => {
       calls.push([endedBy, after, limit]);
       return Promise.resolve(pages.shift() ?? { rows: [] });
     },
+    blockedCount: () => Promise.resolve(0),
   };
 };
 
@@ -24,7 +29,7 @@ describe('closeOutAttendance', () => {
     w.clock = AFTER + MIN;
     const s = source([{ rows: [row('w1'), row('w2')] }]);
     const out = await closeOutAttendance(s, w.runtime, new Date(w.clock));
-    expect(out).toEqual({ checked: 2, recorded: 2, failed: 0, truncated: false });
+    expect(out).toEqual({ checked: 2, recorded: 2, failed: 0, blocked: 0, truncated: false });
     expect(s.calls[0]).toEqual([iso(w.clock - 15 * MIN), undefined, PAGE_SIZE]);
     const again = source([{ rows: [row('w1'), row('w2')] }]);
     expect(await closeOutAttendance(again, w.runtime, new Date(w.clock))).toMatchObject({
@@ -80,7 +85,8 @@ describe('closeOutAttendance failures', () => {
     const runtime = { ...w.runtime, transact: () => Promise.reject(null) };
     const s = source([{ rows: [row('w1')] }]);
     await closeOutAttendance(s, runtime, new Date(w.clock), (_m, d) => void logged.push(d));
-    expect(logged).toEqual([{ path: EVENT_PATH, error: 'Error' }]);
+    expect(logged[0]).toEqual({ path: EVENT_PATH, error: 'Error' });
+    expect(logged).toHaveLength(2);
   });
 
   it('logs to the console by default', async () => {
@@ -95,6 +101,6 @@ describe('closeOutAttendance failures', () => {
     } finally {
       console.error = orig;
     }
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(2);
   });
 });

@@ -97,6 +97,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "closeOutBlocked",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "endsAt",
           "order": "ASCENDING"
         }

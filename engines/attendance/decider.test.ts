@@ -54,8 +54,10 @@ describe('who decides a request', () => {
     expect(await codeOf(decideAs(w, orgAdminCtx()))).toBe('NOT_AUTHORIZED');
     expect(await codeOf(decideAs(w, { ...orgAdminCtx('x'), oa: false }))).toBe('NOT_AUTHORIZED');
   });
+});
 
-  it('[R-CHK-021] looks through more than one page of memberships, and stops after five', async () => {
+describe('who decides a request (2)', () => {
+  it('[R-CHK-021] looks through more than one page, and refuses when it cannot finish in five', async () => {
     const w = await contested();
     for (let i = 0; i < 100; i += 1)
       seedMembership(w.store, `m${String(i).padStart(3, '0')}`, ['worker']);
@@ -63,6 +65,8 @@ describe('who decides a request', () => {
     for (let i = 100; i < 520; i += 1) seedMembership(w.store, `m${i}`, ['worker']);
     seedMembership(w.store, 'zz9', ['unit_admin']);
     seedMembership(w.store, 'a1', ['worker']);
-    expect(await codeOf(decideAs(w, orgAdminCtx()))).toBe('OK');
+    expect(await codeOf(decideAs(w, orgAdminCtx()))).toBe('DECIDER_UNKNOWN');
+    expect(w.store.at(slotPath(1))?.['state']).toBe('no_show');
+    expect(w.store.at(checkinOf('w1'))?.['correction']).toBeNull();
   });
 });

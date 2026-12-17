@@ -11,7 +11,14 @@ export { contest, correct } from './contest';
 export { recordNoCheckIn } from './no-check-in';
 export type { CloseOutResult as WorkerCloseOutResult } from './no-check-in';
 export { closeOutAttendance, CLOSE_OUT_SCHEDULE } from './close-out';
-export type { CloseOutLog, CloseOutResult, CloseOutSource, DuePage, DueWorker } from './close-out';
+export type {
+  CloseOutLimits,
+  CloseOutLog,
+  CloseOutResult,
+  CloseOutSource,
+  DuePage,
+  DueWorker,
+} from './close-out';
 export { readEventCheckins, unwrapRead } from './admin-reads';
 export type { CheckinRow, ReadResult } from './admin-reads';
 export { allowAttendanceField } from './trail';

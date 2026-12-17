@@ -9,6 +9,8 @@ export type AttendanceErrorCode =
   | 'WINDOW_CLOSED'
   | 'NOT_CONTESTABLE'
   | 'ALREADY_DECIDED'
+  | 'CORRECTION_DECIDED'
+  | 'DECIDER_UNKNOWN'
   | 'KEY_INVALID'
   | 'BUSY_RETRY';
 

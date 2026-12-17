@@ -31,6 +31,8 @@ const CODES = {
   WINDOW_CLOSED: 'failed-precondition',
   NOT_CONTESTABLE: 'failed-precondition',
   ALREADY_DECIDED: 'failed-precondition',
+  CORRECTION_DECIDED: 'failed-precondition',
+  DECIDER_UNKNOWN: 'unavailable',
   KEY_INVALID: 'internal',
   BUSY_RETRY: 'aborted',
 } as const satisfies Record<AttendanceErrorCode, string>;
