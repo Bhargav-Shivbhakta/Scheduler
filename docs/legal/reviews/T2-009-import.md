@@ -79,3 +79,76 @@ task); **Low** advisory.
 As cited in the pre-review: 34 CFR 99.10, 99.20, 99.31; CSU EO 1031; CSU data classification
 standard; T-23, T-41, T-46, P-49. These were not re-checked on the web today; verify them before
 quoting.
+
+## Round 3 re-check — 2026-12-16
+
+Reviewer: Legal and compliance team (Claude Opus, fresh session). **This is not legal advice.**
+
+**Verdict: No open High. Approved for merge from the legal side.** L-1 is fixed. L-2 to L-5 are
+fixed. One new Medium (N-1, an ISA roster that is really a class roster) must be fixed, or tracked
+to a named task, before any organization goes `active`. B-1 still bars real data.
+
+### Scope
+
+Branch `phase2/t2-009-import` at `b90baec` (PR #10), fetched explicitly and read in a fresh
+detached worktree. No code was changed. Read: decision T-54; `engines/import/{start,start-begin,
+start-input,uploads,upload-url,run-analysis,analyze-hosts,analyze-course,analyze-roster,hosts-preview,
+refuse,headers,holds,cleanup,commit,commit-final,commit-roster,destroy,limits}.ts` and their tests;
+`apps/functions/src/{import-files,import-wiring}.ts`; `platform/firebase/import-bucket.json`;
+`tools/lint-rules/import-bucket{,-cli}.ts`; `.github/workflows/ci.yml`; the T2-010 and T2-013
+task specs; the `phase2/t2-010-notifications` branch (for L-6). Ran
+`vitest run engines/import apps/functions/src/import tools/lint-rules`: 44 files, 372 tests passed.
+The integration and emulator tests were not run. `pnpm deploy:check-import-bucket --dry-run`: ok.
+
+### Earlier findings
+
+| # | Risk then | Status | Evidence and notes |
+| --- | --- | --- | --- |
+| L-1 Orphaned uploads | High | **Closed** | `startImport` wraps the whole run. Any error calls `discardUploads` on every upload path in the raw request that belongs to this unit (`fileRef`, `hostsFileRef`), each with a destruction record. A storage failure never hides the original error. The bucket has a 7-day lifecycle delete as a backstop, and CI checks the committed config. Tagged tests in `start-errors.test.ts` cover every error code listed in L-1. Files are read outside transactions (T-54 (10)). Residual risk (Low, N-4): a caller who is not a unit admin leaves their upload to the 7-day rule. This is acceptable, because only a unit admin can get an upload link. |
+| L-2 Banned columns | Medium | **Closed** | Word-level families (`familyOf`) now catch every variant I listed, plus SSN and EmplID, for every file kind. Unread columns with more than 3 cells shaped like a 9-digit ID, an SSN or a 1930–2012 birth date refuse the whole file. Tests: `refuse-words.test.ts`. Gaps are Low (N-2, N-3). |
+| L-3 Legal holds | Medium | **Closed** | `held()` now treats any hold on `imports`, or with no category, as deferring, whatever subject it names (fail closed, over-inclusive on purpose). Unreadable holds block deletion. Holds are paged, and an overflow throws. Commit-time `destroyFile` and `purgeStaging`, the stuck-commit give-up, the sweep, and the re-import enrollment delete (`dropStale`) all check holds. Refused files and start-error files are still deleted despite a hold, as I advised pending lawyer question 1. The matched faculty file is deleted the same way (see N-4). |
+| L-4 Stuck commits | Medium | **Closed** | The sweep resumes a stuck `committing` job as the system. After 3 failed resumes the job is `failed`, its file and staged rows are deleted (unless held), and `import.commitFailed` plus an error log raise an ops alert. This bounds retention better than the notice I asked for. Sweep queries filter on status before `limit`. |
+| L-5 Storage settings | Medium | **Closed for code; deploy gate open (N-6)** | A dedicated `IMPORT_BUCKET` is used, and wiring throws when it is unset. `import-bucket.json` sets versioning off, soft delete 0, a 7-day delete rule, uniform access and public access prevention. `bucketProblems` checks all five, in CI as a dry run and against a live bucket with `--bucket`. Signed V4 PUT links fix the object name, content type and a 0–5 MB size range, and expire in 10 minutes. Size and type are checked before download. |
+| L-6 Removal notice and revocation | Medium | **Carried forward, tracked by decision only** | T-54 assigns it to T2-010. It is **not** in `docs/tasks/T2-010-notifications-engine.md`, there is no rule ID for the `import.workerRemoved` notice or for push-token revocation, and the T2-010 branch (PR #9) does not consume `import.workerRemoved` or `person.removed`. Only "stop the feed when the person is removed" is in the spec. The CTO should add both to the T2-010 spec and to `rules.yaml` (status `designed`) now, so the Rule Inspector holds them. This is still a precondition for `active`. |
+| L-7 Access after the term | Low | **Carried forward, tracked** | P-49 names T2-014 (access end dates, revocation at end). There is no spec file yet. HANDOFF lists it as planned. It is still a precondition for `active`. |
+| L-8 Faculty directory | Low | **Closed** | Redesigned per T-54 (1). There is no directory and no cache. The faculty file comes with the schedule or enrollment `start` call, is read in memory, and is deleted with a destruction record right after it is read, before the schedule is parsed. The ID-to-email map is a local in that one request. It is never staged, stored, hashed, logged or returned. `hostsFileRef` must sit under the importing unit's path, so cross-unit matching is gone. `previewHosts` returns email, name and section count only. A miss stays `INSTRUCTOR_UNMATCHED` and blocks the commit. A faculty file with a banned column is refused whole. The heap-snapshot item is not yet written in a runbook (see N-6). |
+| L-9 Own enrollment record | Low | **Partly done; carried forward** | Enrollment documents carry `category: 'enrollment'`, and the roster commit audit entry adds the category. The re-import deletes stale enrollments unless held. Open: (a) no retention schedule defines `enrollment` yet, and no retention job exists (N-5); (b) roster busy blocks carry no category, and `writeBusy` deletes stale ones without a hold check (N-5); (c) the records-request export path is assigned to T2-013 by T-54, but the T2-013 spec has no such item. Add it there, or to a named records-request task, with a rule ID. |
+| L-10 Removal list | Low | **Closed** | The removal preview pages through every name (T-54 (13), `preview-paging.test.ts`). |
+| L-11 Fixtures | Low | **Closed** | Unchanged. All test data is generated in code. |
+
+### The `Student Name` exemption (asked by the CTO)
+
+**Acceptable, and narrow as written.** The exemption is the existing rule that the
+`STUDENT_LEVEL` header set is refused for every kind except `roster`. Only `studentname` maps to a
+roster field (`displayName`). `Student`, `First Name` and `Last Name` stay unmapped, so they are
+never staged and are cell-scanned. `Student Email`, `Student ID`, `Student Number` and similar
+headers are still refused in a roster, through `familyOf`. Schedule, enrollment and faculty files
+still refuse `Student Name`. An ISA is a student employee, and R-IMP-013 needs their name. The
+CLAUDE.md rule "never store student names" protects the students who sit exams (head counts
+only), not the worker's own employee record. Record that reading in the plan.
+
+What the exemption does **not** stop is N-1 below. That risk exists without the exemption too,
+because a plain `Name` header gives the same result.
+
+### New findings
+
+| # | Area | Risk | Finding | Required change |
+| --- | --- | --- | --- | --- |
+| N-1 | Class roster uploaded as an ISA roster (FERPA minimisation, R-IMP-013) | Medium | A SIS class-list export with its ID column removed (or with no ID column) passes. Name plus `@sdsu.edu` email is all a roster needs, and students have the same domain as ISAs. Every row becomes a `worker` membership, which stores names and emails of students who are not employees and gives them access. The header and cell scans catch only exports that still hold IDs, grades or birth dates. Adds have no confirmation step, unlike removals. | Before `active`: (1) the commit takes an admin attestation ("everyone in this file is an ISA hired by this unit"), recorded in the audit entry; (2) a typed count confirmation when the commit adds more than 20 new people, or more than 50% of the unit's current workers, as removals already do; (3) a tagged test for each. Or track both to a named task with rule IDs. |
+| N-2 | Excel date cells | Low | `xlsx.ts` returns a numeric cell's raw value, so a birth date stored as an Excel date reaches the scan as a serial number (for example `37000`) and is not caught. The header families still catch any labelled DOB column. | Read the date style (`numFmtId` 14–22, or a custom date format) and turn those cells into ISO dates before the scan, or treat 5-digit serials between 1930 and 2012 in an unread column as birth dates. Add a test. |
+| N-3 | Scan scope | Low | The cell scan skips every mapped column, and the threshold is more than 3 cells. An admin could map an ID column to `classNbr` or `section`, and a file with 3 or fewer IDs passes. Both cases need misuse or a tiny file, and unread columns are never staged. | Also scan `classNbr` and `section` cells for the 9-digit or SSN shape (SDSU class numbers are shorter). Leave the threshold as is. |
+| N-4 | Faculty file and destruction reasons | Low | The faculty file is deleted with reason `matched` even when it was refused, and it is deleted even under a legal hold. That is consistent with how refused files are treated, but a faculty file is not prohibited data. A `discardUploads` failure to write its destruction record (as opposed to the delete) throws and skips the rest of the list. | Use reason `refused` for a refused faculty file. Put the faculty-file-under-hold case into lawyer question 1. Wrap the destruction-record write the same way as the delete. |
+| N-5 | `enrollment` retention | Low | The category label exists, but no organization retention schedule defines `enrollment`, and the retention job is not built, so nothing ever ages these records out. Busy blocks from the roster have no category, and their deletion ignores holds. | Add `enrollment` (applied to enrollments and roster busy blocks) to the policy retention schedule, with a default of the term end plus the org's period, and give it to the retention job's task. Gate the busy-block delete in `writeBusy` on `deletionBlocked`, as `dropStale` is gated. |
+| N-6 | Deploy requirements: CORS, live bucket check, runbook | Low | The README says the bucket "needs a CORS rule for browser PUTs", but no CORS config is committed or checked. CI checks only the committed JSON. Nothing forces `--bucket` against the real staging or production bucket. There is no runbook file, so the L-5 settings, the CORS rule and the L-8 "never enable heap or debug snapshots on functions" item live only in a README. | Commit the CORS config in `import-bucket.json`: the app's own origins only (no `*`), method `PUT`, and the response headers needed for `Content-Type` and `x-goog-content-length-range`. Extend `bucketProblems` to fail on a wildcard origin or methods other than PUT. Make `deploy:check-import-bucket --bucket <live>` a required step in the staging and go-live checklist. Create the ops runbook with these items. Must be done before real data (B-1). |
+
+### Questions for the human lawyer (updated)
+
+1. Under a legal hold, may a refused file holding prohibited data (visa status, student IDs), or
+   a faculty-ID file that was used only for matching, still be deleted at once, or must it be
+   preserved?
+2. Unchanged: is a raw SIS export a transitory record under CSU EO 1031?
+
+### Sources
+
+As before (34 CFR 99.10, 99.20, 99.31; CSU EO 1031; CSU data classification standard). They were
+not re-checked on the web today.
