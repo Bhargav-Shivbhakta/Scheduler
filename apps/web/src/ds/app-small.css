@@ -50,3 +50,14 @@
     letter-spacing: 0;
   }
 }
+/* The narrowest screens (240 px): the longest button word must still fit on one line. */
+@media (max-width: 260px) {
+  .sc-btn {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  .app-sheet.app-pad,
+  .app-sheet__body {
+    padding: var(--space-1);
+  }
+}
