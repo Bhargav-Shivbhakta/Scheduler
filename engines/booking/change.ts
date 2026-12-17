@@ -20,6 +20,8 @@ export interface ChangeOutcome {
   readonly released: number;
   readonly moved: number;
   readonly kept: number;
+  /** Assignments kept while the worker and then the coordinator decide (R-HRS-052). */
+  readonly requested: number;
 }
 
 /** The event must still be `changing` at exactly this version, or the call is a stale retry. */
@@ -72,9 +74,15 @@ export async function applyEventChange(
   requireCount(version, 'event version', 1);
   requireId(deps.domainEventId, 'domain event');
   const paths = await withRetry(deps, (scope) => slotPathsOf(scope, eventPath, version));
-  const none: ChangeOutcome = { outcome: 'skipped', released: 0, moved: 0, kept: 0 };
+  const none: ChangeOutcome = { outcome: 'skipped', released: 0, moved: 0, kept: 0, requested: 0 };
   if (paths === null) return none;
-  const counts: Record<SlotOutcome, number> = { released: 0, moved: 0, kept: 0, skipped: 0 };
+  const counts: Record<SlotOutcome, number> = {
+    released: 0,
+    moved: 0,
+    kept: 0,
+    requested: 0,
+    skipped: 0,
+  };
   for (const path of paths) {
     counts[await withRetry(deps, (scope) => processSlot(scope, path, version))] += 1;
   }

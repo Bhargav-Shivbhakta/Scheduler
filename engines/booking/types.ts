@@ -1,4 +1,5 @@
 import type { BusyBlock } from '../rules';
+import type { PendingRef } from './overcap/types';
 
 /** The seven slot states of the lifecycle (design pack, "Slot lifecycle"). */
 export const SLOT_STATES = [
@@ -21,8 +22,8 @@ export interface SlotDoc {
   readonly startsAt: string;
   readonly endsAt: string;
   readonly locationIds: readonly string[];
-  /** When a survey hold ends (UTC ISO), or null; an expired hold reads as open. */
-  readonly holdUntil: string | null;
+  /** True while any hold is live, so nobody sees an open slot that refuses them. No end time here. */
+  readonly held: boolean;
   readonly creditMinutes: number;
   /** Grows by one on every write Booking makes to this slot. */
   readonly version: number;
@@ -40,7 +41,18 @@ export interface AssignmentDoc {
   readonly assigneeId: string | null;
   readonly hostIds: readonly string[];
   readonly claimedAt: string | null;
-  readonly holdBy: string | null;
+}
+
+/**
+ * `.../slots/{s}/private/hold`, server-only: who holds a slot and until when, for every kind of
+ * hold (an ordinary 2-minute hold or an over-limit request). Nothing a host can read says which.
+ */
+export interface SlotHoldDoc {
+  readonly holderId: string;
+  /** Epoch ms; a hold past it reads as no hold. */
+  readonly until: number;
+  /** The over-limit request that holds the slot, or null for an ordinary hold. */
+  readonly requestId: string | null;
 }
 
 /** One claimed slot inside the booking record. Times are epoch ms (Rules `AssignmentView`). */
@@ -64,6 +76,8 @@ export interface BookingDoc {
   readonly enrolledOfferingIds: readonly string[];
   readonly pendingSurveyCount: number;
   readonly activeHold: { readonly slotPath: string; readonly until: number } | null;
+  /** Requests that hold or awaited this person's slots; they count for caps and conflicts. */
+  readonly pending: readonly PendingRef[];
   readonly holdsDayKey: string | null;
   readonly holdsToday: number;
   readonly version: number;

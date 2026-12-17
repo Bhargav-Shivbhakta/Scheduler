@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { claimSlot } from './claim';
 import { MAX_ATTEMPTS, WINDOW_MS } from './rate-limit';
 import type { BookingRuntime } from './ports';
-import { codeOf, ctxOf, errorOf, makeWorld, slotPath } from './testing.fakes';
+import { codeOf, ctxOf, errorOf, makeWorld, slotPath, seedHold } from './testing.fakes';
 import type { World } from './testing.fakes';
 
 const [w1, w2] = [ctxOf('w1'), ctxOf('w2')];
@@ -79,18 +79,14 @@ describe('claim reads the slot first', () => {
 describe('claim reads the slot first (holds)', () => {
   it('[R-CLM-037] a slot held for someone else fails the same way, before any other read', async () => {
     const w = makeWorld(['w1', 'w2'], 1);
-    w.store.seed(`${slotPath(1)}/private/assignment`, {
-      assigneeId: null,
-      hostIds: ['h1'],
-      claimedAt: null,
-      holdBy: 'w2',
-    });
-    w.store.seed(slotPath(1), {
-      ...w.store.at(slotPath(1)),
-      holdUntil: new Date(w.clock + 60_000).toISOString(),
-    });
+    seedHold(w.store, slotPath(1), 'w2', w.clock + 60_000);
     const { runtime, reads } = spied(w);
     expect((await errorOf(claimSlot(w1, slotPath(1), runtime))).reason).toBe('HOLD_BY_OTHER');
-    expect(reads).toEqual([rateDoc, slotPath(1), `${slotPath(1)}/private/assignment`]);
+    expect(reads).toEqual([
+      rateDoc,
+      slotPath(1),
+      `${slotPath(1)}/private/assignment`,
+      `${slotPath(1)}/private/hold`,
+    ]);
   });
 });

@@ -42,7 +42,7 @@ export type ApprovalResult =
     }
   | { readonly ok: false; readonly reason: ApprovalRefusal };
 
-interface Parsed {
+export interface Parsed {
   readonly orgId: string;
   readonly pid: string;
   readonly unitId: string;
@@ -53,12 +53,19 @@ interface Parsed {
 }
 
 /** Checks the caller's role and every input before anything is read. */
-function parseApproval(ctx: Ctx, personPath: string, unitPath: string, i: ApprovalInput): Parsed {
+export function parseApproval(
+  ctx: Ctx,
+  personPath: string,
+  unitPath: string,
+  i: ApprovalInput,
+  preview = false,
+): Parsed {
   requireCtx(ctx);
   if (typeof i !== 'object' || i === null) throw invalidInput('The approval is not valid.');
   const { orgId, pid } = parsePersonPath(personPath);
   const { unitId } = parseUnitPath(unitPath);
-  requireRole(ctx, unitPath, 'unit_admin');
+  // A preview is asked by the worker about their own week, or by a unit admin.
+  requireRole(ctx, unitPath, preview && ctx.pid === pid ? 'worker' : 'unit_admin');
   requireSameOrg(ctx, orgId);
   return {
     orgId,
@@ -71,7 +78,7 @@ function parseApproval(ctx: Ctx, personPath: string, unitPath: string, i: Approv
   };
 }
 
-function decide(p: Parsed, s: OrgHours, ledger: LedgerDoc, allocated: number, now: Date) {
+export function decide(p: Parsed, s: OrgHours, ledger: LedgerDoc, allocated: number, now: Date) {
   return viaRules(() =>
     decideOverCap({
       allocatedMinutes: allocated,

@@ -41,7 +41,7 @@ describe('releaseSlot (1/3)', () => {
     const w = await claimed();
     const r = await releaseSlot(w1, slotPath(1), w.runtime);
     expect(r).toMatchObject({ state: 'open', version: 3, existing: false });
-    expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', holdUntil: null });
+    expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', held: false });
   });
 
   it('[R-DRP-004] reduces the booking record and the ledger in the same transaction', async () => {
@@ -53,7 +53,6 @@ describe('releaseSlot (1/3)', () => {
       assigneeId: null,
       hostIds: ['h1'],
       claimedAt: null,
-      holdBy: null,
     });
   });
 

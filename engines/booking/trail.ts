@@ -19,6 +19,13 @@ const FIELDS: ReadonlySet<string> = new Set([
   'path',
   'holdUntil',
   'reason',
+  'expiresAt',
+  'origin',
+  'weekKey',
+  'maxMinutes',
+  'enabled',
+  'instructionRef',
+  'voided',
   'orgPath',
   'termId',
   'startsAt',
@@ -40,6 +47,8 @@ export interface TrailWrite {
   readonly after: Record<string, unknown>;
   /** One of `RELEASE_REASONS` when the entry is a release; never free text. */
   readonly reason?: string;
+  /** Retention categories; bookings by default, `hours` for over-limit requests (T2-008 row 13). */
+  readonly categories?: readonly string[];
   readonly event: { readonly type: string; readonly payload: Record<string, unknown> };
 }
 
@@ -53,7 +62,7 @@ export async function writeTrail(deps: TrailDeps, orgId: string, w: TrailWrite):
       actorId: w.actorId,
       action: w.action,
       target: w.target,
-      categories: [BOOKING_CATEGORY],
+      categories: w.categories ?? [BOOKING_CATEGORY],
       after: w.after,
       ...(w.before === undefined ? {} : { before: w.before }),
       ...(w.reason === undefined ? {} : { reason: w.reason }),
@@ -62,4 +71,26 @@ export async function writeTrail(deps: TrailDeps, orgId: string, w: TrailWrite):
     writeDeps,
   );
   await emit(deps.auditTx, orgId, w.event, writeDeps);
+}
+
+/** One audit entry and no domain event, for a state change nobody needs to be told about. */
+export async function writeAuditOnly(
+  deps: TrailDeps,
+  orgId: string,
+  w: Omit<TrailWrite, 'event'>,
+): Promise<void> {
+  const writeDeps = { newId: deps.newId, now: deps.now, allowField: allowBookingField };
+  await record(
+    deps.auditTx,
+    orgId,
+    {
+      actorId: w.actorId,
+      action: w.action,
+      target: w.target,
+      categories: w.categories ?? [BOOKING_CATEGORY],
+      after: w.after,
+      subjectIds: [w.subjectId],
+    },
+    writeDeps,
+  );
 }

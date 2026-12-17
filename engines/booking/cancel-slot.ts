@@ -1,8 +1,10 @@
+import { keptWaiting } from './overcap/booking-doc';
 import { requireTransition } from './lifecycle';
 import { loadBooking } from './load';
 import type { Env } from './load';
 import type { TxScope } from './ports';
-import { releaseAssignment } from './release';
+import { voidRequest } from './overcap/void';
+import { releaseAssignment } from './release-assignment';
 import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
 import type { SlotOutcome } from './held';
 import type { SlotDoc } from './types';
@@ -16,7 +18,12 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
   if (env.slot.state === 'cancelled') return 'skipped';
   const now = nowMs(scope.now);
   if (isTaken(env)) {
-    const p = await loadBooking(scope.tx, env, assigneeOf(env));
+    const p = await loadBooking(scope.tx, env, assigneeOf(env), now);
+    const waiting = keptWaiting(p.booking, env.slotPath);
+    if (waiting !== undefined)
+      return (await voidRequest(scope, waiting.requestPath, 'event_cancelled'))
+        ? 'released'
+        : 'skipped';
     const noticeMinutes = noticeOf(bookedOf(p, env.slotPath), now);
     await releaseAssignment(scope, {
       env,
@@ -35,7 +42,7 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
   const slot: SlotDoc = {
     ...env.slot,
     state: 'cancelled',
-    holdUntil: null,
+    held: false,
     version: env.slot.version + 1,
     updatedAt: iso(now),
     updatedBy: SYSTEM,

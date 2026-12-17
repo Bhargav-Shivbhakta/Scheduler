@@ -89,7 +89,7 @@ it('[R-RPT-019] the over-cap list for a unit admin is read from this unit\u2019s
   };
   const page = await reportsOverCap('t', { unitPath: UNIT }, rtWith);
   expect(page.rows).toEqual([]);
-  expect(store.audit).toMatchObject([{ action: 'report.read' }]);
+  expect(store.audit).toEqual([]); // no worker returned, so nothing to disclose
 });
 
 it('[R-RPT-014] the unit reports refuse a host, and an organization path gives only unit totals', async () => {

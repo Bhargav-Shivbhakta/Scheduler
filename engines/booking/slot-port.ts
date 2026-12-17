@@ -40,7 +40,7 @@ function freshSlot(v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
     startsAt: v.startsAt,
     endsAt: v.endsAt,
     locationIds: [...v.locationIds],
-    holdUntil: null,
+    held: false,
     creditMinutes: v.creditMinutes,
     version: 1,
     createdAt: at,
@@ -54,7 +54,7 @@ function refreshed(old: SlotDoc, v: SlotTemplate, state: NewSlotState, at: strin
   if (old.state !== state) requireTransition(old.state, state);
   return {
     ...freshSlot(v, state, at),
-    holdUntil: old.holdUntil,
+    held: old.held,
     version: old.version + 1,
     createdAt: old.createdAt,
   };

@@ -41,7 +41,48 @@ export type {
 export { readOwnShifts, readSlotShift } from './shift-reads';
 export type { OwnShift, SlotShift } from './shift-reads';
 export { claimAny } from './claim-any';
+export { holdEndedEvent } from './overcap/hold-ended';
+export { clearLapsedHold, sweepLapsedHolds } from './clear-holds';
+export type { ClearOutcome, HeldSlotSource } from './clear-holds';
+export { HOST_VIEW, readHostSlots } from './host-reads';
+export type { HostSlotRow, HostSlotState } from './host-reads';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
+export { requestOverCap } from './overcap/create';
+export type { RequestResult } from './overcap/create';
+export { confirmOverCap } from './overcap/confirm';
+export { withdrawOverCap } from './overcap/withdraw';
+export type { RequestEnd } from './overcap/withdraw';
+export { decideOverCap } from './overcap/decide';
+export type { DecisionResult } from './overcap/decide';
+export { getOverCapRequest, listOverCapRequests } from './overcap/reads';
+export type { RequestPage, RequestQuery, RequestView } from './overcap/reads';
+export { setOverCapSwitch } from './overcap/switch';
+export type { SwitchResult } from './overcap/switch';
+export { sweepOverCapRequests } from './overcap/sweep';
+export type { SweepCursor, SweepFailure, SweepOutcome } from './overcap/sweep';
+export { DECLINE_REASONS, REQUEST_REASONS, REQUEST_STATES, VOID_REASONS } from './overcap/types';
+export type {
+  DeclineReason,
+  PendingRef,
+  RequestDoc,
+  RequestReason,
+  RequestState,
+  VoidReason,
+} from './overcap/types';
+export {
+  APPROVED_WORKER_TEXT,
+  COORDINATOR_CONFIRMATION_TEXT,
+  COORDINATOR_TEXT_VERSION,
+  NOT_APPROVABLE_TEXT,
+  OTHER_JOB_NOTE,
+  SWITCH_OFF_COORDINATOR_TEXT,
+  SWITCH_OFF_WORKER_TEXT,
+  TOO_LATE_TEXT,
+  TOO_LOW_COORDINATOR_TEXT,
+  TOO_LOW_WORKER_TEXT,
+  WORKER_CONFIRMATION_TEXT,
+  WORKER_TEXT_VERSION,
+} from './overcap/text';
 export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
 export type { EligibilityReader } from './eligible';
 export { findWorkerSlot, moveWorkerSlot } from './set-attendance';

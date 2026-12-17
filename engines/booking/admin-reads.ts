@@ -27,7 +27,6 @@ export interface AssignmentRow {
   readonly assigneeId: string | null;
   readonly hostIds: readonly string[];
   readonly claimedAt: string | null;
-  readonly holdBy: string | null;
 }
 
 export interface DropRow extends DropDoc {
@@ -101,10 +100,10 @@ export async function readEventAssignments(
   for (const s of slots) {
     const slotPath = `${slotsOf(eventPath)}/${s.id}`;
     const a = parseAssignment(await deps.tx.get<unknown>(assignmentPathOf(slotPath)));
-    const { assigneeId, hostIds, claimedAt, holdBy } = a;
-    rows.push({ slotPath, assigneeId, hostIds, claimedAt, holdBy });
+    const { assigneeId, hostIds, claimedAt } = a;
+    rows.push({ slotPath, assigneeId, hostIds, claimedAt });
   }
-  const people = rows.flatMap((r) => [r.assigneeId, r.holdBy, ...r.hostIds]);
+  const people = rows.flatMap((r) => [r.assigneeId, ...r.hostIds]);
   await logRead(
     deps,
     ctx,

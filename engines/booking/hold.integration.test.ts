@@ -22,6 +22,6 @@ describe('holdSlot with a racing claim', () => {
     );
     const mine = await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
     expect(mine.state).toBe('assigned');
-    expect(w.store.at(slotPath(1))).toMatchObject({ state: 'assigned', holdUntil: null });
+    expect(w.store.at(slotPath(1))).toMatchObject({ state: 'assigned', held: false });
   });
 });

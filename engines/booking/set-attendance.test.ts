@@ -47,7 +47,6 @@ describe('findWorkerSlot', () => {
       assigneeId: 'w2',
       hostIds: ['h1'],
       claimedAt: iso(NOW),
-      holdBy: null,
     });
     expect(await find(w, 'w1')).toBeUndefined();
   });
@@ -77,7 +76,7 @@ describe('moveWorkerSlot', () => {
     const stored = w.store.at(slotPath(1));
     expect(stored?.['state']).toBe('checked_in');
     expect(stored?.['updatedBy']).toBe('system');
-    expect(stored?.['holdUntil']).toBeNull();
+    expect(stored?.['held']).toBe(false);
     const w2 = await claimed();
     const f2 = await find(w2, 'w1');
     await w2.runtime.transact((s) =>

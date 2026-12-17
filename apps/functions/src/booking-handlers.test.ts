@@ -1,10 +1,13 @@
 import { BookingError } from '@scheduler/engine-booking';
 import type { BookingRuntime } from '@scheduler/engine-booking';
+import { membershipChangedEvent } from '@scheduler/engine-identity';
+import type { UnitRole } from '@scheduler/engine-identity';
 import { describe, expect, it } from 'vitest';
 import {
   bookingCallableCode,
   consumeDomainEvent,
   eventAssignments,
+  eventHostSlots,
   slotsClaim,
   slotsClaimAny,
   unitDrops,
@@ -116,29 +119,21 @@ describe('consumeDomainEvent (no role lost)', () => {
 });
 
 describe('membership.changed as Identity emits it (T-37)', () => {
-  const base = { orgId: 'o1', unitId: 'u1', personId: 'p1', role: 'unit_admin', active: true };
+  const deps = { newId: () => 'ev1', now: () => new Date(0) };
+  const change = (roles: UnitRole[], previousRoles: UnitRole[]) =>
+    membershipChangedEvent(
+      { orgPath: 'orgs/o1', unitId: 'u1', personId: 'p1', roles, previousRoles },
+      deps,
+    );
 
   it('releases when the full roles list no longer has worker, and keeps slots when it does', async () => {
     const lost = probe();
-    const payload = {
-      ...base,
-      roles: ['host', 'unit_admin'],
-      previousRoles: ['worker', 'unit_admin'],
-    };
-    await expect(
-      consumeDomainEvent('o1', 'd5', { type: 'membership.changed', payload }, lost.runtime),
-    ).rejects.toThrow();
+    const event = change(['host', 'unit_admin'], ['worker', 'unit_admin']);
+    await expect(consumeDomainEvent('o1', 'd5', event, lost.runtime)).rejects.toThrow();
     expect(lost.calls.at(-1)).toContain('orgs/o1/people/p1');
     const kept = probe();
-    const still = { ...base, roles: ['worker', 'unit_admin'], previousRoles: ['unit_admin'] };
-    expect(
-      await consumeDomainEvent(
-        'o1',
-        'd6',
-        { type: 'membership.changed', payload: still },
-        kept.runtime,
-      ),
-    ).toBe('ignored');
+    const still = change(['worker', 'unit_admin'], ['unit_admin']);
+    expect(await consumeDomainEvent('o1', 'd6', still, kept.runtime)).toBe('ignored');
     expect(kept.calls).toEqual([]);
   });
 });
@@ -166,6 +161,7 @@ describe('slot callables', () => {
     ]) {
       await expect(slotsClaimAny('t', bad, rt)).rejects.toThrow('The request is not valid.');
       await expect(eventAssignments('t', bad, rt)).rejects.toThrow('The request is not valid.');
+      await expect(eventHostSlots('t', bad, rt)).rejects.toThrow('The request is not valid.');
     }
     await expect(unitDrops('t', { eventPath: 'a' }, rt)).rejects.toThrow(
       'The request is not valid.',

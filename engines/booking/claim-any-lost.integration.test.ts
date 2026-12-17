@@ -12,10 +12,11 @@ import {
   makeWorld,
   slotPath,
   START,
+  seedHold,
 } from './testing.fakes';
 
 const [w1, w2] = [ctxOf('w1'), ctxOf('w2')];
-const taken = () => ({ assigneeId: 'w2', hostIds: ['h1'], claimedAt: null, holdBy: null });
+const taken = () => ({ assigneeId: 'w2', hostIds: ['h1'], claimedAt: null });
 
 describe('claimAny when a slot is lost between listing and claiming', () => {
   it('[R-CLM-036] a slot taken in that instant is skipped and the next one is claimed', async () => {
@@ -32,11 +33,7 @@ describe('claimAny when a slot is lost between listing and claiming', () => {
   it('[R-CLM-036] a slot held for someone else in that instant is skipped too', async () => {
     const w = makeWorld(['w1', 'w2'], 2);
     w.before.set(2, () => {
-      w.store.seed(slotPath(1), {
-        ...w.store.at(slotPath(1)),
-        holdUntil: new Date(w.clock + 60_000).toISOString(),
-      });
-      w.store.seed(assignmentOf(1), { ...taken(), assigneeId: null, holdBy: 'w2' });
+      seedHold(w.store, slotPath(1), 'w2', w.clock + 60_000);
     });
     const r = await claimAny(w1, EVENT_PATH, { ...w.runtime, random: () => 0 });
     expect(r.slotPath).toBe(slotPath(2));

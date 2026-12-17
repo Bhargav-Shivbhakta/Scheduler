@@ -2,6 +2,7 @@ import { API_CODE_FOR_REASON, checkEligibility } from '../rules';
 import type { Eligibility, EligibilityInput, SlotState as RulesSlotState } from '../rules';
 import { BookingError } from './errors';
 import type { Env, PersonState } from './load';
+import { countedPending } from './overcap/booking-doc';
 import { requireInstant } from './validate';
 
 /** `checked_in` is a held slot too; Rules knows six states and treats it as `assigned`. */
@@ -13,6 +14,18 @@ export interface EligibilityOptions {
   readonly now: number;
   /** Whether a pending survey blocks (claims) or not (holds and admin rechecks). */
   readonly surveyGate: boolean;
+  /** `approval` re-runs every check except the soft hour limit (a coordinator's approval). */
+  readonly mode?: 'approval';
+}
+
+/** Stands in for the holder of a slot that an over-limit request holds: never a real person. */
+export const REQUEST_HOLDER = '#request';
+
+/** Who holds the slot and until when, as Rules reads it; an over-limit request holds for no real person. */
+function holdView(env: Env): { holdBy: string | null; holdUntil: number | null } {
+  const h = env.hold;
+  if (h === undefined) return { holdBy: null, holdUntil: null };
+  return { holdBy: h.requestId === null ? h.holderId : REQUEST_HOLDER, holdUntil: h.until };
 }
 
 /** Builds the one input object `checkEligibility` takes from what the transaction read. */
@@ -21,13 +34,13 @@ export function eligibilityInput(
   p: PersonState,
   o: EligibilityOptions,
 ): EligibilityInput {
-  const { slot, assignment, event } = env;
-  const holdUntil = slot.holdUntil === null ? null : requireInstant(slot.holdUntil, 'hold end');
+  const { slot, event } = env;
   return {
     workerId: p.pid,
     isActiveMember: p.isMember,
     booking: {
-      assignments: p.booking.assignments,
+      // A live request counts like a claim for caps and time conflicts (R-HRS-057).
+      assignments: [...p.booking.assignments, ...countedPending(p.booking, o.now)],
       busy: p.booking.busyIntervals,
       enrolledOfferingIds: p.booking.enrolledOfferingIds,
       pendingSurveyCount: p.booking.pendingSurveyCount,
@@ -42,8 +55,7 @@ export function eligibilityInput(
       startsAt: requireInstant(slot.startsAt, 'slot start'),
       endsAt: requireInstant(slot.endsAt, 'slot end'),
       creditMinutes: slot.creditMinutes,
-      holdBy: assignment.holdBy,
-      holdUntil,
+      ...holdView(env),
     },
     event: { startsAt: event.startsAt, endsAt: event.endsAt, status: event.status },
     unitPolicy: env.unitPolicy,
@@ -52,6 +64,7 @@ export function eligibilityInput(
     timeZone: env.timeZone,
     now: o.now,
     surveysEnabled: o.surveyGate && env.surveysEnabled,
+    ...(o.mode === undefined ? {} : { mode: o.mode }),
     ...(env.ceilingMinutes === undefined ? {} : { hourCeilingMinutes: env.ceilingMinutes }),
   };
 }

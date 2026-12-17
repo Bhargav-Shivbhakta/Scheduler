@@ -84,12 +84,12 @@ An admin move that pushes an assignee over the soft limit also becomes a request
 4. **University switch:** add `overCapRequestsEnabled` to org policy, off by default, turned on only by the university's written instruction. While it is off, claims over the soft limit are refused with HOUR_CAP_SOFT.
 5. **Two-step worker consent:**
    - The first call returns NEEDS_HOUR_REASON with the worker's own numbers.
-   - The worker then confirms with fixed text that includes "tell your coordinator so all hours are paid".
+   - The worker then confirms with fixed first-person text (`worker-v2`) ending "If I end up working more, I will tell my coordinator so all my hours are recorded and paid." (R-HRS-056).
    - Store `confirmedMaxGradingMinutes`.
    - If the cut needed has grown by decision time, return NEEDS_WORKER_RECONFIRM.
 6. **Coordinator confirmation:** the coordinator ticks the flow-10 confirmation, including other campus jobs. Every worker answers a yes/no `otherCampusJob` question, and the platform stores only that yes/no.
 7. **Fair holds:**
-   - A request past `expiresAt` reads as open.
+   - A request past `expiresAt` reads as expired (and the slot as open to anyone who claims it); the sweep then ends it.
    - No hold is placed for a request that can never be approved (OVER_CAP_NOT_APPROVABLE).
    - A worker can have at most one pending request per week.
    - Pending requests count toward caps and toward time conflicts.

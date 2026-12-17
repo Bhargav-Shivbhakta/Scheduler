@@ -4,7 +4,6 @@ import {
   deleteExpiredExports,
   forecast,
   hoursExport,
-  localOverCapSource,
   isReportingError,
   mySummary,
   noteSummaryUpdated,
@@ -30,6 +29,7 @@ import { resolveSessionChecked } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
 import type { Runtime } from './identity-handlers';
+import { boundOverCapSource } from './reports-overcap-source';
 
 /** One report transaction: Booking's scope plus the Hours view of the same transaction. */
 export interface ReportRuntime {
@@ -127,7 +127,7 @@ export async function reportsOverCap(rawToken: unknown, data: unknown, rt: Repor
   const ctx = await session(rawToken, rt);
   return unwrapRead(
     await rt.report.transact((s) =>
-      overCapList(ctx, data, s, { notice: rt.copy.notice, source: localOverCapSource }),
+      overCapList(ctx, data, s, { notice: rt.copy.notice, source: boundOverCapSource }),
     ),
   );
 }

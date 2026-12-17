@@ -4,12 +4,13 @@ import { eligibilityInput } from './eligibility';
 import { requireNotHost } from './host-check';
 import { BookingError, viaRules } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
+import { writeSlotHold } from './hold-doc';
 import { loadEnv, loadPerson } from './load';
-import { assignmentPathOf, parseSlotPath, unitPathOf } from './paths';
+import { parseSlotPath, unitPathOf } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
 import { withRetry } from './retry';
 import { writeTrail } from './trail';
-import type { BookingDoc, SlotDoc } from './types';
+import type { BookingDoc } from './types';
 import { iso, nowMs } from './validate';
 
 export interface HoldResult {
@@ -25,7 +26,7 @@ async function holdOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Hol
   requireUnitRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'worker');
   const env = await loadEnv(scope.tx, slotPath);
   requireNotHost(env, ctx.pid);
-  const person = await loadPerson(scope.tx, env, ctx.pid);
+  const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const now = nowMs(scope.now);
   // The survey gate is ignored for a hold (T-19); everything else must pass.
   const eligibility = viaRules(() =>
@@ -78,16 +79,8 @@ function bookingWithHold(w: HoldWrite): BookingDoc {
 // @rule R-SRV-014
 async function writeHold(scope: TxScope, w: HoldWrite): Promise<void> {
   const { env, person, ctx } = w;
-  const slot: SlotDoc = {
-    ...env.slot,
-    holdUntil: w.until,
-    version: env.slot.version + 1,
-    updatedAt: iso(w.now),
-    updatedBy: 'system',
-  };
-  scope.tx.set(env.slotPath, slot);
-  const doc = { ...env.assignment, hostIds: env.event.hostIds, holdBy: ctx.pid };
-  scope.tx.set(assignmentPathOf(env.slotPath), doc);
+  const holder = { now: w.now, holderId: ctx.pid, until: Date.parse(w.until), requestId: null };
+  const slot = writeSlotHold(scope, env, holder);
   scope.tx.set(person.bookingPath, bookingWithHold(w));
   await writeTrail(scope, env.ref.orgId, {
     actorId: ctx.pid,
