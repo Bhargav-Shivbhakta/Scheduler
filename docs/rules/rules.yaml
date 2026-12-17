@@ -4043,6 +4043,86 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-NOT-037
+  rule: "Identity writes every membership.changed event through one builder that requires the roles before and after the change (previousRoles); the Audit catalog lists previousRoles as required, so a worker role lost (worker in previousRoles and not in roles) can always be decided and a raw emit without it does not compile."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/identity", "engines/audit"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-038
+  rule: "A competitive fan-out is released all at once: when its last page is queued the job gets one releasedAt (that moment plus 30 s), and the sender holds every gated message of the fan-out, the last page included, until then, so the first page has no head start."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-039
+  rule: "A roster removal saves the list of slots it plans to free in its first transaction and marks each slot in the transaction that frees it, so person.shiftsReleased reports every slot actually freed even when a run failed part-way and was retried, and never one that could not be freed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/booking"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-040
+  rule: "A slot whose over-20 hold ended is re-offered (slot.holdEnded) to eligible workers only, with the crypto shuffle and the shared release time; hosts are never sent a slot-reopened or any other notice, so they cannot learn that a request ended. slot.reopened stays the event-level re-offer of a completed change."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "engines/audit"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-041
+  rule: "The removal notice takes its term from the earliest shift released; when no shift was released it uses the term of the closed membership event, and says \"the current term\" only when the event has none."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/booking", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-042
+  rule: "Legal holds are read with Audit's cleanHold parser and the fields category, subjectId and unitId, in pages of 200 up to 5000 (one more throws); a hold that is not understood or a read that fails skips that organization's outbox cleanup, raises one ops alert that names no person, and deletes nothing."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "engines/audit", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-043
+  rule: "The overdue correction-request notice reads exactly as Legal worded it: it says the request was not decided by its due date, the record is unchanged, nothing is decided automatically, the organization's administrators have been told, and where to turn."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["packs/proctoring", "engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-044
+  rule: "A released shift sent to a former member carries the line Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.; the line is left out where the same removal's notice already lists the shift, and the push title and email subject stay fixed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["packs/proctoring", "engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-045
+  rule: "A person.shiftsReleased event whose list of shifts cannot be read is dead-lettered with an ops alert at consumption, and the removal notice's fact lookup fails closed at send time; an unreadable list is never shown as None."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-046
+  rule: "A worker who left the roster during a correction request still receives the outcome and the overdue notice by email at the address saved when the notice was queued; with no saved address nothing is sent."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-ALR-011
   rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"

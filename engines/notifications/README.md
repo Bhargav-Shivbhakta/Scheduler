@@ -96,6 +96,8 @@ the person's own worker assignments only (a host's own events are not in it yet)
 - **Waiting audiences (R-NOT-030):** an `AudiencePage` with `hold: true` leaves the job untouched (the apps adapter holds while the event is `changing`).
 - **Quiet hours (R-NOT-022):** both push and email of competitive notices wait for the window end unless the event starts within 24 hours; other email is never held.
 - **Attendance payloads (assumed, the Attendance branch is not on origin):** `attendance.checkedIn {path, personId, method}`, `attendance.noShow {path, personId, confirmUntil, contestUntil}`, `attendance.contested {path, eventPath, personId, decideBy}`, `attendance.corrected {path, eventPath, personId, outcome}`. Notifications schedules the decide-by reminder itself (one per contest) and cancels it on a correction.
+- **`slot.holdEnded {path: slotPath, state, reason}` (T-62):** T2-008 emits it when an over-20 hold ends and the slot reopens; eligible workers are re-offered the slot (shuffled, one shared `releasedAt`), hosts are told nothing. `slot.reopened` stays the event-level `{path: eventPath, version}` of a completed change.
+- **Fan-out release (R-NOT-038):** the job's `releasedAt` is the moment its last page was queued plus 30 s; the sender holds every message of the fan-out until then.
 - **Retention (R-NOT-028):** `runOutboxCleanup` deletes finished messages 30 days after their last change; a removal notice keeps the person's address as `emailSnapshot` only on that message.
 - **Dead letters (R-NOT-029):** a malformed required notice is written to `orgs/{o}/deadLetters/{eventId}` (type and reason code only) with an ops alert.
 - **Cancellations (R-NOT-031):** `slot.unassigned` with `event_cancelled` tells the worker only.

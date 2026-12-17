@@ -97,6 +97,7 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 - [ ] HR: confirm the CSU workweek start day (CEO believes Monday; the contract text said Sunday) and the pay-period cut-off (CEO: month end, report by the 1st, P-51) [CEO]
 - [ ] Lawyer (from T2-013 pre-review): SDSU's FERPA notice covers coordinators reviewing ISA time; may a department use the platform's scheduled-shift record when approving PeopleSoft time, and must ISAs be told in writing [CEO]
 - [ ] Before go-live (from T2-010 reviews): keep the calendar-feed token out of Cloud Run and Hosting request logs; email provider DPA, US processing, sub-processor list, tracking off; feed-link warning in the UI [CTO]
+- [ ] Before go-live (from T2-010 round 5, T-62): the failed-message monitoring alert must cover every required notice kind and be live before any organization goes `active` (L10-14); T2-009 passes `termId` on the closed-membership event and switches `identity/close-role.ts` to `membershipChangedEvent`; T2-008 emits `slot.holdEnded {path, state, reason}` when an over-20 hold ends; confirm the `orgs/{org}/legalHolds` storage path with Audit and keep a person's notices under a person hold in any category (Low) [CTO]
 - [ ] Pricing, product name, company structure, lawyer [CEO]
 - [ ] Which larger platform this plugs into, and when [CEO]
 
