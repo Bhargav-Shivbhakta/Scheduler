@@ -1,11 +1,9 @@
 import { invalidInput } from './errors';
-import { membershipChangedEvent } from './membership-event';
-import { emailIndexPath, membershipPath, orgPath, personPath, unitPath } from './paths';
+import { emailIndexPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { CleanRow } from './validate';
 import type {
-  AuditEntry,
-  Ctx,
+  WorkerAccess,
   DomainEvent,
   MembershipDoc,
   PersonDoc,
@@ -58,7 +56,7 @@ export async function requireActiveUnit(
  * concurrent imports of the same email cannot make two people (the second one retries).
  * A removed person is brought back as active and never regains the organization-admin flag.
  */
-async function ensurePerson(
+export async function ensurePerson(
   deps: IdentityDeps,
   orgId: string,
   row: CleanRow,
@@ -110,61 +108,39 @@ export async function ensureRole(
 }
 
 /**
- * Grants `role` to every row's person in the unit. Idempotent on `emailLower`: a second run
- * with the same rows changes and emits nothing.
+ * Grants the worker role with its access window in ONE membership write (a second write to the
+ * same path in a transaction is refused). Returns the roles after, whether the role was added,
+ * and whether anything changed at all (a later end date changes the window only).
  */
-export async function grantRole(
-  ctx: Ctx,
-  path: { orgId: string; unitId: string },
-  rows: readonly CleanRow[],
-  role: UnitRole,
+export async function ensureWorker(
   deps: IdentityDeps,
-): Promise<{ summary: GrantSummary; events: DomainEvent[] }> {
-  await requireActiveUnit(deps, path.orgId, path.unitId);
-  const events: DomainEvent[] = [];
-  let added = 0;
-  let changed = 0;
-  for (const row of rows) {
-    const { pid, isNew } = await ensurePerson(deps, path.orgId, row, ctx.pid);
-    const mPath = membershipPath(path.orgId, path.unitId, pid);
-    const roles = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
-    const roleChanged = roles !== null;
-    const where = { unitId: path.unitId, personId: pid };
-    if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));
-    if (roles !== null)
-      events.push(
-        membershipChangedEvent(
-          {
-            orgPath: orgPath(path.orgId),
-            ...where,
-            roles,
-            previousRoles: roles.filter((r) => r !== role),
-          },
-          deps,
-        ),
-      );
-    if (isNew) added++;
-    else if (roleChanged) changed++;
-  }
-  return { summary: { added, changed, unchanged: rows.length - added - changed }, events };
-}
-
-export function grantAudit(
-  deps: IdentityDeps,
-  ctx: Ctx,
-  action: string,
-  target: string,
-  summary: GrantSummary,
-): AuditEntry[] {
-  if (summary.added + summary.changed === 0) return [];
-  return [
-    {
-      actorId: ctx.pid,
-      action,
-      target,
-      before: null,
-      after: summary,
-      at: deps.now().toISOString(),
-    },
-  ];
+  path: string,
+  who: { orgId: string; pid: string },
+  window: (current: MembershipDoc | undefined) => WorkerAccess,
+  actor: string,
+  extra: Partial<Pick<MembershipDoc, 'defaultGradingMinutesPerWeek'>> = {},
+): Promise<{ roles: UnitRole[]; roleAdded: boolean; changed: boolean }> {
+  const current = await deps.tx.get<MembershipDoc>(path);
+  const hadRole = current?.active === true && current.roles.includes('worker');
+  const workerAccess = window(current);
+  const same = hadRole && JSON.stringify(current.workerAccess) === JSON.stringify(workerAccess);
+  const roles = [...new Set([...(current?.active ? current.roles : []), 'worker' as UnitRole])];
+  if (same) return { roles, roleAdded: false, changed: false };
+  const at = deps.now().toISOString();
+  const { endReason: _gone, ...rest } = current ?? ({} as MembershipDoc);
+  void _gone;
+  deps.tx.set(path, {
+    ...rest,
+    orgId: who.orgId,
+    personId: who.pid,
+    ...extra,
+    roles,
+    active: true,
+    workerAccess,
+    version: (current?.version ?? 0) + 1,
+    createdAt: current?.createdAt ?? at,
+    updatedAt: at,
+    updatedBy: actor,
+  });
+  return { roles, roleAdded: !hadRole, changed: true };
 }

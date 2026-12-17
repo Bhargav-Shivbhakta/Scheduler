@@ -1,3 +1,17 @@
+/**
+ * A worker's access window (P-49). Instants are ISO-8601 UTC strings; `endsAt` is exclusive
+ * and is 00:00 org time on the day after the last day of access.
+ */
+export interface WorkerAccess {
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly kind: 'term' | 'temporary';
+  readonly termIds: readonly string[];
+  readonly setBy: 'import' | 'coordinator';
+  /** The `endsAt` the 7-day notice was last queued for; null before any notice. */
+  readonly noticeSentFor: string | null;
+}
+
 /** Roles a person can hold inside one unit. */
 export type UnitRole = 'unit_admin' | 'host' | 'worker';
 /** Every role the engine knows; `org_admin` is organization-wide. */
@@ -21,6 +35,10 @@ export interface OrgDoc {
   readonly mfaAmrValue?: string | null;
   readonly sessionIdleHours?: number;
   readonly sessionMaxDays?: number;
+  /** Email domains people may be added with (for example `sdsu.edu`); set with the agreement. */
+  readonly allowedEmailDomains?: readonly string[];
+  /** A trial organization (T2-017): no temporary access is added there (L14-3). */
+  readonly kind?: 'trial' | 'standard';
 }
 
 /** `orgs/{o}/people/{p}`; `p` is the `pid` claim. Times are ISO-8601 UTC strings. */
@@ -51,6 +69,12 @@ export interface MembershipDoc {
   readonly active: boolean;
   /** Weekly grading minutes the unit plans for this worker (Hours reads it; set by Import). */
   readonly defaultGradingMinutesPerWeek?: number;
+  /** Required while `roles` contains `worker` (R-ACC-030); host and admin roles have no window. */
+  readonly workerAccess?: WorkerAccess;
+  /** Counts every access change; the callables take the expected value (VERSION_CONFLICT). */
+  readonly version?: number;
+  /** Set when the worker role was closed because access ended (not by a roster removal). */
+  readonly endReason?: 'access_ended';
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
@@ -75,6 +99,11 @@ export interface Ctx {
   readonly units: Readonly<Record<string, readonly UnitRole[]>>;
   /** True when admin roles were withheld because the token shows no multi-factor sign-in. */
   readonly mfaRequired?: boolean;
+  /**
+   * True when the person's only access is the 30-day records-only view after worker access
+   * ended (R-ACC-038): no unit roles, own records only.
+   */
+  readonly recordsOnly?: boolean;
 }
 
 /** The platform owner: acts on organizations, belongs to none. */

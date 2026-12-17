@@ -26,7 +26,9 @@ beforeEach(() => {
 
 describe('upsertPeopleFromRoster', () => {
   it('[R-ACC-006] creates people and grants the worker role, reusing existing people by email', async () => {
-    const out = await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    const out = await w.run((d) =>
+      upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d),
+    );
     expect(out.value).toEqual({ added: 1, changed: 0, unchanged: 1 });
     expect(out.events.map((e) => e.type)).toEqual(['person.added', 'membership.changed']);
     expect(out.events[1]?.payload).toMatchObject({
@@ -52,9 +54,11 @@ describe('upsertPeopleFromRoster', () => {
     });
   });
   it('[R-ACC-006] is idempotent: a second run changes and emits nothing', async () => {
-    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d));
     const before = structuredClone([...w.store.docs]);
-    const again = await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    const again = await w.run((d) =>
+      upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d),
+    );
     expect(again.value).toEqual({ added: 0, changed: 0, unchanged: 2 });
     expect(again.events).toEqual([]);
     expect(again.audit).toEqual([]);
@@ -65,7 +69,9 @@ describe('upsertPeopleFromRoster', () => {
 describe('upsertPeopleFromRoster (2)', () => {
   it('[R-ACC-006] writes one audit entry for a change and treats repeated emails once', async () => {
     const dup = [...rows, { email: 'NEW.PERSON@a.test', displayName: 'Duplicate' }];
-    const out = await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', dup, d));
+    const out = await w.run((d) =>
+      upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', dup, 't1', d),
+    );
     expect(out.audit).toHaveLength(1);
     expect(out.audit[0]).toMatchObject({
       actorId: 'pu1',
@@ -79,7 +85,7 @@ describe('upsertPeopleFromRoster (2)', () => {
     w.store.seed('orgs/orgA/people/pw1', { ...base, status: 'removed' });
     w.store.seed('orgs/orgA/units/u1/memberships/pw1', { roles: ['worker'], active: false });
     const out = await w.run((d) =>
-      upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows.slice(1), d),
+      upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows.slice(1), 't1', d),
     );
     expect(out.value).toEqual({ added: 0, changed: 1, unchanged: 0 });
     expect((await w.store.get<{ status: string }>('orgs/orgA/people/pw1'))?.status).toBe('active');
@@ -89,9 +95,9 @@ describe('upsertPeopleFromRoster (2)', () => {
     const other: Ctx = { ...admin, units: { u2: ['unit_admin'] } };
     const foreign: Ctx = { ...admin, orgId: 'orgB' };
     for (const ctx of [worker, other, foreign]) {
-      expect(await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', rows, w.deps))).toBe(
-        'NOT_AUTHORIZED',
-      );
+      expect(
+        await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', rows, 't1', w.deps)),
+      ).toBe('NOT_AUTHORIZED');
     }
   });
 });
@@ -99,9 +105,9 @@ describe('upsertPeopleFromRoster (2)', () => {
 describe('upsertPeopleFromRoster (3)', () => {
   it('[R-ACC-006] rejects a unit that does not exist', async () => {
     const ctx: Ctx = { ...admin, units: { u9: ['unit_admin'] } };
-    expect(await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u9', rows, w.deps))).toBe(
-      'INVALID_INPUT',
-    );
+    expect(
+      await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u9', rows, 't1', w.deps)),
+    ).toBe('INVALID_INPUT');
   });
 });
 
@@ -109,7 +115,7 @@ const schedule = [{ email: 'teacher@a.test', displayName: 'Teacher T' }];
 
 describe('upsertPeopleFromRoster: email index', () => {
   it('[R-ACC-006] creates the email index entry with the person, in the same transaction', async () => {
-    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d));
     const created = await w.store.findOne('orgs/orgA/people', 'emailLower', 'new.person@a.test');
     expect(await w.store.get('orgs/orgA/emailIndex/new.person@a.test')).toMatchObject({
       pid: created?.id,
@@ -117,7 +123,7 @@ describe('upsertPeopleFromRoster: email index', () => {
   });
 
   it('[R-ACC-006] two imports of the same new email give one person, never two', async () => {
-    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d));
+    await w.run((d) => upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d));
     await w.run((d) => deriveHostsFromSchedule(admin, 'orgs/orgA/units/u1', rows, d));
     const people = [...w.store.docs.keys()].filter((k) => /^orgs\/orgA\/people\/[^/]+$/.test(k));
     const same = people.filter(
@@ -129,7 +135,7 @@ describe('upsertPeopleFromRoster: email index', () => {
   it('[R-ACC-006] a rolled-back import leaves neither person nor index entry', async () => {
     await expect(
       w.run(async (d) => {
-        await upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, d);
+        await upsertPeopleFromRoster(admin, 'orgs/orgA/units/u1', rows, 't1', d);
         throw new Error('conflict');
       }),
     ).rejects.toThrow();

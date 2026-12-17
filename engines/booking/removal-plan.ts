@@ -34,13 +34,19 @@ function parsePlan(raw: unknown): readonly PlannedSlot[] {
 }
 
 /** The person's future assignments in this unit, from committed data, oldest first. */
-async function futureSlots(scope: TxScope, orgId: string, pid: string, unitId: string) {
+async function futureSlots(
+  scope: TxScope,
+  orgId: string,
+  pid: string,
+  unitId: string,
+  fromMs: number,
+) {
   const now = nowMs(scope.now);
   const records = await scope.tx.list<unknown>(bookingCollectionOf(orgId, pid));
   const found = new Map<string, PlannedSlot>();
   for (const r of records)
     for (const a of parseBooking(r.data).assignments)
-      if (a.unitId === unitId && a.startsAt > now && !found.has(a.slotPath))
+      if (a.unitId === unitId && a.startsAt > now && a.startsAt >= fromMs && !found.has(a.slotPath))
         found.set(a.slotPath, {
           slotPath: a.slotPath,
           startsAt: a.startsAt,
@@ -62,6 +68,7 @@ export async function planRemoval(
   pid: string,
   unitId: string,
   eventKey: string | undefined,
+  fromMs = 0,
 ): Promise<readonly PlannedSlot[]> {
   if (eventKey !== undefined && !isId(eventKey)) throw recordInvalid('removal key');
   return withRetry(runtime, async (scope) => {
@@ -70,7 +77,7 @@ export async function planRemoval(
       const saved = await scope.tx.get<unknown>(path);
       if (saved !== undefined) return parsePlan(saved);
     }
-    const slots = await futureSlots(scope, orgId, pid, unitId);
+    const slots = await futureSlots(scope, orgId, pid, unitId, fromMs);
     if (path !== null) scope.tx.set(path, { slots, createdAt: scope.now().toISOString() });
     return slots;
   });

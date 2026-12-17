@@ -111,6 +111,14 @@ it('[R-HRS-056] stores the maximum the worker confirmed and the text version', a
   const w = overWorld({ grading: 1000 });
   w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     defaultGradingMinutesPerWeek: 1111,
   });

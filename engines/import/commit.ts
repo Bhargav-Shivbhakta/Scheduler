@@ -10,6 +10,7 @@ import { ImportError, invalid } from './errors';
 import { finalStep, purgeStaging } from './commit-final';
 import { loadJob, requireStatus, saveJob } from './job';
 import { requireAdditionConfirmation } from './commit-additions';
+import { requireAccessEnd } from './commit-access';
 import { REMOVAL_COUNT, REMOVAL_PERCENT, REMOVALS_PER_STEP } from './limits';
 import { requireId } from './paths';
 import type { ImportDeps } from './ports';
@@ -138,6 +139,7 @@ async function begin(
     if (job.issues.some((i) => i.status === 'open' && i.severity !== 'info'))
       throw new ImportError('OPEN_ISSUES', 'Fix or accept every issue before committing.');
     requireRemovalConfirmation(job, input);
+    if (job.kind === 'roster') await requireAccessEnd(s, at, job.termId);
     await requireAdditionConfirmation(s, ctx, at, job, input);
     const next = { ...job, status: 'committing' as const };
     saveJob(s, at.importId, next, ctx.pid);

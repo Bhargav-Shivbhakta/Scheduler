@@ -11,6 +11,8 @@ export type EligibilityReason =
   | 'SLOT_NOT_OPEN'
   | 'HOLD_BY_OTHER'
   | 'NOT_MEMBER'
+  | 'ACCESS_NOT_STARTED'
+  | 'ACCESS_ENDS'
   | 'ENROLLED_IN_OFFERING'
   | 'TIME_CONFLICT'
   | 'WEEKLY_CAP'
@@ -18,9 +20,17 @@ export type EligibilityReason =
   | 'HOUR_CAP_HARD'
   | 'SURVEY_PENDING';
 
+/** The worker's access window: `startsAt` inclusive, `endsAt` exclusive, both epoch milliseconds (P-49). */
+export interface AccessWindowView {
+  readonly startsAt: number;
+  readonly endsAt: number;
+}
+
 export interface EligibilityInput {
   readonly workerId: string;
   readonly isActiveMember: boolean;
+  /** Required: a claim is refused unless the whole credited shift falls inside it (R-CLM-040). */
+  readonly access: AccessWindowView;
   readonly booking: BookingView;
   readonly slot: SlotView;
   readonly event: EventView;
@@ -62,6 +72,21 @@ export const slotCheck: Check = ({ slot, workerId, now }) => {
 
 // @rule R-CLM-002
 export const memberCheck: Check = ({ isActiveMember }) => (isActiveMember ? null : 'NOT_MEMBER');
+
+/** The credited shift: it starts with the slot and lasts the longer of the slot and its credit. */
+function creditedEnd(slot: SlotView): number {
+  return Math.max(slot.endsAt, slot.startsAt + slot.creditMinutes * MS_PER_MINUTE);
+}
+
+/**
+ * A shift must start and finish while access is open (TP-07). Equal to `endsAt` is allowed
+ * (the end is exclusive for access, but a shift that ends exactly then has finished).
+ */
+// @rule R-CLM-040
+export const accessCheck: Check = ({ access, slot }) => {
+  if (slot.startsAt < access.startsAt) return 'ACCESS_NOT_STARTED';
+  return creditedEnd(slot) > access.endsAt ? 'ACCESS_ENDS' : null;
+};
 
 // @rule R-CLM-005
 export const enrollmentCheck: Check = ({ booking, slot }) =>

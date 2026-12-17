@@ -43,6 +43,7 @@ const CODES = {
   SLOT_STATE: 'failed-precondition',
   BUSY_RETRY: 'aborted',
   RATE_LIMITED: 'resource-exhausted',
+  ENROLLMENT_UNANSWERED: 'failed-precondition',
   EXPORT_TOO_LARGE: 'failed-precondition',
   NOT_ENROLLED_CONFIRMATION_REQUIRED: 'failed-precondition',
 } as const;
@@ -175,7 +176,12 @@ export async function consumeDomainEvent(
       `orgs/${orgId}/people/${String(p['personId'])}`,
       `orgs/${orgId}/units/${String(p['unitId'])}`,
       runtime,
-      { eventKey: id, closedTermId: typeof p['termId'] === 'string' ? p['termId'] : 'current' },
+      {
+        eventKey: id,
+        closedTermId: typeof p['termId'] === 'string' ? p['termId'] : 'current',
+        // The access window ran out: the notice says so rather than "removed" (R-NOT-051).
+        ...(p['reason'] === 'access_ended' ? { reason: 'access_ended' as const } : {}),
+      },
     );
     return 'applied';
   }

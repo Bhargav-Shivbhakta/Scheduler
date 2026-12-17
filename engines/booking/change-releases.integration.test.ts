@@ -89,7 +89,7 @@ describe('applyEventChange: releases (1/3)', () => {
   });
 });
 
-describe('applyEventChange: releases (2/3)', () => {
+describe('applyEventChange: releases (2/3) (1/2)', () => {
   it('[R-EXM-018] releases a worker whose new week would pass the hard limit, with an hours reason', async () => {
     const { w, version, eventId } = await moved(7 * DAY);
     w.store.seed(ledgerOf('w1', '2027-W11'), {
@@ -110,6 +110,14 @@ describe('applyEventChange: releases (2/3)', () => {
     const { w, version, eventId } = await moved(7 * DAY);
     w.store.seedMember(`${UNIT_PATH}/memberships/w2`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: true,
       defaultGradingMinutesPerWeek: 1150,
     });
@@ -117,11 +125,21 @@ describe('applyEventChange: releases (2/3)', () => {
     expect(r).toMatchObject({ released: 1, moved: 1 });
     expect(w.store.at(assignmentOf(2))).toMatchObject({ assigneeId: null });
   });
+});
 
+describe('applyEventChange: releases (2/3) (2/2)', () => {
   it('releases a worker who is no longer an active member, with a fixed reason', async () => {
     const { w, version, eventId } = await moved(DAY);
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: false,
       defaultGradingMinutesPerWeek: 600,
     });
@@ -137,6 +155,14 @@ describe('applyEventChange: releases (3/3)', () => {
     const { w, version, eventId } = await moved(7 * DAY);
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: false,
       defaultGradingMinutesPerWeek: 600,
     });

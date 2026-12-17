@@ -139,7 +139,7 @@ const slotUnassigned: Handler = async (s) => {
   const slot = text(s.p['path']);
   const reason = codeOf(s.p['reason']);
   await toPerson(s, 'shift_released', { path: slot, item: reason }, slot);
-  if (reason === 'roster_removal') await reopen(s, slot);
+  if (reason === 'roster_removal' || reason === 'access_ended') await reopen(s, slot);
 };
 
 const slotMoved: Handler = (s) =>

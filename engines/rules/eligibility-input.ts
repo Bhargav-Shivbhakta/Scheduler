@@ -44,6 +44,12 @@ function parseSlot(raw: unknown): SlotView {
   };
 }
 
+function parseAccess(raw: unknown): EligibilityInput['access'] {
+  const a = record('access', raw);
+  const [startsAt, endsAt] = interval('The access window', a['startsAt'], a['endsAt'], false);
+  return { startsAt, endsAt };
+}
+
 function parseBooking(raw: unknown): BookingView {
   const b = record('booking', raw);
   const assignments = list('assignments', b['assignments']).map((a) => {
@@ -88,6 +94,7 @@ export function parseEligibilityInput(i: EligibilityInput): EligibilityInput {
     ...i,
     workerId: text('workerId', raw['workerId']),
     isActiveMember: flag('isActiveMember', raw['isActiveMember']),
+    access: parseAccess(raw['access']),
     booking: parseBooking(raw['booking']),
     slot,
     event,

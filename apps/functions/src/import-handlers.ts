@@ -34,6 +34,7 @@ const CODES = {
   TOO_MANY_REMOVALS: 'failed-precondition',
   ATTESTATION_REQUIRED: 'failed-precondition',
   ADDITIONS_NOT_CONFIRMED: 'failed-precondition',
+  ACCESS_END_UNSET: 'failed-precondition',
 } as const;
 
 /** Maps an import error to a callable error; the message is a plain sentence, never file content. */

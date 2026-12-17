@@ -93,6 +93,7 @@ export interface IdentityPort {
     ctx: Ctx,
     unitPath: string,
     rows: unknown,
+    termId: unknown,
     deps: IdentityDeps,
   ): Promise<Written<GrantSummary>>;
   deriveHosts(

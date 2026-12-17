@@ -59,6 +59,9 @@ const shiftsReleased: Handler = (s) => {
   // An unreadable list is never read as "no shifts": it is dead-lettered with an ops alert.
   if (!Array.isArray(starts) || !starts.every(readable))
     throw recordInvalid('The released shifts could not be read.');
+  // The worker's access window ran out: the notice says so, in the use case's own words (P-49 (4)).
+  // @rule R-NOT-051
+  if (s.p['reason'] === 'access_ended') return toPerson(s, 'access_ended', { unitId: unitOf(s) });
   return toPerson(s, 'removal_notice', {
     unitId: unitOf(s),
     endedOn: s.d.now().toISOString(),

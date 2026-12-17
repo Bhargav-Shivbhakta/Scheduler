@@ -10,7 +10,7 @@ export type { HoldResult } from './hold';
 export { applyEventChange, CHANGE_CONSUMER } from './change';
 export type { ChangeDeps, ChangeOutcome } from './change';
 export { releaseAllForPerson } from './remove-person';
-export type { RemovalOutcome } from './remove-person';
+export type { ReleaseFrom, RemovalOutcome } from './remove-person';
 export { createSlotPort } from './slot-port';
 export { createBookingPort } from './busy-port';
 export { createBookingRecord } from './record';

@@ -64,7 +64,7 @@ describe('roster to sign-in to session', () => {
     expect(await codeOf(signIn('new.worker@a.test', 'nw@alpha.test', 'tenant-a', 'uid-nw'))).toBe(
       'NOT_AUTHORIZED',
     );
-    await w.run((d) => upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', roster, d));
+    await w.run((d) => upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', roster, 't1', d));
     const worker = await signIn('new.worker@a.test', 'nw@alpha.test', 'tenant-a', 'uid-nw');
     expect(worker.decision.claims.u).toEqual({ u1: 4 });
     const wctx = await resolveSession(worker.token, w.deps);
@@ -113,7 +113,7 @@ describe('cross-tenant and cross-unit attempts on every function', () => {
   it('[R-SEC-013] [R-SEC-024] roster, schedule and removal are denied from another unit or organization', async () => {
     for (const caller of [orgBAdmin, unitAdminU2]) {
       const target = 'orgs/orgA/units/u1';
-      expect(await codeOf(upsertPeopleFromRoster(caller, target, rows, w.deps))).toBe(
+      expect(await codeOf(upsertPeopleFromRoster(caller, target, rows, 't1', w.deps))).toBe(
         'NOT_AUTHORIZED',
       );
       expect(await codeOf(deriveHostsFromSchedule(caller, target, rows, w.deps))).toBe(
@@ -147,12 +147,13 @@ describe('cross-tenant and cross-unit attempts on every function (2)', () => {
     const ctx = await resolveSession(worker.token, w.deps);
     expect(() => requireRole(ctx, 'orgs/orgA/units/u2', 'unit_admin')).not.toThrow();
     expect(() => requireRole(ctx, 'orgs/orgA/units/u1', 'unit_admin')).toThrow();
-    expect(await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', rows, w.deps))).toBe(
-      'NOT_AUTHORIZED',
-    );
-    expect(await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u2', rows, w.deps))).toBe(
-      'OK',
-    );
+    expect(
+      await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u1', rows, 't1', w.deps)),
+    ).toBe('NOT_AUTHORIZED');
+    w.store.seed('orgs/orgA/units/u2/terms/t1', { workerAccessEndsOn: '2026-05-21' });
+    expect(
+      await codeOf(upsertPeopleFromRoster(ctx, 'orgs/orgA/units/u2', rows, 't1', w.deps)),
+    ).toBe('OK');
   });
   it('[R-SEC-005] [R-SEC-002] a person from organization B cannot sign in through organization A tenant', async () => {
     const event = signInEvent({

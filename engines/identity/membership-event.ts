@@ -12,6 +12,8 @@ export interface MembershipChangedInput {
   /** The roles the person held in the unit before the change. Required: consumers key on it. */
   readonly previousRoles: readonly UnitRole[];
   readonly termId?: string;
+  /** `access_ended` when the worker role closed because its access window ran out. */
+  readonly reason?: 'access_ended';
 }
 
 const ROLES: readonly string[] = ['unit_admin', 'host', 'worker'];
@@ -48,6 +50,10 @@ export function membershipChangedEvent(
   if (input.termId !== undefined) {
     if (!isId(input.termId)) throw invalidInput('The term is not valid.');
     payload['termId'] = input.termId;
+  }
+  if (input.reason !== undefined) {
+    if (input.reason !== 'access_ended') throw invalidInput('The reason is not valid.');
+    payload['reason'] = input.reason;
   }
   return { id: deps.newId(), type: 'membership.changed', payload, at: deps.now().toISOString() };
 }

@@ -35,6 +35,7 @@ export function baseInput(over: Partial<EligibilityInput> = {}): EligibilityInpu
   return {
     workerId: 'w1',
     isActiveMember: true,
+    access: { startsAt: NOW - 30 * MS_PER_DAY, endsAt: START + 30 * MS_PER_DAY },
     booking: emptyBooking,
     slot: {
       path: 'slot/s1',

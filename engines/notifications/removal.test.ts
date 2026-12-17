@@ -60,3 +60,20 @@ it('[R-NOT-023] a shifts-released event with no usable term is dead-lettered, ne
   expect(await consume(w, 'bad')).toBe('malformed');
   expect(w.outbox()).toEqual([]);
 });
+
+it('[R-NOT-051] a shifts-released event from an access end sends the access_ended notice, never the removal notice', async () => {
+  const w = new World();
+  emit(w, 'person.shiftsReleased', { ...RELEASED, reason: 'access_ended' }, 'sr2');
+  expect(await consume(w, 'sr2')).toBe('applied');
+  const [m] = w.outbox();
+  expect(w.outbox()).toHaveLength(1);
+  expect(m).toMatchObject({ kind: 'access_ended', recipientId: 'pw1', eventId: 'sr2' });
+  expect(m?.data).toEqual({ unitId: 'u1' });
+});
+
+it('[R-NOT-051] any other reason value is not read as an access end', async () => {
+  const w = new World();
+  emit(w, 'person.shiftsReleased', { ...RELEASED, reason: 'roster_removal' }, 'sr3');
+  await consume(w, 'sr3');
+  expect(w.outbox().map((m) => m.kind)).toEqual(['removal_notice']);
+});
