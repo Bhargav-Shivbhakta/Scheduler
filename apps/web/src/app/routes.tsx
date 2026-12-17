@@ -1,0 +1,33 @@
+import { Busy } from '../screens/Busy';
+import { Calendar } from '../screens/Calendar';
+import { CheckIn } from '../screens/CheckIn';
+import { Hours } from '../screens/Hours';
+import { More } from '../screens/More';
+import { MySlots } from '../screens/MySlots';
+import { OpenExams } from '../screens/OpenExams';
+import { Prefs } from '../screens/Prefs';
+
+/** Hash routes. A notification link is `#/exams/<id>` and shows that exam's claim button. */
+// @rule R-UX-002
+export function Screen({ path }: { readonly path: string }) {
+  const exam = /^\/exams\/([\w-]+)$/.exec(path);
+  if (exam?.[1] !== undefined) return <OpenExams key={path} eventId={exam[1]} />;
+  switch (path) {
+    case '/slots':
+      return <MySlots />;
+    case '/checkin':
+      return <CheckIn />;
+    case '/hours':
+      return <Hours />;
+    case '/more':
+      return <More />;
+    case '/busy':
+      return <Busy />;
+    case '/prefs':
+      return <Prefs />;
+    case '/calendar':
+      return <Calendar />;
+    default:
+      return <OpenExams key="all" />;
+  }
+}
