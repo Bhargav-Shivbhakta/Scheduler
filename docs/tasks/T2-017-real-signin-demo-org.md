@@ -143,21 +143,21 @@ Removing a tester revokes their refresh tokens (R-ACC-012), and their next call 
 
 **Empty:** the owner list with no testers says "No testers yet". A unit with no classes shows the host's "Add a class". A trial with no exams shows the ISA empty state.
 
-**Loading:** Send link and Confirm are disabled with a spinner and a sentence (checklist 44). The finish screen says "Signing you in…".
+**Loading:** send link and Confirm are disabled with a spinner and a sentence (checklist 44). The finish screen says "Signing you in…".
 
-**Offline:** Send link while offline shows the offline sentence and sends nothing; A link opened offline keeps the code in memory and asks to retry; Sign-out while offline still clears local state, and the device unregister is retried at the next start..
+**Offline:** send link while offline shows the offline sentence and sends nothing; a link opened offline keeps the code in memory and asks to retry; sign-out while offline still clears local state, and the device unregister is retried at the next start..
 
 **Error:** every code above has its own sentence. No raw Firebase code is shown (checklist 41).
 
 **Double taps and retries:** a double Send makes one request, and the second is ignored while the first runs. A double finish uses one code, and the second attempt shows nothing new. `trial.acknowledge` twice writes one audit entry. A seed run twice is a no-op. Purge after a part-way failure completes once.
 
-**Two devices:** The link is requested on a laptop and opened on a phone: the address is asked for and the phone gets the session; Two links are requested and the older one is opened: accepted only if within 60 minutes of the **latest** send (**CTO to confirm**); Signing out on one device leaves the other signed in; A tester removed while signed in on two devices: both fail at their next call..
+**Two devices:** the link is requested on a laptop and opened on a phone: the address is asked for and the phone gets the session; two links are requested and the older one is opened: accepted only if within 60 minutes of the **latest** send (**CTO to confirm**); signing out on one device leaves the other signed in; a tester removed while signed in on two devices: both fail at their next call..
 
-**Time zones and DST (P-56 (5)):** `trialEndsAt` and the 7-day notice use the org zone; The link expiry is measured in UTC milliseconds, so a DST change does not move it; The trial notice shows the deletion date as "Mar 31, 2027 (PDT)"; Tests cover a trial ending on a DST day and a tester device in another zone..
+**Time zones and DST (P-56 (5)):** `trialEndsAt` and the 7-day notice use the org zone; the link expiry is measured in UTC milliseconds, so a DST change does not move it; the trial notice shows the deletion date as "Mar 31, 2027 (PDT)"; tests cover a trial ending on a DST day and a tester device in another zone..
 
-**Races:** The owner removes a tester while that tester is claiming: the claim is either completed and then released, or refused; Two owner sessions add the same email: one person, and the second call returns `existing: true`; A link is sent while the trial ends: sign-in is refused with `ORG_INACTIVE`..
+**Races:** the owner removes a tester while that tester is claiming: the claim is either completed and then released, or refused; two owner sessions add the same email: one person, and the second call returns `existing: true`; a link is sent while the trial ends: sign-in is refused with `ORG_INACTIVE`..
 
-**What each role sees:** **ISAs** see the worker screens; The **host** sees their own classes and exams; The **coordinator** sees their unit's reports; The **owner** sees the tester list only; **No tester** sees another tester's email except where the existing screens already show names (host and coordinator views of their own unit)..
+**What each role sees:** **ISAs** see the worker screens; the **host** sees their own classes and exams; the **coordinator** sees their unit's reports; the **owner** sees the tester list only; **No tester** sees another tester's email except where the existing screens already show names (host and coordinator views of their own unit)..
 
 **Audited:** subject binding at first sign-in (R-SEC-004), notice acknowledgement, every `trialAdmin` change, `trial.addClass`, seed runs (counts), purge (destruction records), and every deploy (the GitHub run plus Cloud Audit Logs).
 
