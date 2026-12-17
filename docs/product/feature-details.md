@@ -485,3 +485,20 @@ The engine parts are on main (`main:engines/attendance`). The screen does not ex
 23. ★ **RT-05: legal holds.** Who places them, how, and the storage path. (CEO + Legal)
 24. **RT-06 / RT-07 / RT-08: retention.** It must be set before activation, backup retention must be disclosed, and 30-day log retention configured. (CTO + Legal)
 25. ★ **NT-07 / NT-08 / NT-09: quiet hours.** The explanation copy, personal quiet hours, and whether reminders are held. (CEO + Legal)
+
+
+## Addendum 2026-12-17 (CEO decisions P-52 to P-56)
+
+- **NS-07:** no-show minutes drop out at once and come back if the no-show is corrected (P-52).
+- **HR-04:** week switcher covering last week, this week and the next two weeks (P-53).
+- **PC:** undo "Mark present" within 10 s (P-54).
+- **CI and PC:**
+  - Check-in opens by itself at start − 15 min and closes at start + 10 min, with one 10-minute extension.
+  - The professor gets a pop-up and a pinned home-screen card.
+  - "Late" means after the exam start.
+  - Open item: when no code was ever shown, the exam shows "Check-in not run" (P-55, P-56).
+- **App-wide time rules (P-56 (5)):**
+  - UTC is stored; every time is shown in the org's zone with the zone label, plus a second line in the device's zone when it differs.
+  - Daylight-saving handling is correct and the server decides windows, with clock-skew correction.
+  - Calendar files carry the TZID.
+  - Every feature's tests cover DST days, midnight crossings, a device in another zone and a skewed device clock.
