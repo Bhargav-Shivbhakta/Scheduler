@@ -1,6 +1,8 @@
 import { Notice } from '../app/Notice';
 import { S } from '../copy';
 import { Button } from '../ds';
+import { IconLabel } from '../app/IconLabel';
+import { subscribeLinks } from './calendar-links';
 import { useCalendar } from './calendar-actions';
 
 export function Calendar() {
@@ -24,6 +26,7 @@ export function Calendar() {
           <Button variant="secondary" block onClick={() => void c.copy()}>
             {S.calendar.copy}
           </Button>
+          <Subscribe url={c.url} />
         </section>
       )}
       <Button block disabled={c.action.busy} onClick={() => void c.create()}>
@@ -40,5 +43,36 @@ export function Calendar() {
         </Button>
       ) : null}
     </>
+  );
+}
+
+/** One-tap subscribe. The links carry the private address, so they exist only while it is shown. */
+function Subscribe({ url }: { readonly url: string }) {
+  const links = subscribeLinks(url);
+  const items = [
+    [links.google, S.calendar.subscribeGoogle, true],
+    [links.apple, S.calendar.subscribeApple, false],
+    [links.outlook, S.calendar.subscribeOutlook, true],
+  ] as const;
+  return (
+    <section className="app-stack" aria-labelledby="cal-sub">
+      <h3 className="sc-heading" id="cal-sub">
+        {S.calendar.subscribeTitle}
+      </h3>
+      <p className="app-muted">{S.calendar.subscribeNote}</p>
+      <ul className="app-stack app-plain">
+        {items.map(([href, label, external]) => (
+          <li key={label}>
+            <a
+              className="app-link"
+              href={href}
+              {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <IconLabel icon="calendar">{label}</IconLabel>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

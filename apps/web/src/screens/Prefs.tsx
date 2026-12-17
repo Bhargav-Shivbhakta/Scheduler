@@ -6,6 +6,7 @@ import { useAction, useLoad } from '../app/hooks';
 import { S } from '../copy';
 import { Button } from '../ds';
 import { IconLabel } from '../app/IconLabel';
+import { registerDevice } from '../app/device';
 import { usePush } from './push';
 
 const pushText = {
@@ -17,6 +18,7 @@ const pushText = {
 
 function PushSection() {
   const push = usePush();
+  const { api, push: port } = useApp();
   return (
     <section className="app-stack" aria-labelledby="push-h">
       <h2 className="sc-heading" id="push-h">
@@ -24,7 +26,12 @@ function PushSection() {
       </h2>
       <p className="app-text">{pushText[push.state]}</p>
       {push.state === 'default' ? (
-        <Button block onClick={() => void push.ask()}>
+        <Button
+          block
+          onClick={() =>
+            void push.ask().then((s) => (s === 'granted' ? registerDevice(api, port) : undefined))
+          }
+        >
           {S.prefs.pushButton}
         </Button>
       ) : null}

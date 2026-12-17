@@ -45,7 +45,7 @@ test('a dropped spot is open for claiming again', async ({ page }) => {
   await openApp(page, '/slots');
   await drop(page, 'Midterm, CS 108').click();
   await page.getByRole('button', { name: S.slots.confirm }).click();
-  await expect(page.getByRole('status')).toBeVisible();
+  await expect(page.locator('.app-notice--ok')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Midterm, CS 108' })).toHaveCount(0);
 });
 

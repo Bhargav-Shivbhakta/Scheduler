@@ -8,11 +8,13 @@ const read = (): PushState => {
 };
 
 /** Notification permission is asked only inside `ask`, which a screen calls from a tap. */
-export function usePush(): { state: PushState; ask: () => Promise<void> } {
+export function usePush(): { state: PushState; ask: () => Promise<PushState | undefined> } {
   const [state, setState] = useState<PushState>(read);
   const ask = async () => {
-    if (!('Notification' in window)) return;
-    setState(await Notification.requestPermission());
+    if (!('Notification' in window)) return undefined;
+    const next = await Notification.requestPermission();
+    setState(next);
+    return next;
   };
   return { state, ask };
 }

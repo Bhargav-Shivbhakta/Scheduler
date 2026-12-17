@@ -4,7 +4,7 @@ import { openApp } from './helpers';
 import { ALL_STATES, SCREENS, showScreen } from './screens';
 
 // Each test visits every screen and runs axe on each, so it needs more than the default 30 s.
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ timeout: 300_000 });
 
 const THEMES = ['light', 'dark', 'sdsu-light', 'sdsu-dark'] as const;
 

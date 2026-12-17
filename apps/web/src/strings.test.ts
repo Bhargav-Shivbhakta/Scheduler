@@ -50,6 +50,7 @@ it('uses only known placeholders', () => {
     'university',
     'privacyContact',
     'building',
+    'exam',
     'what',
     'place',
     'course',

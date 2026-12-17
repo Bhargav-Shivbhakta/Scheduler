@@ -5,7 +5,8 @@ import type { Transport } from '../api/transport';
 import { NavBar } from '../ds';
 import { SignIn } from '../auth/SignIn';
 import { themeFor, type AuthPort, type Mode } from '../auth/session';
-import { AppContext, type AppContextValue } from './ctx';
+import { AppContext, useApp, type AppContextValue } from './ctx';
+import { mockPush, useDeviceRegistration, type PushPort } from './device';
 import { useHashPath } from './hooks';
 import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
 import { Screen } from './routes';
@@ -16,6 +17,7 @@ export interface AppDeps {
   readonly auth: AuthPort;
   readonly transport: Transport;
   readonly now?: () => number;
+  readonly push?: PushPort;
 }
 
 const MODE_KEY = 'scheduler.mode';
@@ -24,6 +26,16 @@ function initialMode(): Mode {
   const saved = window.localStorage.getItem(MODE_KEY);
   if (saved === 'light' || saved === 'dark') return saved;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+/** Light or dark, remembered on this device (a preference, not a record). */
+function useModePreference(): readonly [Mode, (m: Mode) => void] {
+  const [mode, setModeState] = useState<Mode>(initialMode);
+  const setMode = (m: Mode) => {
+    window.localStorage.setItem(MODE_KEY, m);
+    setModeState(m);
+  };
+  return [mode, setMode];
 }
 
 /** An expired session on any call sends the person back to sign-in. */
@@ -53,9 +65,16 @@ function PublicLegal({ path }: { readonly path: LegalPath }) {
   );
 }
 
-export function App({ auth, transport, now = Date.now }: AppDeps) {
+/** Runs once per signed-in start: the device registers its current push token again. */
+function DeviceRegistration() {
+  const { api, push } = useApp();
+  useDeviceRegistration(api, push);
+  return null;
+}
+
+export function App({ auth, transport, now = Date.now, push = mockPush }: AppDeps) {
   const guard = useSessionGuard(auth, now);
-  const [mode, setModeState] = useState<Mode>(initialMode);
+  const [mode, setMode] = useModePreference();
   const path = useHashPath();
   const { session, end } = guard;
   const api = useApi(transport, now, end);
@@ -72,20 +91,18 @@ export function App({ auth, transport, now = Date.now }: AppDeps) {
       />
     );
   }
-  const setMode = (m: Mode) => {
-    window.localStorage.setItem(MODE_KEY, m);
-    setModeState(m);
-  };
   const value: AppContextValue = {
     api,
     session,
     now,
+    push,
     mode,
     setMode,
     signOut: () => end(undefined),
   };
   return (
     <AppContext.Provider value={value}>
+      <DeviceRegistration />
       <Shell path={path} org={session.orgName}>
         <Screen path={path} />
       </Shell>

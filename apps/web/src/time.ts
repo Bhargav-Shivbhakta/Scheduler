@@ -97,3 +97,25 @@ export function minuteToClock(minute: number): string {
   const iso = new Date(Date.UTC(2000, 0, 1, 0, minute)).toISOString();
   return formatTime(iso, 'UTC');
 }
+
+const day24 = (iso: string, tz: string): string => {
+  const p = formatter(tz, { weekday: 'short', month: 'short', day: 'numeric' }).formatToParts(
+    new Date(iso),
+  );
+  return `${part(p, 'weekday')} ${part(p, 'month')} ${part(p, 'day')}`;
+};
+
+const clock24 = (iso: string, tz: string): string => {
+  const p = formatter(tz, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(
+    new Date(iso),
+  );
+  return `${part(p, 'hour')}:${part(p, 'minute')}`;
+};
+
+/** "Thu Dec 18 (scheduled 10:00–11:50)": scheduled times only, never minutes (decision T-52). */
+export function formatPunchWhen(startIso: string, endIso: string, tz: string): string {
+  const end = clock24(endIso, tz);
+  const sameDay = day24(startIso, tz) === day24(endIso, tz);
+  const tail = sameDay ? end : `${day24(endIso, tz)}, ${end}`;
+  return `${day24(startIso, tz)} (scheduled ${clock24(startIso, tz)}\u2013${tail})`;
+}

@@ -11,6 +11,9 @@ import { MoveChoice } from './MoveChoice';
 import { ChangeNote, Outcomes, SlotNote } from './slot-parts';
 import { useSlotActions, type SlotActions } from './slot-actions';
 import { placeOf } from './place';
+import { AddToCalendar } from './AddToCalendar';
+import { isClaimed } from './punch';
+import { PunchNote } from './PunchNote';
 
 const BADGE: Readonly<Partial<Record<MySlot['state'], SlotStatus>>> = {
   assigned: 'assigned',
@@ -25,7 +28,24 @@ interface RowProps {
   readonly a: SlotActions;
 }
 
-function actionsOf({ slot, a }: RowProps): SlotCardAction[] {
+function calendarAction({ slot, a }: RowProps): SlotCardAction[] {
+  if (!isClaimed(slot) || a.adding === slot.slotPath) return [];
+  const label = fmt(S.calendar.addLabel, { title: slot.title });
+  return [
+    {
+      label: S.calendar.add,
+      ariaLabel: label,
+      variant: 'secondary',
+      onClick: () => a.setAdding(slot.slotPath),
+    },
+  ];
+}
+
+function actionsOf(props: RowProps): SlotCardAction[] {
+  return [...calendarAction(props), ...dropActions(props)];
+}
+
+function dropActions({ slot, a }: RowProps): SlotCardAction[] {
   const own = a.asking === undefined;
   if ((slot.state === 'assigned' || slot.state === 'held') && own) {
     const label = fmt(S.slots.dropLabel, { title: slot.title });
@@ -62,6 +82,10 @@ function SlotRow(props: RowProps) {
     >
       <ChangeNote slot={slot} tz={tz} />
       <SlotNote slot={slot} tz={tz} />
+      {isClaimed(slot) ? <PunchNote slot={slot} tz={tz} /> : null}
+      {a.adding === slot.slotPath ? (
+        <AddToCalendar slot={slot} onClose={() => a.setAdding(undefined)} />
+      ) : null}
       {slot.state === 'moved' ? <MoveChoice slot={slot} tz={tz} onDone={a.notify} /> : null}
       {dropping ? (
         <DropPanel

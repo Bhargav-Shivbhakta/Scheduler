@@ -80,6 +80,7 @@ export function createClient(deps: ClientDeps) {
     contest: (slotPath: string) => call('attendance.contest', { slotPath }),
     drop: (slotPath: string) => call('slots.drop', { slotPath }),
     hold: (slotPath: string) => call('slots.hold', { slotPath }),
+    registerDevice: (token: string) => call('devices.register', { token }),
     busyList: () => call('busy.list', {}),
     busyAdd: (input: BusyInput) => call('busy.add', input),
     busyRemove: (id: string) => call('busy.remove', { id }),

@@ -157,8 +157,14 @@
     "short": "That code has {n} digits. Enter all 6.",
     "none": "Enter your 6-digit code.",
     "done": "You are checked in for {title}, {when}.",
-    "scan": "Scan code with camera",
-    "scanFailed": "The camera could not read a code. Enter the 6 digits instead."
+    "scan": "Scan code",
+    "scanFailed": "The camera could not read a code. Enter the 6 digits instead.",
+    "enterInstead": "Enter code instead",
+    "scanning": "Point your camera at the QR code on your professor's screen. Looking for a code.",
+    "scanDenied": "The camera is not allowed, so enter your 6-digit code instead.",
+    "scanTimeout": "No code was read in 15 seconds. Enter your 6-digit code instead.",
+    "scanUnsupported": "This browser can't scan codes. Enter your 6-digit code.",
+    "scanFound": "Code read. Checking in."
   },
   "hours": {
     "title": "My hours",
@@ -216,7 +222,22 @@
     "urlNote": "This is shown once. Copy it now. If the link may have been shared, make a new one: the old link stops working.",
     "copy": "Copy link",
     "copied": "Link copied.",
-    "revoked": "Calendar link turned off."
+    "revoked": "Calendar link turned off.",
+    "oneTime": "This is a one-time copy. Subscribe to your calendar feed to get changes automatically.",
+    "add": "Add to calendar",
+    "addLabel": "Add to calendar: {title}",
+    "addTitle": "Add {title} to your calendar",
+    "google": "Google Calendar",
+    "apple": "Apple Calendar",
+    "outlook": "Outlook",
+    "ics": "Download .ics",
+    "close": "Close",
+    "eventTitle": "Proctoring: {course} {exam}",
+    "subscribeTitle": "Subscribe in one tap",
+    "subscribeNote": "These open your calendar app with your private link. Anyone with the link can see your shifts.",
+    "subscribeGoogle": "Subscribe with Google Calendar",
+    "subscribeApple": "Subscribe with Apple Calendar",
+    "subscribeOutlook": "Subscribe with Outlook"
   },
   "more": {
     "title": "More",
@@ -302,5 +323,14 @@
     "all": "All",
     "allClasses": "All classes",
     "none": "No open exams match this filter. Choose All to see every open exam."
+  },
+  "punch": {
+    "title": "Punch notes for this week",
+    "format": "Proctoring: {course} {exam}, {when}",
+    "help": "This note describes the shift for your timesheet comment. Punch the times you actually worked, even if they differ from the schedule. Your HR timesheet is the official record.",
+    "copy": "Copy",
+    "copyLabel": "Copy punch note: {title}",
+    "copied": "Copied",
+    "none": "No claimed exams this week."
   }
 }

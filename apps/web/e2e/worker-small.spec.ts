@@ -53,7 +53,7 @@ test('shows an empty state outside the window', async ({ page }) => {
   await openApp(page, '/slots');
   await page.getByRole('button', { name: 'Drop this slot: Final, CS 096' }).click();
   await page.getByRole('button', { name: S.slots.confirm }).click();
-  await expect(page.getByRole('status')).toBeVisible();
+  await expect(page.locator('.app-notice--ok')).toBeVisible();
   await goTo(page, '/checkin');
   await expect(page.getByText(S.checkin.empty)).toBeVisible();
 });

@@ -75,3 +75,14 @@ it('cancelling a request is never a late drop', async () => {
   const r = await server.call('slots.drop', { slotPath: requested?.slotPath });
   expect(r).toMatchObject({ late: false });
 });
+
+it('registers a device token each time it is sent, and refuses an empty one', async () => {
+  const server = make();
+  expect(await server.call('devices.register', { token: 't1' })).toEqual({ registered: true });
+  await server.call('devices.register', { token: 't1' });
+  expect(server.state.devices.size).toBe(1);
+  expect(server.state.deviceRegistrations).toBe(2);
+  await expect(server.call('devices.register', { token: '' })).rejects.toMatchObject({
+    code: 'INVALID_INPUT',
+  });
+});

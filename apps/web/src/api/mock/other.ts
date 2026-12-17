@@ -88,3 +88,13 @@ export function contest(
   if (slot === undefined) throw new ApiError('SLOT_STATE');
   return { slotPath: slot.slotPath };
 }
+
+export function registerDevice(
+  state: MockState,
+  input: Input<'devices.register'>,
+): Output<'devices.register'> {
+  if (typeof input.token !== 'string' || input.token === '') throw new ApiError('INVALID_INPUT');
+  state.devices.add(input.token);
+  state.deviceRegistrations += 1;
+  return { registered: true };
+}

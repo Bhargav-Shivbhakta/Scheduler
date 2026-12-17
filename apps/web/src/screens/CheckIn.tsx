@@ -7,7 +7,8 @@ import { fmt, S } from '../copy';
 import { Button, TextField } from '../ds';
 import { formatDateTime } from '../time';
 import { codeProblem, openForCheckIn } from './checkin-model';
-import { ScanButton } from './Scan';
+import { Scanner } from './Scan';
+import { fallbackText, type ScanFallback } from './scan-text';
 
 function useCheckIn(slot: MySlot) {
   const { api, session } = useApp();
@@ -15,11 +16,11 @@ function useCheckIn(slot: MySlot) {
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [done, setDone] = useState<string | undefined>(undefined);
   const action = useAction();
-  const submit = async () => {
-    const bad = codeProblem(code);
+  const submit = async (value: string = code) => {
+    const bad = codeProblem(value);
     setProblem(bad);
     if (bad !== undefined) return;
-    const r = await action.run(() => api.checkIn(slot.eventPath, code));
+    const r = await action.run(() => api.checkIn(slot.eventPath, value));
     if (r === undefined) return;
     const when = formatDateTime(r.checkedInAt, session.timeZone);
     setDone(fmt(S.checkin.done, { title: slot.title, when }));
@@ -28,17 +29,18 @@ function useCheckIn(slot: MySlot) {
   return { code, change, setCode, problem, done, action, submit };
 }
 
-function CodeForm({ slot }: { readonly slot: MySlot }) {
-  const c = useCheckIn(slot);
-  const headId = useId();
-  if (c.done !== undefined) return <Notice kind="ok">{c.done}</Notice>;
+type View = 'pin' | 'scan';
+
+function PinInput({
+  c,
+  busy,
+}: {
+  readonly c: ReturnType<typeof useCheckIn>;
+  readonly busy: boolean;
+}) {
   return (
-    <section className="sc-card" aria-labelledby={headId}>
-      <h2 className="sc-heading" id={headId}>
-        {slot.title}
-      </h2>
+    <>
       {c.problem === undefined ? null : <Notice kind="error">{c.problem}</Notice>}
-      {c.action.error === undefined ? null : <Notice kind="error">{c.action.error.message}</Notice>}
       <TextField
         label={S.checkin.field}
         help={S.checkin.help}
@@ -49,10 +51,58 @@ function CodeForm({ slot }: { readonly slot: MySlot }) {
         aria-invalid={c.problem === undefined ? undefined : 'true'}
         onChange={(e) => c.change(e.target.value)}
       />
-      <Button block disabled={c.action.busy} onClick={() => void c.submit()}>
-        {c.action.busy ? S.checkin.checking : S.checkin.button}
+      <Button block disabled={busy} onClick={() => void c.submit()}>
+        {busy ? S.checkin.checking : S.checkin.button}
       </Button>
-      <ScanButton onCode={c.setCode} />
+    </>
+  );
+}
+
+/** Which way of entering the code is showing, and why the scanner handed over (P-47). */
+function useEntry(c: ReturnType<typeof useCheckIn>) {
+  const [view, setView] = useState<View>('pin');
+  const [why, setWhy] = useState<string | undefined>(undefined);
+  return {
+    view,
+    why,
+    startScan: () => {
+      setWhy(undefined);
+      setView('scan');
+    },
+    toPin: (reason: ScanFallback) => {
+      setWhy(fallbackText(reason));
+      setView('pin');
+    },
+    onCode: (code: string) => {
+      c.setCode(code);
+      setView('pin');
+      void c.submit(code);
+    },
+  };
+}
+
+function CodeForm({ slot }: { readonly slot: MySlot }) {
+  const c = useCheckIn(slot);
+  const e = useEntry(c);
+  const headId = useId();
+  if (c.done !== undefined) return <Notice kind="ok">{c.done}</Notice>;
+  return (
+    <section className="sc-card" aria-labelledby={headId}>
+      <h2 className="sc-heading" id={headId}>
+        {slot.title}
+      </h2>
+      {e.why === undefined ? null : <Notice kind="info">{e.why}</Notice>}
+      {c.action.error === undefined ? null : <Notice kind="error">{c.action.error.message}</Notice>}
+      {e.view === 'scan' ? (
+        <Scanner onCode={e.onCode} onFallback={e.toPin} />
+      ) : (
+        <>
+          <PinInput c={c} busy={c.action.busy} />
+          <Button variant="secondary" block onClick={e.startScan}>
+            {S.checkin.scan}
+          </Button>
+        </>
+      )}
     </section>
   );
 }

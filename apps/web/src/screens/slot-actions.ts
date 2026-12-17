@@ -7,6 +7,9 @@ import type { Message } from './claim-flow';
 
 export interface SlotActions {
   readonly asking: string | undefined;
+  /** The slot whose "Add to calendar" sheet is open. */
+  readonly adding: string | undefined;
+  readonly setAdding: (slotPath: string | undefined) => void;
   readonly busy: boolean;
   readonly message: Message | undefined;
   readonly notify: (text: string) => void;
@@ -19,6 +22,7 @@ export interface SlotActions {
 
 function useRunner(reload: () => void) {
   const [asking, setAsking] = useState<string | undefined>(undefined);
+  const [adding, setAdding] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | undefined>(undefined);
   const run = async (work: () => Promise<string>) => {
@@ -33,7 +37,7 @@ function useRunner(reload: () => void) {
       setBusy(false);
     }
   };
-  return { asking, setAsking, busy, message, setMessage, run };
+  return { asking, setAsking, adding, setAdding, busy, message, setMessage, run };
 }
 
 /** The things a worker can do to a slot on My slots: drop, cancel a request, ask for a correction. */
@@ -42,6 +46,8 @@ export function useSlotActions(reload: () => void): SlotActions {
   const r = useRunner(reload);
   return {
     asking: r.asking,
+    adding: r.adding,
+    setAdding: r.setAdding,
     busy: r.busy,
     message: r.message,
     notify: (text) => {

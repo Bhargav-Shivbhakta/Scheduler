@@ -4,6 +4,7 @@ import { useApp } from '../app/ctx';
 import { useLoad } from '../app/hooks';
 import { fmt, S } from '../copy';
 import { formatDate, formatHours } from '../time';
+import { PunchNotes } from './PunchNotes';
 import { hoursNotice, totalMinutes } from './hours-model';
 
 /** This week's hours credit. It is labelled as credit, never as a timesheet. */
@@ -37,6 +38,7 @@ export function Hours() {
         />
       </dl>
       {h.units.length > 1 ? <UnitBreakdown units={h.units} /> : null}
+      <PunchNotes weekStart={h.weekStart} tz={session.timeZone} />
       {notice === null ? null : <Notice kind="error">{notice}</Notice>}
       <p className="app-muted">{S.hours.note}</p>
     </section>

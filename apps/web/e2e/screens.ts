@@ -71,7 +71,40 @@ export const SCREENS: readonly ScreenCase[] = [
       await expect(page.getByRole('heading', { name: /Ask for approval/ })).toBeVisible();
     },
   },
+  {
+    name: 'add to calendar sheet',
+    hash: '/slots',
+    prepare: async (page) => {
+      // Earlier screens leave a sheet open; leave the screen to close it.
+      await goTo(page, '/more');
+      await goTo(page, '/slots');
+      await page.getByRole('button', { name: 'Add to calendar: Quiz, CS 107' }).click();
+      await expect(page.getByText(S.calendar.oneTime)).toBeVisible();
+    },
+  },
   { name: 'check in', hash: '/checkin' },
+  {
+    name: 'check in scanning',
+    hash: '/checkin',
+    prepare: async (page) => {
+      await page.evaluate(() => {
+        const w = window as unknown as Record<string, unknown>;
+        w['BarcodeDetector'] = class {
+          detect() {
+            return Promise.resolve([]);
+          }
+        };
+        navigator.mediaDevices.getUserMedia = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 32;
+          canvas.height = 32;
+          return Promise.resolve(canvas.captureStream());
+        };
+      });
+      await page.getByRole('button', { name: S.checkin.scan }).click();
+      await expect(page.getByText(S.checkin.scanning)).toBeVisible();
+    },
+  },
   { name: 'my hours', hash: '/hours' },
   { name: 'more', hash: '/more' },
   { name: 'busy times', hash: '/busy' },

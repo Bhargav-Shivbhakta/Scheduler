@@ -379,3 +379,9 @@ select.sc-input {
     padding: var(--space-2);
   }
 }
+.app-toast {
+  margin: 0;
+  min-height: 0;
+  color: var(--success);
+  font-weight: 600;
+}

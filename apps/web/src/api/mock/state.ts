@@ -62,6 +62,9 @@ export interface MockState {
   unitHours: UnitHours[];
   /** Courses the worker confirmed "not enrolled" for this term (P-42). */
   confirmedCourses: Set<string>;
+  /** Push tokens registered through `devices.register`, and how many times it was called. */
+  devices: Set<string>;
+  deviceRegistrations: number;
   checkInAttempts: number[];
   nextId: number;
 }

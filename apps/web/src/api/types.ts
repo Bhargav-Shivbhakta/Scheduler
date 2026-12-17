@@ -161,6 +161,8 @@ export interface Contracts {
   'prefs.get': { in: Record<string, never>; out: Prefs };
   'prefs.update': { in: { muted: readonly PrefType[] }; out: Prefs };
   'calendar.rotateToken': { in: Record<string, never>; out: { url: string } };
+  /** TODO(T2-012): the Notifications engine's device callable. Sent again on every start (Legal L10-9). */
+  'devices.register': { in: { token: string }; out: { registered: true } };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
 }
 export type CallableName = keyof Contracts;

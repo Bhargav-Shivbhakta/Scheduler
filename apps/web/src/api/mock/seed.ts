@@ -106,6 +106,8 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
     confirmedCourses: new Set(
       scenarios.includes('enrolment') ? [] : exams.map((r) => r.exam.courseCode),
     ),
+    devices: new Set(),
+    deviceRegistrations: 0,
     checkInAttempts: [],
     nextId: 1,
   };

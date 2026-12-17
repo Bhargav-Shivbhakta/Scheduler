@@ -1,0 +1,94 @@
+import { expect, it } from 'vitest';
+import type { MySlot } from '../api/types';
+import { S } from '../copy';
+import { formatPunchWhen } from '../time';
+import { eventOf, googleUrl, icsText, outlookUrl, subscribeLinks } from './calendar-links';
+import { examName, isClaimed, punchNote } from './punch';
+
+const TZ = 'America/Los_Angeles';
+const slot: MySlot = {
+  slotPath: 'orgs/o1/units/u1/events/e1/slots/s1',
+  eventPath: 'orgs/o1/units/u1/events/e1',
+  title: 'Midterm 2, CS 160',
+  courseCode: 'CS 160',
+  location: {
+    building: 'Gateway Center',
+    room: 'GMCS 333',
+    mapUrl: 'https://maps.example.invalid/',
+  },
+  startsAt: '2026-12-17T18:00:00Z',
+  endsAt: '2026-12-17T19:50:00Z',
+  state: 'assigned',
+  lateFrom: '2026-12-16T18:00:00Z',
+};
+
+it('P-48 (T-52): the punch note has the exact format, in the organization time zone', () => {
+  expect(punchNote(slot, TZ)).toBe(
+    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 10:00–11:50)',
+  );
+  expect(punchNote(slot, 'America/New_York')).toBe(
+    'Proctoring: CS 160 Midterm 2, Thu Dec 17 (scheduled 13:00–14:50)',
+  );
+});
+
+it('P-48: a note that runs past midnight names the second day', () => {
+  expect(formatPunchWhen('2026-12-18T07:00:00Z', '2026-12-18T09:00:00Z', TZ)).toBe(
+    'Thu Dec 17 (scheduled 23:00–Fri Dec 18, 01:00)',
+  );
+});
+
+it('P-48: takes the exam name from the title, and only claimed slots get a note', () => {
+  expect(examName(slot)).toBe('Midterm 2');
+  expect(examName({ title: 'Odd title', courseCode: 'CS 160' })).toBe('Odd title');
+  expect(isClaimed(slot)).toBe(true);
+  expect(isClaimed({ ...slot, state: 'held' })).toBe(false);
+  expect(S.punch.help).toBe(
+    'This note describes the shift for your timesheet comment. Punch the times you actually worked, even if they differ from the schedule. Your HR timesheet is the official record.',
+  );
+  expect(punchNote(slot, TZ)).not.toMatch(/minute|hours? \d|\d+ ?min/i);
+});
+
+it('P-46: the event text is the class, the exam, the room and the times, and nothing else', () => {
+  const event = eventOf(slot);
+  expect(event).toEqual({
+    title: 'Proctoring: CS 160 Midterm 2',
+    location: 'GMCS 333',
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+  });
+  const ics = icsText(event, '2026-12-16T20:00:00.000Z');
+  expect(ics).toContain('SUMMARY:Proctoring: CS 160 Midterm 2');
+  expect(ics).toContain('LOCATION:GMCS 333');
+  expect(ics).toContain('DTSTART:20261217T180000Z');
+  expect(ics).toContain('DTEND:20261217T195000Z');
+  expect(ics).not.toMatch(/DESCRIPTION|ATTENDEE|ORGANIZER|orgs\/|Gateway/);
+  expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  expect(ics.split('\r\n').every((l) => l.length <= 75)).toBe(true);
+});
+
+it('P-46: the Google and Outlook links carry the same few fields', () => {
+  const event = eventOf(slot);
+  const google = new URL(googleUrl(event));
+  expect(google.origin).toBe('https://calendar.google.com');
+  expect(google.searchParams.get('text')).toBe('Proctoring: CS 160 Midterm 2');
+  expect(google.searchParams.get('dates')).toBe('20261217T180000Z/20261217T195000Z');
+  expect(google.searchParams.get('location')).toBe('GMCS 333');
+  const outlook = new URL(outlookUrl(event));
+  expect(outlook.searchParams.get('subject')).toBe('Proctoring: CS 160 Midterm 2');
+  expect([...google.searchParams.keys()].sort()).toEqual(['action', 'dates', 'location', 'text']);
+});
+
+it('P-46: the one-time-copy line is the approved sentence', () => {
+  expect(S.calendar.oneTime).toBe(
+    'This is a one-time copy. Subscribe to your calendar feed to get changes automatically.',
+  );
+});
+
+it('P-46: one-tap subscribe links for Google, Apple (webcal) and Outlook', () => {
+  const feed = 'https://scheduler.example.invalid/ics/abc123';
+  const links = subscribeLinks(feed);
+  expect(links.apple).toBe('webcal://scheduler.example.invalid/ics/abc123');
+  expect(decodeURIComponent(links.google.split('cid=')[1] ?? '')).toBe(links.apple);
+  expect(decodeURIComponent(links.outlook.split('url=')[1]?.split('&')[0] ?? '')).toBe(feed);
+  expect(subscribeLinks(links.apple).apple).toBe(links.apple);
+});

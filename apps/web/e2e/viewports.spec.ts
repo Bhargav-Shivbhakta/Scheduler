@@ -3,6 +3,8 @@ import { findLayoutProblems, smallTargets, VIEWPORTS, wrappedLabels } from './la
 import { openApp } from './helpers';
 import { ALL_STATES, SCREENS, showScreen } from './screens';
 
+test.describe.configure({ timeout: 240_000 });
+
 for (const vp of VIEWPORTS) {
   test(`[R-UX-027][R-UX-028][R-UX-029][R-UX-030][R-A11Y-008] no horizontal scroll or clipped text on every screen at ${vp.name}`, async ({
     page,

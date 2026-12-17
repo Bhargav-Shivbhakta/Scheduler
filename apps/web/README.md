@@ -59,3 +59,10 @@ For the real backend set `VITE_API_MODE=http` and `VITE_FUNCTIONS_URL`. The sign
 - **Mock switches:** `mockScenario=outcomes|nocheckin|moved|changed|enrolment`, `mockAccount=<address>` (`isa@example.edu` is the only rostered account; other `@example.edu` accounts get `NOT_ON_ROSTER`; anything else gets `WRONG_ACCOUNT`).
 - **Open for Legal or the CEO:** the privacy, FERPA and accessibility pages are marked `legal.draft` ("draft pending Legal"); `{operator}`, `{university}` and `{privacyContact}` use placeholders in `strings.json` under `legal`; copy with no Legal text yet: `enrol.*`, `filters.*`, `hours.byUnit`/`unitLine`/`unitsNote`/`totalAll`, `slots.changed*`, `slots.correctionSent`, `overcap.released`/`withdrawn`. C-15 (urgent staffing alerts stay unmutable) waits for the CEO.
 - Sign-in sessions live in memory only (checklist 24); the theme and the last exam filter are the only things kept on the device.
+
+### Round 2, part 2 (P-46 to P-48, L10-9)
+
+- Add to calendar (`AddToCalendar.tsx`, `calendar-links.ts`): Apple Calendar uses a `.ics` blob. Event text holds only class, exam, room and times.
+- QR check-in (`Scan.tsx`, `scan-text.ts`): uses the browser `BarcodeDetector`; no support, denied permission or 15 s without a code switches to the PIN input. `CodeInput` is not in the design-system snapshot, so the PIN uses `TextField`.
+- Punch note (`PunchNote.tsx`, `punch.ts`): per T-52 it never shows minutes and never fills a time field; the Legal helper line sits beside every Copy button.
+- Device re-registration (`app/device.ts`): a `PushPort` mock stands in for the FCM token source; `devices.register` is `TODO(T2-012)`.

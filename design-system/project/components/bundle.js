@@ -40,7 +40,7 @@
 
   var STATUS = {
     open: ['Open', 'circle'], assigned: ['Assigned', 'user'], 'checked-in': ['Checked in', 'check'],
-    'no-show': ['No-show', 'x'], cancelled: ['Cancelled', 'ban'], locked: ['Locked', 'lock']
+    'no-show': ['No check-in recorded', 'x'], cancelled: ['Cancelled', 'ban'], locked: ['Locked', 'lock']
   };
   function StatusBadge(p) {
     var s = STATUS[p.status] || STATUS.open;
