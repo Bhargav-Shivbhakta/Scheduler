@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { claimSlot } from '../claim';
+import { seedHold } from '../testing.seed.fakes';
 import { ctxOf, DAY, errorOf, NOW, slotPath, UNIT_PATH } from '../testing.fakes';
 import { requireApplied } from './approve';
 import { decideOverCap } from './decide';
@@ -35,9 +36,11 @@ it('a pending reference with an unknown origin is refused', async () => {
 
 it('a hold record that has already run out does not block a claim', async () => {
   const w = overWorld();
-  w.store.seed(`${slotPath(1)}/private/requestHold`, { requestId: 'r9', until: NOW - 1 });
-  const out = await errorOf(claimSlot(ctxOf('w2'), slotPath(1), w.runtime));
-  expect((out as { code?: string }).code).not.toBe('HOLD_BY_OTHER');
+  seedHold(w.store, slotPath(1), 'w9', NOW - 1);
+  // Past the hold check the over-limit worker is asked for hours, not told the slot is held.
+  expect((await errorOf(claimSlot(ctxOf('w2'), slotPath(1), w.runtime))).code).toBe(
+    'NEEDS_HOUR_REASON',
+  );
 });
 
 it('approving with no pending reference on the worker record is refused', async () => {
@@ -54,7 +57,7 @@ it('approving with no pending reference on the worker record is refused', async 
 it('withdrawing a hold whose marker names another request is refused', async () => {
   const w = overWorld();
   const r = await ask(w);
-  w.store.seed(`${r.slotPath}/private/requestHold`, { requestId: 'other', until: NOW + DAY });
+  w.store.seed(`${r.slotPath}/private/hold`, { requestId: 'other', until: NOW + DAY });
   expect((await errorOf(withdrawOverCap(w1, r.requestPath, w.runtime))).code).toBe(
     'RECORD_INVALID',
   );
@@ -112,8 +115,37 @@ it('[R-HRS-052] leaves a request that already ended alone', async () => {
 
 it('a hold record that is not valid is refused', async () => {
   const w = overWorld();
-  w.store.seed(`${slotPath(1)}/private/requestHold`, { requestId: 5 });
+  w.store.seed(`${slotPath(1)}/private/hold`, { requestId: 5 });
   expect((await errorOf(claimSlot(ctxOf('w2'), slotPath(1), w.runtime))).code).toBe(
+    'RECORD_INVALID',
+  );
+});
+
+it('withdrawing a request whose slot has no hold record is refused', async () => {
+  const w = overWorld();
+  const r = await ask(w);
+  w.store.docs.delete(`${r.slotPath}/private/hold`);
+  expect((await errorOf(withdrawOverCap(w1, r.requestPath, w.runtime))).code).toBe(
+    'RECORD_INVALID',
+  );
+});
+
+it('a claim over a hold whose request has already ended is refused', async () => {
+  const w = overWorld({ grades: { w2: 0 } });
+  const r = await ask(w);
+  tamper(w, r.requestPath, { state: 'declined' });
+  seedHold(w.store, r.slotPath, 'w1', NOW - 1, r.requestPath.split('/').pop() as string);
+  expect((await errorOf(claimSlot(ctxOf('w2'), r.slotPath, w.runtime))).code).toBe(
+    'RECORD_INVALID',
+  );
+});
+
+it('a claim over a lapsed hold whose request is not a claim request is refused', async () => {
+  const w = overWorld({ grades: { w2: 0 } });
+  const r = await ask(w);
+  tamper(w, r.requestPath, { origin: 'event_moved', expiresAt: new Date(NOW - 1).toISOString() });
+  seedHold(w.store, r.slotPath, 'w1', NOW - 1, r.requestPath.split('/').pop() as string);
+  expect((await errorOf(claimSlot(ctxOf('w2'), r.slotPath, w.runtime))).code).toBe(
     'RECORD_INVALID',
   );
 });

@@ -143,11 +143,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Which over-20 request holds a slot lives here and nowhere public, so an over-20 hold looks
+    // Who holds a slot, and until when, lives here and nowhere a host or worker can read, so an over-20 hold looks
     // like any other hold to hosts and workers (R-PRV-031, T-49 (4)). Nobody reads or writes it
     // from a browser, hosts and the held worker included.
     // @rule R-PRV-031
-    match /orgs/{o}/units/{u}/events/{e}/slots/{s}/private/requestHold {
+    match /orgs/{o}/units/{u}/events/{e}/slots/{s}/private/hold {
       allow read, write: if false;
     }
 

@@ -9,7 +9,6 @@ import {
   DAY,
   emptyBooking,
   errorOf,
-  iso,
   ledgerOf,
   makeWorld,
   NOW,
@@ -18,6 +17,7 @@ import {
   START,
   trailDocs,
   UNIT_PATH,
+  seedHold,
 } from './testing.fakes';
 import type { World } from './testing.fakes';
 
@@ -172,13 +172,7 @@ describe('claim hours and records (3/3)', () => {
   it('an expired hold by another worker counts as open, a live one blocks, your own is cleared', async () => {
     const w = makeWorld(['w1', 'w2'], 1);
     const hold = (by: string, until: number) => {
-      w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), holdUntil: iso(until) });
-      w.store.seed(assignmentOf(1), {
-        assigneeId: null,
-        hostIds: ['h1'],
-        claimedAt: null,
-        holdBy: by,
-      });
+      seedHold(w.store, slotPath(1), by, until);
     };
     hold('w2', NOW + 60_000);
     expect((await errorOf(claimSlot(w1, slotPath(1), w.runtime))).reason).toBe('HOLD_BY_OTHER');
@@ -192,6 +186,6 @@ describe('claim hours and records (3/3)', () => {
     hold('w2', NOW + 999_999);
     await claimSlot(w2, slotPath(1), w.runtime);
     expect(w.store.at(bookingOf('w2'))).toMatchObject({ activeHold: null });
-    expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2', holdBy: null });
+    expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2' });
   });
 });

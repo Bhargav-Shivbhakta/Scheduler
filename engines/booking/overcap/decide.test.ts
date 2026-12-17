@@ -26,11 +26,10 @@ it('[R-HRS-027] assigns the slot, lowers this unit’s allocation, adds the work
   expect(done).toMatchObject({ state: 'approved', version: 2, allocatedMinutes: 1110 });
   expect(w.store.commits.length).toBe(commits + 1);
   const slot = w.store.at(r.slotPath);
-  expect(slot).toMatchObject({ state: 'assigned', holdUntil: null, updatedBy: 'system' });
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
+  expect(slot).toMatchObject({ state: 'assigned', held: false, updatedBy: 'system' });
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toBeUndefined();
   expect(w.store.at(`${r.slotPath}/private/assignment`)).toMatchObject({
     assigneeId: 'w1',
-    holdBy: null,
   });
   expect(w.store.at(ledgerOf('w1'))).toMatchObject({
     allocatedByUnit: { u1: 1110 },
@@ -78,8 +77,8 @@ it('[R-HRS-040] at the expiry instant it is refused and ends as expired; one mil
   late.clock = NOW + DAY;
   expect((await errorOf(decide(late, r2.requestPath))).code).toBe('REQUEST_EXPIRED');
   expect(doc(late, r2.requestPath)).toMatchObject({ state: 'expired' });
-  expect(late.store.at(r2.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
-  expect(late.store.at(`${r2.slotPath}/private/assignment`)).toBeUndefined();
+  expect(late.store.at(r2.slotPath)).toMatchObject({ state: 'open', held: false });
+  expect(late.store.at(`${r2.slotPath}/private/assignment`)).toMatchObject({ assigneeId: null });
   expect(types(late)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.reopened']));
 });
 
@@ -109,7 +108,7 @@ it('[R-HRS-027] runs the claim checks again: a worker who has since left the uni
     ...b,
     assignments: [{ ...other, ...times, eventVersion: 1 }],
   });
-  expect(clash.store.at(`${r2.slotPath}/private/requestHold`)).toBeDefined();
+  expect(clash.store.at(`${r2.slotPath}/private/hold`)).toBeDefined();
   expect(await errorOf(decide(clash, r2.requestPath))).toMatchObject({ code: 'NOT_ELIGIBLE' });
 });
 

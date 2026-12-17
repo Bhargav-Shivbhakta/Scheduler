@@ -124,8 +124,8 @@ it('declining reopens the slot with a fixed code and tells Notifications; it is 
     decidedBy: 'a1',
   });
   const slot = w.store.at(r.slotPath);
-  expect(slot).toMatchObject({ state: 'open', holdUntil: null, version: 3, updatedBy: 'system' });
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
+  expect(slot).toMatchObject({ state: 'open', held: false, version: 3, updatedBy: 'system' });
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
   expect(w.store.at(ledgerOf('w1'))).toBeUndefined();

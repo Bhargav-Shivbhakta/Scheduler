@@ -55,8 +55,8 @@ export const slotsOf = (eventPath: string): string => `${eventPath}/slots`;
 /** Server-only: this worker has made their one over-20 request for this event (R-HRS-063). */
 export const requesterPathOf = (eventPath: string, pid: string): string =>
   `${eventPath}/requesters/${pid}`;
-/** Server-only: which request holds a slot (never on the public slot, T-49 (4)). */
-export const requestHoldPathOf = (slotPath: string): string => `${slotPath}/private/requestHold`;
+/** Server-only: who holds a slot and until when, for every kind of hold (T-53). */
+export const holdPathOf = (slotPath: string): string => `${slotPath}/private/hold`;
 export const assignmentPathOf = (slotPath: string): string => `${slotPath}/private/assignment`;
 export const personPathOf = (orgId: string, pid: string): string => `orgs/${orgId}/people/${pid}`;
 export const bookingPathOf = (orgId: string, pid: string, termId: string): string =>

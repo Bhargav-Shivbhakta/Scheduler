@@ -37,15 +37,16 @@ describe('holdSlot (1/4)', () => {
       holdUntil: iso(w.clock + 120_000),
       existing: false,
     });
-    expect(w.store.at(slotPath(1))).toMatchObject({
-      state: 'open',
-      holdUntil: iso(w.clock + 120_000),
-      version: 2,
-    });
-    expect(w.store.at(assignmentOf(1))).toMatchObject({
+    expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', held: true, version: 2 });
+    expect(w.store.at(assignmentOf(1))).toEqual({
       assigneeId: null,
-      holdBy: 'w1',
       hostIds: ['h1'],
+      claimedAt: null,
+    });
+    expect(w.store.at(`${slotPath(1)}/private/hold`)).toEqual({
+      holderId: 'w1',
+      until: w.clock + 120_000,
+      requestId: null,
     });
     expect(w.store.at(bookingOf('w1'))).toMatchObject({
       activeHold: { slotPath: slotPath(1), until: w.clock + 120_000 },
@@ -62,7 +63,7 @@ describe('holdSlot (1/4)', () => {
     expect((await errorOf(claimSlot(w2, slotPath(1), w.runtime))).reason).toBe('HOLD_BY_OTHER');
     w.clock += 1_000;
     expect(await codeOf(claimSlot(w2, slotPath(1), w.runtime))).toBe('OK');
-    expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2', holdBy: null });
+    expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: 'w2' });
   });
 });
 
@@ -135,7 +136,7 @@ describe('holdSlot (3/4)', () => {
     await holdSlot(w1, slotPath(1), w.runtime);
     expect(w.store.at(bookingOf('w1'))).toMatchObject({ holdsToday: 1, holdsDayKey: '2027-03-08' });
     w.clock += 200_000;
-    w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), holdUntil: null });
+    w.store.seed(slotPath(1), { ...w.store.at(slotPath(1)), held: false });
     w.store.seed(bookingOf('w1'), mine(w.clock - 1, 1, '2027-03-08'));
     await holdSlot(w1, slotPath(1), w.runtime);
     expect(w.store.at(bookingOf('w1'))).toMatchObject({ holdsToday: 2 });

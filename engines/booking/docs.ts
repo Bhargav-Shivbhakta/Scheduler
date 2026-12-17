@@ -3,7 +3,14 @@ import type { BusyBlock } from '../rules';
 import { recordInvalid, viaRules } from './errors';
 import { SLOT_STATES } from './types';
 import type { PendingRef } from './overcap/types';
-import type { AssignmentDoc, BookedSlot, BookingDoc, SlotDoc, SlotState } from './types';
+import type {
+  AssignmentDoc,
+  BookedSlot,
+  BookingDoc,
+  SlotDoc,
+  SlotHoldDoc,
+  SlotState,
+} from './types';
 import { asRecord, isId } from './validate';
 
 const isCount = (v: unknown): v is number =>
@@ -23,7 +30,7 @@ export function parseSlot(raw: unknown): SlotDoc {
     isIso(s['startsAt']) &&
     isIso(s['endsAt']) &&
     strings(s['locationIds']) &&
-    (s['holdUntil'] === null || isIso(s['holdUntil'])) &&
+    typeof s['held'] === 'boolean' &&
     typeof s['closeOutBlocked'] === 'boolean' &&
     isCount(s['creditMinutes']) &&
     isCount(s['version']);
@@ -33,12 +40,11 @@ export function parseSlot(raw: unknown): SlotDoc {
 
 /** The private assignment; a missing document is an empty one (nobody holds the slot). */
 export function parseAssignment(raw: unknown): AssignmentDoc {
-  if (raw === undefined) return { assigneeId: null, hostIds: [], claimedAt: null, holdBy: null };
+  if (raw === undefined) return { assigneeId: null, hostIds: [], claimedAt: null };
   const a = asRecord(raw);
   const ok =
     a !== undefined &&
     (a['assigneeId'] === null || isId(a['assigneeId'])) &&
-    (a['holdBy'] === null || isId(a['holdBy'])) &&
     (a['claimedAt'] === null || isIso(a['claimedAt'])) &&
     strings(a['hostIds']);
   if (!ok) throw recordInvalid('assignment');
@@ -108,15 +114,14 @@ export function parseBooking(raw: unknown): BookingDoc {
   return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold, pending };
 }
 
-/** The server-only record of an over-limit hold: the request and when the hold ends. */
-export interface RequestHoldDoc {
-  readonly requestId: string;
-  readonly until: number;
-}
-
-export function parseRequestHold(raw: unknown): RequestHoldDoc | undefined {
+export function parseSlotHold(raw: unknown): SlotHoldDoc | undefined {
   if (raw === undefined) return undefined;
   const r = asRecord(raw);
-  if (r === undefined || !isId(r['requestId']) || !isCount(r['until'])) throw recordInvalid('slot');
-  return { requestId: r['requestId'], until: r['until'] };
+  const ok =
+    r !== undefined &&
+    isId(r['holderId']) &&
+    isCount(r['until']) &&
+    (r['requestId'] === null || isId(r['requestId']));
+  if (!ok) throw recordInvalid('slot');
+  return raw as SlotHoldDoc;
 }

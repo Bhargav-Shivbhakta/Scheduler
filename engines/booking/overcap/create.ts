@@ -11,8 +11,8 @@ import { parseEventPath, parseSlotPath, unitPathOf } from '../paths';
 import { requireOpenAndFree } from '../precheck';
 import type { BookingRuntime, TxScope } from '../ports';
 import { takeClaimAttempt } from '../rate-limit';
-import type { SlotDoc } from '../types';
 import { iso, nowMs } from '../validate';
+import { writeSlotHold } from '../hold-doc';
 import { withPending } from './booking-doc';
 import { parseRequestInput } from './input';
 import type { RequestInput } from './input';
@@ -21,9 +21,8 @@ import type { Numbers, Plan } from './plan';
 import { expireStaleHold } from './stale';
 import { trailRequest } from './trail';
 import { WORKER_TEXT_VERSION } from './text';
-import { PUBLIC_HOLD_MS } from './types';
 import type { PendingRef, RequestDoc } from './types';
-import { requestHoldPathOf, requesterPathOf, requestPathOf } from '../paths';
+import { requesterPathOf, requestPathOf } from '../paths';
 
 export interface RequestResult {
   readonly requestPath: string;
@@ -96,22 +95,14 @@ export function pendingRef(
 }
 
 /**
- * Holds one open slot for the worker (R-PRV-031): the public slot gets only an opaque marker and
- * the hold's end; nothing is written to the private assignment.
+ * Holds one open slot for the worker exactly as an ordinary hold does (R-PRV-031, T-53): the public
+ * slot is `held`, the private assignment names nobody, the server-only hold record has the request.
  */
 async function write(scope: TxScope, env: Env, p: PersonState, doc: RequestDoc, now: number) {
   const path = requestPathOf(env.unitPath, scope.newId());
-  const slot: SlotDoc = {
-    ...env.slot,
-    // Looks like any other hold (2 minutes); the request's own window lives in the private record.
-    holdUntil: iso(now + PUBLIC_HOLD_MS),
-    version: env.slot.version + 1,
-    updatedAt: iso(now),
-    updatedBy: 'system',
-  };
-  scope.tx.set(env.slotPath, slot);
-  const hold = { requestId: path.split('/').pop() as string, until: Date.parse(doc.expiresAt) };
-  scope.tx.set(requestHoldPathOf(env.slotPath), hold);
+  const until = Date.parse(doc.expiresAt);
+  const requestId = path.split('/').pop() as string;
+  writeSlotHold(scope, env, { now, holderId: p.pid, until, requestId });
   scope.tx.set(path, doc);
   scope.tx.set(requesterPathOf(env.eventPath, p.pid), { requestId: path.split('/').pop() });
   scope.tx.set(

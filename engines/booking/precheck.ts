@@ -1,7 +1,7 @@
 import { API_CODE_FOR_REASON } from '../rules';
-import { parseAssignment, parseRequestHold, parseSlot } from './docs';
+import { parseAssignment, parseSlotHold, parseSlot } from './docs';
 import { BookingError } from './errors';
-import { assignmentPathOf, requestHoldPathOf } from './paths';
+import { assignmentPathOf, holdPathOf } from './paths';
 import type { BookingTx } from './ports';
 
 /**
@@ -28,16 +28,12 @@ export async function requireOpenAndFree(
     throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
   }
   if (slot.state !== 'open') return;
-  const heldByOther = assignment.holdBy !== null && assignment.holdBy !== pid;
-  const stillHeld = slot.holdUntil === null || Date.parse(slot.holdUntil) > now;
-  if (ownHoldOnly && !(assignment.holdBy === pid && stillHeld))
+  const hold = parseSlotHold(await tx.get<unknown>(holdPathOf(slotPath)));
+  const live = hold !== undefined && hold.until > now;
+  const own = live && hold.requestId === null && hold.holderId === pid;
+  if (ownHoldOnly && !own)
     throw new BookingError('NOT_ELIGIBLE', 'This slot cannot be claimed.', 'NO_OWN_HOLD');
-  if (heldByOther && stillHeld) {
-    const api = API_CODE_FOR_REASON.HOLD_BY_OTHER;
-    throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
-  }
-  const hold = parseRequestHold(await tx.get<unknown>(requestHoldPathOf(slotPath)));
-  if (hold !== undefined && hold.until > now) {
+  if (live && !own) {
     const api = API_CODE_FOR_REASON.HOLD_BY_OTHER;
     throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
   }

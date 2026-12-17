@@ -20,9 +20,9 @@ beforeAll(async () => {
       state: 'assigned',
       version: 2,
       updatedBy: 'system',
-      holdUntil: null,
+      held: false,
     });
-    await setDoc(doc(db, priv), { assigneeId: 'p1', hostIds: ['p4'], holdBy: null });
+    await setDoc(doc(db, priv), { assigneeId: 'p1', hostIds: ['p4'] });
     await setDoc(doc(db, drop), { personId: 'p1', slotId: 's1', late: false });
     await setDoc(doc(db, 'orgs/o1/units/u1/memberships/p4'), { roles: ['host'], active: true });
   });

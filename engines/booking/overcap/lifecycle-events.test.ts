@@ -41,7 +41,7 @@ it('[R-HRS-058] an event move voids the request and reopens its slot', async () 
   const outcome = await moveEvent(w, DAY, 60);
   expect(outcome).toMatchObject({ outcome: 'completed', released: 1 });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'event_moved' });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
   expect(types(w)).toEqual(expect.arrayContaining(['overcap.voided', 'slot.reopened']));
 });
@@ -51,7 +51,7 @@ it('[R-HRS-058] a cancelled event voids it and cancels the slot', async () => {
   const r = await ask(w);
   await cancelEventNow(w);
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'event_cancelled' });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'cancelled', holdUntil: null });
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'cancelled', held: false });
   expect(types(w)).not.toContain('slot.reopened');
 });
 

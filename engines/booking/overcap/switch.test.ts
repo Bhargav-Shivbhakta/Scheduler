@@ -67,8 +67,8 @@ it('[R-HRS-055] switching off voids every open request: held slots reopen, kept 
   const out = await turn(w, { enabled: false });
   expect(out).toEqual({ enabled: false, voided: 1, failed: 1 });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'switch_off' });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
   const types = trailDocs(w.store).events.map((e) => e['type']);
   expect(types).toEqual(

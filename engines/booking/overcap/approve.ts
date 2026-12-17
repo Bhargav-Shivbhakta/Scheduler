@@ -7,7 +7,7 @@ import { BookingError, recordInvalid } from '../errors';
 import { loadPerson } from '../load';
 import type { Env, PersonState } from '../load';
 import { NO_CLAIM_CAPS } from '../no-caps';
-import { assignmentPathOf, personPathOf, requestHoldPathOf } from '../paths';
+import { assignmentPathOf, personPathOf, holdPathOf } from '../paths';
 import type { TxScope } from '../ports';
 import type { BookedSlot } from '../types';
 import { iso, nowMs } from '../validate';
@@ -32,9 +32,8 @@ function checkView(env: Env, request: RequestDoc): Env {
   const caps = request.origin === 'claim' ? {} : NO_CLAIM_CAPS;
   return {
     ...env,
-    slot: { ...env.slot, state: 'open', holdUntil: null },
-    requestHold: undefined,
-    assignment: { ...env.assignment, holdBy: null },
+    slot: { ...env.slot, state: 'open', held: false },
+    hold: undefined,
     unitPolicy: { ...env.unitPolicy, ...caps },
   };
 }
@@ -70,9 +69,9 @@ async function assign(scope: TxScope, l: Loaded, p: PersonState, now: number): P
   if (request.origin !== 'claim') return;
   const slot = claimedSlot(env, iso(now));
   scope.tx.set(env.slotPath, slot);
-  scope.tx.delete(requestHoldPathOf(env.slotPath));
+  scope.tx.delete(holdPathOf(env.slotPath));
   const claimedAt = iso(now);
-  const assignment = { assigneeId: p.pid, hostIds: env.event.hostIds, claimedAt, holdBy: null };
+  const assignment = { assigneeId: p.pid, hostIds: env.event.hostIds, claimedAt };
   scope.tx.set(assignmentPathOf(env.slotPath), assignment);
   await trailClaim(scope, env, slot, p.pid);
 }

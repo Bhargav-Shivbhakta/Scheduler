@@ -2,7 +2,7 @@ import { API_CODE_FOR_REASON, checkEligibility } from '../rules';
 import type { Eligibility, EligibilityInput, SlotState as RulesSlotState } from '../rules';
 import { BookingError } from './errors';
 import type { Env, PersonState } from './load';
-import { livePending } from './overcap/booking-doc';
+import { countedPending } from './overcap/booking-doc';
 import { requireInstant } from './validate';
 
 /** `checked_in` is a held slot too; Rules knows six states and treats it as `assigned`. */
@@ -21,13 +21,11 @@ export interface EligibilityOptions {
 /** Stands in for the holder of a slot that an over-limit request holds: never a real person. */
 export const REQUEST_HOLDER = '#request';
 
-/** When the slot's hold ends: an over-limit request's own window, else the public hold end. */
-function holdEnd(env: Env): number | null {
-  const shown =
-    env.requestHold === undefined
-      ? env.slot.holdUntil
-      : new Date(env.requestHold.until).toISOString();
-  return shown === null ? null : requireInstant(shown, 'hold end');
+/** Who holds the slot and until when, as Rules reads it; an over-limit request holds for no real person. */
+function holdView(env: Env): { holdBy: string | null; holdUntil: number | null } {
+  const h = env.hold;
+  if (h === undefined) return { holdBy: null, holdUntil: null };
+  return { holdBy: h.requestId === null ? h.holderId : REQUEST_HOLDER, holdUntil: h.until };
 }
 
 /** Builds the one input object `checkEligibility` takes from what the transaction read. */
@@ -36,14 +34,13 @@ export function eligibilityInput(
   p: PersonState,
   o: EligibilityOptions,
 ): EligibilityInput {
-  const { slot, assignment, event } = env;
-  const holdUntil = holdEnd(env);
+  const { slot, event } = env;
   return {
     workerId: p.pid,
     isActiveMember: p.isMember,
     booking: {
       // A live request counts like a claim for caps and time conflicts (R-HRS-057).
-      assignments: [...p.booking.assignments, ...livePending(p.booking, o.now)],
+      assignments: [...p.booking.assignments, ...countedPending(p.booking, o.now)],
       busy: p.booking.busyIntervals,
       enrolledOfferingIds: p.booking.enrolledOfferingIds,
       pendingSurveyCount: p.booking.pendingSurveyCount,
@@ -58,8 +55,7 @@ export function eligibilityInput(
       startsAt: requireInstant(slot.startsAt, 'slot start'),
       endsAt: requireInstant(slot.endsAt, 'slot end'),
       creditMinutes: slot.creditMinutes,
-      holdBy: env.requestHold === undefined ? assignment.holdBy : REQUEST_HOLDER,
-      holdUntil,
+      ...holdView(env),
     },
     event: { startsAt: event.startsAt, endsAt: event.endsAt, status: event.status },
     unitPolicy: env.unitPolicy,

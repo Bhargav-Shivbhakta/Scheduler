@@ -9,7 +9,7 @@ import { claims, startEnv } from './rules-env';
 
 let env: RulesTestEnvironment;
 const request = 'orgs/o1/units/u1/overcapRequests/r1';
-const hold = 'orgs/o1/units/u1/events/e1/slots/s1/private/requestHold';
+const hold = 'orgs/o1/units/u1/events/e1/slots/s1/private/hold';
 
 beforeAll(async () => {
   env = await startEnv('demo-overcap');

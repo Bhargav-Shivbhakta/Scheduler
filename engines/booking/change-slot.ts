@@ -52,8 +52,8 @@ function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eli
   };
   const open: Env = {
     ...env,
-    slot: { ...env.slot, state: 'open', holdUntil: null },
-    assignment: { ...env.assignment, holdBy: null },
+    slot: { ...env.slot, state: 'open', held: false },
+    hold: undefined,
     event: { ...env.event, status: 'locked' },
   };
   const input = eligibilityInput(open, person, { now, surveyGate: false });
@@ -110,7 +110,7 @@ export async function recheckSlot(scope: TxScope, env: Env, version: number): Pr
 /** A slot held for an open request: the event changed, so the request ends as voided (R-HRS-058). */
 async function voidHeld(scope: TxScope, env: Env): Promise<SlotOutcome> {
   const cause = env.event.cancelling ? 'event_cancelled' : 'event_moved';
-  const path = requestPathOf(env.unitPath, (env.requestHold as { requestId: string }).requestId);
+  const path = requestPathOf(env.unitPath, env.hold?.requestId as string);
   return (await voidRequest(scope, path, cause)) ? 'released' : 'skipped';
 }
 
@@ -133,6 +133,6 @@ export async function processSlot(
   const env = await loadEnv(scope.tx, slotPath);
   if (env.event.status !== 'changing' || env.event.version !== version) return 'skipped';
   if (env.slot.state === 'checked_in') return keepCheckedIn(scope, env, version);
-  if (env.requestHold !== undefined) return voidHeld(scope, env);
+  if (env.hold?.requestId != null) return voidHeld(scope, env);
   return env.event.cancelling ? cancelSlot(scope, env) : recheckSlot(scope, env, version);
 }

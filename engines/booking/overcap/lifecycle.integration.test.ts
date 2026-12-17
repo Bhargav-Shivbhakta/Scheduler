@@ -15,8 +15,8 @@ it('[R-HRS-020] the worker takes back an open request: the slot reopens, nothing
   const r = await ask(w);
   const done = await withdrawOverCap(w1, r.requestPath, w.runtime);
   expect(done).toMatchObject({ state: 'withdrawn', version: 2 });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
   expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.reopened']));
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
@@ -50,7 +50,7 @@ it('a request that had already run out ends as expired instead of withdrawn', as
     'REQUEST_EXPIRED',
   );
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired', decidedBy: null });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
 });
 
 // confirming again (the cut grew)
@@ -116,7 +116,7 @@ it('[R-HRS-060] ends a request at its expiry, reopens its slot and tells both si
   const out = await sweepOverCapRequests(UNIT_PATH, w.runtime);
   expect(out).toEqual({ expired: 1, reminded: 0, failed: [], next: null });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired' });
-  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
+  expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', held: false });
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
   expect(types(w)).toEqual(expect.arrayContaining(['overcap.expired', 'slot.reopened']));
   const commits = w.store.commits.length;

@@ -82,7 +82,6 @@ describe('releaseAllForPerson (2/2)', () => {
       assigneeId: 'w2',
       hostIds: ['h1'],
       claimedAt: iso(w.clock),
-      holdBy: null,
     });
     w.store.seed(
       slotPath(1, 'e2'),

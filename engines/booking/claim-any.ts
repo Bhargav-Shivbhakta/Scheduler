@@ -1,9 +1,9 @@
 import { claimOnce } from './claim';
 import type { SlotResult } from './claim';
-import { parseAssignment, parseSlot } from './docs';
+import { parseAssignment, parseSlot, parseSlotHold } from './docs';
 import { BookingError, invalidInput, isBookingError } from './errors';
 import { checkCtx, requireUnitRole } from './guard';
-import { assignmentPathOf, parseEventPath, slotsOf, unitPathOf } from './paths';
+import { assignmentPathOf, holdPathOf, parseEventPath, slotsOf, unitPathOf } from './paths';
 import type { BookingRuntime, SnapshotReader, TxScope } from './ports';
 import { takeClaimAttempt } from './rate-limit';
 import { nowMs } from './validate';
@@ -23,15 +23,19 @@ async function listCandidates(r: SnapshotReader, eventPath: string, pid: string,
   for (const row of await r.listAll<unknown>(slotsOf(eventPath))) {
     const slot = parseSlot(row.data);
     const path = `${slotsOf(eventPath)}/${row.id}`;
-    const live = slot.holdUntil !== null && Date.parse(slot.holdUntil) > now;
     const open = slot.state === 'open';
-    if (open && !live) {
+    if (open && !slot.held) {
       found.push({ path, mine: false });
       continue;
     }
     if (!open && slot.state !== 'assigned' && slot.state !== 'checked_in') continue;
     const a = parseAssignment(await r.get<unknown>(assignmentPathOf(path)));
-    if (a.holdBy === pid || a.assigneeId === pid) found.push({ path, mine: true });
+    const hold = open ? parseSlotHold(await r.get<unknown>(holdPathOf(path))) : undefined;
+    const live = hold !== undefined && hold.until > now;
+    if (open && !live)
+      found.push({ path, mine: false }); // a hold that ran out reads as open
+    else if ((live && hold.requestId === null && hold.holderId === pid) || a.assigneeId === pid)
+      found.push({ path, mine: true });
   }
   return found;
 }

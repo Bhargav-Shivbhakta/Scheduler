@@ -10,7 +10,7 @@ import { expireStaleHold } from './overcap/stale';
 import { checkCtx, requireUnitRole } from './guard';
 import { loadEnv, loadPerson } from './load';
 import type { Env, PersonState } from './load';
-import { parseSlotPath, assignmentPathOf, requestHoldPathOf, unitPathOf } from './paths';
+import { parseSlotPath, assignmentPathOf, holdPathOf, unitPathOf } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
 import { withRetry } from './retry';
 import { writeTrail } from './trail';
@@ -57,7 +57,7 @@ export function claimedSlot(env: Env, at: string): SlotDoc {
   return {
     ...env.slot,
     state: 'assigned',
-    holdUntil: null,
+    held: false,
     version: env.slot.version + 1,
     updatedAt: at,
     updatedBy: 'system',
@@ -100,13 +100,12 @@ async function writeClaim(
   const slot = claimedSlot(env, at);
   const hostIds = env.event.hostIds;
   scope.tx.set(env.slotPath, slot);
-  // A hold that ran out (already marked expired by `expireStaleHold`) leaves its private record.
-  if (env.requestHold !== undefined) scope.tx.delete(requestHoldPathOf(env.slotPath));
+  // The slot's own hold (a lapsed one, or the claimer's) ends with the claim.
+  if (env.hold !== undefined) scope.tx.delete(holdPathOf(env.slotPath));
   scope.tx.set(assignmentPathOf(env.slotPath), {
     assigneeId: p.pid,
     hostIds,
     claimedAt: at,
-    holdBy: null,
   });
   scope.tx.set(p.bookingPath, withClaim(env, p, at));
   const deps = { auditTx: scope.auditTx, now: scope.now, newId: scope.newId, actorId: p.pid };

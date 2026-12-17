@@ -52,7 +52,7 @@ export async function releaseAssignment(scope: TxScope, r: ReleaseRequest): Prom
   const slot: SlotDoc = {
     ...env.slot,
     state: r.toState,
-    holdUntil: null,
+    held: false,
     version: env.slot.version + 1,
     updatedAt: at,
     updatedBy: 'system',
@@ -62,7 +62,6 @@ export async function releaseAssignment(scope: TxScope, r: ReleaseRequest): Prom
     assigneeId: null,
     hostIds: env.event.hostIds,
     claimedAt: null,
-    holdBy: null,
   });
   scope.tx.set(person.bookingPath, withoutSlot(person, env.slotPath, at, r.actorId));
   const deps = { auditTx: scope.auditTx, now: scope.now, newId: scope.newId, actorId: r.actorId };

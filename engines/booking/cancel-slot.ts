@@ -42,7 +42,7 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
   const slot: SlotDoc = {
     ...env.slot,
     state: 'cancelled',
-    holdUntil: null,
+    held: false,
     version: env.slot.version + 1,
     updatedAt: iso(now),
     updatedBy: SYSTEM,

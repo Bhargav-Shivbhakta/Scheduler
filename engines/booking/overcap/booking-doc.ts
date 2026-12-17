@@ -22,11 +22,18 @@ export function withoutStale(b: BookingDoc, now: number): BookingDoc {
 export const keptWaiting = (b: BookingDoc, slotPath: string): PendingRef | undefined =>
   b.pending.find((r) => r.slotPath === slotPath && r.origin === 'event_moved');
 
-/** The booking record with one reference added; expired ones are dropped on the way. */
+/**
+ * The references that count for caps and time conflicts: a request that is open, and a kept slot of
+ * an admin move until its request ends, even after its expiry has passed (T-53 (2)).
+ */
+export const countedPending = (b: BookingDoc, now: number): PendingRef[] =>
+  b.pending.filter((r) => r.origin === 'event_moved' || isLive(r.expiresAt, now));
+
+/** The booking record with one reference added; references that hold nothing are dropped on the way. */
 export function withPending(b: BookingDoc, ref: PendingRef, now: number, actor: string) {
   return {
     ...b,
-    pending: [...livePending(b, now), ref],
+    pending: [...withoutStale(b, now).pending, ref],
     version: b.version + 1,
     updatedAt: iso(now),
     updatedBy: actor,

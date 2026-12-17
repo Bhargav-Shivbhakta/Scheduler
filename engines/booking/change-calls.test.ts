@@ -141,7 +141,6 @@ describe('applyEventChange: odd records (2/2)', () => {
       assigneeId: null,
       hostIds: ['h1'],
       claimedAt: null,
-      holdBy: null,
     });
     expect(await codeOf(apply(a.w, a.version, a.id))).toBe('RECORD_INVALID');
     const b = await moved();

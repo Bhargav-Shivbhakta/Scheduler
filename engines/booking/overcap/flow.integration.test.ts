@@ -10,8 +10,8 @@ it('[R-HRS-020] [R-HRS-021] [R-HRS-027] [R-HRS-031] [R-PRV-031] [R-HRS-032] ask,
   const w = overWorld();
   expect((await numbersOf(w)).code).toBe('NEEDS_HOUR_REASON');
   const r = await ask(w);
-  expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', holdUntil: expect.any(String) });
-  expect(w.store.at(`${slotPath(1)}/private/assignment`)).toBeUndefined();
+  expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', held: true });
+  expect(w.store.at(`${slotPath(1)}/private/assignment`)).toMatchObject({ assigneeId: null });
   const read = await w.runtime.transact((s) => getOverCapRequest(ADMIN, r.requestPath, s));
   expect(unwrapRead(read)).toMatchObject({ state: 'pending', personId: 'w1' });
   const done = await decideOverCap(ADMIN, r.requestPath, APPROVE, 1, w.runtime);

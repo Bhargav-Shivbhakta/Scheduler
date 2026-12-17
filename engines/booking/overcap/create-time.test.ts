@@ -69,10 +69,10 @@ it('[R-HRS-057] holds the slot for others without naming anyone: no private assi
   const w = overWorld();
   const r = await ask(w);
   const slot = w.store.at(r.slotPath);
-  expect(slot).toMatchObject({ state: 'open', holdUntil: iso(NOW + 120_000), updatedBy: 'system' });
+  expect(slot).toMatchObject({ state: 'open', held: true, updatedBy: 'system' });
   expect(JSON.stringify(slot)).not.toContain('w1');
-  expect(w.store.at(`${r.slotPath}/private/assignment`)).toBeUndefined();
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toMatchObject({ until: NOW + DAY });
+  expect(w.store.at(`${r.slotPath}/private/assignment`)).toMatchObject({ assigneeId: null });
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toMatchObject({ until: NOW + DAY });
   expect(r.state).toBe('pending');
 });
 
@@ -83,7 +83,7 @@ it('[R-HRS-057] nobody else can claim the held slot; a second worker gets the ot
     'HOLD_BY_OTHER',
   );
   expect((await errorOf(claimAny(ctxOf('w2'), EVENT_PATH, w.runtime))).code).toBe('SLOT_TAKEN');
-  expect(w.store.at(assignmentOf(1))).toBeUndefined();
+  expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: null });
 });
 
 it('[R-HRS-057] one open request per week: a second ask in the same week is REQUEST_ALREADY_PENDING', async () => {
@@ -138,7 +138,7 @@ it('[R-HRS-057] no hold is placed for a request that could never be approved', a
     "Your coordinator can't approve this request in this department, because of how your hours are split between appointments. You don't need to do anything.",
   );
   expect(w.store.paths(`${UNIT_PATH}/overcapRequests`)).toEqual([]);
-  expect(w.store.at(slotPath(1))).toMatchObject({ version: 1, holdUntil: null });
+  expect(w.store.at(slotPath(1))).toMatchObject({ version: 1, held: false });
 });
 
 it('[R-HRS-034] the hard limit is never overridable: work alone over it is HOUR_CAP_HARD', async () => {
@@ -159,7 +159,7 @@ it('[R-HRS-057] a hold that ran out reads as open: the next claim takes the slot
   const claimed = await claimAny(ctxOf('w2'), EVENT_PATH, w.runtime);
   expect(claimed).toMatchObject({ state: 'assigned' });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired', decidedBy: null });
-  expect(w.store.at(`${slotPath(1)}/private/requestHold`)).toBeUndefined();
+  expect(w.store.at(`${slotPath(1)}/private/hold`)).toBeUndefined();
   const types = trailDocs(w.store).events.map((e) => e['type']);
   expect(types).toContain('overcap.expired');
 });
@@ -167,7 +167,7 @@ it('[R-HRS-057] a hold that ran out reads as open: the next claim takes the slot
 it('a slot whose hold record has no request, or a request that is still running, is a broken record and fails closed', async () => {
   const w = overWorld({ workers: ['w1', 'w2'], slots: 1, grades: { w2: 100 } });
   const r = await ask(w);
-  const hold = `${r.slotPath}/private/requestHold`;
+  const hold = `${r.slotPath}/private/hold`;
   w.clock = NOW + DAY;
   w.store.seed(hold, { requestId: 'missing', until: NOW + DAY });
   expect((await errorOf(claimAny(ctxOf('w2'), EVENT_PATH, w.runtime))).code).toBe('RECORD_INVALID');

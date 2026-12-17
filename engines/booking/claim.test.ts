@@ -25,13 +25,12 @@ describe('claimSlot (1/5)', () => {
     expect(w.store.at(slotPath(1))).toMatchObject({
       state: 'assigned',
       version: 2,
-      holdUntil: null,
+      held: false,
     });
     expect(w.store.at(assignmentOf(1))).toEqual({
       assigneeId: 'w1',
       hostIds: ['h1'],
       claimedAt: iso(NOW),
-      holdBy: null,
     });
     const booking = w.store.at<{
       assignments: { slotPath: string; minutes: number; startsAt: number }[];

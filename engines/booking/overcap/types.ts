@@ -87,6 +87,3 @@ export interface PendingRef extends BookedSlot {
   readonly expiresAt: number;
   readonly origin: RequestOrigin;
 }
-
-/** The public slot of a request hold ends like an ordinary hold does (2 minutes), so it looks like one. */
-export const PUBLIC_HOLD_MS = 120_000;

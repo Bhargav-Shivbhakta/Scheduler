@@ -1,7 +1,7 @@
 import { emit } from '../../audit';
 import { noticeOf } from '../held';
 import { recordInvalid } from '../errors';
-import { requestHoldPathOf } from '../paths';
+import { holdPathOf } from '../paths';
 import { requireTransition } from '../lifecycle';
 import type { Env, BookingState } from '../load';
 import type { TxScope } from '../ports';
@@ -50,18 +50,18 @@ const bookedOf = (r: PendingRef): BookedSlot => ({
 /** An open slot held by this request goes back to open (or cancelled); the marker is cleared. */
 function reopenHeld(a: EndArgs, id: string): void {
   const { env, scope } = a;
-  if (env.requestHold?.requestId !== id || env.slot.state !== 'open') throw recordInvalid('slot');
+  if (env.hold?.requestId !== id || env.slot.state !== 'open') throw recordInvalid('slot');
   if (a.toState === 'cancelled') requireTransition('open', 'cancelled');
   const slot: SlotDoc = {
     ...env.slot,
     state: a.toState,
-    holdUntil: null,
+    held: false,
     version: env.slot.version + 1,
     updatedAt: iso(a.now),
     updatedBy: SYSTEM,
   };
   scope.tx.set(env.slotPath, slot);
-  scope.tx.delete(requestHoldPathOf(env.slotPath));
+  scope.tx.delete(holdPathOf(env.slotPath));
   scope.tx.set(
     a.person.bookingPath,
     withoutPending(a.person.booking, a.requestPath, a.now, a.actorId),

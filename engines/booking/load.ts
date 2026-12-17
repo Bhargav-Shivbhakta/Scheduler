@@ -8,14 +8,13 @@ import {
 } from '../rules';
 import type { OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
 import { ledgerView } from '../hours';
-import { parseAssignment, parseBooking, parseRequestHold, parseSlot } from './docs';
-import type { RequestHoldDoc } from './docs';
+import { parseAssignment, parseBooking, parseSlot, parseSlotHold } from './docs';
 import { withoutStale } from './overcap/booking-doc';
 import { loadFlags } from './flags';
 import { invalidInput, recordInvalid, viaRules, BookingError } from './errors';
 import {
   assignmentPathOf,
-  requestHoldPathOf,
+  holdPathOf,
   bookingPathOf,
   eventPathOf,
   membershipPathOf,
@@ -25,7 +24,7 @@ import {
 } from './paths';
 import type { SlotRef } from './paths';
 import type { BookingTx } from './ports';
-import type { AssignmentDoc, BookingDoc, SlotDoc } from './types';
+import type { AssignmentDoc, BookingDoc, SlotDoc, SlotHoldDoc } from './types';
 import { parseEvent } from './event-doc';
 import type { EventState } from './event-doc';
 import { asRecord, isId, requireInstant } from './validate';
@@ -41,8 +40,8 @@ export interface Env {
   readonly unitPath: string;
   readonly slot: SlotDoc;
   readonly assignment: AssignmentDoc;
-  /** Set while an over-limit request holds the slot (server-only record, never public). */
-  readonly requestHold: RequestHoldDoc | undefined;
+  /** Set while a hold record exists (server-only); a lapsed one is overwritten by the next hold. */
+  readonly hold: SlotHoldDoc | undefined;
   readonly event: EventState;
   readonly unitPolicy: UnitPolicy;
   readonly orgPolicy: OrgPolicy;
@@ -110,7 +109,7 @@ export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
   const slot = parseSlot(await tx.get<unknown>(slotPath));
   if (slot.unitId !== ref.unitId || slot.eventId !== ref.eventId) throw recordInvalid('slot');
   const assignment = parseAssignment(await tx.get<unknown>(assignmentPathOf(slotPath)));
-  const requestHold = parseRequestHold(await tx.get<unknown>(requestHoldPathOf(slotPath)));
+  const hold = parseSlotHold(await tx.get<unknown>(holdPathOf(slotPath)));
   const eventRaw = await tx.get<unknown>(eventPath);
   if (eventRaw === undefined) throw invalidInput('This event does not exist.');
   const org = await loadOrg(tx, ref.orgId, ref.unitId);
@@ -126,7 +125,7 @@ export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
     unitPath: unitPathOf(ref.orgId, ref.unitId),
     slot,
     assignment,
-    requestHold,
+    hold,
     event: parseEvent(eventRaw),
     ...org,
   };

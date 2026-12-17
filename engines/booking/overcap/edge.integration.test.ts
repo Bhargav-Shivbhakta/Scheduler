@@ -48,7 +48,7 @@ it('[R-HRS-057] the claim that follows an expired request drops its reference an
     assignments: [{ slotPath: slotPath(1) }],
   });
   expect(doc(w, requestIn(w))).toMatchObject({ state: 'expired' });
-  expect(w.store.at(`${slotPath(1)}/private/requestHold`)).toBeUndefined();
+  expect(w.store.at(`${slotPath(1)}/private/hold`)).toBeUndefined();
 });
 
 it('[R-HRS-057] after an expired request and a normal claim, a move still moves the hours', async () => {
@@ -113,5 +113,5 @@ it('a held slot whose request already ended is left alone by a move', async () =
   const r = await ask(w);
   ended(w);
   await moveEvent(w, 0, 60);
-  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeDefined();
+  expect(w.store.at(`${r.slotPath}/private/hold`)).toBeDefined();
 });

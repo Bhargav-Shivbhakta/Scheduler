@@ -64,7 +64,7 @@ export const slotDoc = (over: Record<string, unknown> = {}) => ({
   startsAt: iso(START),
   endsAt: iso(END),
   locationIds: ['r1'],
-  holdUntil: null,
+  held: false,
   closeOutBlocked: false,
   creditMinutes: 90,
   version: 1,
@@ -114,4 +114,16 @@ export function seedWorld(store: FakeStore, workers: string[], slots = 2): void 
     });
     store.seed(bookingOf(w), emptyBooking());
   }
+}
+
+/** A hold on a slot as Booking writes it: the public slot is `held`, the holder is server-only. */
+export function seedHold(
+  store: FakeStore,
+  slot: string,
+  holderId: string,
+  until: number,
+  requestId: string | null = null,
+): void {
+  store.seed(slot, { ...store.at(slot), held: true });
+  store.seed(`${slot}/private/hold`, { holderId, until, requestId });
 }

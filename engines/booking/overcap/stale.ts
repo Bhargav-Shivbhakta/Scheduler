@@ -15,8 +15,8 @@ import type { RequestDoc } from './types';
  * A marker whose request is missing, not open, or not yet expired is a broken record and fails closed.
  */
 export async function expireStaleHold(scope: TxScope, env: Env, now: number): Promise<void> {
-  const id = env.requestHold?.requestId;
-  if (id === undefined) return;
+  const id = env.hold?.requestId;
+  if (id === undefined || id === null) return;
   const path = requestPathOf(env.unitPath, id);
   const request = parseRequest(await scope.tx.get<unknown>(path));
   const stale = request.state === 'pending' && now >= Date.parse(request.expiresAt);
