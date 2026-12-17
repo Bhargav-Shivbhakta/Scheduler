@@ -3867,6 +3867,54 @@
   verify_by: [manual]
   severity: minor
   status: specified
+- id: R-NOT-020
+  rule: "Every template has a content class; push text, email subjects and previews about personal records carry no content, and notices to hosts or coordinators never name a worker or show hours."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-NOT-021
+  rule: "A message is sent only if its recipient is still an active member of the organization at send time."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-NOT-022
+  rule: "Quiet hours for alerts that people race to claim are set per organization and apply to everyone equally; no person can opt out of them, and email is never held."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-NOT-023
+  rule: "Required notices (admin changes, over-20 decisions, allocation changes, removals, check-in notices) cannot be switched off by the recipient."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-NOT-024
+  rule: "A calendar feed holds only the person's own assignments, uses a random revocable token stored as a hash and stripped from logs, stops when the person is removed, and is served with Cache-Control no-store."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-ALR-011
+  rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
 - id: R-PERF-001
   rule: "95% of claim requests are confirmed in under 1 second."
   source: "plan-and-spec.md#tech-architecture"
