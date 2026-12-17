@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { findMembershipPaths } from './membership-writes';
+import { findMembershipPaths, READ_ONLY_PATH_FILES } from './membership-writes';
 
 const check = (text: string | null, path = 'engines/import/commit.ts') =>
   findMembershipPaths({ path, text });
@@ -15,10 +15,28 @@ it('allows reads through listMemberships and the word on its own', () => {
   expect(check('// memberships are per unit')).toEqual([]);
 });
 
-it('ignores tests, fakes, other engines and binary files', () => {
+it('ignores tests, fakes, Identity itself, the apps layer and binary files', () => {
   const text = 'tx.set(`${u}/memberships/${p}`, {});';
   expect(check(text, 'engines/import/commit.test.ts')).toEqual([]);
   expect(check(text, 'engines/import/testing.fakes.ts')).toEqual([]);
   expect(check(text, 'engines/identity/people.ts')).toEqual([]);
+  expect(check(text, 'apps/functions/src/x.ts')).toEqual([]);
   expect(check(null)).toEqual([]);
+});
+
+it('covers every engine except Identity, so no other engine can write a membership', () => {
+  const text = 'tx.set(`${u}/memberships/${p}`, {});';
+  for (const engine of ['booking', 'hours', 'calendar', 'rules', 'audit'])
+    expect(check(text, `engines/${engine}/slot.ts`), engine).toHaveLength(1);
+});
+
+it('allows only the named read-only path helpers', () => {
+  const text = 'const p = `${u}/memberships/${id}`;';
+  for (const file of READ_ONLY_PATH_FILES) expect(check(text, file), file).toEqual([]);
+  expect(check(text, 'engines/booking/paths-more.ts')).toHaveLength(1);
+  expect([...READ_ONLY_PATH_FILES].sort()).toEqual([
+    'engines/booking/paths.ts',
+    'engines/hours/paths.ts',
+    'engines/hours/reads.ts',
+  ]);
 });

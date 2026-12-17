@@ -12,17 +12,22 @@ export { commitImport } from './commit';
 export type { CommitInput, CommitResult } from './commit';
 export { previewRemovals } from './preview';
 export type { RemovalPreview } from './preview';
+export { previewHosts } from './hosts-preview';
+export type { HostLine, HostsPreview } from './hosts-preview';
 export { reinstateWorker } from './reinstate';
 export type { ReinstateInput } from './reinstate';
 export { applyDueRemovals } from './commit-removal';
 export { sweepImports } from './cleanup';
-export type { ImportHold, JobQuery, JobRef, SweepResult } from './cleanup';
+export { MAX_RESUMES, systemCtx } from './cleanup';
+export type { JobQuery, JobRef, SweepResult } from './cleanup';
+export { requestUpload } from './upload-url';
+export type { UploadTarget } from './upload-url';
 export { identityPort } from './identity-port';
 export { allowImportField } from './trail';
 export { IMPORT_CATEGORY, MAX_FILE_BYTES, MAX_ROWS, MAX_UNZIPPED_BYTES } from './limits';
 export type {
-  FacultyDirectory,
   FileStore,
+  ImportHold,
   IdentityPort,
   ImportDeps,
   ImportRuntime,

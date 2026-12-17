@@ -11,6 +11,7 @@ const STATUSES: readonly JobStatus[] = [
   'committed',
   'refused',
   'abandoned',
+  'failed',
 ];
 
 /** A job as stored; anything malformed fails closed (NOT_FOUND hides which part was wrong). */

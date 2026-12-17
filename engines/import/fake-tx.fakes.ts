@@ -50,6 +50,16 @@ export class FakeTx implements ImportTx, AuditTx {
     this.creates.set(path, clone(data));
   }
 
+  async listWhere<T>(
+    collectionPath: string,
+    field: string,
+    equals: string,
+    limit: number,
+  ): Promise<{ id: string; data: T }[]> {
+    const all = await this.list<Record<string, unknown>>(collectionPath, Number.MAX_SAFE_INTEGER);
+    return all.filter((d) => d.data[field] === equals).slice(0, limit) as never;
+  }
+
   list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]> {
     if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('INVALID_LIMIT');
     const depth = collectionPath.split('/').length + 1;

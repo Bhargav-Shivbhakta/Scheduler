@@ -5,9 +5,11 @@ import {
   importsCommit,
   importsFix,
   importsIssues,
+  importsPreviewHosts,
   importsPreviewRemovals,
   importsReinstate,
   importsStart,
+  importsUploadUrl,
 } from './import-handlers';
 import {
   DUE_REMOVALS_SCHEDULE,
@@ -15,7 +17,7 @@ import {
   runDueRemovals,
   runImportSweep,
 } from './import-jobs';
-import { realDueSource, realImportDeps, realJobQuery, realLegalHolds } from './import-wiring';
+import { realDueSource, realImportDeps, realJobQuery } from './import-wiring';
 import { realRuntime } from './wiring';
 
 // Callables require App Check (R-SEC-016). Deployed names: imports-start, imports-commit, ...
@@ -48,6 +50,12 @@ export const imports = {
   previewRemovals: onCall(options, (req) =>
     importing(() => importsPreviewRemovals(req.auth?.rawToken, req.data, runtimes())),
   ),
+  previewHosts: onCall(options, (req) =>
+    importing(() => importsPreviewHosts(req.auth?.rawToken, req.data, runtimes())),
+  ),
+  uploadUrl: onCall(options, (req) =>
+    importing(() => importsUploadUrl(req.auth?.rawToken, req.data, runtimes())),
+  ),
   reinstate: onCall(options, (req) =>
     importing(() => importsReinstate(req.auth?.rawToken, req.data, runtimes())),
   ),
@@ -55,7 +63,7 @@ export const imports = {
 
 /** Deletes abandoned imports and left-over raw files; skips organizations whose holds can't be read. */
 export const importSweep = onSchedule(IMPORT_SWEEP_SCHEDULE, async () => {
-  await runImportSweep(realImportDeps(), realJobQuery(), realLegalHolds(), new Date());
+  await runImportSweep(realImportDeps(), realJobQuery(), new Date());
 });
 
 /** Finishes roster removals that waited for their term to start (T-46). */

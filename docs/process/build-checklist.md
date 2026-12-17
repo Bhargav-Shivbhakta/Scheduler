@@ -36,3 +36,6 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
+24. **Every error path deletes uploaded files.** Each error in a call that takes an upload deletes the file and writes a destruction record, including errors that leave no job. Test one per error. (Legal T2-009 L-1)
+25. **Sweep queries filter before `limit`.** Filter on status and date in the query, with a composite index, so finished items cannot fill the page. Test with more finished items than the limit. (T2-009 H3)
+26. **No per-process caches of matching data.** Faculty IDs, emails and similar data used for matching live only inside one request. (T2-009 H1)

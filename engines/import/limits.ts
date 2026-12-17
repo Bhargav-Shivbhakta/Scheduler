@@ -28,3 +28,6 @@ export const MAX_TERMS = 100;
 export const MAX_BUSY_BLOCKS = 300;
 export const SUBJECTS_PER_ENTRY = 10;
 export const IMPORT_CATEGORY = 'imports';
+export const MAX_ENROLLMENTS = 500;
+/** Retention category of a worker's own enrollment record (T-54 (14)); the org's schedule gives its days. */
+export const ENROLLMENT_CATEGORY = 'enrollment';

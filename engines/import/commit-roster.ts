@@ -4,13 +4,14 @@ import { weekly } from './booking-record';
 import { NONE, offeringIdOf } from './commit-course';
 import type { StepEnv, StepTally } from './commit-course';
 import { loadChunk } from './job';
-import { MAX_BUSY_BLOCKS } from './limits';
+import { ENROLLMENT_CATEGORY, MAX_BUSY_BLOCKS, MAX_ENROLLMENTS } from './limits';
 import {
   busyOf,
   busyPath,
   emailIndexPath,
   emailKey,
   enrollmentPath,
+  enrollmentsOf,
   personPath,
   duePath,
   hashId,
@@ -20,6 +21,7 @@ import {
 } from './paths';
 import { audit, identityTrail } from './trail';
 import { gradingDefault } from './commit-grading';
+import { deletionBlocked } from './holds';
 import type { Meeting, RosterPerson, RosterSection, Staged } from './types';
 
 const live = (rows: readonly Staged[]): RosterPerson[] =>
@@ -112,16 +114,40 @@ async function writeBusy(
   return [...keep.map((b) => b.data.pattern), ...next.values()];
 }
 
-async function records(env: StepEnv, pid: string, p: RosterPerson): Promise<number> {
+/**
+ * A re-import replaces this unit and term's enrollments: the ones no longer on the roster are
+ * deleted (T-54 (9)), unless a legal hold defers deletion.
+ */
+async function dropStale(env: StepEnv, pid: string, keep: readonly string[]): Promise<void> {
+  const { s, job } = env;
+  const mine = await s.tx.listWhere<{ unitId?: string }>(
+    enrollmentsOf(job.orgId, pid),
+    'termId',
+    job.termId,
+    MAX_ENROLLMENTS,
+  );
+  for (const e of mine)
+    if (e.data.unitId === job.unitId && !keep.includes(e.id))
+      s.tx.delete(enrollmentPath(job.orgId, pid, e.id));
+}
+
+async function records(
+  env: StepEnv,
+  pid: string,
+  p: RosterPerson,
+  holdDeletes: boolean,
+): Promise<number> {
   const { s, job } = env;
   const plan = await planPerson(env, p);
   const at = s.now().toISOString();
+  if (!holdDeletes) await dropStale(env, pid, plan.offeringIds);
   for (const id of plan.offeringIds)
     s.tx.set(enrollmentPath(job.orgId, pid, id), {
       orgId: job.orgId,
       unitId: job.unitId,
       termId: job.termId,
       offeringId: id,
+      category: ENROLLMENT_CATEGORY,
       updatedAt: at,
       updatedBy: 'system',
     });
@@ -142,6 +168,7 @@ export async function recordsStep(env: StepEnv, index: number): Promise<StepTall
   const { s, job, importId } = env;
   let busyOnly = 0;
   let skipped = 0;
+  const holdDeletes = await deletionBlocked(env.deps, job);
   for (const p of live(await loadChunk(s, job, importId, index))) {
     const found = await s.tx.get<{ pid: string }>(emailIndexPath(job.orgId, p.emailLower));
     if (found === undefined) {
@@ -149,7 +176,7 @@ export async function recordsStep(env: StepEnv, index: number): Promise<StepTall
       continue;
     }
     await gradingDefault(env, found.pid);
-    busyOnly += await records(env, found.pid, p);
+    busyOnly += await records(env, found.pid, p, holdDeletes);
     s.tx.set(sourcePath(job.orgId, job.unitId, job.termId, emailKey(p.emailLower)), {
       orgId: job.orgId,
       unitId: job.unitId,

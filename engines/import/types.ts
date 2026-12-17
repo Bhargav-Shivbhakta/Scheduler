@@ -1,7 +1,8 @@
 import type { Field } from './headers';
 
 export type ImportKind = 'schedule' | 'enrollment' | 'roster' | 'hosts';
-export const IMPORT_KINDS: readonly ImportKind[] = ['schedule', 'enrollment', 'roster', 'hosts'];
+/** The kinds an admin can start. `hosts` is only the shape of the faculty file that goes with a schedule. */
+export const IMPORT_KINDS: readonly ImportKind[] = ['schedule', 'enrollment', 'roster'];
 
 /** A weekly class meeting in the organization's local time (T-17 shape, without `kind`). */
 export interface Meeting {
@@ -78,7 +79,8 @@ export interface Issue {
 
 export type Mapping = Readonly<Record<string, Field>>;
 
-export type JobStatus = 'staging' | 'review' | 'committing' | 'committed' | 'refused' | 'abandoned';
+export type JobStatus =
+  'staging' | 'review' | 'committing' | 'committed' | 'refused' | 'abandoned' | 'failed';
 
 export interface Counts {
   readonly rows: number;
@@ -122,7 +124,10 @@ export interface JobDoc {
   readonly commit: CommitStats;
   readonly refusal: string | null;
   readonly createdAt: string;
-  readonly expiresAt: string;
+  /** Cleared (null) when the job reaches a final state, so the sweep never sees it again. */
+  readonly expiresAt: string | null;
+  /** How many times the sweep resumed a stuck commit. */
+  readonly resumes?: number;
   readonly updatedAt: string;
   readonly updatedBy: string;
 }

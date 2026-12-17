@@ -1,4 +1,4 @@
-import { PURGE_DOCS_PER_TX } from './limits';
+import { ENROLLMENT_CATEGORY, PURGE_DOCS_PER_TX } from './limits';
 import { rowsOf, rowsPath } from './paths';
 import type { ImportDeps } from './ports';
 import { saveJob } from './job';
@@ -24,6 +24,7 @@ export async function finalStep(e: StepEnv): Promise<void> {
     target: `${e.unitPath}/imports/${importId}`,
     after: { kind: job.kind, termId: job.termId, ...job.counts, ...stats },
     id: `${importId}-F`,
+    ...(job.kind === 'roster' ? { categories: [ENROLLMENT_CATEGORY] } : {}),
   });
   await event(
     s,
@@ -42,7 +43,7 @@ export async function finalStep(e: StepEnv): Promise<void> {
   saveJob(
     s,
     importId,
-    { ...job, status: 'committed', commit: { ...c, next: c.next + 1 } },
+    { ...job, status: 'committed', expiresAt: null, commit: { ...c, next: c.next + 1 } },
     e.ctx.pid,
   );
 }

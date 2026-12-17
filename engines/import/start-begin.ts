@@ -5,12 +5,10 @@ import { ABANDON_DAYS } from './limits';
 import { jobPath, requireFileRef, termPath } from './paths';
 import { loadTerm, requireGradingDefault, requireOrg } from './preflight';
 import type { TermInput } from './preflight';
-import type { ImportDeps, ImportScope } from './ports';
+import type { ImportScope } from './ports';
 import { planRemovals } from './removal-plan';
-import { analyzeBytes } from './run-analysis';
 import type { Outcome } from './run-analysis';
 import { chunkRows } from './stage';
-import { loadHosts } from './start-hosts';
 import { EMPTY } from './start-types';
 import type { Begun } from './start-types';
 import { parseUnitPath } from './unit-path';
@@ -60,7 +58,7 @@ async function refuse(
   importId: string,
   category: string,
 ): Promise<Begun> {
-  saveNew(s, importId, { ...base, status: 'refused', refusal: category });
+  saveNew(s, importId, { ...base, status: 'refused', refusal: category, expiresAt: null });
   const target = jobPath(base.orgId, base.unitId, importId);
   await audit(s, base.orgId, {
     actorId: ctx.pid,
@@ -131,30 +129,40 @@ async function accept(
   return { importId, orgId, unitId, refused: null, chunks, issues: out.issues.length, counts };
 }
 
-/** Checks the organization, term and grading default, reads and analyses the file, saves the job. */
-export async function begin(
-  s: ImportScope,
-  ctx: Ctx,
-  input: CleanStart,
-  deps: ImportDeps,
-): Promise<Begun> {
+/** What the file is checked against: the organization's domains, the term and the grading default. */
+export interface Prepared {
+  readonly orgId: string;
+  readonly unitId: string;
+  readonly domains: readonly string[];
+  readonly term: TermInput;
+  readonly newTerm: boolean;
+  readonly grading: number | null;
+}
+
+/** The checks that need no file: agreement, domains, term, grading default (R-IMP-002). */
+export async function prepare(s: ImportScope, input: CleanStart): Promise<Prepared> {
   const { orgId, unitId } = parseUnitPath(input.unitPath);
   requireFileRef(input.fileRef, orgId, unitId);
+  if (input.hostsFileRef !== undefined) requireFileRef(input.hostsFileRef, orgId, unitId);
   const domains = await requireOrg(s, orgId, unitId);
   const grading =
     input.kind === 'roster'
       ? await requireGradingDefault(s, orgId, input.defaultGradingMinutesPerWeek)
       : null;
   const { term, newTerm } = await loadTerm(s, orgId, input.termId, input.term);
-  const base = newJob(s, ctx, { orgId, unitId, input, term, grading });
-  const bytes = await deps.files.read(input.fileRef);
-  const out = await analyzeBytes(input.kind, bytes, input.mapping, {
-    orgId,
-    domains,
-    directory: deps.directory,
-  });
+  return { orgId, unitId, domains, term, newTerm, grading };
+}
+
+/** Saves the job for a file that was read and checked outside the transaction. */
+export async function record(
+  s: ImportScope,
+  ctx: Ctx,
+  input: CleanStart,
+  out: Outcome,
+): Promise<Begun> {
+  const p = await prepare(s, input);
+  const base = newJob(s, ctx, { ...p, input });
   const importId = `i${s.newId()}`;
   if (out.refused !== null) return refuse(s, ctx, base, importId, out.refused);
-  if (out.hosts !== undefined) return loadHosts(s, ctx, { base, importId, out }, deps);
-  return accept(s, ctx, base, importId, out, newTerm);
+  return accept(s, ctx, base, importId, out, p.newTerm);
 }

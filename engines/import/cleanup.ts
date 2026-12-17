@@ -1,9 +1,12 @@
+import type { Ctx } from '../identity';
+import { commitImport } from './commit';
 import { purgeStaging } from './commit-final';
 import { destroyFile } from './destroy';
 import type { DestroyReason } from './destroy';
 import { loadJob, saveJob } from './job';
-import { IMPORT_CATEGORY } from './limits';
-import type { ImportDeps } from './ports';
+import { deletionBlocked, held } from './holds';
+import type { ImportDeps, ImportHold } from './ports';
+import { audit, event } from './trail';
 import type { JobStatus } from './types';
 
 export interface JobRef {
@@ -12,51 +15,62 @@ export interface JobRef {
   readonly importId: string;
 }
 
-/** The store queries the scheduled job needs (implemented by the platform adapter). */
+/**
+ * The store queries the scheduled job needs. Each filters on status first and applies `limit`
+ * after the filter, so finished jobs can never push waiting ones out of a sweep (T-54 (4)).
+ */
 export interface JobQuery {
-  /** Jobs not yet committed whose `expiresAt` has passed. */
+  /** Jobs in `staging` or `review` whose `expiresAt` has passed. */
   expired(nowIso: string, limit: number): Promise<readonly JobRef[]>;
-  /** Finished jobs (committed, refused, abandoned) whose raw file is still recorded. */
+  /** Finished jobs (committed, refused, abandoned, failed) whose raw file is still recorded. */
   filesLeft(limit: number): Promise<readonly JobRef[]>;
-  /** Jobs left `committing` since before `olderThanIso`: an admin must call commit again. */
+  /** Jobs left `committing` since before `olderThanIso`. */
   stuck(olderThanIso: string, limit: number): Promise<readonly JobRef[]>;
-}
-
-/** A hold on the `imports` category (for a unit's imports, when it names the unit). */
-export interface ImportHold {
-  readonly category?: string;
-  readonly subjectId?: string;
 }
 
 export interface SweepResult {
   readonly abandoned: number;
   readonly held: number;
-  /** Jobs left alone because their organization's legal holds could not be read. */
+  /** Jobs left alone because their legal holds could not be read. */
   readonly unreadable: number;
   readonly filesDeleted: number;
-  readonly stuck: number;
+  /** Stuck commits that were resumed and finished. */
+  readonly resumed: number;
+  /** Stuck commits given up on after the last resume failed. */
+  readonly failed: number;
 }
 
-/** A hold on `imports`, or on every category, defers deletion (a subject-only hold does not). */
-const held = (holds: readonly ImportHold[]): boolean =>
-  holds.some(
-    (h) =>
-      (h.category === undefined || h.category === IMPORT_CATEGORY) && h.subjectId === undefined,
-  );
+/** A stuck commit is resumed this many times, then the job is marked failed (T-54 (7)). */
+export const MAX_RESUMES = 3;
+
+/** The scheduled jobs act as the system: a unit admin of exactly the unit they work on. */
+export const systemCtx = (orgId: string, unitId: string): Ctx => ({
+  orgId,
+  pid: 'system',
+  oa: false,
+  units: { [unitId]: ['unit_admin'] },
+});
 
 const REASON: Partial<Record<JobStatus, DestroyReason>> = {
   committed: 'committed',
   refused: 'refused',
   abandoned: 'abandoned',
+  failed: 'failed',
 };
 
-const FINISHED: readonly JobStatus[] = ['committed', 'abandoned', 'refused', 'committing'];
+const FINISHED: readonly JobStatus[] = [
+  'committed',
+  'abandoned',
+  'refused',
+  'failed',
+  'committing',
+];
 
 async function abandon(deps: ImportDeps, r: JobRef): Promise<boolean> {
   const ok = await deps.runtime.transact(async (s) => {
     const job = await loadJob(s, r.orgId, r.unitId, r.importId);
     if (FINISHED.includes(job.status)) return false;
-    saveJob(s, r.importId, { ...job, status: 'abandoned' }, 'system');
+    saveJob(s, r.importId, { ...job, status: 'abandoned', expiresAt: null }, 'system');
     return true;
   });
   if (!ok) return false;
@@ -70,48 +84,108 @@ async function deleteLeftFile(deps: ImportDeps, r: JobRef): Promise<boolean> {
   const reason = REASON[job.status];
   if (reason === undefined) return false;
   await destroyFile(deps, r.orgId, r.unitId, r.importId, reason);
+  await purgeStaging(deps, r);
   return true;
+}
+
+/** Counts one more failed resume; true when this was the last allowed one. */
+async function countResume(deps: ImportDeps, r: JobRef): Promise<boolean> {
+  return deps.runtime.transact(async (s) => {
+    const job = await loadJob(s, r.orgId, r.unitId, r.importId);
+    if (job.status !== 'committing') return false;
+    const resumes = (job.resumes ?? 0) + 1;
+    saveJob(s, r.importId, { ...job, resumes }, 'system');
+    return resumes > MAX_RESUMES;
+  });
+}
+
+/** Gives up on a commit that will not finish: the job is `failed`, its data deleted, ops told. */
+async function giveUp(deps: ImportDeps, r: JobRef): Promise<void> {
+  await deps.runtime.transact(async (s) => {
+    const job = await loadJob(s, r.orgId, r.unitId, r.importId);
+    saveJob(s, r.importId, { ...job, status: 'failed', expiresAt: null }, 'system');
+    const target = `orgs/${r.orgId}/units/${r.unitId}/imports/${r.importId}`;
+    await audit(s, r.orgId, {
+      actorId: 'system',
+      action: 'import.failed',
+      target,
+      after: { kind: job.kind, status: 'failed' },
+    });
+    await event(
+      s,
+      r.orgId,
+      'import.commitFailed',
+      { orgId: r.orgId, unitId: r.unitId, importId: r.importId },
+      `fail-${r.importId}`,
+    );
+  });
+  if (await deletionBlocked(deps, r)) return;
+  await destroyFile(deps, r.orgId, r.unitId, r.importId, 'failed');
+  await purgeStaging(deps, r);
+}
+
+/**
+ * Resumes a stuck commit as the system (every step is idempotent). After the last allowed resume
+ * fails the job is marked failed and its raw file and staged names are deleted, unless a legal
+ * hold applies. Returns `resumed`, `failed` or `waiting`.
+ */
+async function resume(deps: ImportDeps, r: JobRef): Promise<'resumed' | 'failed' | 'waiting'> {
+  const now = await deps.runtime
+    .transact((s) => loadJob(s, r.orgId, r.unitId, r.importId))
+    .catch(() => null);
+  if (now === null || now.status !== 'committing') return 'waiting';
+  const unitPath = `orgs/${r.orgId}/units/${r.unitId}`;
+  try {
+    await commitImport(systemCtx(r.orgId, r.unitId), { unitPath, importId: r.importId }, deps);
+    return 'resumed';
+  } catch {
+    if (!(await countResume(deps, r))) return 'waiting';
+    await giveUp(deps, r);
+    return 'failed';
+  }
 }
 
 export interface SweepOptions {
   readonly nowIso: string;
-  /** The organization's legal holds; a failure means "unknown" and the organization is skipped. */
-  readonly holds: (orgId: string) => Promise<readonly ImportHold[]>;
   readonly limit: number;
   readonly stuckAfterIso: string;
 }
 
 /**
- * Abandoned imports (and their staged rows and raw file) are deleted after 7 days unless a legal
- * hold applies; finished jobs whose file is still there get it deleted; stuck commits are only
- * counted, because finishing one needs an admin (I9-5).
+ * Abandoned imports (and their staged rows and raw file) are deleted after 7 days; finished jobs
+ * whose file is still there get it deleted; stuck commits are resumed (T-54). Every deletion
+ * waits for legal holds, and a job whose holds cannot be read is left alone.
  */
 export async function sweepImports(
   deps: ImportDeps,
   query: JobQuery,
   opts: SweepOptions,
 ): Promise<SweepResult> {
-  const tally = { abandoned: 0, held: 0, unreadable: 0, filesDeleted: 0 };
-  const known = new Map<string, Promise<readonly ImportHold[] | null>>();
-  const holdsOf = (orgId: string) => {
-    if (!known.has(orgId))
-      known.set(
-        orgId,
-        opts.holds(orgId).catch(() => null),
+  const t = { abandoned: 0, held: 0, unreadable: 0, filesDeleted: 0, resumed: 0, failed: 0 };
+  const cache = new Map<string, Promise<readonly ImportHold[] | null>>();
+  const holdsOf = (r: JobRef) => {
+    const key = `${r.orgId}/${r.unitId}`;
+    if (!cache.has(key))
+      cache.set(
+        key,
+        deps.holds(r.orgId, r.unitId).catch(() => null),
       );
-    return known.get(orgId) as Promise<readonly ImportHold[] | null>;
+    return cache.get(key) as Promise<readonly ImportHold[] | null>;
   };
-  /** True when the job may be touched: its organization's holds were read and none applies. */
   const allowed = async (r: JobRef): Promise<boolean> => {
-    const holds = await holdsOf(r.orgId);
-    if (holds === null) tally.unreadable++;
-    else if (held(holds)) tally.held++;
+    const holds = await holdsOf(r);
+    if (holds === null) t.unreadable++;
+    else if (held(holds)) t.held++;
     return holds !== null && !held(holds);
   };
   for (const r of await query.expired(opts.nowIso, opts.limit))
-    if ((await allowed(r)) && (await abandon(deps, r))) tally.abandoned++;
+    if ((await allowed(r)) && (await abandon(deps, r))) t.abandoned++;
   for (const r of await query.filesLeft(opts.limit))
-    if ((await allowed(r)) && (await deleteLeftFile(deps, r))) tally.filesDeleted++;
-  const stuck = (await query.stuck(opts.stuckAfterIso, opts.limit)).length;
-  return { ...tally, stuck };
+    if ((await allowed(r)) && (await deleteLeftFile(deps, r))) t.filesDeleted++;
+  for (const r of await query.stuck(opts.stuckAfterIso, opts.limit)) {
+    const outcome = await resume(deps, r);
+    if (outcome === 'resumed') t.resumed++;
+    if (outcome === 'failed') t.failed++;
+  }
+  return t;
 }

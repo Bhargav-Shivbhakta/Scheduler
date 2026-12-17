@@ -150,11 +150,12 @@ export async function applyDueRemovals(
   return deps.runtime.transact(async (s) => {
     const term = await s.tx.get<TermDates>(termPath(at.orgId, termId));
     if (term === undefined || term.startsOn > today(s)) return 0;
-    const due = (
-      await s.tx.list<{ termId: string }>(dueOf(at.orgId, at.unitId), REMOVALS_PER_STEP * 4)
-    )
-      .filter((d) => d.data.termId === termId)
-      .slice(0, REMOVALS_PER_STEP);
+    const due = await s.tx.listWhere<{ termId: string }>(
+      dueOf(at.orgId, at.unitId),
+      'termId',
+      termId,
+      REMOVALS_PER_STEP,
+    );
     for (const d of due) s.tx.delete(`${dueOf(at.orgId, at.unitId)}/${d.id}`);
     const keys = due.map((d) => d.id.slice(termId.length + 1));
     const tally = await removeKeys({ ctx, s, deps, unitPath, at, tag: `due-${s.newId()}` }, keys);

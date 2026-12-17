@@ -4,8 +4,10 @@ import {
   commitImport,
   isImportError,
   listIssues,
+  previewHosts,
   previewRemovals,
   reinstateWorker,
+  requestUpload,
   startImport,
 } from '@scheduler/engine-import';
 import type { ImportDeps } from '@scheduler/engine-import';
@@ -62,6 +64,7 @@ const START = [
   'unitPath',
   'kind',
   'fileRef',
+  'hostsFileRef',
   'termId',
   'term',
   'defaultGradingMinutesPerWeek',
@@ -93,8 +96,22 @@ export async function importsCommit(rawToken: unknown, data: unknown, rt: Import
 
 /** Callable `imports.previewRemovals`: who a roster commit would remove (an audited read). */
 export async function importsPreviewRemovals(rawToken: unknown, data: unknown, rt: ImportRuntimes) {
-  const r = shaped(data, ['unitPath', 'importId']);
-  return previewRemovals(await session(rawToken, rt), r['unitPath'], r['importId'], rt.imports);
+  const r = shaped(data, ['unitPath', 'importId', 'cursor']);
+  const ctx = await session(rawToken, rt);
+  return previewRemovals(ctx, r['unitPath'], r['importId'], rt.imports, r['cursor'] ?? 0);
+}
+
+/** Callable `imports.previewHosts`: the hosts a schedule commit would use, by email or name (never an ID). */
+export async function importsPreviewHosts(rawToken: unknown, data: unknown, rt: ImportRuntimes) {
+  const r = shaped(data, ['unitPath', 'importId', 'cursor']);
+  const ctx = await session(rawToken, rt);
+  return previewHosts(ctx, r['unitPath'], r['importId'], rt.imports, r['cursor'] ?? 0);
+}
+
+/** Callable `imports.uploadUrl`: a signed one-time upload address for a file this unit's admin will import. */
+export async function importsUploadUrl(rawToken: unknown, data: unknown, rt: ImportRuntimes) {
+  const r = shaped(data, ['unitPath', 'format']);
+  return requestUpload(await session(rawToken, rt), r, rt.imports);
 }
 
 /** Callable `imports.reinstate`: undo one roster removal within the term. */

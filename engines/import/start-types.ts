@@ -10,8 +10,6 @@ export const EMPTY: Counts = {
 };
 
 export interface Begun {
-  /** A `hosts` file has nothing to review: it is finished when it has been read. */
-  readonly finished?: boolean;
   readonly importId: string;
   readonly orgId: string;
   readonly unitId: string;

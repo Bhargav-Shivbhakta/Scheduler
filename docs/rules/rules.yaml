@@ -208,8 +208,8 @@
   status: implemented
 - id: R-ACC-016
   rule: "When a person's last active membership in an organization closes, Identity emits person.removed {orgPath, personId} in the same transaction; it is never emitted while another membership is still open."
-  source: "decisions/README.md#T-51"
-  decision: T-51
+  source: "decisions/README.md#T-54"
+  decision: T-54
   design: ["Identity.releaseOnRemoval", "Identity.closeMembership"]
   verify_by: [unit]
   severity: major

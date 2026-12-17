@@ -19,7 +19,7 @@ const deps = {
   },
 } as unknown as ImportDeps;
 
-it('the sweep asks for jobs expired now and commits stuck for over an hour, per organization holds', async () => {
+it('the sweep asks for jobs expired now and commits stuck for over an hour', async () => {
   const asked: unknown[] = [];
   const query: JobQuery = {
     expired: (nowIso) => (asked.push(nowIso), Promise.resolve([])),
@@ -29,9 +29,9 @@ it('the sweep asks for jobs expired now and commits stuck for over an hour, per 
       Promise.resolve([{ orgId: 'o', unitId: 'u', importId: 'i' }])
     ),
   };
-  const out = await runImportSweep(deps, query, () => Promise.resolve([]), NOW);
+  const out = await runImportSweep(deps, query, NOW);
   expect(asked).toEqual(['2027-02-01T12:00:00.000Z', '2027-02-01T11:00:00.000Z']);
-  expect(out).toMatchObject({ abandoned: 0, stuck: 1 });
+  expect(out).toMatchObject({ abandoned: 0, resumed: 0, failed: 0 });
 });
 
 it('runs due removals as a system unit admin of one unit, once per unit and term', async () => {

@@ -10,6 +10,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'unitId',
   'orgId',
   'orgPath',
+  'from',
   'personId',
   'status',
   'category',
@@ -60,6 +61,8 @@ export interface Entry {
   readonly reason?: string;
   readonly subjectIds?: readonly string[];
   readonly id?: string;
+  /** Retention categories of the records this entry describes; `imports` is always included. */
+  readonly categories?: readonly string[];
 }
 
 /** One audit entry per 10 people (the audit engine's limit), plus one when there are none. */
@@ -80,7 +83,7 @@ export async function audit(s: ImportScope, orgId: string, e: Entry): Promise<vo
         ...(e.before === undefined ? {} : { before: e.before }),
         ...(e.reason === undefined ? {} : { reason: e.reason }),
         ...(ids.length === 0 ? {} : { subjectIds: ids }),
-        categories: [IMPORT_CATEGORY],
+        categories: [IMPORT_CATEGORY, ...(e.categories ?? [])],
       },
       writeDeps(s),
       id,

@@ -6,9 +6,11 @@ import {
   importsCommit,
   importsFix,
   importsIssues,
+  importsPreviewHosts,
   importsPreviewRemovals,
   importsReinstate,
   importsStart,
+  importsUploadUrl,
 } from './import-handlers';
 import type { ImportRuntimes } from './import-handlers';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
@@ -53,6 +55,8 @@ const CALLS: [string, (t: string, d: unknown) => Promise<unknown>][] = [
   ['fix', (t, d) => importsFix(t, d, rt)],
   ['commit', (t, d) => importsCommit(t, d, rt)],
   ['previewRemovals', (t, d) => importsPreviewRemovals(t, d, rt)],
+  ['previewHosts', (t, d) => importsPreviewHosts(t, d, rt)],
+  ['uploadUrl', (t, d) => importsUploadUrl(t, d, rt)],
   ['reinstate', (t, d) => importsReinstate(t, d, rt)],
 ];
 
@@ -65,6 +69,8 @@ describe('import callables', () => {
       fix: { ...ref, issueId: 'x', fix: { type: 'accept' } },
       commit: ref,
       previewRemovals: ref,
+      previewHosts: ref,
+      uploadUrl: { unitPath: UNIT, format: 'csv' },
       reinstate: { unitPath: UNIT, termId: 't1', personId: 'p1' },
     };
     for (const [name, call] of CALLS)
@@ -89,6 +95,56 @@ describe('import callables', () => {
     expect(await codeOf(importsPreviewRemovals('tA', { unitPath: UNIT, importId: 'i1' }, rt))).toBe(
       'not-found',
     );
+    expect(
+      await codeOf(importsPreviewHosts('tA', { unitPath: UNIT, importId: 'i1', cursor: 20 }, rt)),
+    ).toBe('not-found');
+  });
+});
+
+describe('import callables (upload and previews)', () => {
+  it('[R-IMP-014] the upload address call takes exactly a unit and a format', async () => {
+    expect(await codeOf(importsUploadUrl('tA', { unitPath: UNIT, format: 'pdf' }, rt))).toBe(
+      'invalid-argument',
+    );
+    const url = await importsUploadUrl(
+      'tA',
+      { unitPath: UNIT, format: 'csv' },
+      {
+        ...rt,
+        imports: {
+          ...rt.imports,
+          files: { signUpload: (ref: string) => Promise.resolve(`https://up.test/${ref}`) },
+        } as unknown as ImportDeps,
+      },
+    );
+    expect(url.url).toMatch(/^https:\/\/up\.test\/orgs\/orgA\/imports\/u1\//);
+    expect(url.maxBytes).toBe(5 * 1024 * 1024);
+  });
+});
+
+describe('import callables (start keys)', () => {
+  it('[R-IMP-014] the start call accepts a faculty file reference and the removal preview a page', async () => {
+    const start = {
+      unitPath: UNIT,
+      kind: 'schedule',
+      fileRef: 'orgs/orgA/imports/u1/f1',
+      hostsFileRef: 'orgs/orgA/imports/u1/f2',
+      termId: 't1',
+    };
+    let reached = false;
+    const probe = {
+      transact: (fn: Parameters<ImportDeps['runtime']['transact']>[0]) => {
+        reached = true;
+        return empty.transact(fn);
+      },
+    } as ImportDeps['runtime'];
+    await codeOf(importsStart('tA', start, { ...rt, imports: { runtime: probe } as ImportDeps }));
+    expect(reached).toBe(true);
+    expect(
+      await codeOf(
+        importsPreviewRemovals('tA', { unitPath: UNIT, importId: 'i1', cursor: 100 }, rt),
+      ),
+    ).toBe('not-found');
   });
 });
 

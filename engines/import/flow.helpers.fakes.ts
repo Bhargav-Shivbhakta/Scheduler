@@ -33,17 +33,33 @@ export function worldWithDirectory(): World {
 }
 
 let counter = 0;
+
+/** The faculty file that comes with a schedule, made from the test directory. */
+export function hostsFile(w: World): string {
+  const rows = [...w.directory.map].map(([id, email]) => [id, email]);
+  return put(w.files, csvOf([['Faculty ID', 'University Email'], ...rows]), `h${++counter}`);
+}
 export async function start(
   w: World,
-  kind: 'schedule' | 'enrollment' | 'roster' | 'hosts',
+  kind: 'schedule' | 'enrollment' | 'roster',
   rows: readonly (readonly string[])[],
   extra: Record<string, unknown> = {},
 ): Promise<StartResult> {
   const ref = put(w.files, csvOf(rows), `f${++counter}`);
   const roster = kind === 'roster' ? { defaultGradingMinutesPerWeek: 600 } : {};
+  const hosts = kind !== 'roster' && w.directory.map.size > 0 ? { hostsFileRef: hostsFile(w) } : {};
   return startImport(
     w.admin,
-    { unitPath: UNIT_PATH, kind, fileRef: ref, termId: TERM_ID, term: TERM, ...roster, ...extra },
+    {
+      unitPath: UNIT_PATH,
+      kind,
+      fileRef: ref,
+      termId: TERM_ID,
+      term: TERM,
+      ...roster,
+      ...hosts,
+      ...extra,
+    },
     w.deps,
   );
 }

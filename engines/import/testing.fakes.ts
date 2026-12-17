@@ -1,16 +1,10 @@
 import type { Ctx, IdentityDeps } from '../identity';
 import { identityPort } from './identity-port';
-import type {
-  FacultyDirectory,
-  FileStore,
-  IdentityPort,
-  ImportDeps,
-  ImportRuntime,
-  ImportScope,
-} from './ports';
+import type { FileStore, IdentityPort, ImportDeps, ImportRuntime, ImportScope } from './ports';
 
 import { FakeTx } from './fake-tx.fakes';
 export { FakeTx };
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const clone = <T>(v: T): T => structuredClone(v);
 
 export class FakeDb {
@@ -46,11 +40,26 @@ export class FakeDb {
 export class FakeFiles implements FileStore {
   readonly files = new Map<string, Uint8Array>();
   readonly removed: string[] = [];
+  readonly types = new Map<string, string>();
   failRemove = false;
   onRemove: (() => void) | undefined;
   read(ref: string): Promise<Uint8Array> {
     const f = this.files.get(ref);
     return f === undefined ? Promise.reject(new Error('NO_FILE')) : Promise.resolve(f);
+  }
+  stat(ref: string): Promise<{ size: number; contentType: string } | undefined> {
+    const f = this.files.get(ref);
+    if (f === undefined) return Promise.resolve(undefined);
+    const type = this.types.get(ref) ?? (f[0] === 0x50 && f[1] === 0x4b ? XLSX : 'text/csv');
+    return Promise.resolve({ size: f.length, contentType: type });
+  }
+  signUpload(
+    ref: string,
+    limits: { maxBytes: number; contentType: string; expiresInSeconds: number },
+  ): Promise<string> {
+    return Promise.resolve(
+      `https://upload.test/${ref}?max=${limits.maxBytes}&t=${limits.expiresInSeconds}`,
+    );
   }
   remove(ref: string): Promise<void> {
     if (this.failRemove) return Promise.reject(new Error('STORAGE_DOWN'));
@@ -61,19 +70,9 @@ export class FakeFiles implements FileStore {
   }
 }
 
-export class FakeDirectory implements FacultyDirectory {
+/** Test data only: faculty ID → email. The engine never sees this; tests turn it into a hosts file. */
+export class FakeDirectory {
   readonly map = new Map<string, string>();
-  readonly asked: string[][] = [];
-  readonly registered: { facultyId: string; email: string }[] = [];
-  register(_orgId: string, pairs: readonly { facultyId: string; email: string }[]): Promise<void> {
-    this.registered.push(...pairs);
-    for (const p of pairs) this.map.set(p.facultyId, p.email);
-    return Promise.resolve();
-  }
-  emailsFor(_orgId: string, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    this.asked.push([...ids]);
-    return Promise.resolve(this.map);
-  }
 }
 
 /** The real Identity wiring: Import tests run against the real Identity functions. */
@@ -145,7 +144,7 @@ export function makeWorld(options: { agreement?: boolean; domains?: unknown } = 
   const deps: ImportDeps = {
     runtime: runtime(db, revoked),
     files,
-    directory,
+    holds: () => Promise.resolve([]),
     identity: fakeIdentity,
   };
   return { db, files, directory, deps, revoked, admin: adminCtx };

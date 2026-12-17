@@ -12,7 +12,7 @@ const run = (
   kind: 'schedule' | 'enrollment' | 'roster',
   rows: readonly (readonly string[])[],
   mapping = {},
-) => analyzeBytes(kind, csvOf(rows), mapping, { orgId: 'o1', domains, directory: dir });
+) => analyzeBytes(kind, csvOf(rows), mapping, { orgId: 'o1', domains, facultyEmails: dir.map });
 const parsed = (o: Outcome) => {
   if (o.refused !== null) throw new Error('refused');
   return o;
@@ -43,16 +43,21 @@ it('reads a clean schedule with no issue that needs action', async () => {
   expect(row.meetings).toHaveLength(2);
   expect(row.noEvents).toBe(false);
 });
-it('[R-IMP-010] reads the faculty ID as text and maps it to an email', async () => {
+it('[R-IMP-010] reads the faculty ID as text (leading zeros kept) and maps it to an email', async () => {
   const d = new FakeDirectory();
   d.map.set('0012345', 'prof.one@campus.test');
-  await analyzeBytes(
+  const out = await analyzeBytes(
     'schedule',
     csvOf([SCHEDULE_HEADER, lec('1001')]),
     {},
-    { orgId: 'o1', domains, directory: d },
+    {
+      orgId: 'o1',
+      domains,
+      facultyEmails: d.map,
+    },
   );
-  expect(d.asked).toEqual([['0012345']]);
+  const row = (out.refused === null ? out.staged[0] : undefined) as CourseRow;
+  expect(row.instructorEmail).toBe('prof.one@campus.test');
 });
 it('[R-IMP-011] never keeps or echoes a faculty ID, in staged rows or in issues', async () => {
   const out = parsed(

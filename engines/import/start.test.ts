@@ -43,7 +43,7 @@ it('writes an audit entry with counts only when an import starts', async () => {
   expect(entry?.['action']).toBe('import.started');
   expect(entry?.['after']).toMatchObject({ kind: 'schedule', rows: 1, staged: 1 });
 });
-it('[R-IMP-012] [R-PRV-004] rejects a roster with a banned column whole, deletes the file at once and records only the category', async () => {
+it('[R-IMP-012] rejects a roster with a banned column whole, deletes the file at once and records only the category', async () => {
   const w = worldWithDirectory();
   const r = await start(w, 'roster', [
     [...ROSTER_HEADER, 'RedID'],

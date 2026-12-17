@@ -4,6 +4,7 @@ import { removalsStep } from './commit-removal';
 import { countsStep, hostsStep, offeringsStep } from './commit-course';
 import type { StepEnv, StepTally } from './commit-course';
 import { peopleStep, recordsStep } from './commit-roster';
+import { deletionBlocked } from './holds';
 import { destroyFile } from './destroy';
 import { ImportError, invalid } from './errors';
 import { finalStep, purgeStaging } from './commit-final';
@@ -161,8 +162,11 @@ export async function commitImport(
   for (let i = job.commit.next; i < steps.length; i++) {
     if (await runStep(ctx, at, steps, i, deps)) break;
   }
-  await destroyFile(deps, orgId, unitId, at.importId, 'committed');
-  await purgeStaging(deps, at);
+  // A legal hold, or holds that cannot be read, defer the deletion; the sweep finishes it (T-54 (6)).
+  if (!(await deletionBlocked(deps, at))) {
+    await destroyFile(deps, orgId, unitId, at.importId, 'committed');
+    await purgeStaging(deps, at);
+  }
   const done = await deps.runtime.transact((s) => loadJob(s, orgId, unitId, at.importId));
   return { status: 'committed', stats: done.commit };
 }

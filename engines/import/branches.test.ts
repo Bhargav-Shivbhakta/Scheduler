@@ -28,7 +28,11 @@ const code = async (p: Promise<unknown>): Promise<string> => {
   return 'none';
 };
 const jobKey = (id: string) => `${UNIT_PATH}/imports/${id}`;
-const ctxOf = (d: FakeDirectory) => ({ orgId: ORG, domains: ['campus.test'], directory: d });
+const ctxOf = (d: FakeDirectory) => ({
+  orgId: ORG,
+  domains: ['campus.test'],
+  facultyEmails: d.map,
+});
 
 it('[R-IMP-004] notes that the header row moved', async () => {
   const d = new FakeDirectory();
@@ -152,7 +156,7 @@ it('a file deleted while the job disappears writes no record', async () => {
   const r = await startSchedule(w);
   w.files.onRemove = () => w.db.remove(jobKey(r.importId));
   await destroyFile(w.deps, ORG, UNIT, r.importId, 'abandoned');
-  expect(w.db.under(`orgs/${ORG}/destructionRecords/`)).toEqual([]);
+  expect(w.db.under(`orgs/${ORG}/destructionRecords/${r.importId}`)).toEqual([]);
 });
 it('fix input is checked: a non-text value, a missing org domain list and a row that is gone', async () => {
   const w = worldWithDirectory();

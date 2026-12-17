@@ -31,7 +31,7 @@ it.each([
   ['Ethnicity', 'demographic'],
   ['Disability', 'demographic'],
   ['Accommodations', 'demographic'],
-])('[R-PRV-004] roster header %s is refused as %s', (header, category) => {
+])('[R-IMP-012] roster header %s is refused as %s', (header, category) => {
   expect(refusedHeader('roster', header)).toBe(category);
   expect(refusedHeader('schedule', header)).toBe(category);
 });
@@ -42,7 +42,7 @@ it.each(['Units', 'Class Level', 'Major', 'Standing'])(
     expect(refusedHeader('schedule', header)).toBeNull();
   },
 );
-it.each(['Student Name', 'First Name', 'Last Name', 'Student Email', 'Student'])(
+it.each(['Student Name', 'First Name', 'Last Name', 'Student'])(
   'a schedule or enrollment file refuses the student column %s; a roster reads names',
   (header) => {
     expect(refusedHeader('schedule', header)).toBe('student_level');

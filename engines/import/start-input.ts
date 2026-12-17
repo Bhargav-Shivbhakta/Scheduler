@@ -10,6 +10,8 @@ export interface StartInput {
   readonly unitPath: string;
   readonly kind: ImportKind;
   readonly fileRef: string;
+  /** The faculty file (ID and email) for a schedule; matched in memory in this one request. */
+  readonly hostsFileRef?: string;
   readonly termId: string;
   readonly term?: TermInput;
   readonly defaultGradingMinutesPerWeek?: number;
@@ -20,6 +22,7 @@ const KEYS = [
   'unitPath',
   'kind',
   'fileRef',
+  'hostsFileRef',
   'termId',
   'term',
   'defaultGradingMinutesPerWeek',
@@ -40,11 +43,14 @@ export function cleanInput(raw: unknown): CleanStart {
   if (!IMPORT_KINDS.includes(copy['kind'] as ImportKind)) throw invalid('The kind is not valid.');
   const mapping =
     copy['mapping'] === undefined ? {} : cleanMapping(copy['kind'] as ImportKind, copy['mapping']);
+  if (copy['hostsFileRef'] !== undefined && copy['kind'] === 'roster')
+    throw invalid('A roster does not take a faculty file.');
   const term = cleanTerm(copy['term']);
   return {
     unitPath: copy['unitPath'] as string,
     kind: copy['kind'] as ImportKind,
     fileRef: copy['fileRef'] as string,
+    ...(copy['hostsFileRef'] === undefined ? {} : { hostsFileRef: copy['hostsFileRef'] as string }),
     termId: requireId(copy['termId'], 'term'),
     ...(term === undefined ? {} : { term }),
     ...(copy['defaultGradingMinutesPerWeek'] === undefined

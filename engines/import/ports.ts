@@ -19,6 +19,13 @@ export interface ImportTx {
   delete(path: string): void;
   /** At most `limit` documents directly inside a collection. */
   list<T>(collectionPath: string, limit: number): Promise<{ id: string; data: T }[]>;
+  /** At most `limit` documents of a collection whose `field` equals `equals`; the filter runs in the store, before the limit. */
+  listWhere<T>(
+    collectionPath: string,
+    field: string,
+    equals: string,
+    limit: number,
+  ): Promise<{ id: string; data: T }[]>;
   listMemberships(
     orgId: string,
     pid: string,
@@ -41,18 +48,19 @@ export interface ImportRuntime {
 
 /** Private file storage under the organization's prefix. No client can read it. */
 export interface FileStore {
+  /** Size and content type as stored, or undefined when there is no such object. */
+  stat(ref: string): Promise<{ readonly size: number; readonly contentType: string } | undefined>;
   read(ref: string): Promise<Uint8Array>;
+  /** A V4 signed PUT URL for exactly this object: size and content type are fixed by the URL. */
+  signUpload(
+    ref: string,
+    limits: {
+      readonly maxBytes: number;
+      readonly contentType: string;
+      readonly expiresInSeconds: number;
+    },
+  ): Promise<string>;
   remove(ref: string): Promise<void>;
-}
-
-/** Faculty ID to university email. Matching runs in memory; the IDs are never stored. */
-export interface FacultyDirectory {
-  emailsFor(orgId: string, ids: readonly string[]): Promise<ReadonlyMap<string, string>>;
-  /**
-   * Loads the pairs from a `hosts` file. Memory only: an implementation must never write an ID to
-   * a database, a log or a file, and forgets them after a short time.
-   */
-  register(orgId: string, pairs: readonly { facultyId: string; email: string }[]): Promise<void>;
 }
 
 /** Membership writes, all through the Identity engine (T-46). `closeWorker` removes only the worker role, for one term. */
@@ -85,9 +93,19 @@ export interface IdentityPort {
   ): Promise<Written<GradingChange>>;
 }
 
+/** A legal hold: `category` and `subjectId` are both optional (T-23); a unit hold names the unit as subject. */
+export interface ImportHold {
+  readonly category?: string;
+  readonly subjectId?: string;
+}
+
 export interface ImportDeps {
   readonly runtime: ImportRuntime;
   readonly files: FileStore;
-  readonly directory: FacultyDirectory;
+  /**
+   * The organization's legal holds, read in full (a failure or too many holds throws). Deletion
+   * of staged data and raw files waits while a hold on `imports` applies (T-23, T-54).
+   */
+  readonly holds: (orgId: string, unitId: string) => Promise<readonly ImportHold[]>;
   readonly identity: IdentityPort;
 }

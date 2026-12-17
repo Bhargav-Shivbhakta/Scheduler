@@ -15,7 +15,7 @@ const run = (
   kind: 'schedule' | 'enrollment' | 'roster',
   rows: readonly (readonly string[])[],
   mapping = {},
-) => analyzeBytes(kind, csvOf(rows), mapping, { orgId: 'o1', domains, directory: dir });
+) => analyzeBytes(kind, csvOf(rows), mapping, { orgId: 'o1', domains, facultyEmails: dir.map });
 const parsed = (o: Outcome) => {
   if (o.refused !== null) throw new Error('refused');
   return o;

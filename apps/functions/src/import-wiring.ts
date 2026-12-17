@@ -1,25 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldPath, getFirestore } from 'firebase-admin/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { identityPort } from '@scheduler/engine-import';
-import type {
-  FacultyDirectory,
-  FileStore,
-  ImportDeps,
-  ImportHold,
-  ImportRuntime,
-  JobQuery,
-  JobRef,
-} from '@scheduler/engine-import';
+import type { FileStore, ImportDeps, ImportRuntime, JobQuery } from '@scheduler/engine-import';
 import { FirebaseAuthPort, runInTransaction } from '@scheduler/platform-firebase';
 import type { FirestoreDocTx } from '@scheduler/platform-firebase';
-import { createMemoryDirectory } from './faculty-directory';
+import { fileStore } from './import-files';
+import type { BucketLike } from './import-files';
+import { legalHolds } from './import-holds';
+import type { HoldsSource } from './import-holds';
 import type { DueSource } from './import-jobs';
+import { jobQuery } from './import-queries';
 
-const IMPORTS = /^orgs\/([^/]+)\/units\/([^/]+)\/imports\/([^/]+)$/;
 const newId = (): string => randomUUID().replaceAll('-', '');
 
 function database(): Firestore {
@@ -34,6 +29,8 @@ function importTx(t: FirestoreDocTx) {
     set: (path: string, data: object) => t.set(path, data),
     delete: (path: string) => t.delete(path),
     list: (path: string, limit: number) => t.listPage(path, { limit }),
+    listWhere: (path: string, field: string, equals: string, limit: number) =>
+      t.listPage(path, { where: { field, equals }, limit }),
     listMemberships: (orgId: string, pid: string) => t.listMemberships(orgId, pid),
   } as never;
 }
@@ -63,80 +60,57 @@ export function realImportRuntime(): ImportRuntime {
   };
 }
 
-/** Private files: the upload bucket is closed to every client; only this service reads it. */
-export function realFileStore(): FileStore {
-  const bucket = () => (database(), getStorage().bucket());
-  return {
-    async read(ref) {
-      const [bytes] = await bucket().file(ref).download();
-      return new Uint8Array(bytes);
-    },
-    async remove(ref) {
-      await bucket().file(ref).delete({ ignoreNotFound: true });
-    },
-  };
+/** The dedicated import bucket (never the default one); its name comes from the environment. */
+export function importBucketName(env: NodeJS.ProcessEnv = process.env): string {
+  const name = env['IMPORT_BUCKET'];
+  if (name === undefined || !/^[a-z0-9][a-z0-9._-]{2,221}$/.test(name))
+    throw new Error('IMPORT_BUCKET is not set to a bucket name.');
+  return name;
 }
 
-/** One directory per process, so a faculty file uploaded in one request serves the next. */
-const directory: FacultyDirectory = createMemoryDirectory();
+/** Private files: the import bucket is closed to every client; only this service touches it. */
+export function realFileStore(): FileStore {
+  return fileStore(() => (database(), getStorage().bucket(importBucketName())) as BucketLike);
+}
 
 export function realImportDeps(): ImportDeps {
   return {
     runtime: realImportRuntime(),
     files: realFileStore(),
-    directory,
+    holds: legalHolds(realHoldsSource()),
     identity: identityPort,
   };
 }
 
-/** Collection-group queries on `imports`; each filters on one field (single-field exemption). */
+/** Collection-group queries on `imports`: status plus one date or file field (composite indexes). */
 export function realJobQuery(): JobQuery {
   const db = database();
-  const refs = async (field: string, op: '<' | '!=', value: string | null, limit: number) => {
-    const snap = await db.collectionGroup('imports').where(field, op, value).limit(limit).get();
-    const out: (JobRef & { status: string })[] = [];
-    for (const d of snap.docs) {
-      const m = IMPORTS.exec(d.ref.path);
-      if (m === null) continue;
-      const ref = { orgId: m[1] as string, unitId: m[2] as string, importId: m[3] as string };
-      out.push({ ...ref, status: String(d.data()['status']) });
-    }
-    return out;
-  };
-  const only = (rows: readonly (JobRef & { status: string })[], statuses: readonly string[]) =>
-    rows
-      .filter((r) => statuses.includes(r.status))
-      .map(({ orgId, unitId, importId }) => ({ orgId, unitId, importId }));
-  return {
-    expired: async (nowIso, limit) =>
-      only(await refs('expiresAt', '<', nowIso, limit), ['staging', 'review']),
-    filesLeft: async (limit) =>
-      only(await refs('fileRef', '!=', null, limit), ['committed', 'refused', 'abandoned']),
-    stuck: async (olderThanIso, limit) =>
-      only(await refs('updatedAt', '<', olderThanIso, limit), ['committing']),
-  };
+  return jobQuery({
+    async find(q) {
+      const snap = await db
+        .collectionGroup('imports')
+        .where('status', '==', q.status)
+        .where(q.field, q.op, q.value)
+        .limit(q.limit)
+        .get();
+      return snap.docs.map((d) => d.ref.path);
+    },
+  });
 }
 
-/**
- * The organization's legal holds (T-23, T-46). Nothing in the collection means no holds; a read
- * that fails throws, and the sweep then skips that organization.
- */
-export function realLegalHolds(): (orgId: string) => Promise<readonly ImportHold[]> {
+/** `orgs/{o}/legalHolds` a page at a time. Nothing in the collection means no holds. */
+export function realHoldsSource(): HoldsSource {
   const db = database();
-  return async (orgId) => {
-    const snap = await db.collection(`orgs/${orgId}/legalHolds`).limit(500).get();
-    return snap.docs.map((d) => {
-      const h = d.data();
-      return {
-        ...(typeof h['category'] === 'string' ? { category: h['category'] } : {}),
-        ...(typeof h['subjectId'] === 'string' ? { subjectId: h['subjectId'] } : {}),
-      };
-    });
+  return {
+    async page(orgId, afterId, limit) {
+      const base = db.collection(`orgs/${orgId}/legalHolds`).orderBy(FieldPath.documentId());
+      const snap = await (afterId === null ? base : base.startAfter(afterId)).limit(limit).get();
+      return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+    },
   };
 }
 
 const DUE = /^orgs\/([^/]+)\/units\/([^/]+)\/removalsDue\/[^/]+$/;
-
 /** Parked removals whose term has started: one query on `dueOn` (single-field exemption). */
 export function realDueSource(): DueSource {
   const db = database();

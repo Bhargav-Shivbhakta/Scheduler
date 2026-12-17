@@ -37,6 +37,7 @@ export const offeringPath = (o: string, u: string, id: string): string =>
   `${unitOf(o, u)}/offerings/${id}`;
 export const personPath = (o: string, p: string): string => `orgs/${o}/people/${p}`;
 export const emailIndexPath = (o: string, email: string): string => `orgs/${o}/emailIndex/${email}`;
+export const enrollmentsOf = (o: string, p: string): string => `${personPath(o, p)}/enrollments`;
 export const enrollmentPath = (o: string, p: string, off: string): string =>
   `${personPath(o, p)}/enrollments/${off}`;
 export const busyOf = (o: string, p: string): string => `${personPath(o, p)}/busyBlocks`;

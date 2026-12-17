@@ -1,41 +1,43 @@
-import type { ColumnMap } from './columns';
+import { buildColumns } from './columns';
 import { checkEmail } from './email';
 import { ImportError } from './errors';
-import type { Table } from './table';
+import { findRefusal } from './refuse';
+import type { RefusalCategory } from './refuse';
+import { parseTable } from './table';
 import { cleanId } from './values';
 
-export interface HostPair {
-  readonly facultyId: string;
-  readonly email: string;
-}
-
-export interface HostsAnalysis {
-  readonly pairs: HostPair[];
-  readonly skipped: number;
-}
+export type HostsOutcome =
+  | { readonly refused: RefusalCategory }
+  | {
+      readonly refused: null;
+      /** Faculty ID to university email. Lives for this one request only (T-54 (1)). */
+      readonly emails: ReadonlyMap<string, string>;
+      readonly skipped: number;
+    };
 
 /**
- * Reads a faculty file: ID (as text) and university email per row. A row with no ID, or an email
- * that is not on the organization, is skipped and counted; nothing about it is kept. The pairs go
- * to the directory in memory and nowhere else (R-IMP-010, R-IMP-011).
+ * Reads the faculty file that comes with a schedule: ID (as text, leading zeros kept) and
+ * university email per row. A banned column refuses it like any other file. A row with no ID or
+ * an email outside the organization is skipped and counted. The map is returned to the caller
+ * and is never stored, hashed, cached or logged (R-IMP-010, R-IMP-011).
  */
 // @rule R-IMP-010
-export function analyzeHosts(
-  table: Table,
-  columns: ColumnMap,
-  domains: readonly string[],
-): HostsAnalysis {
+export function readHostsFile(bytes: Uint8Array, domains: readonly string[]): HostsOutcome {
+  const table = parseTable(bytes);
+  const columns = buildColumns('hosts', table.headers, {});
+  const refused = findRefusal('hosts', table.headers, table.rows, columns.byCol);
+  if (refused !== null) return { refused };
   const idCol = columns.byField.get('facultyId');
   const mailCol = columns.byField.get('email');
   if (idCol === undefined || mailCol === undefined)
     throw new ImportError('BAD_FILE', 'The file needs a faculty ID column and an email column.');
-  const pairs = new Map<string, string>();
+  const emails = new Map<string, string>();
   let skipped = 0;
   for (const r of table.rows) {
     const id = cleanId(r.cells[idCol] ?? '');
     const mail = checkEmail(r.cells[mailCol] ?? '', domains);
     if (id === '' || mail.result !== 'ok') skipped++;
-    else pairs.set(id, mail.email);
+    else emails.set(id, mail.email);
   }
-  return { pairs: [...pairs].map(([facultyId, email]) => ({ facultyId, email })), skipped };
+  return { refused: null, emails, skipped };
 }

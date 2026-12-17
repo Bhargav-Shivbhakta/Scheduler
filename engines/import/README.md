@@ -6,7 +6,7 @@ Reads a unit's uploaded schedule, enrollment or worker-roster file (CSV or Excel
 
 ## Public interface
 
-Only `index.ts` is public. Every function takes the caller's `Ctx`, full resource paths, and `ImportDeps` (`runtime`, `files`, `directory`, `identity`), and needs the `unit_admin` role.
+Only `index.ts` is public. Every function takes the caller's `Ctx`, full resource paths, and `ImportDeps` (`runtime`, `files`, `holds`, `identity`), and needs the `unit_admin` role.
 
 - `startImport(ctx, input, deps)` reads the file, refuses it whole on a banned column or value (T-41), otherwise stages the checked rows.
 - `listIssues`, `applyFix` (one-click fixes: `assign_instructor`, `mark_no_events`, `confirm_in_person`, `map_column`, `accept`).
@@ -41,19 +41,15 @@ Import never writes another engine's documents. Identity: `upsertPeopleFromRoste
 
 ## Import kinds
 
-`schedule`, `enrollment`, `roster`, and `hosts` (faculty ID plus university email). A `hosts` file is read in memory, its pairs go to `FacultyDirectory.register` and nowhere else, and the job keeps counts only. IDs are matched in memory, never staged, stored, logged or shown. An instructor with no match is an issue; the admin settles it by choosing a person (`assign_instructor` with `personId`).
+`schedule`, `enrollment` and `roster`. A schedule or enrollment `start` call also takes `hostsFileRef`, the faculty file (faculty ID plus university email). It is read in memory in that request, its IDs are matched to emails, and both files are then deleted with destruction records. No ID is ever staged, stored, hashed, cached, logged or shown. A miss is an `INSTRUCTOR_UNMATCHED` issue that blocks the commit until the admin chooses a person (`assign_instructor` with `personId`). `previewHosts` shows matched hosts by email or name. A `map_column` fix that must re-match sends `hostsFileRef` again.
 
 ## Scheduled jobs and holds
 
-`sweepImports` (abandoned after 7 days, left-over raw files, stuck commits) and `applyDueRemovals` run as scheduled jobs in `apps/functions` with a system context (a unit admin of exactly the unit they work on). Legal holds are read per organization from `orgs/{o}/legalHolds`; none means no holds; if they cannot be read, that organization is skipped. A hold with no category or with category `imports` defers deletion.
+`sweepImports` (abandoned after 7 days, left-over raw files, stuck commits) and `applyDueRemovals` run as scheduled jobs in `apps/functions` with a system context (a unit admin of exactly the unit they work on). Stuck `committing` jobs are resumed as the system; after 3 failed resumes the job is `failed`, its file and staged rows are deleted and `import.commitFailed` is raised. Legal holds come from `deps.holds(orgId, unitId)` (paged; more than 5 000 throws). A hold with no category or with category `imports`, on any subject, defers deletion; holds that cannot be read also defer it.
 
 ## Deployment settings (not in code)
 
-The upload bucket needs object versioning OFF and soft delete set to 0 days, so a deleted file is gone (I9-5). `platform/firebase/storage.rules` denies every client read and write. The sweep queries need the collection-group field overrides in `firestore.indexes.json`.
-
-## Known limits
-
-The faculty directory is process memory with a one-hour life, so a faculty file uploaded to one function instance may not serve a schedule import handled by another; that costs the admin a click on an "unmatched instructor" issue and leaks nothing.
+Uploads go to a dedicated bucket (`IMPORT_BUCKET`) through `imports.uploadUrl`. It needs object versioning OFF, soft delete 0 and a 7-day delete lifecycle rule (`platform/firebase/import-bucket.json`; `pnpm deploy:check-import-bucket --bucket NAME` checks a live bucket, `--dry-run` checks the file in CI). The sweep queries need the composite indexes in `firestore.indexes.json`. The bucket also needs a CORS rule for browser PUTs.
 
 ## Behaviours without a rule ID
 

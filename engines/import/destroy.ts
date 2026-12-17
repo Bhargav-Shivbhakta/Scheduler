@@ -2,7 +2,7 @@ import { jobPath, destructionPath } from './paths';
 import type { ImportDeps } from './ports';
 import type { JobDoc } from './types';
 
-export type DestroyReason = 'refused' | 'committed' | 'abandoned';
+export type DestroyReason = 'refused' | 'committed' | 'abandoned' | 'failed';
 
 /**
  * Deletes the raw file and writes a destruction record with no personal data (I9-5). The file

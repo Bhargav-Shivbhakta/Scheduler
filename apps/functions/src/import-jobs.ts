@@ -1,34 +1,35 @@
-import { applyDueRemovals, sweepImports } from '@scheduler/engine-import';
-import type { ImportDeps, ImportHold, JobQuery, SweepResult } from '@scheduler/engine-import';
+import { applyDueRemovals, sweepImports, systemCtx } from '@scheduler/engine-import';
+import type { ImportDeps, JobQuery, SweepResult } from '@scheduler/engine-import';
 import type { Ctx } from '@scheduler/engine-identity';
 
 /** Sweep every 6 hours; parked removals are checked once a day, early in the morning (UTC). */
 export const IMPORT_SWEEP_SCHEDULE = 'every 6 hours';
+export { systemCtx };
 export const DUE_REMOVALS_SCHEDULE = 'every day 11:00';
 const LIMIT = 200;
 const STUCK_AFTER_MS = 60 * 60 * 1000;
 
-/** The scheduled jobs act as the system: a unit admin of exactly the unit they work on. */
-export const systemCtx = (orgId: string, unitId: string): Ctx => ({
-  orgId,
-  pid: 'system',
-  oa: false,
-  units: { [unitId]: ['unit_admin'] },
-});
+export type JobLog = (message: string, detail: Record<string, string>) => void;
+const defaultLog: JobLog = (message, detail) => console.error(message, detail);
 
-/** Deletes abandoned imports and left-over files, skipping organizations whose holds can't be read. */
-export function runImportSweep(
+/**
+ * Deletes abandoned imports and left-over files, resumes stuck commits, and skips units whose
+ * holds can't be read. A commit given up on is an ops alert: it is logged as an error (T-54 (7)).
+ */
+export async function runImportSweep(
   deps: ImportDeps,
   query: JobQuery,
-  holds: (orgId: string) => Promise<readonly ImportHold[]>,
   now: Date,
+  log: JobLog = defaultLog,
 ): Promise<SweepResult> {
-  return sweepImports(deps, query, {
+  const result = await sweepImports(deps, query, {
     nowIso: now.toISOString(),
-    holds,
     limit: LIMIT,
     stuckAfterIso: new Date(now.getTime() - STUCK_AFTER_MS).toISOString(),
   });
+  if (result.failed > 0) log('ALERT import commit failed', { failed: String(result.failed) });
+  if (result.unreadable > 0) log('import holds unreadable', { jobs: String(result.unreadable) });
+  return result;
 }
 
 export interface DueTerm {
@@ -41,9 +42,6 @@ export interface DueTerm {
 export interface DueSource {
   due(todayIso: string, limit: number): Promise<readonly DueTerm[]>;
 }
-
-export type JobLog = (message: string, detail: Record<string, string>) => void;
-const defaultLog: JobLog = (message, detail) => console.error(message, detail);
 
 const MAX_BATCHES = 20;
 

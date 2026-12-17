@@ -2,7 +2,7 @@ import { must } from './fixtures.fakes';
 import { expect, it } from 'vitest';
 import { applyFix } from './fix';
 import { csvOf, SCHEDULE_HEADER } from './fixtures.fakes';
-import { startRoster, person, start, worldWithDirectory } from './flow.helpers.fakes';
+import { hostsFile, startRoster, person, start, worldWithDirectory } from './flow.helpers.fakes';
 import { listIssues } from './issues';
 import { UNIT_PATH } from './testing.fakes';
 import type { World } from './testing.fakes';
@@ -46,8 +46,10 @@ it('[R-IMP-001] a column the admin names replaces the rows and issues, from the 
     type: 'map_column',
     column: 'J',
     field: 'section',
+    hostsFileRef: hostsFile(w),
   });
   expect(out.open).toBe(1);
+  expect(w.files.files.size).toBe(1);
   const after = await listIssues(w.admin, UNIT_PATH, r.importId, w.deps);
   expect(after.status).toBe('review');
   expect(after.issues.map((i) => i.code)).not.toContain('MISSING_SECTION');
