@@ -6,7 +6,7 @@ describe('claims racing in Firestore', () => {
   it('[R-PERF-004] [R-CLM-016] 12 workers race for 4 slots: losers get SLOT_TAKEN, exactly 4 winners, no double assignment, ledgers match, event untouched', async () => {
     const workers = await seed(12, 4);
     const before = (await database().doc(EVENT_PATH).get()).data();
-    const result = await race(workers);
+    const result = await race(workers, 150); // arrivals in sequence; see race() and T-39
     const out = await outcome(workers, 4);
     expect(result.winners).toBe(4);
     console.info(

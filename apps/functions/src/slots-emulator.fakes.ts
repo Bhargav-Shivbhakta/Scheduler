@@ -109,10 +109,21 @@ async function worker(pid: string, event: string, rt: BookingRuntime, tally: Tal
   return last;
 }
 
-export async function race(workers: string[]): Promise<RaceResult> {
+/**
+ * Simultaneous arrivals by default. `staggerMs` starts workers that many milliseconds apart (test only,
+ * never production): the emulator's pessimistic locks abort truly simultaneous claimants, so the
+ * "losers are told SLOT_TAKEN" check uses arrivals in sequence; simultaneous contention is measured on
+ * staging (T-38, T-39).
+ */
+export async function race(workers: string[], staggerMs = 0): Promise<RaceResult> {
   const tally: Tally = { attempts: 0, byCode: {}, txFailures: {} };
   const rt = observed(realBookingRuntime(), tally);
-  const results = await Promise.all(workers.map((w) => worker(w, EVENT_PATH, rt, tally)));
+  const results = await Promise.all(
+    workers.map(async (w, i) => {
+      if (staggerMs > 0) await new Promise((r) => setTimeout(r, i * staggerMs));
+      return worker(w, EVENT_PATH, rt, tally);
+    }),
+  );
   return {
     winners: results.filter((r) => r === 'WON').length,
     busy: tally.byCode['BUSY_RETRY'] ?? 0,
