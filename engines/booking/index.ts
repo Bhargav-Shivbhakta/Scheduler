@@ -38,3 +38,5 @@ export type {
 } from './admin-reads';
 export { claimAny } from './claim-any';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
+export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
+export type { EligibilityReader } from './eligible';
