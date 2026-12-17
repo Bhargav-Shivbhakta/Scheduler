@@ -6,6 +6,7 @@
     { "path": "./packs/proctoring" },
     { "path": "./engines/identity" },
     { "path": "./engines/calendar" },
+    { "path": "./engines/attendance" },
     { "path": "./engines/booking" },
     { "path": "./engines/hours" },
     { "path": "./engines/import" },

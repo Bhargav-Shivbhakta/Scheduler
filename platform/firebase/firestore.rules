@@ -145,6 +145,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Check-ins: the person checked in and the event's hosts read them; nobody writes them from
+    // a browser. Unit admins read them only through the audited `readEventCheckins` function,
+    // never directly (T-41). A check-in never holds a code, a place or a device.
+    match /orgs/{o}/units/{u}/checkins/{id} {
+      allow read: if inOrg(o) && (
+        resource.data.get('personId', '') == request.auth.token.get('pid', '')
+        || request.auth.token.get('pid', '') in resource.data.get('hostIds', []));
+      allow write: if false;
+    }
+
     // Drop history: the person it is about only; unit admins read it through the audited
     // `readUnitDrops` function (R-SEC-053).
     match /orgs/{o}/units/{u}/drops/{id} {

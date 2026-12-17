@@ -58,6 +58,9 @@ importers:
 
   apps/functions:
     dependencies:
+      '@scheduler/engine-attendance':
+        specifier: workspace:*
+        version: link:../../engines/attendance
       '@scheduler/engine-audit':
         specifier: workspace:*
         version: link:../../engines/audit
@@ -131,6 +134,8 @@ importers:
       workbox-window:
         specifier: 7.4.1
         version: 7.4.1
+
+  engines/attendance: {}
 
   engines/audit: {}
 

@@ -107,7 +107,7 @@ Each engine exposes a small set of functions in its `index.ts` and emits events;
 
 ## Slot lifecycle
 
-Every slot moves through seven states, and only the Booking engine changes a slot's state.
+Every slot moves through seven states, and only the Booking engine changes a slot's state. One move leads back out of `no_show`: `no_show → checked_in`, used only for an approved correction or for a host's confirmation within 24 hours after the event ends (T-42, T-44).
 
 *Diagram: A slot opens 7 days out and ends completed, no-show or cancelled (Slot lifecycle · 7 states)*
 

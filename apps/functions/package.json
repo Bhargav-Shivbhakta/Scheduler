@@ -8,6 +8,7 @@
     "node": "20"
   },
   "dependencies": {
+    "@scheduler/engine-attendance": "workspace:*",
     "@scheduler/engine-audit": "workspace:*",
     "@scheduler/engine-booking": "workspace:*",
     "@scheduler/engine-calendar": "workspace:*",
