@@ -14,6 +14,8 @@ export type { IdentityErrorCode } from './errors';
 export { requireHostOf, requireRole } from './guards';
 export type { EventLike } from './guards';
 export type { AuthPort, DocTx, IdentityDeps, VerifiedToken } from './ports';
+export { membershipChangedEvent } from './membership-event';
+export type { MembershipChangedInput } from './membership-event';
 export { releaseOnRemoval } from './removal';
 export type { RemovalResult } from './removal';
 export { deriveHostsFromSchedule, upsertPeopleFromRoster } from './roster';

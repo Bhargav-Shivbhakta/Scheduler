@@ -52,7 +52,11 @@ describe('appointAdmin', () => {
       personId: 'pw1', // [R-HRS-051]
     });
     expect(out.events[0]).toMatchObject({ type: 'membership.changed' });
-    expect(out.events[0]?.payload).toMatchObject({ roles: ['unit_admin'], active: true });
+    expect(out.events[0]?.payload).toMatchObject({
+      roles: ['unit_admin'],
+      previousRoles: [],
+      active: true,
+    });
     expect(out.audit[0]).toMatchObject({ action: 'admin.appoint' });
   });
   it('[R-ACC-003] keeps existing roles and is idempotent', async () => {

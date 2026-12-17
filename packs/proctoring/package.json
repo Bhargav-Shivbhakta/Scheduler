@@ -5,6 +5,7 @@
   "type": "module",
   "main": "index.ts",
   "dependencies": {
+    "@scheduler/engine-notifications": "workspace:*",
     "@scheduler/engine-reporting": "workspace:*"
   }
 }

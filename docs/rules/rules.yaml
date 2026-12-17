@@ -941,7 +941,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 3)", "digest per eligible worker"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-CLM-002
   rule: "A claim is rejected with NOT_ELIGIBLE unless the person is an active member of the unit on the roster."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1134,7 +1134,7 @@
   design: ["Unfilled alerts job", "policy.alertHours [72,48,24]"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-002
   rule: "An unfilled-slot alert repeats at 48 hours before the exam."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1142,7 +1142,7 @@
   design: ["Unfilled alerts job", "policy.alertHours"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-003
   rule: "An unfilled-slot alert repeats at 24 hours before the exam and also notifies the professor (email) and the admin (email plus dashboard)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1158,7 +1158,7 @@
   design: ["slot.unfilled"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ALR-005
   rule: "Each threshold sends exactly one alert per recipient even if the job runs repeatedly (alertsSent[] marker and deterministic outbox ID)."
   source: "system-design-pack.md#scheduled-jobs"
@@ -1166,7 +1166,7 @@
   design: ["alertsSent[]", "outbox id {eventId}_{threshold}_{recipient}"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-006
   rule: "The unfilled-alerts job runs every 15 minutes."
   source: "system-design-pack.md#scheduled-jobs"
@@ -1174,7 +1174,7 @@
   design: ["Unfilled alerts job"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-ALR-007
   rule: "Alerts go only to eligible ISAs (after caps, conflicts and survey gate are considered), not to every roster member."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1182,7 +1182,7 @@
   design: ["Rules.checkEligibility used by digest"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-ALR-008
   rule: "Alert messages come only from the platform; ISAs never email each other and no ISA contact details appear in any message."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1190,7 +1190,7 @@
   design: ["system-design-pack.md#threat-model (Notification leak)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-ALR-009
   rule: "Alert text includes course, kind, day, time, room and number of proctors still needed."
   source: "plan-and-spec.md#claiming-alerts-and-drops"
@@ -1198,7 +1198,7 @@
   design: ["notification templates"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-ALR-010
   rule: "Every alert links directly to the one claim action."
   source: "plan-and-spec.md#notifications"
@@ -1661,7 +1661,7 @@
   design: ["deterministic outbox ID"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-HRS-015
   rule: "The admin sees a for-information list of ISAs whose allocated plus claimed hours exceed 20, and nobody is blocked by it."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -2345,7 +2345,7 @@
   design: ["Notifications.enqueue (channel)"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-002
   rule: "Every notification links directly to the single action it asks for."
   source: "plan-and-spec.md#notifications"
@@ -2361,7 +2361,7 @@
   design: ["notification matrix"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-004
   rule: "At 24 hours unfilled, the professor gets an email and the admin gets an email plus a dashboard entry."
   source: "plan-and-spec.md#notifications"
@@ -2409,7 +2409,7 @@
   design: ["Notifications.updatePrefs", "Outbox sender"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-010
   rule: "Urgent staffing alerts and survey reminders cannot be muted."
   source: "plan-and-spec.md#notifications"
@@ -2433,7 +2433,7 @@
   design: ["Notifications.calendarFeed", "calendar-feed refresh message"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-NOT-013
   rule: "Only a hash of the calendar token is stored, and rotating the token invalidates the old URL."
   source: "system-design-pack.md#api-contracts"
@@ -2441,7 +2441,7 @@
   design: ["calendarTokenHash", "calendar.rotateToken"]
   verify_by: [unit, integration, rules-test]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-014
   rule: "There is no in-app inbox or chat in release 1."
   source: "plan-and-spec.md#notifications"
@@ -2457,7 +2457,7 @@
   design: ["Notifications.enqueue(tx)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-016
   rule: "The outbox sender runs every minute, leases up to 500 messages, sends with an idempotency key, retries with back-off and never sends a message twice."
   source: "system-design-pack.md#scheduled-jobs"
@@ -2465,7 +2465,7 @@
   design: ["Outbox sender job", "leaseUntil"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-017
   rule: "Templates receive only the recipient's own data and contain no student names or other people's details."
   source: "system-design-pack.md#threat-model"
@@ -2473,7 +2473,7 @@
   design: ["Notification leak control"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-NOT-018
   rule: "A failed message is retried and recorded (message.failed) and failed notifications raise a monitoring alert."
   source: "system-design-pack.md#scheduled-jobs"
@@ -3907,6 +3907,230 @@
   verify_by: [manual]
   severity: minor
   status: specified
+- id: R-NOT-020
+  rule: "Every template has a content class; push text, email subjects and previews about personal records carry no content, and notices to hosts or coordinators never name a worker or show hours."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-NOT-021
+  rule: "A message is sent only if its recipient is still an active member of the organization at send time."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-022
+  rule: "Quiet hours for alerts that people race to claim are set per organization and apply to everyone equally; no person can opt out of them. Both push and email of such an alert are held until quiet hours end, unless the event starts within 24 hours (the urgent exception, the same on both channels). Other email is never held."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-NOT-023
+  rule: "Required notices (admin changes, over-20 decisions, allocation changes, removals, check-in notices) cannot be switched off by the recipient."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-NOT-024
+  rule: "A calendar feed holds only the person's own assignments, uses a random revocable token stored as a hash, stops when the person is removed, and is served with Cache-Control no-store. The app's own log line hides the token; the platform request log keeps the raw path until the go-live rewrite."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-NOT-025
+  rule: "Device push tokens are written and read only by functions: no client can read, list, write or delete them."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["platform/firebase/firestore.rules"]
+  verify_by: [rules-test]
+  severity: critical
+  status: implemented
+- id: R-NOT-026
+  rule: "Recipients of an alert that people race to claim are put in a cryptographically random order for every fan-out, so no worker is always first."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-027
+  rule: "A failing job, message, event, organization or device never stops the others: each is caught on its own, a job is parked after 3 failures with an ops alert, and the sender runs independently of the fan-out."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-028
+  rule: "Finished outbox messages (and any address saved on them) are deleted 30 days after their last change, in pages, safe to repeat."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "platform/firebase"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-029
+  rule: "A required notice that cannot be built is dead-lettered (type and reason code only, no payload, closed to clients) with an ops alert; it is never silently dropped."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "platform/firebase/firestore.rules"]
+  verify_by: [unit, rules-test]
+  severity: major
+  status: implemented
+- id: R-NOT-030
+  rule: "A re-offer fan-out waits while its event is being changed and never finishes with zero recipients because of it."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-031
+  rule: "A cancelled event tells its assignees only; it never re-offers the freed slots or tells hosts that a slot reopened."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-032
+  rule: "The payload fields of domain events that more than one engine depends on are listed once in the Audit event catalog; the emitting engine's tests prove its real events carry exactly those fields and the consuming engine's tests build their input from the list."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/audit", "engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-033
+  rule: "No engine imports the Notifications engine, by path or by package name; Notifications only consumes the events other engines emit."
+  source: "docs/decisions/README.md#technical-decisions"
+  decision: T-51
+  design: ["eslint.config.mjs"]
+  verify_by: [lint]
+  severity: major
+  status: implemented
+- id: R-NOT-034
+  rule: "Notice sentences that Legal worded (missing check-in, removal) are rendered word for word; the engine words them generically and a use-case pack supplies its own words, so engines never contain use-case vocabulary."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-51
+  design: ["engines/notifications", "packs/proctoring"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-035
+  rule: "A change notice goes only to the event's hosts and registered workers, a room-only change included; nobody else is told."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-58
+  design: ["engines/notifications", "engines/booking"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-NOT-036
+  rule: "A re-offer is sent only for slots a change created or freed, only to eligible workers, and only after the change has completed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-58
+  design: ["engines/notifications", "engines/calendar"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-037
+  rule: "Identity writes every membership.changed event through one builder that requires the roles before and after the change (previousRoles); the Audit catalog lists previousRoles as required, so a worker role lost (worker in previousRoles and not in roles) can always be decided and a raw emit without it does not compile."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/identity", "engines/audit"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-038
+  rule: "A competitive fan-out is released all at once: when its last page is queued the job gets one releasedAt (that moment plus 30 s), and the sender holds every gated message of the fan-out, the last page included, until then, so the first page has no head start."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-039
+  rule: "A roster removal saves the list of slots it plans to free in its first transaction and marks each slot in the transaction that frees it, so person.shiftsReleased reports every slot actually freed even when a run failed part-way and was retried, and never one that could not be freed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/booking"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-040
+  rule: "A slot whose over-20 hold ended is re-offered (slot.holdEnded) to eligible workers only, with the crypto shuffle and the shared release time; hosts are never sent a slot-reopened or any other notice, so they cannot learn that a request ended. slot.reopened stays the event-level re-offer of a completed change."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "engines/audit"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-041
+  rule: "The removal notice takes its term from the earliest shift released; when no shift was released it uses the term of the closed membership event, and says \"the current term\" only when the event has none."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/booking", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-042
+  rule: "Legal holds are read with Audit's cleanHold parser and the fields category, subjectId and unitId, in pages of 200 up to 5000 (one more throws); a hold that is not understood or a read that fails skips that organization's outbox cleanup, raises one ops alert that names no person, and deletes nothing."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "engines/audit", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-043
+  rule: "The overdue correction-request notice reads exactly as Legal worded it: it says the request was not decided by its due date, the record is unchanged, nothing is decided automatically, the organization's administrators have been told, and where to turn."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["packs/proctoring", "engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-044
+  rule: "A released shift sent to a former member carries the line Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.; the line is left out where the same removal's notice already lists the shift, and the push title and email subject stay fixed."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["packs/proctoring", "engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-045
+  rule: "A person.shiftsReleased event whose list of shifts cannot be read is dead-lettered with an ops alert at consumption, and the removal notice's fact lookup fails closed at send time; an unreadable list is never shown as None."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-046
+  rule: "A worker who left the roster during a correction request still receives the outcome and the overdue notice by email at the address saved when the notice was queued; with no saved address nothing is sent."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-62
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-ALR-011
+  rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."
+  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
+  decision: T-43
+  design: ["engines/notifications"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
 - id: R-PERF-001
   rule: "95% of claim requests are confirmed in under 1 second."
   source: "plan-and-spec.md#tech-architecture"

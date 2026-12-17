@@ -82,6 +82,12 @@ function patched(e: EventDoc, p: EventPatch, policy: UnitPolicy, now: Date): Eve
   };
 }
 
+/** The slots that are open right now, read before the change touches any of them. */
+async function openSlotIds(deps: CalendarDeps, path: string): Promise<string[]> {
+  const rows = await deps.tx.list<{ state?: unknown }>(`${path}/slots`);
+  return rows.filter((r) => r.data.state === 'open').map((r) => r.id);
+}
+
 /**
  * Flow 8, step 1: one transaction updates the event and its slot copies, sets the status to
  * `changing`, bumps the version and writes the audit entry and `event.changed` (or
@@ -110,7 +116,8 @@ export async function startChange(
     updatedAt: now.toISOString(),
     updatedBy: by.actorId,
   };
-  deps.tx.set(path, next);
+  const openBefore = await openSlotIds(deps, path);
+  deps.tx.set(path, { ...next, openBefore });
   await deps.slots.copyEventToSlots(deps.tx, path, slotIdsFor(next.requiredSlots), {
     startsAt: next.startsAt,
     endsAt: next.endsAt,

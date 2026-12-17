@@ -180,3 +180,6 @@ export const bookingConsumer = onDocumentCreated(
 export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
+
+// Notifications (T2-010): preferences, calendar feed, event consumer and the scheduled jobs.
+export * from './notifications-functions';

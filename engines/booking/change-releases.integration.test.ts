@@ -1,3 +1,4 @@
+import { matchesCatalog } from '../audit';
 import { describe, expect, it } from 'vitest';
 import { adminUpdateEvent } from '../calendar';
 import type { CalendarDeps } from '../calendar';
@@ -84,6 +85,7 @@ describe('applyEventChange: releases (1/3)', () => {
     expect(trailDocs(w.store).events.map((e) => e['type'])).toContain('slot.unassigned');
     const ev = trailDocs(w.store).events.find((e) => e['type'] === 'slot.unassigned');
     expect(ev?.['payload']).toMatchObject({ reason: 'time_conflict' });
+    expect(matchesCatalog('slot.unassigned', ev?.['payload'])).toBe(true);
   });
 });
 

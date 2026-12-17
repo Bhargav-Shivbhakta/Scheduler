@@ -19,6 +19,9 @@ const FIELDS: ReadonlySet<string> = new Set([
   'path',
   'holdUntil',
   'reason',
+  'orgPath',
+  'termId',
+  'startsAt',
 ]);
 export const allowBookingField = (path: string): boolean => FIELDS.has(path);
 
