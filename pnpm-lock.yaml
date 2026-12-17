@@ -85,6 +85,9 @@ importers:
       '@scheduler/engine-reporting':
         specifier: workspace:*
         version: link:../../engines/reporting
+      '@scheduler/engine-rules':
+        specifier: workspace:*
+        version: link:../../engines/rules
       '@scheduler/pack-proctoring':
         specifier: workspace:*
         version: link:../../packs/proctoring

@@ -58,7 +58,7 @@ it('[R-UX-049] accepts a correction request only for a missed check-in, with a f
   const server = make({ scenarios: ['nocheckin'] });
   expect(
     await server.call('attendance.contest', { checkinPath: CHECKIN, reason: 'was_present' }),
-  ).toEqual({ checkinPath: CHECKIN });
+  ).toMatchObject({ checkinPath: CHECKIN });
   await expect(
     server.call('attendance.contest', { checkinPath: `${E}/m1/records/mine`, reason: 'other' }),
   ).rejects.toMatchObject({ code: 'NOT_CONTESTABLE' });

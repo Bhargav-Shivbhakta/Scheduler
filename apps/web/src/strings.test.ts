@@ -30,6 +30,12 @@ it('never uses "submit" or "OK" as a button label', () => {
 
 /** The only placeholders a string may hold; each is filled by `fmt` or by the screen. */
 const KNOWN_PLACEHOLDERS = new Set([
+  'seconds',
+  'nowRoom',
+  'now',
+  'wasRoom',
+  'was',
+  'file',
   'title',
   'when',
   'n',

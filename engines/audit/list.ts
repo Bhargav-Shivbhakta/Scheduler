@@ -4,6 +4,7 @@ import type { Disclosure } from './disclosure';
 import type { AuditError } from './errors';
 import { invalidInput, permissionDenied } from './errors';
 import { requireId, requireInstant } from './paths';
+import { ownerOnly } from './confirmation';
 import { AUDIT_CATEGORY } from './retention';
 import { copyOwn } from './sanitize';
 import type { AuditPage, AuditQuery, AuditRecord, ListDeps } from './ports';
@@ -131,7 +132,9 @@ function checkPage(page: AuditPage, query: AuditQuery): AuditPage {
     throw permissionDenied();
   if (!items.every((i) => matchesFilter(i, query)))
     throw invalidInput('The audit reader returned entries outside the filter.');
-  const sorted = [...items].sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+  const sorted = items
+    .map(ownerOnly)
+    .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
   return page.nextCursor === undefined
     ? { items: sorted }
     : { items: sorted, nextCursor: page.nextCursor };

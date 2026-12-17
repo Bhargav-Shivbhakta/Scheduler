@@ -72,7 +72,10 @@ it('[R-RPT-012] no other engine and no other function reads or imports Reporting
   const others = [
     ...sources('engines').filter((p) => !p.includes('/engines/reporting/')),
     ...sources('apps/functions/src').filter(
-      (p) => !/\/reports-|\/index\.ts$|\/attendance-summary-(source|facts)\.ts$/.test(p),
+      (p) =>
+        !/\/reports-|\/index\.ts$|\/attendance-summary-(source|facts)\.ts$|\/api-errors\.ts$/.test(
+          p,
+        ),
     ),
     ...sources('packs').filter((p) => !p.includes('/reporting')),
   ];

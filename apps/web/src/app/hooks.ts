@@ -9,7 +9,7 @@ export interface Loaded<T> {
 }
 
 /** Loads data once on mount and again on `reload`. Failures become ApiError. */
-export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
+export function useLoad<T>(load: () => Promise<T>, key?: string): Loaded<T> {
   const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean }>({
     loading: true,
   });
@@ -22,7 +22,8 @@ export function useLoad<T>(load: () => Promise<T>): Loaded<T> {
       .then((data) => setState({ data, loading: false }))
       .catch((e: unknown) => setState({ error: toApiError(e), loading: false }));
   }, []);
-  useEffect(run, [run]);
+  // A new key (for example another week) loads again; the first run is the mount.
+  useEffect(run, [run, key]);
   return { data: state.data, error: state.error, loading: state.loading, reload: run };
 }
 

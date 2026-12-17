@@ -88,6 +88,21 @@ async function openSlotIds(deps: CalendarDeps, path: string): Promise<string[]> 
   return rows.filter((r) => r.data.state === 'open').map((r) => r.id);
 }
 
+/** Server-only: what the change notice shows (old and new time and rooms), no person (R-API-007). */
+function lastChangeOf(before: EventDoc, after: EventDoc, now: Date) {
+  const times = (e: EventDoc) => ({
+    startsAt: e.startsAt,
+    endsAt: e.endsAt,
+    locationIds: e.locationIds,
+  });
+  return {
+    version: after.version,
+    changedAt: now.toISOString(),
+    before: times(before),
+    after: times(after),
+  };
+}
+
 /**
  * Flow 8, step 1: one transaction updates the event and its slot copies, sets the status to
  * `changing`, bumps the version and writes the audit entry and `event.changed` (or
@@ -118,6 +133,7 @@ export async function startChange(
   };
   const openBefore = await openSlotIds(deps, path);
   deps.tx.set(path, { ...next, openBefore });
+  deps.tx.set(`${path}/private/lastChange`, lastChangeOf(event, next, now));
   await deps.slots.copyEventToSlots(deps.tx, path, slotIdsFor(next.requiredSlots), {
     startsAt: next.startsAt,
     endsAt: next.endsAt,

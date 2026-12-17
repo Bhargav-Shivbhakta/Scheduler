@@ -1,29 +1,17 @@
 import './global-options';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import type { BlockingFunction } from 'firebase-functions/v1';
-import type { FunctionsErrorCode } from 'firebase-functions/v2/https';
+import { guardWith } from './guard-with';
 import { beforeUserSignedIn } from 'firebase-functions/v2/identity';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import {
-  bookingCallableCode,
-  consumeDomainEvent,
-  slotsClaim,
-  slotsClaimAny,
-  eventAssignments,
-  eventHostSlots,
-  unitDrops,
-  slotsDrop,
-  slotsHold,
-} from './booking-handlers';
+import { bookingCallableCode, consumeDomainEvent } from './booking-handlers';
 import { overcapCallables } from './overcap-callables';
 import { SWEEP_SCHEDULE, sweepStuckChanges } from './booking-sweeper';
 import { realBookingRuntime, realCalendarRuntime } from './booking-wiring';
 import { realSweepSource } from './sweep-source';
 import {
   LOCK_JOB_SCHEDULE,
-  busyAdd,
-  busyRemove,
   calendarCallableCode,
   eventsCancel,
   eventsCreate,
@@ -41,6 +29,8 @@ import {
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
 export { beforeEmail, trial, trialAdmin, trialDaily } from './trial-functions';
+export { busy, hours, notices } from './api-functions';
+export { slots } from './slots-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
 import { rawSignInOf, toSignInEvent } from './sign-in-event';
@@ -100,24 +90,6 @@ export const beforeSignIn: BlockingFunction = beforeUserSignedIn(
   },
 );
 
-/** Calendar and Booking callables report their own typed errors (appCode, and reason for Booking). */
-async function guardWith<T>(
-  map: (e: unknown) => {
-    code: FunctionsErrorCode;
-    message: string;
-    appCode?: string;
-    reason?: string;
-    details?: Record<string, number | string>;
-  },
-  work: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await work();
-  } catch (error) {
-    const { code, message, appCode, reason, details } = map(error);
-    throw new HttpsError(code, message, { appCode, reason, ...(details ? { details } : {}) });
-  }
-}
 const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
 const booking = <T>(work: () => Promise<T>) => guardWith(bookingCallableCode, work);
 const bookingRuntimes = () => ({ identity: realRuntime(), booking: realBookingRuntime() });
@@ -131,39 +103,6 @@ export const events = {
   ),
   cancel: onCall(options, (req) =>
     calendar(() => eventsCancel(req.auth?.rawToken, req.data, realCalendarRuntime())),
-  ),
-};
-
-export const busy = {
-  add: onCall(options, (req) =>
-    calendar(() => busyAdd(req.auth?.rawToken, req.data, realCalendarRuntime())),
-  ),
-  remove: onCall(options, (req) =>
-    calendar(() => busyRemove(req.auth?.rawToken, req.data, realCalendarRuntime())),
-  ),
-};
-
-export const slots = {
-  claim: onCall(options, (req) =>
-    booking(() => slotsClaim(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  claimAny: onCall(options, (req) =>
-    booking(() => slotsClaimAny(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  assignments: onCall(options, (req) =>
-    booking(() => eventAssignments(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  hostSlots: onCall(options, (req) =>
-    booking(() => eventHostSlots(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  drops: onCall(options, (req) =>
-    booking(() => unitDrops(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  drop: onCall(options, (req) =>
-    booking(() => slotsDrop(req.auth?.rawToken, req.data, bookingRuntimes())),
-  ),
-  hold: onCall(options, (req) =>
-    booking(() => slotsHold(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
 };
 

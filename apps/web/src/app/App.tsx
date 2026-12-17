@@ -12,6 +12,7 @@ import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/L
 import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
 import { Screen } from './routes';
+import { rememberReturn, takeReturn } from './return-to';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
 
@@ -56,6 +57,18 @@ function useApi(transport: Transport, now: () => number, end: (n: EndNotice) => 
   }, [transport]);
 }
 
+/** A signed-out visit to an inner page (a notice link) is remembered in memory and used once. */
+function useReturnTo(signedIn: boolean): void {
+  useEffect(() => {
+    if (!signedIn) {
+      rememberReturn(window.location.hash);
+      return;
+    }
+    const back = takeReturn();
+    if (back !== undefined && window.location.hash !== back) window.location.hash = back;
+  }, [signedIn]);
+}
+
 function PublicLegal({ path }: { readonly path: LegalPath }) {
   return (
     <>
@@ -96,6 +109,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
   useEffect(() => {
     document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
   }, [session, mode]);
+  useReturnTo(session !== null);
   if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
   if (session === null) {
     return (

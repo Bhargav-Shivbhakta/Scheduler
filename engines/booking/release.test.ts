@@ -143,3 +143,18 @@ describe('releaseSlot (3/3)', () => {
     expect(await codeOf(releaseSlot(w1, slotPath(1), w.runtime))).toBe('RECORD_INVALID');
   });
 });
+
+describe('releaseSlot reports whether the drop was late', () => {
+  it('[R-API-013] says late: false for an early drop, late: true inside the late window, false for a non-assignee', async () => {
+    const early = await claimed();
+    expect(await releaseSlot(w1, slotPath(1), early.runtime)).toMatchObject({ late: false });
+    const late = await claimed();
+    late.clock = START - 2 * 3_600_000;
+    expect(await releaseSlot(w1, slotPath(1), late.runtime)).toMatchObject({ late: true });
+    const other = await claimed();
+    expect(await releaseSlot(w2, slotPath(1), other.runtime)).toMatchObject({
+      existing: true,
+      late: false,
+    });
+  });
+});

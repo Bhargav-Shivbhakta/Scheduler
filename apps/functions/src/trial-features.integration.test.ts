@@ -1,7 +1,8 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { MemoryRuntime } from './memory-runtime.fakes';
 import { T, codeOf, trialRuntime } from './trial-handlers.fakes';
-import { slotsClaim, slotsClaimAny } from './booking-handlers';
+import { slotsClaim } from './booking-handlers';
+import { slotsClaim as slotsClaimWeb } from './api-claim';
 import {
   overCapConfirm,
   overCapDecide,
@@ -55,7 +56,7 @@ it('[R-PRV-032] a claim in a trial org is refused while surveys, the Score or ov
     rt.put(T, { ...org, [flag]: true });
     expect(await claim()).toBe(NO);
     expect(
-      await codeOf(slotsClaimAny('tIsa', { eventPath: `${T}/units/u1/events/e1` }, stub())),
+      await codeOf(slotsClaimWeb('tIsa', { eventPath: `${T}/units/u1/events/e1` }, stub())),
     ).toBe(NO);
   }
   rt.put(T, org);

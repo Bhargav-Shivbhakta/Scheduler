@@ -55,6 +55,7 @@ export const SCREENS: readonly ScreenCase[] = [
     },
   },
   { name: 'my slots', hash: '/slots' },
+  { name: 'download my records', hash: '/records' },
   {
     name: 'late drop confirmation',
     hash: '/slots',

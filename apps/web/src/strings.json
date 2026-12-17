@@ -154,10 +154,11 @@
     "needDate": "Choose a date.",
     "needTimes": "Enter a start and an end time.",
     "weekly": "Every {day}, {start} to {end}",
-    "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
   },
   "checkin": {
     "title": "Check-in",
+    "notDone": "You are not checked in yet. Check the code and try again.",
     "intro": "Your professor shows you your own 6-digit code in person. Enter it here. If the code doesn't work, or you can't use your phone, ask your professor to mark you present. There is no timer for that.",
     "empty": "Check-in opens 30 minutes before your exam. Your professor gives you your code in person.",
     "field": "Your 6-digit code",
@@ -182,6 +183,8 @@
     "label": "This week's credit, not a timesheet",
     "note": "This is scheduled credit the platform can see. It is not a timesheet and does not include other campus jobs. Record every hour you actually work in your employer's timekeeping system, so all of it is paid.",
     "weekOf": "Week of {date}",
+    "chooseWeek": "Choose a week",
+    "weeks": ["Last week", "This week", "Next week", "The week after"],
     "grading": "Grading allocated",
     "proctoring": "Proctoring claimed",
     "total": "Total",
@@ -267,7 +270,8 @@
     "theme": "Appearance",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "group": "About and privacy"
+    "group": "About and privacy",
+    "records": "Download my records"
   },
   "errors": {
     "NOT_AUTHORIZED": "You can't do that here. If you think this is a mistake, contact your department coordinator.",
@@ -292,6 +296,7 @@
     "HOLD_NOT_ALLOWED": "You can't hold this spot.",
     "CODE_INVALID": "That code is wrong or has expired. Ask your professor to show your code again, or to mark you present.",
     "RATE_LIMITED": "Too many tries. Wait a few seconds and try again.",
+    "EXPORT_TOO_LARGE": "That is too much to download at once.",
     "BUSY_RETRY": "Very high demand on this exam. Tap the button to try again.",
     "SESSION_EXPIRED": "Your session ended. Sign in again.",
     "BOOKING_RECORD_MISSING": "Your account is not set up for this term yet. Contact your department coordinator.",
@@ -452,5 +457,22 @@
       "body": "You're invited to test {product}, an app for scheduling exam proctoring, in a small trial at SDSU. Taking part is your choice. Before you start, you'll see a short notice that says what is stored and when it is deleted. Sign in with your @sdsu.edu email: {link}. If you don't want to take part, ignore this email. Your name and email will be deleted in 14 days."
     },
     "ownerEmpty": "No testers yet. Invite one."
+  },
+  "notice": {
+    "title": "This exam has changed",
+    "body": "{course} {exam}. Was: {was}, {wasRoom}. Now: {now}, {nowRoom}.",
+    "released": "Your spot was released because of this change. It does not count as a late drop.",
+    "refused": "You can't view this notice.",
+    "back": "Back to my shifts"
+  },
+  "records": {
+    "title": "Download my records",
+    "intro": "Get a file of your own records: your shifts, the hours credited to you, your check-ins (including any you contested or that were corrected), your over-20-hour requests, your \"not enrolled\" confirmations, and the courses our records show you as enrolled in. It lists only your own courses, never a class list. The link works for 15 minutes, and the file is deleted after 24 hours. You can do this once every 10 minutes.",
+    "button": "Download my records",
+    "working": "Preparing your file",
+    "ready": "Your file is ready.",
+    "link": "Download {file}",
+    "wait": "You can download your records again in {seconds} seconds.",
+    "tooLarge": "Your records are too large to download here. Contact {privacyContact} and we will send them."
   }
 }

@@ -1,6 +1,7 @@
 import type { Ctx } from '../../identity';
 import { tryEachSlot } from '../claim-any';
 import { eligibilityInput, requireEligible } from '../eligibility';
+import { requireEnrolConfirmation } from '../enrol-confirm';
 import { invalidInput } from '../errors';
 import { checkCtx, requireUnitRole } from '../guard';
 import { holdsSlot } from '../held';
@@ -143,6 +144,7 @@ export async function requestOnce(
   requireNotHost(env, ctx.pid);
   const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const verdict = requireEligible(eligibilityInput(env, person, { now, surveyGate: true }));
+  await requireEnrolConfirmation(scope.tx, env, ctx.pid); // P-42, after the enrolled block
   if (!verdict.needsOverCapRequest)
     throw invalidInput('This slot can be claimed without a request.');
   const plan = await planRequest(scope, env, person, now);

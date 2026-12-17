@@ -128,7 +128,7 @@ function withScenarios(state: MockState, scenarios: readonly string[], now: numb
     state.mine[0] = {
       ...base,
       location: place('GMCS 405'),
-      change: { what: 'both', noticeUrl: 'https://scheduler.example.invalid/notices/n1' },
+      change: { what: 'both', noticeUrl: `#/notices/u1/${base.eventPath.split('/').pop()}` },
     };
   }
   // Check-in opens 30 minutes before the start, so at 33 minutes it is 3 minutes away (P-56).
