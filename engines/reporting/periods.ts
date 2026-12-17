@@ -111,3 +111,17 @@ export function approverDeadlineAt(
   const next = addDays(part.endDate, 1).slice(0, 7);
   return zonedToUtc(`${next}-${day}`, 1440, policy.timeZone);
 }
+
+/**
+ * Fails closed when a month-end part would be ready after the approver's deadline (R-RPT-017).
+ * Validated settings cannot do this; the check stands in case a stored setting is not validated.
+ */
+// @rule R-RPT-017
+export function requireReadyBeforeApprover(
+  part: PeriodPart,
+  policy: PeriodPolicy & ReportingPolicy,
+): void {
+  const deadline = approverDeadlineAt(part, policy);
+  if (deadline !== null && partReadyAt(part) >= deadline)
+    throw invalidInput('The summary would be ready after the approver deadline.');
+}

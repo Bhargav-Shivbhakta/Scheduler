@@ -67,9 +67,11 @@ function seedPeople(w: World): void {
     version: 1,
     entries: [{ slotPath: `${UNIT_PATH}/events/e1/slots/s1`, unitId: 'u1', minutes }],
   });
-  const request = (personId: string, state: string, minutes: number) => ({
+  const request = (personId: string, state: string, minutes: number, unit = 'u1') => ({
     personId,
-    slotPath: `${UNIT_PATH}/events/e1/slots/s1`,
+    unitId: unit,
+    eventId: 'e1',
+    slotPath: `orgs/${ORG}/units/${unit}/events/e1/slots/s1`,
     weekKey: WEEK,
     requestedMinutes: minutes,
     reasonCode: 'other',
@@ -81,7 +83,7 @@ function seedPeople(w: World): void {
   s.seed(`${UNIT_PATH}/overcapRequests/r1`, request('w2', 'pending', 150));
   s.seed(`${UNIT_PATH}/overcapRequests/r2`, request('w1', 'approved', 150));
   s.seed(`${UNIT_PATH}/overcapRequests/r3`, request('w2', 'declined', 150));
-  s.seed(`${OTHER_UNIT_PATH}/overcapRequests/r9`, request('w1', 'pending', 90));
+  s.seed(`${OTHER_UNIT_PATH}/overcapRequests/r9`, request('w1', 'pending', 90, 'u2'));
   s.seed(`orgs/${ORG}/people/w1/ledgers/${WEEK}`, ledger(400));
   s.seed(`orgs/${ORG}/people/w2/ledgers/${WEEK}`, ledger(100));
 }

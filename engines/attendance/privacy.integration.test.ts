@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ATTENDANCE_FILES } from './privacy-files.fakes';
 
 const ROOT = join(__dirname, '..', '..');
 function walk(dir: string, out: string[] = []): string[] {
@@ -12,19 +13,6 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-/**
- * The only files in the functions app that may read attendance records, by exact name. A new
- * file is NOT exempt because its name starts with `attendance-`: add it here with a reason (T-60).
- */
-const ATTENDANCE_FILES = [
-  'attendance-functions.ts',
-  'attendance-handlers.ts',
-  'attendance-keys.ts',
-  'attendance-source.ts',
-  // Reporting's adapter: Attendance's own audited and own-record reads only (no direct documents)
-  'attendance-summary-facts.ts',
-  'attendance-summary-source.ts',
-];
 const sources = (dir: string) =>
   walk(join(ROOT, dir)).filter((p) => !/\.test\.tsx?$|\.fakes\.ts$/.test(p));
 

@@ -4,6 +4,7 @@ import {
   deleteExpiredExports,
   forecast,
   hoursExport,
+  localOverCapSource,
   isReportingError,
   mySummary,
   noteSummaryUpdated,
@@ -125,7 +126,9 @@ export async function reportsNoExams(rawToken: unknown, data: unknown, rt: Repor
 export async function reportsOverCap(rawToken: unknown, data: unknown, rt: ReportRuntimes) {
   const ctx = await session(rawToken, rt);
   return unwrapRead(
-    await rt.report.transact((s) => overCapList(ctx, data, s, { notice: rt.copy.notice })),
+    await rt.report.transact((s) =>
+      overCapList(ctx, data, s, { notice: rt.copy.notice, source: localOverCapSource }),
+    ),
   );
 }
 
@@ -148,12 +151,14 @@ export async function reportsHours(rawToken: unknown, data: unknown, rt: ReportR
   return publishExport(file, rt.store, () => new Date());
 }
 
+const readyRuntime = (rt: ReportRuntime): ReadyRuntime => ({
+  transact: (fn) => rt.transact(fn),
+  snapshot: (fn) => rt.snapshot(fn),
+});
+
 /** The scheduled job that tells coordinators a summary is ready (R-RPT-006). */
 export function runSummaryReady(source: ReadySource, rt: ReportRuntime, now: () => Date) {
-  const runtime: ReadyRuntime = {
-    transact: (fn) => rt.transact(fn),
-    snapshot: (fn) => rt.snapshot(fn),
-  };
+  const runtime = readyRuntime(rt);
   return runReadyJob(source, runtime, now);
 }
 
@@ -162,10 +167,7 @@ export function runExportCleanup(store: ExportStore, rt: ReportRuntime, now: () 
   return deleteExpiredExports(store, { transact: (fn) => rt.transact(fn) }, now);
 }
 
-interface DomainEventDoc {
-  readonly type?: unknown;
-  readonly payload?: unknown;
-}
+type DomainEventDoc = Readonly<Partial<Record<'type' | 'payload', unknown>>>;
 
 /**
  * The consumer: when a check-in changes (a correction, or a host confirmation) it asks Reporting
@@ -191,10 +193,7 @@ export async function consumeForReports(
   const startsAt = typeof event?.startsAt === 'string' ? Date.parse(event.startsAt) : Number.NaN;
   if (Number.isNaN(startsAt)) return 'ignored';
   const unitPath = eventPath.split('/events/')[0] as string;
-  const runtime: ReadyRuntime = {
-    transact: (fn) => rt.transact(fn),
-    snapshot: (fn) => rt.snapshot(fn),
-  };
+  const runtime = readyRuntime(rt);
   await noteSummaryUpdated(runtime, unitPath, startsAt, now);
   return 'applied';
 }

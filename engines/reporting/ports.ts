@@ -2,6 +2,7 @@ import type { Ctx } from '../identity';
 import type { TxScope } from '../booking';
 import type { HoursListTx } from '../hours';
 import type { ShiftFact } from './types';
+import type { ReadResult } from './trail';
 
 /**
  * The transaction scope of a report: Booking's scope (reads, the audit log, the clock) plus the
@@ -52,4 +53,37 @@ export interface ShiftSource {
     scope: ReportScope,
     limit: number,
   ): Promise<ShiftPage>;
+}
+
+/** One over-20 request as the list needs it. A request past its expiry reads as `expired`. */
+export interface OverCapRequestRow {
+  readonly id: string;
+  readonly personId: string;
+  readonly weekKey: string;
+  /** The minutes asked for on the slot in THIS unit. */
+  readonly requestedMinutes: number;
+  readonly state: 'pending' | 'expired';
+  readonly expiresAt: string;
+}
+
+export interface OverCapRequestPage {
+  readonly rows: readonly OverCapRequestRow[];
+  /** Pass as `afterId` for the next page; null on the last page. */
+  readonly nextAfter: string | null;
+}
+
+/**
+ * Where over-20 requests come from, shaped like T2-008's `listOverCapRequests(ctx, unitPath,
+ * query, deps)`: the source checks the unit-admin role, logs its own disclosure naming the
+ * workers returned, and returns a refusal instead of throwing so its audit entry commits.
+ * TODO(T-60): when T2-008 merges, its builder binds this port to that function (rows mapped
+ * from `RequestView`) and deletes `over-cap-source.ts`.
+ */
+export interface OverCapRequestSource {
+  list(
+    ctx: Ctx,
+    unitPath: string,
+    query: { readonly state: 'pending'; readonly afterId?: string; readonly limit: number },
+    scope: ReportScope,
+  ): Promise<ReadResult<OverCapRequestPage>>;
 }

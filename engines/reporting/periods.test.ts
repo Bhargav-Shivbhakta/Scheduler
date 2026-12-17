@@ -5,6 +5,7 @@ import {
   approverDeadlineAt,
   partReadyAt,
   periodPart,
+  requireReadyBeforeApprover,
   summaryPeriods,
   weekStartDate,
 } from './periods';
@@ -181,4 +182,17 @@ it('[R-RPT-015] a part that does not end a month is ready 24 hours after it clos
   const part = must(summaryPeriods(policy, range('2027-03-01', '2027-03-08'))[0]);
   expect(part.closesMonth).toBe(false);
   expect(partReadyAt(part)).toBe(Date.parse(part.endsAt) + 86_400_000);
+});
+
+it('[R-RPT-017] a month-end part that would be ready after the approver deadline is refused', async () => {
+  const part = must(
+    summaryPeriods(policy, range('2027-04-30', '2027-05-01')).find((p) => p.closesMonth),
+  );
+  requireReadyBeforeApprover(part, policy);
+  const late = { ...policy, approverDeadlineDay: 1 };
+  expect(await codeOf(Promise.resolve().then(() => requireReadyBeforeApprover(part, late)))).toBe(
+    'INVALID_INPUT',
+  );
+  const mid = must(summaryPeriods(policy, range('2027-03-01', '2027-03-08'))[0]);
+  requireReadyBeforeApprover(mid, late);
 });

@@ -3,7 +3,7 @@ import { zonedToUtc } from '../rules';
 import { localClock, localStamp } from './clock';
 import { invalidInput, recordInvalid, tooLarge } from './errors';
 import { checkCtx, parseUnitPath, roleError } from './guard';
-import { periodPart, partReadyAt } from './periods';
+import { partReadyAt, periodPart, requireReadyBeforeApprover } from './periods';
 import { loadReportingEnv } from './policy';
 import type { ReportingEnv } from './policy';
 import type { ReportScope, ShiftSource } from './ports';
@@ -77,6 +77,7 @@ export async function loadFacts(
   const fromMs = zonedToUtc(`${input.monthKey}-01`, 0, env.timeZone);
   const page = await fetch({ fromMs, toMs: Date.parse(part.endsAt) }, MAX_SHIFTS);
   if (page.truncated) throw tooLarge('summary');
+  requireReadyBeforeApprover(part, { ...env, ...env.reporting });
   const readyAtMs = partReadyAt(part);
   return { env, part, facts: page.facts, readyAtMs };
 }

@@ -1825,7 +1825,7 @@
   severity: critical
   status: designed
 - id: R-HRS-035
-  rule: "The coordinator sees the list of pending over-20 requests on slots in their own unit, with each request's status, date and this unit's minutes; the list never selects or filters on the cross-unit ledger or any all-unit total (T-60)."
+  rule: "The coordinator sees a list of pending over-20 requests on her own department's exams, and of ISAs whose allocated plus claimed hours in her own department alone go over 20. Hours an ISA has in other departments are never shown or used to pick who appears (decision T-60, privacy)."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
   decision: P-25, T-60
   design: ["Reporting.overCapList", "reports.overCap", "R-RPT-019"]
