@@ -189,3 +189,62 @@ engine default only drops "proctoring" (R-NOT-034). This is fine.
 
 L10-10. Mediums L10-11, L10-12, L10-13, L10-15 must be closed before any organization goes
 `active`. L10-3b, L10-6 (holds), L10-9 and L10-14 are Low.
+
+## Round 4 re-check — 2026-12-16
+
+Reviewer: Legal and compliance team (Claude Opus, fresh session). **Not legal advice.** PR #9,
+branch `phase2/t2-010-notifications` at `673d323`, read in a fresh worktree against decision T-58.
+Tests run: `engines/notifications`, `engines/booking`, `engines/identity`,
+`apps/functions/src/notifications*`, `apps/functions/src/booking-handlers*` and `packs/proctoring`
+(97 files, 585 tests). All pass. No code was changed.
+
+**Verdict: no open High. The PR may merge.** The Mediums below are go-live items.
+
+### Round 3 findings
+
+| # | Status | Evidence / remaining gap |
+| --- | --- | --- |
+| L10-10 (H) | **Closed** | Notifications no longer reacts to `membership.changed`. Identity sends `previousRoles` on grants (`people.ts`, `units.ts`) and on removal (`removal.ts`, which sends the actual prior roles). Booking's `losesWorkerRole` needs `worker` in `previousRoles` and then either `active: false` or `worker` gone from `roles`. An event without `previousRoles` is never treated as a loss. Only a real loss calls `releaseAllForPerson`, which emits `person.shiftsReleased`, which sends the notice. The tests cover a host imported, a unit admin granted, admin roles changed, a worker role lost, and a worker role lost while the person stays an admin. |
+| L10-11 (M) | **Closed** | `endedOn` is the full ISO instant, shown in the organization's time zone. |
+| L10-12 (M) | **Closed** | One fixed sentence per outcome, exactly the wording Legal gave. An unknown outcome fails closed. "Upheld" is never shown. |
+| L10-13 (M) | **Closed** | Unit admins get `contest_opened` at once, naming no one. They get reminders 3 days and 1 day before the decide-by time. At decide-by, org admins get `contest_escalated` and the worker gets `contest_overdue`. Everything queued is withdrawn when the contest is corrected or a host confirms. Nothing is decided automatically. |
+| L10-15 (M) | **Closed, with two residuals** | The removal notice comes from `person.shiftsReleased`. It names the real term and lists the released start times, or "None". "See your calendar in the app" is gone. The pack text still matches I9-2. Residuals: (a) L10-16 below; (b) when no slot was released, the term is taken from the membership event's `termId`, which Identity does not send yet. The notice then reads "the current term". That is true, so it is Low, but the roster-removal task (T2-009) must pass `termId`. |
+| L10-6 (L) | **Closed** | The sweep never deletes a message under a hold whose category is `notifications`, or which has no category, for that recipient or for everyone. An unreadable organization is skipped, and more than 200 holds hold everything. Remaining Low: a hold on a **person** in another category (for example `attendance`) should also keep that person's notices. The `legalHolds` path must be aligned with the Audit engine's `LegalHold` before go-live. |
+
+### New findings
+
+| # | Risk | Finding | Required change (go-live) |
+| --- | --- | --- | --- |
+| L10-16 | M | `shiftDates` returns "None" when the source `person.shiftsReleased` event cannot be read. A missing or unreadable event would make the notice say falsely that no shifts were released. | Fail closed: throw when `source` is missing or its `startsAt` is not an array, so the message retries and then fails (and the L10-14 alert fires). Add a tagged test. |
+| L10-17 | M | `contest_decided` and `contest_overdue` are not `allowInactive`. A worker who leaves the roster during the 21-day contest window (A-11) never hears the outcome or that the decision is overdue. | Mark both `allowInactive` and save the address on queueing, as `removal_notice` does. Add a test with a person who has been removed. |
+
+### Rulings asked for
+
+1. **`contest_overdue` wording: not approved as written.** It doesn't say that someone has been
+   told, or where the worker can turn. Use this text, word for word:
+   > "Your correction request was not decided by its due date. Your record is unchanged, and
+   > nothing is decided automatically. Your organization's administrators have been told. If you
+   > have questions, contact your coordinator. This is not a timesheet and does not replace any
+   > university process."
+
+   The admin texts (`contest_opened`, `contest_escalated`) are approved. For consistency,
+   `contest_decide_by` should say "correction request" instead of "contest" (nit).
+2. **`shift_released` to a former member: yes, it must include the shift's day and time.** The
+   person can't sign in, so "Open Scheduler to see it" leaves them with nothing. N10-1 allows the
+   detail because the email body goes to their own address. The push title and subject stay fixed.
+   Add this line to the email body, word for word:
+   > "Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator."
+
+   Showing it to active members as well is acceptable. The builder may instead suppress
+   `shift_released` for a former member when the same removal's `removal_notice` lists that shift.
+   Either way, every released shift must be named in an email the person can read. Go-live item.
+3. **L10-14 monitoring alert: go-live only, not merge.** Merging to main sends nothing to real
+   people. A required notice that fails is kept as `failed` and is not lost. The alert must cover
+   every `required` kind and be live before any organization goes `active`. Together with L10-16,
+   it is what makes a notice that fails closed visible.
+
+### Go-live list from this review
+
+L10-14, L10-15(b), L10-16, L10-17, the `contest_overdue` wording, the `shift_released` detail,
+the alignment of the `legalHolds` path, and the earlier L10-5 items. Low: the person-subject hold
+in any category, and L10-3b is now closed by the release gate (`releasedAt`).
