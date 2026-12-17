@@ -36,21 +36,18 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
+24. **Optional fields that a query filters on must be required in the type and the parser.** A query on a missing field skips the document (Firestore `==`, `!=` and ordering all do), so the document silently vanishes from the sweep. Make the field non-optional in the type, reject a document without it in the parser (fail closed), and set it in every writer. (T-50, T2-011)
 
 ## Screens (apps/web)
-24. **Copy only from `strings.json`.** No sentence in a component. Every error code has its own fixed sentence and a test that the raw code never shows. (T3-001)
-25. **Every screen, every viewport.** Add each new screen or state to `e2e/screens.ts` so the viewport, theme, zoom and touch-target tests cover it. (T3-001)
-26. **No sensitive data in the browser.** Codes, calendar links and tokens stay in memory, never in the address, storage or console. Logs carry an event name and a typed code only. (T3-001)
-27. **Disabled means a sentence.** A disabled button always has words nearby that say why. A visible button label must be part of its accessible name. (T3-001)
-28. **Permissions on a tap.** Notifications, camera and install prompts start only from a tap, never on load. (T3-001)
-29. **Same answer for every account.** A sign-in refusal says the same words and returns the same response for every account in that class, and never names or hints at anyone else; test two different accounts side by side. (T3-001 P-44)
-30. **Generated assets stay generated.** App icons come from the `icons` script and the design system's source SVG; a test fails if a committed PNG differs from what the script produces. (T3-001 P-45)
-31. **Placeholders are named.** Anything waiting for approved designs (course colours) uses a token whose name says placeholder, so nobody mistakes it for the final palette. (T3-001)
-
-
-## Screens
-24. **No tokens in web storage.** The app never writes session tokens, codes or personal records to localStorage, sessionStorage or IndexedDB; Firebase Auth's own persistence is the only exception. (T3-001 M7)
-25. **Use the design system, don't rebuild it.** Extend a component when it lacks a feature; never copy its markup into a new component. Glass surfaces use `GlassSurface` and the glass tokens. (T3-001 H1, M5)
-26. **One-line labels.** Navigation and button labels never wrap at any width; assert it. (T3-001 H3)
-27. **Approved copy is used word for word** from the strings file and the Legal review that approved it. (T3-001)
-32. **Optional fields that a query filters on must be required in the type and the parser.** A query on a missing field skips the document (Firestore `==`, `!=` and ordering all do), so the document silently vanishes from the sweep. Make the field non-optional in the type, reject a document without it in the parser (fail closed), and set it in every writer. (T-50, T2-011)
+25. **Copy only from `strings.json`.** No sentence in a component. Every error code has its own fixed sentence and a test that the raw code never shows. (T3-001)
+26. **Every screen, every viewport.** Add each new screen or state to `e2e/screens.ts` so the viewport, theme, zoom and touch-target tests cover it. (T3-001)
+27. **No sensitive data in the browser.** Codes, calendar links and tokens stay in memory, never in the address, storage or console. Logs carry an event name and a typed code only. (T3-001)
+28. **Disabled means a sentence.** A disabled button always has words nearby that say why. A visible button label must be part of its accessible name. (T3-001)
+29. **Permissions on a tap.** Notifications, camera and install prompts start only from a tap, never on load. (T3-001)
+30. **Same answer for every account.** A sign-in refusal says the same words and returns the same response for every account in that class, and never names or hints at anyone else; test two different accounts side by side. (T3-001 P-44)
+31. **Generated assets stay generated.** App icons come from the `icons` script and the design system's source SVG; a test fails if a committed PNG differs from what the script produces. (T3-001 P-45)
+32. **Placeholders are named.** Anything waiting for approved designs (course colours) uses a token whose name says placeholder, so nobody mistakes it for the final palette. (T3-001)
+33. **No tokens in web storage.** The app never writes session tokens, codes or personal records to localStorage, sessionStorage or IndexedDB; Firebase Auth's own persistence is the only exception. (T3-001 M7)
+34. **Use the design system, don't rebuild it.** Extend a component when it lacks a feature; never copy its markup into a new component. Glass surfaces use `GlassSurface` and the glass tokens. (T3-001 H1, M5)
+35. **One-line labels.** Navigation and button labels never wrap at any width; assert it. (T3-001 H3)
+36. **Approved copy is used word for word** from the strings file and the Legal review that approved it. (T3-001)
