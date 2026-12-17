@@ -1,5 +1,5 @@
 import { record } from '@scheduler/engine-audit';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
+import { IdentityError, resolveSessionChecked } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import {
   NOTIFICATIONS_CATEGORY,
@@ -31,6 +31,15 @@ const clock = (m: number): string =>
 
 const session = (rawToken: unknown, rt: NotificationsRuntime): Promise<Ctx> =>
   rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+
+/** Legal LB-3: in the records-only 30 days no preference or feed link can change (R-ACC-038). */
+// @rule R-ACC-038
+const writeSession = async (rawToken: unknown, rt: NotificationsRuntime): Promise<Ctx> => {
+  const ctx = await session(rawToken, rt);
+  if (ctx.recordsOnly === true)
+    throw new IdentityError('NOT_AUTHORIZED', 'You do not have access to this.');
+  return ctx;
+};
 
 const feedPointer = (ctx: Ctx): string => `orgs/${ctx.orgId}/people/${ctx.pid}/feed/current`;
 
@@ -65,7 +74,7 @@ export async function prefsUpdateAny(rawToken: unknown, data: unknown, rt: Notif
   if (!web) return prefsUpdate(rawToken, data, rt);
   const { muted } = readInput(data, ['muted']);
   const names = Array.isArray(muted) ? (muted as unknown[]) : [];
-  const ctx = await session(rawToken, rt);
+  const ctx = await writeSession(rawToken, rt);
   const kinds = names.map((n) => (nameOk(n, ctx) ? MUTED_KIND[n] : undefined));
   if (!Array.isArray(muted) || kinds.some((k) => k === undefined))
     throw new NotificationsError('INVALID_INPUT', 'That notice cannot be switched off.');
@@ -82,7 +91,7 @@ export async function prefsUpdateAny(rawToken: unknown, data: unknown, rt: Notif
 // @rule R-API-015
 export async function calendarRevoke(rawToken: unknown, data: unknown, rt: NotificationsRuntime) {
   readInput(data, []);
-  const ctx = await session(rawToken, rt);
+  const ctx = await writeSession(rawToken, rt);
   await rt.run(async (tx) => {
     const pointer = await tx.get<{ hash?: unknown }>(feedPointer(ctx));
     if (pointer === undefined || typeof pointer.hash !== 'string') return;
