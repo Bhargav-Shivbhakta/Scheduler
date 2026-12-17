@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 import {
   coverage,
   hoursExport,
-  localOverCapSource,
   orgUnitTotals,
   overCapList,
   publishExport,
@@ -10,6 +9,7 @@ import {
 } from './index';
 import { FakeBucket } from './testing.bucket.fakes';
 import { COPY, NOW, ORG, UNIT_PATH, admin, codeOf, ctxOf, orgAdmin } from './testing.fakes';
+import { fakeRequests } from './testing.over-cap.fakes';
 import { RANGE, WEEK, setup } from './testing.reports.seed';
 import { must } from './testing.must';
 
@@ -58,7 +58,7 @@ it('[R-RPT-014] an organization admin, a host and a worker get no per-person row
   for (const ctx of [orgAdmin(), ctxOf('h1', 'host'), ctxOf('w1', 'worker')]) {
     const h = await w.run((s) => hoursExport(ctx, ACK, s, hours));
     const o = await w.run((s) =>
-      overCapList(ctx, { unitPath: UNIT_PATH }, s, { ...deps, source: localOverCapSource }),
+      overCapList(ctx, { unitPath: UNIT_PATH }, s, { ...deps, source: fakeRequests({}) }),
     );
     const c = await w.run((s) => coverage(ctx, { unitPath: UNIT_PATH, ...RANGE }, s, deps));
     expect([h.ok, o.ok, c.ok]).toEqual([false, false, false]);

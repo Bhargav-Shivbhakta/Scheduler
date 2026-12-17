@@ -5,6 +5,7 @@ import {
   claimSlot,
   holdSlot,
   readEventAssignments,
+  readHostSlots,
   readUnitDrops,
   unwrapRead,
   releaseAllForPerson,
@@ -26,7 +27,19 @@ const CODES = {
   EVENT_STARTED: 'failed-precondition',
   EVENT_CHANGING: 'failed-precondition',
   HOUR_CAP_HARD: 'failed-precondition',
-  NEEDS_OVER_CAP_REQUEST: 'failed-precondition',
+  HOUR_CAP_SOFT: 'failed-precondition',
+  NEEDS_HOUR_REASON: 'failed-precondition',
+  NEEDS_WORKER_RECONFIRM: 'failed-precondition',
+  OVER_CAP_TOO_LATE: 'failed-precondition',
+  OVER_CAP_NOT_APPROVABLE: 'failed-precondition',
+  ALLOCATION_TOO_LOW: 'failed-precondition',
+  REQUEST_ALREADY_PENDING: 'already-exists',
+  REQUEST_ALREADY_MADE: 'already-exists',
+  REQUEST_EXPIRED: 'failed-precondition',
+  REQUEST_NOT_PENDING: 'failed-precondition',
+  REQUEST_NOT_FOUND: 'not-found',
+  STALE_VERSION: 'aborted',
+  SELF_DECISION: 'permission-denied',
   HOLD_NOT_ALLOWED: 'failed-precondition',
   SLOT_STATE: 'failed-precondition',
   BUSY_RETRY: 'aborted',
@@ -38,7 +51,13 @@ export function bookingCallableCode(error: unknown) {
   if (isBookingError(error)) {
     const message =
       error.code === 'RECORD_INVALID' ? 'Something went wrong. Try again.' : error.message;
-    return { code: CODES[error.code], message, appCode: error.code, reason: error.reason };
+    return {
+      code: CODES[error.code],
+      message,
+      appCode: error.code,
+      reason: error.reason,
+      details: error.details,
+    };
   }
   return callableCode(error);
 }
@@ -78,6 +97,13 @@ export async function eventAssignments(rawToken: unknown, data: unknown, rt: Boo
   const ctx = await session(rawToken, rt);
   const path = onlyField(data, 'eventPath');
   return unwrapRead(await rt.booking.transact((deps) => readEventAssignments(ctx, path, deps)));
+}
+
+/** Callable `events.hostSlots`: a host's view of an event's slots, held shown as open (T-56). */
+export async function eventHostSlots(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  const ctx = await session(rawToken, rt);
+  const path = onlyField(data, 'eventPath');
+  return rt.booking.snapshot((reader) => readHostSlots(ctx, path, reader));
 }
 
 /** `{unitPath, termId, afterId?, limit?}` and nothing else. */

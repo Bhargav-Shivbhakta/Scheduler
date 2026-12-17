@@ -17,7 +17,7 @@ export const slot = (state = 'assigned') => ({
   startsAt: iso(START),
   endsAt: iso(END),
   locationIds: ['r1'],
-  holdUntil: null,
+  held: false,
   creditMinutes: 150,
   closeOutBlocked: false,
   version: 2,
@@ -61,6 +61,7 @@ function ownBooking(): object {
     busyIntervals: [],
     enrolledOfferingIds: [],
     pendingSurveyCount: 0,
+    pending: [],
     activeHold: null,
     holdsDayKey: null,
     holdsToday: 0,
@@ -80,7 +81,6 @@ function seedDocs(docs: Map<string, object>): void {
       assigneeId: w === 'w4' ? null : w,
       hostIds: ['h1'],
       claimedAt: iso(START - 1e9),
-      holdBy: null,
     });
   });
   docs.set(`${UNIT}/checkins/e1_w1`, checkin('w1'));

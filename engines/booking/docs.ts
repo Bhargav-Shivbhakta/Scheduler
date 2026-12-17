@@ -2,7 +2,15 @@ import { validateBusyBlock } from '../rules';
 import type { BusyBlock } from '../rules';
 import { recordInvalid, viaRules } from './errors';
 import { SLOT_STATES } from './types';
-import type { AssignmentDoc, BookedSlot, BookingDoc, SlotDoc, SlotState } from './types';
+import type { PendingRef } from './overcap/types';
+import type {
+  AssignmentDoc,
+  BookedSlot,
+  BookingDoc,
+  SlotDoc,
+  SlotHoldDoc,
+  SlotState,
+} from './types';
 import { asRecord, isId } from './validate';
 
 const isCount = (v: unknown): v is number =>
@@ -23,22 +31,21 @@ export function parseSlot(raw: unknown): SlotDoc {
     isIso(s['startsAt']) &&
     isIso(s['endsAt']) &&
     strings(s['locationIds']) &&
-    (s['holdUntil'] === null || isIso(s['holdUntil'])) &&
+    typeof s['held'] === 'boolean' &&
+    typeof s['closeOutBlocked'] === 'boolean' &&
     isCount(s['creditMinutes']) &&
-    isCount(s['version']) &&
-    typeof s['closeOutBlocked'] === 'boolean';
+    isCount(s['version']);
   if (!ok) throw recordInvalid('slot');
   return raw as SlotDoc;
 }
 
 /** The private assignment; a missing document is an empty one (nobody holds the slot). */
 export function parseAssignment(raw: unknown): AssignmentDoc {
-  if (raw === undefined) return { assigneeId: null, hostIds: [], claimedAt: null, holdBy: null };
+  if (raw === undefined) return { assigneeId: null, hostIds: [], claimedAt: null };
   const a = asRecord(raw);
   const ok =
     a !== undefined &&
     (a['assigneeId'] === null || isId(a['assigneeId'])) &&
-    (a['holdBy'] === null || isId(a['holdBy'])) &&
     (a['claimedAt'] === null || isIso(a['claimedAt'])) &&
     strings(a['hostIds']);
   if (!ok) throw recordInvalid('assignment');
@@ -62,6 +69,21 @@ function parseBooked(raw: unknown): BookedSlot {
   return raw as BookedSlot;
 }
 
+const ORIGINS: readonly unknown[] = ['claim', 'event_moved'];
+
+function parsePendingRef(raw: unknown): PendingRef {
+  const r = asRecord(raw);
+  const booked = parseBooked(raw);
+  const ok =
+    r !== undefined &&
+    typeof r['requestPath'] === 'string' &&
+    typeof r['weekKey'] === 'string' &&
+    isCount(r['expiresAt']) &&
+    ORIGINS.includes(r['origin']);
+  if (!ok) throw recordInvalid('booking');
+  return { ...booked, ...(r as unknown as PendingRef) };
+}
+
 function parseHold(raw: unknown): BookingDoc['activeHold'] {
   if (raw === null) return null;
   const h = asRecord(raw);
@@ -81,6 +103,7 @@ export function parseBooking(raw: unknown): BookingDoc {
     isCount(b['pendingSurveyCount']) &&
     isCount(b['holdsToday']) &&
     isCount(b['version']) &&
+    Array.isArray(b['pending']) &&
     (b['holdsDayKey'] === null || typeof b['holdsDayKey'] === 'string');
   if (!ok) throw recordInvalid('booking');
   const assignments = (b['assignments'] as unknown[]).map(parseBooked);
@@ -88,5 +111,18 @@ export function parseBooking(raw: unknown): BookingDoc {
     viaRules(() => validateBusyBlock(x)),
   );
   const activeHold = parseHold(b['activeHold']);
-  return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold };
+  const pending = (b['pending'] as unknown[]).map(parsePendingRef);
+  return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold, pending };
+}
+
+export function parseSlotHold(raw: unknown): SlotHoldDoc | undefined {
+  if (raw === undefined) return undefined;
+  const r = asRecord(raw);
+  const ok =
+    r !== undefined &&
+    isId(r['holderId']) &&
+    isCount(r['until']) &&
+    (r['requestId'] === null || isId(r['requestId']));
+  if (!ok) throw recordInvalid('slot');
+  return raw as SlotHoldDoc;
 }

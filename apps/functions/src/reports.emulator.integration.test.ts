@@ -60,7 +60,7 @@ async function seedSlot(put: Put): Promise<void> {
     startsAt: iso(START),
     endsAt: iso(START + 6_600_000),
     locationIds: [],
-    holdUntil: null,
+    held: false,
     creditMinutes: 150,
     closeOutBlocked: false,
     version: 3,
@@ -72,7 +72,6 @@ async function seedSlot(put: Put): Promise<void> {
     assigneeId: 'w1',
     hostIds: ['h1'],
     claimedAt: iso(START),
-    holdBy: null,
   });
   await seedCheckin(put);
 }

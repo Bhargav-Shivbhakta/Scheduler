@@ -49,7 +49,6 @@ export { coverage, forecast } from './unit-reports';
 export type { CoverageRow, ForecastRow, UnitReportDeps } from './unit-reports';
 export { hoursExport } from './hours-reports';
 export { overCapList } from './over-cap-list';
-export { localOverCapSource } from './over-cap-source';
 export type { OverCapRow } from './over-cap-list';
 export type { HoursReportDeps } from './hours-reports';
 export { orgUnitTotals } from './org-totals';

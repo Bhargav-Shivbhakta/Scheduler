@@ -11,7 +11,6 @@ import {
   ctxOf,
   domainEventId,
   EVENT_PATH,
-  iso,
   ledgerOf,
   makeWorld,
   NOW,
@@ -62,7 +61,7 @@ describe('applyEventChange: a cancelled event (1/2)', () => {
     const r = await apply(w, version, id);
     expect(r).toMatchObject({ outcome: 'completed', released: 2, moved: 0 });
     for (const n of [1, 2, 3])
-      expect(w.store.at(slotPath(n))).toMatchObject({ state: 'cancelled', holdUntil: null });
+      expect(w.store.at(slotPath(n))).toMatchObject({ state: 'cancelled', held: false });
     expect(w.store.at(assignmentOf(1))).toMatchObject({ assigneeId: null });
     expect(w.store.at(bookingOf('w1'))).toMatchObject({ assignments: [] });
     expect(w.store.at(ledgerOf('w2'))).toMatchObject({ workMinutes: 0, entries: [] });
@@ -91,11 +90,11 @@ describe('applyEventChange: a cancelled event (2/2)', () => {
   it('skips a slot that is already cancelled and cancels an open one with a hold', async () => {
     const w = await held(3);
     w.store.seed(slotPath(3), slotDoc({ state: 'cancelled', version: 5 }));
-    w.store.seed(slotPath(2), slotDoc({ holdUntil: iso(NOW + 60_000) }));
+    w.store.seed(slotPath(2), slotDoc({ held: true }));
     w.store.seed(bookingOf('w2'), { ...w.store.at(bookingOf('w2')), assignments: [] });
     const { version, id } = await cancel(w);
     await apply(w, version, id);
     expect(w.store.at(slotPath(3))).toMatchObject({ state: 'cancelled', version: 6 });
-    expect(w.store.at(slotPath(2))).toMatchObject({ state: 'cancelled', holdUntil: null });
+    expect(w.store.at(slotPath(2))).toMatchObject({ state: 'cancelled', held: false });
   });
 });

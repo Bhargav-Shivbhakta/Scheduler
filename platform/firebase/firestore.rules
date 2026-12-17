@@ -172,8 +172,16 @@ service cloud.firestore {
     // Slots: members of the unit read them (they are the list of open slots). Public slot
     // documents never name a worker: every Booking write sets updatedBy to `system` (R-SEC-052).
     // Only Cloud Functions write, so a claim can never be forged from a browser (R-SEC-011).
+    //
+    // The event's hosts are the exception: they never read slot documents, so a host cannot tell a
+    // held slot (the only holds that exist when surveys are off are over-20 holds) from an open one.
+    // They read slot statuses through the `slots.hostSlots` function, which shows a held slot as open
+    // (T-56). The hosts are the slot's offering's current hosts, the same source `readHostSlots` uses;
+    // a missing offering document denies everyone.
+    // @rule R-PRV-031
     match /orgs/{o}/units/{u}/events/{e}/slots/{s} {
-      allow read: if isUnitMember(o, u);
+      allow read: if isUnitMember(o, u)
+        && !(request.auth.token.get('pid', '') in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/offerings/$(resource.data.offeringId)).data.get('hostIds', []));
       allow write: if false;
     }
 
@@ -187,6 +195,19 @@ service cloud.firestore {
         resource.data.get('assigneeId', null) == request.auth.token.get('pid', '')
         || request.auth.token.get('pid', '') in resource.data.get('hostIds', []));
       allow write: if false;
+    }
+
+    // Who holds a slot, and until when, lives here and nowhere a host or worker can read, so an over-20 hold looks
+    // like any other hold to hosts and workers (R-PRV-031, T-49 (4)). Nobody reads or writes it
+    // from a browser, hosts and the held worker included.
+    // @rule R-PRV-031
+    match /orgs/{o}/units/{u}/events/{e}/slots/{s}/private/hold {
+      allow read, write: if false;
+    }
+
+    // Who has already made an over-20 request for an event: server-only (R-HRS-063).
+    match /orgs/{o}/units/{u}/events/{e}/requesters/{p} {
+      allow read, write: if false;
     }
 
     // Check-ins: the person checked in and the event's hosts read them; nobody writes them from
@@ -204,6 +225,16 @@ service cloud.firestore {
     match /orgs/{o}/units/{u}/drops/{id} {
       allow read: if isSelf(o, resource.data.get('personId', ''));
       allow write: if false;
+    }
+
+    // Over-the-limit requests hold the worker's own hour numbers (a FERPA education record).
+    // Nobody reads or writes them from a browser, the worker and unit admins included: reads go
+    // through the audited `getOverCapRequest` and `listOverCapRequests` functions (R-PRV-031),
+    // writes through Cloud Functions only (R-HRS-032).
+    // @rule R-PRV-031
+    // @rule R-HRS-032
+    match /orgs/{o}/units/{u}/overcapRequests/{id} {
+      allow read, write: if false;
     }
 
     // ---- Reports -----------------------------------------------------------------------------

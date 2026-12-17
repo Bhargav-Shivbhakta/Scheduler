@@ -1,3 +1,4 @@
+import { withoutStale } from './overcap/booking-doc';
 import {
   DEFAULT_ORG_POLICY,
   DEFAULT_UNIT_POLICY,
@@ -38,7 +39,7 @@ async function replaceOwnBusy(
   const clean = patterns.map((p) => viaRules(() => validateBusyBlock(p)));
   for (const r of await listRecords(tx, orgId, pid)) {
     const next: BookingDoc = {
-      ...r.doc,
+      ...withoutStale(r.doc, Date.parse(at)),
       busyIntervals: clean,
       version: r.doc.version + 1,
       updatedAt: at,

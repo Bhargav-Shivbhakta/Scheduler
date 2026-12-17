@@ -11,11 +11,21 @@ export async function codeOf(p: Promise<unknown>): Promise<string> {
 }
 
 /** The error of a rejected promise (fails the test when it resolves). */
-export async function errorOf(p: Promise<unknown>): Promise<{ code: string; reason?: string }> {
+export async function errorOf(p: Promise<unknown>): Promise<{
+  code: string;
+  reason?: string;
+  message: string;
+  details?: Record<string, number | string>;
+}> {
   try {
     await p;
   } catch (e) {
-    return e as { code: string; reason?: string };
+    return e as {
+      code: string;
+      reason?: string;
+      message: string;
+      details?: Record<string, number | string>;
+    };
   }
   throw new Error('expected the call to fail');
 }

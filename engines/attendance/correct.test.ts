@@ -98,7 +98,6 @@ describe('correct (3)', () => {
       assigneeId: null,
       hostIds: ['h1'],
       claimedAt: null,
-      holdBy: null,
     });
     expect(await codeOf(decide(w))).toBe('NOT_ASSIGNED');
   });

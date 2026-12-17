@@ -72,14 +72,14 @@ describe('claimSlot (5/5)', () => {
     expect(await codeOf(claimSlot(w1, slotPath(1), v.runtime))).toBe('INVALID_INPUT');
   });
 
-  it('stops at NEEDS_OVER_CAP_REQUEST and assigns nothing', async () => {
+  it('[R-HRS-055] refuses an over-limit claim with HOUR_CAP_SOFT while requests are off, assigning nothing', async () => {
     const w = makeWorld();
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
       active: true,
       defaultGradingMinutesPerWeek: 1150,
     });
-    expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('NEEDS_OVER_CAP_REQUEST');
+    expect(await codeOf(claimSlot(w1, slotPath(1), w.runtime))).toBe('HOUR_CAP_SOFT');
     expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', version: 1 });
     expect(w.store.at(ledgerOf('w1'))).toBeUndefined();
     expect(w.store.at(bookingOf('w1'))).toMatchObject({ assignments: [] });

@@ -13,6 +13,7 @@ import {
   EVENT_PATH,
   makeWorld,
   slotPath,
+  seedHold,
 } from './testing.fakes';
 
 const [w1, w2] = [ctxOf('w1'), ctxOf('w2')];
@@ -42,32 +43,14 @@ describe('claimAny', () => {
 describe('claimAny and holds', () => {
   it('[R-CLM-036] a slot the worker holds is tried first', async () => {
     const w = makeWorld(['w1'], 3);
-    w.store.seed(slotPath(3), {
-      ...w.store.at(slotPath(3)),
-      holdUntil: new Date(w.clock + 60_000).toISOString(),
-    });
-    w.store.seed(`${slotPath(3)}/private/assignment`, {
-      assigneeId: null,
-      hostIds: ['h1'],
-      claimedAt: null,
-      holdBy: 'w1',
-    });
+    seedHold(w.store, slotPath(3), 'w1', w.clock + 60_000);
     expect((await claimAny(w1, EVENT_PATH, w.runtime)).slotPath).toBe(slotPath(3));
   });
 
   it('[R-CLM-036] a slot held for someone else is not offered; with none left it is SLOT_TAKEN', async () => {
     const w = makeWorld(['w1', 'w2'], 2);
     await claimSlot(w2, slotPath(1), w.runtime);
-    w.store.seed(slotPath(2), {
-      ...w.store.at(slotPath(2)),
-      holdUntil: new Date(w.clock + 60_000).toISOString(),
-    });
-    w.store.seed(`${slotPath(2)}/private/assignment`, {
-      assigneeId: null,
-      hostIds: ['h1'],
-      claimedAt: null,
-      holdBy: 'w2',
-    });
+    seedHold(w.store, slotPath(2), 'w2', w.clock + 60_000);
     expect(await codeOf(claimAny(w1, EVENT_PATH, w.runtime))).toBe('SLOT_TAKEN');
   });
 });
@@ -135,13 +118,11 @@ describe('claimAny candidates', () => {
       assigneeId: 'w2',
       hostIds: ['h1'],
       claimedAt: null,
-      holdBy: null,
     });
     w.store.seed(assignmentOf(r.slotPath === slotPath(2) ? 2 : 3), {
       assigneeId: 'w1',
       hostIds: ['h1'],
       claimedAt: null,
-      holdBy: null,
     });
     expect(await codeOf(claimAny(w2, EVENT_PATH, w.runtime))).toBe('OK');
   });

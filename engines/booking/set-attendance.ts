@@ -66,7 +66,7 @@ export function moveWorkerSlot(
   const slot: SlotDoc = {
     ...found.slot,
     state: to,
-    holdUntil: null,
+    held: false,
     version: found.version + 1,
     updatedAt: iso(nowMs(now)),
     updatedBy: 'system',

@@ -17,6 +17,7 @@ const sources = (dir: string) =>
   walk(join(ROOT, dir)).filter((p) => !/\.test\.tsx?$|\.fakes\.ts$/.test(p));
 
 const NO_SHOW_ALLOWED = [
+  'engines/booking/host-reads.ts',
   'engines/booking/lifecycle.ts',
   'engines/booking/types.ts',
   'engines/booking/set-attendance.ts',
