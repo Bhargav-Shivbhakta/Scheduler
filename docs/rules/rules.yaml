@@ -206,6 +206,22 @@
   verify_by: [unit, integration, rules-test]
   severity: critical
   status: implemented
+- id: R-ACC-016
+  rule: "When a person's last active membership in an organization closes, Identity emits person.removed {orgId, unitId, personId} in the same transaction; it is never emitted while another membership is still open."
+  source: "decisions/README.md#T-54"
+  decision: T-54
+  design: ["Identity.releaseOnRemoval", "Identity.closeMembership"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-ACC-017
+  rule: "A membership path built by a read-only helper (membershipPathOf) never reaches a write call; only Identity writes memberships."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["tools/lint-rules membership-helper-writes"]
+  verify_by: [ci-check]
+  severity: major
+  status: implemented
 - id: R-IMP-001
   rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -229,7 +245,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-004
   rule: "The importer finds the real header row (row 2 in SDSU's enrollment file) instead of assuming row 1."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -237,7 +253,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-005
   rule: "Meeting times are read as text (e.g. '09:30 AM') and 'ARR' is treated as no fixed meeting time."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -245,7 +261,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-006
   rule: "Paired lab rows (an in-person row plus an ONLINE row with the same enrollment) are merged so students are not counted twice."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -253,7 +269,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-007
   rule: "Only lecture components LLC, LED and LEC create exam eligibility; LAB and TAC rows are used only as busy time for ISAs."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -261,7 +277,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-008
   rule: "Lectures with no instructor are flagged for the admin to assign an instructor or mark the course as having no exams."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -269,7 +285,7 @@
   design: ["offerings.noExams", "system-design-pack.md#key-data-flows (flow 1)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-009
   rule: "Large ONLINE lectures are flagged so the professor confirms whether exams are in person and gives a room."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -277,7 +293,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-IMP-010
   rule: "Faculty IDs are read as text, never as numbers (leading zeros kept), and mapped to university emails."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -285,7 +301,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-011
   rule: "Faculty IDs are used only for matching and are never stored in displayed fields, shown in the app, or committed to the repo."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -295,13 +311,13 @@
   severity: critical
   status: designed
 - id: R-IMP-012
-  rule: "The import stores only head counts and never student names, IDs or grades; any such columns are dropped and reported."
+  rule: "The import stores only head counts and never student names, IDs or grades; a file containing any such column is refused whole and deleted at once."
   source: "plan-and-spec.md#data-sources-and-imports"
-  decision: null
+  decision: T-41
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-013
   rule: "The ISA roster import reads name, university email and the courses the ISA is enrolled in, and stores enrollments to block time conflicts."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -309,7 +325,7 @@
   design: ["people/{p}/enrollments", "Import engine"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-014
   rule: "Spreadsheets are parsed as values only (formulas never evaluated) with file-size and row limits, stored privately."
   source: "system-design-pack.md#threat-model"
@@ -317,7 +333,7 @@
   design: ["system-design-pack.md#threat-model (Malicious import file)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-015
   rule: "On commit, a per-ISA transaction replaces only busyIntervals and enrolledOfferingIds in the booking record, never overwriting assignments or counts."
   source: "system-design-pack.md#key-data-flows"
@@ -325,7 +341,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-016
   rule: "Busy times are stored as weekly patterns, not expanded dates, keeping each booking record under 100 KB."
   source: "system-design-pack.md#key-data-flows"
@@ -333,7 +349,7 @@
   design: ["busyIntervals pattern"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-IMP-017
   rule: "Each import writes an audit entry on commit."
   source: "plan-and-spec.md#roles-and-access"
@@ -341,7 +357,7 @@
   design: ["Audit.record in commitImport"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-018
   rule: "Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, people or busy blocks."
   source: "system-design-pack.md#key-data-flows"
@@ -349,15 +365,95 @@
   design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-019
-  rule: "Imported unit data is isolated per university and department (every written record carries orgId and unitId)."
+  rule: "Imported unit data is isolated per university and department: every written record lives under its organization's path, and unit-scoped records live under the unit's path or carry unitId."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
-  decision: null
+  decision: T-46
   design: ["system-design-pack.md#firestore-data-model"]
   verify_by: [integration, rules-test]
   severity: critical
+  status: implemented
+- id: R-IMP-020
+  rule: "A legal hold that covers an import file sets a Cloud Storage temporary hold on it, at upload and by an hourly job that releases it when the hold ends; each change is audited, and neither the job nor the bucket lifecycle rule deletes a held file. An unheld file at 6 days is deleted by the job with a destruction record."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["Import.syncObjectHolds", "Import.holdIfCovered", "docs/runbooks/import-bucket.md"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-IMP-021
+  rule: "A roster removal closes the worker role through Identity with a membership.changed event that carries previousRoles and the roster's termId; Booking releases the worker's slots and writes person.shiftsReleased with that term."
+  source: "decisions/README.md#T-64"
+  decision: T-64
+  design: ["Identity.membershipChangedEvent", "Identity.closeMembership", "Booking.releaseAllForPerson"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-IMP-022
+  rule: "Sweep queries skip jobs that are deferred (deferredUntil in the future) before applying the limit; a job that is held or whose holds cannot be read is deferred 1 hour, doubling to at most 24 hours, so deferred or blocked jobs never starve the others."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["Import.deferJob", "firestore.indexes.json (imports)"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-IMP-023
+  rule: "Due roster removals run per unit and term; a unit whose removals fail 3 runs in a row is blocked with an audit entry and an ops alert, other units keep running, and a block stays until operations clears it."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["Import.recordRemovalFailure", "runDueRemovals"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-IMP-024
+  rule: "An offering committed with an instructor the admin accepted as unmatched carries hostsPending: true."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["Import.offeringsStep"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-IMP-025
+  rule: "No event can be created for an offering with hostsPending until a host is set; such offerings appear in the courses-without-exams report."
+  source: "decisions/README.md#T-64"
+  decision: T-64
+  design: ["Calendar createEvent refuses offerings with hostsPending (T2-012)", "Reporting courses-without-exams (T2-013)"]
+  verify_by: [unit, integration]
+  severity: major
   status: designed
+- id: R-IMP-026
+  rule: "A roster commit needs the admin's attestation that the file lists student employees hired for the unit, and the typed number of people when it adds more than 25 people or more than 50% of the current roster; both steps are audited."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["Import.requireAdditionConfirmation"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-IMP-027
+  rule: "Every failed or refused import call deletes the uploaded files of units the caller administers and writes a destruction record first; a record that cannot be written is an ops alert and the file is kept for the next run."
+  source: "decisions/README.md#T-64"
+  decision: T-64
+  design: ["Import.discardUploads"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-IMP-028
+  rule: "The import bucket has no versioning or soft delete, a lifecycle delete at 7 days or less, and CORS for the app's https origins with PUT only and two headers; browser uploads use a signed PUT with a fixed type and size range. CI checks the committed config and the deploy script checks the live bucket before deploying."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["import-bucket.json", "tools/deploy/deploy.sh", "docs/runbooks/import-bucket.md"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-IMP-029
+  rule: "A job's legal holds are read in full (paged; more than the limit is an error) and a failed read defers deletion."
+  source: "decisions/README.md#T-61"
+  decision: T-61
+  design: ["apps/functions legalHolds source"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-EXM-001
   rule: "A professor can post, move or cancel an exam at any time up to 7 days before it starts."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"

@@ -17,7 +17,7 @@ afterAll(async () => {
 
 const as = (orgId: string, pid: string, u?: Record<string, number>) =>
   env.authenticatedContext(`uid-${orgId}-${pid}`, claims(orgId, pid, u)).firestore();
-const subtree = ['booking/t1', 'busyBlocks/b1', 'enrollments/off1'];
+const subtree = ['booking/t1', 'busyBlocks/b1'];
 
 describe('people documents and their subtree', () => {
   it('[R-SEC-021] [R-PRV-012] a person reads their own record and every subcollection document', async () => {

@@ -34,6 +34,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # Dry run of the import-bucket deploy check against the committed bucket config (T-54 (5)).
+      - run: pnpm deploy:check-import-bucket --dry-run
       - uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
         with:
           name: reports-unit

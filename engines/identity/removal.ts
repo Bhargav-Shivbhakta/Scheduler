@@ -13,7 +13,7 @@ export interface RemovalResult {
   readonly personRemoved: boolean;
 }
 
-async function closeMembership(
+export async function closeWholeMembership(
   ctx: Ctx,
   ids: { orgId: string; unitId: string; pid: string },
   current: MembershipDoc,
@@ -42,6 +42,17 @@ async function closeMembership(
   return personRemoved;
 }
 
+function removalEntry(ctx: Ctx, path: string, before: MembershipDoc, at: string) {
+  return {
+    actorId: ctx.pid,
+    action: 'roster.remove',
+    target: path,
+    before,
+    after: { active: false },
+    at,
+  };
+}
+
 /**
  * Closes a person's membership in a unit. Tokens are invalidated at once (`tokensValidAfter`,
  * refresh tokens revoked) so no action succeeds after removal; the person is removed from the
@@ -65,7 +76,13 @@ export async function releaseOnRemoval(
   if (!current?.active || !person) {
     return { value: { removed: false, personRemoved: false }, audit: [], events: [] };
   }
-  const personRemoved = await closeMembership(ctx, { orgId, unitId, pid }, current, person, deps);
+  const personRemoved = await closeWholeMembership(
+    ctx,
+    { orgId, unitId, pid },
+    current,
+    person,
+    deps,
+  );
   const payload = { orgId, unitId, personId: pid };
   const events = [
     membershipChangedEvent(
@@ -74,16 +91,6 @@ export async function releaseOnRemoval(
     ),
   ];
   if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
-  const at = deps.now().toISOString();
-  const audit = [
-    {
-      actorId: ctx.pid,
-      action: 'roster.remove',
-      target: path,
-      before: current,
-      after: { active: false },
-      at,
-    },
-  ];
+  const audit = [removalEntry(ctx, path, current, deps.now().toISOString())];
   return { value: { removed: true, personRemoved }, audit, events };
 }

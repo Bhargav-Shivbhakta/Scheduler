@@ -52,3 +52,10 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 33. **A filter or list can reveal what a row would not.** Check that what a query selects on or filters by is allowed to be known by the caller: a list of "workers over the limit across all units" shows, by its membership alone, that a worker has hours elsewhere, even when every row shows only this unit's numbers. Select on this unit's own documents only. (T2-013 round 2, T-60)
 34. **A helper that rebuilds a list must keep everything its source deliberately keeps; test the composed path, not each helper alone.** (T2-008 round 4)
 35. **Before hiding a state from a role, list every way that role can observe it: fields, transitions, timing, absence.** (T2-008 round 5: a held slot was hidden in one field but a host could still read the public flag)
+
+## Imports and storage
+36. **Every error path deletes uploaded files.** Each error in a call that takes an upload deletes the file and writes a destruction record, including errors that leave no job. Test one per error. (Legal T2-009 L-1)
+37. **Sweep queries filter before `limit`.** Filter on status and date in the query, with a composite index, so finished items cannot fill the page. Test with more finished items than the limit. (T2-009 H3)
+38. **No per-process caches of matching data.** Faculty IDs, emails and similar data used for matching live only inside one request. (T2-009 H1)
+39. **A storage lifecycle rule must not delete what a legal hold protects.** A bucket lifecycle rule ignores our holds: set a GCS temporary hold on every object a hold covers, keep it in step with an audited job, and test with a fake bucket as strict as the real one. (T2-009 H1)
+40. **Queries for work must skip items that are deferred or blocked.** Store `deferredUntil` (backoff) or a blocked flag, filter on it in the query before `limit`, add the index, and test with more blocked items than the page size. (T2-009 M4)

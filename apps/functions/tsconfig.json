@@ -1,6 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "outDir": "dist", "rootDir": ".", "tsBuildInfoFile": "dist/.tsbuildinfo" },
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
   "references": [
@@ -10,6 +14,7 @@
     { "path": "../../engines/calendar" },
     { "path": "../../engines/hours" },
     { "path": "../../engines/identity" },
+    { "path": "../../engines/import" },
     { "path": "../../engines/notifications" },
     { "path": "../../engines/reporting" },
     { "path": "../../packs/proctoring" },
