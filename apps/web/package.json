@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "test:a11y": "playwright test --config playwright.config.ts",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "tokens": "node scripts/make-tokens.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

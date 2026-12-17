@@ -6,8 +6,12 @@
     "tsBuildInfoFile": ".tsbuild/.tsbuildinfo",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": ["node", "vite/client", "vite-plugin-pwa/client"]
+    "types": ["node", "vite/client", "vite-plugin-pwa/client"],
+    "resolveJsonModule": true,
+    "paths": {
+      "react": ["./node_modules/@types/react"]
+    }
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", "src/**/*.json"],
   "exclude": ["dist", ".tsbuild", "node_modules"]
 }

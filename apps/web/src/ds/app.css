@@ -1,0 +1,286 @@
+/* App layout. Tokens only; the components bring their own styles. */
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.app-shell > * {
+  min-width: 0;
+}
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-4)
+    calc(var(--size-touch) + var(--space-7) + env(safe-area-inset-bottom));
+}
+.app-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.app-sidebar {
+  display: none;
+  padding: var(--space-5) var(--space-3);
+  border-right: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.app-sidebar ul,
+.app-tabs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-sidebar ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.app-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-touch);
+  min-width: var(--size-touch);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  font-size: calc(14px * var(--sc-scale, 1));
+  line-height: calc(20px * var(--sc-scale, 1));
+  overflow-wrap: anywhere;
+}
+.app-sidebar .app-link {
+  justify-content: flex-start;
+  text-align: left;
+}
+.app-link:hover {
+  background: var(--surface-sunken);
+}
+.app-link[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.app-link:focus-visible,
+.app-skip:focus-visible,
+.app-linkbtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-tabs {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1);
+}
+.app-tabs > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.app-skip {
+  position: absolute;
+  left: var(--space-2);
+  top: -100px;
+  z-index: 20;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  color: var(--accent-text);
+  border-radius: var(--radius-md);
+}
+.app-skip:focus {
+  top: var(--space-2);
+}
+.app-notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.app-notice--error {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.app-notice--ok {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.app-notice .sc-icon {
+  margin-top: 4px;
+}
+.app-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+.app-muted {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: calc(14px * var(--sc-scale, 1));
+  line-height: calc(20px * var(--sc-scale, 1));
+  overflow-wrap: anywhere;
+}
+.app-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.app-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.app-radio {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-touch);
+  overflow-wrap: anywhere;
+}
+.app-radio input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.app-radio input:focus-visible,
+.app-radio select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.app-sheet {
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.app-linkbtn {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.app-url {
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: calc(14px * var(--sc-scale, 1));
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+select.sc-input {
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .app-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .app-sidebar {
+    display: block;
+  }
+  .app-main {
+    padding-bottom: var(--space-6);
+  }
+  .sc-tabbar {
+    display: none;
+  }
+}
+/* Foldables: content stays inside one segment and never crosses the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  .app-shell {
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+  .app-sidebar {
+    display: none;
+  }
+  .sc-tabbar {
+    display: flex;
+    right: auto;
+    width: env(viewport-segment-width 0 0);
+  }
+}
+@media (horizontal-viewport-segments: 3) {
+  .app-shell {
+    grid-template-columns: env(viewport-segment-width 0 0) env(viewport-segment-width 1 0) env(
+        viewport-segment-width 2 0
+      );
+    column-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+  }
+  .app-sidebar {
+    display: none;
+  }
+  .sc-tabbar {
+    display: flex;
+    right: auto;
+    width: env(viewport-segment-width 0 0);
+  }
+}
+@media (vertical-viewport-segments: 2) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 320px) {
+  .app-link {
+    padding-inline: 0;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+.app-dd {
+  margin: 0;
+}
+.app-video {
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+.app-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-plain .app-link {
+  justify-content: flex-start;
+}
