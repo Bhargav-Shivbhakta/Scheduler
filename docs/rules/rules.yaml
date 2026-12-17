@@ -1503,6 +1503,46 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-HRS-059
+  rule: "Only a unit admin of the slot's unit may decide an over-20 request; any other role, unit or organization is refused with NOT_AUTHORIZED."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap"]
+  verify_by: [unit]
+  severity: critical
+  status: designed
+- id: R-HRS-060
+  rule: "Every over-20 request that reaches its expiry time is ended as expired and its slot reopens, even if the sweep runs late; nothing expires silently."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HRS-061
+  rule: "When an over-20 request is made, the unit's coordinators are sent a required notice with no names or hours in its preview."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-HRS-062
+  rule: "The worker sees their own allocated, work and projected minutes before confirming an over-20 request, and no one else's."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-HRS-063
+  rule: "A worker may make one over-20 request per event; after it is withdrawn, declined, voided or expired, a new request for the same event is refused."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-49
+  design: ["engines/booking overcap"]
+  verify_by: [unit]
+  severity: major
+  status: designed
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
@@ -1657,17 +1697,17 @@
   status: retired
   superseded_by: R-PRV-004
 - id: R-HRS-019
-  rule: "A claim whose allocated plus proctoring hours would be exactly 20 hours is assigned normally; one that would be 20 hours 30 minutes or more is held as an over-20 request."
+  rule: "A claim over the soft limit is never assigned directly: after the worker confirms in two steps, the same transaction writes a pending request and places a hold on one slot for that worker."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-49
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
   status: implemented
 - id: R-HRS-020
-  rule: "An over-20 claim is not assigned: the same transaction writes a pending request and holds the slot for that ISA until the coordinator decides."
+  rule: "While an over-20 request is pending, the held slot cannot be claimed by anyone else and looks like any other hold; it is assigned only when the coordinator approves, and reopens when the request ends any other way."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-49
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)", "overCapRequests/{id}"]
   verify_by: [unit, integration]
   severity: critical
@@ -1709,11 +1749,12 @@
 - id: R-HRS-025
   rule: "To continue, the ISA enters a short reason and sends the request; no confirmation checkbox exists."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
+  decision: T-49
   design: ["system-design-pack.md#key-data-flows (flow 4 step 3)"]
   verify_by: [e2e]
   severity: major
-  status: designed
+  status: retired
+  superseded_by: R-HRS-056
 - id: R-HRS-026
   rule: "Only a unit admin (department coordinator) of that unit can approve or decline a request (overcap.decide), with an optional note; any other role, unit or organization gets NOT_AUTHORIZED."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
