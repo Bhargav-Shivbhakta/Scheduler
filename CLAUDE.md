@@ -25,6 +25,8 @@ Every task follows: **spec → build → verify → CEO review**.
 - Nothing reaches the CEO unverified. Verification results go in `docs/verification/`.
 - Escalate a task to Opus only when a Sonnet agent fails it twice.
 - Give each agent only its task spec and the files it touches.
+- Builders self-check against `docs/process/build-checklist.md` before asking for verification; verifiers start from it. Add every new kind of finding to it.
+- Legal pre-reviews each task spec before the build starts, and the CTO folds the required changes into the spec.
 
 Full team list and model assignments: `docs/process/teams-and-workflow.md`.
 
