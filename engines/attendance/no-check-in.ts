@@ -6,6 +6,7 @@ import { checkinPathOf, parseEventPath } from './paths';
 import { withRetry } from './retry';
 import { findSlot, loadCheckin } from './slot';
 import { writeTrail } from './trail';
+import { CONFIRM_WINDOW_MS, CONTEST_WINDOW_MS } from './types';
 import { iso, nowMs, requireId } from './validate';
 
 export type CloseOutResult = 'recorded' | 'skipped';
@@ -30,7 +31,16 @@ async function recordOnce(scope: TxScope, eventPath: string, pid: string): Promi
     target,
     subjectId: pid,
     after: { personId: pid, status: 'no_check_in' },
-    event: { type: 'attendance.noShow', payload: { path: target, eventPath, personId: pid } },
+    event: {
+      type: 'attendance.noShow',
+      payload: {
+        path: target,
+        eventPath,
+        personId: pid,
+        confirmUntil: iso(event.endsAt + CONFIRM_WINDOW_MS),
+        contestUntil: iso(now + CONTEST_WINDOW_MS),
+      },
+    },
   });
   return 'recorded';
 }

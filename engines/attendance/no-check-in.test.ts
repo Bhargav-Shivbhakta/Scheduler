@@ -38,7 +38,13 @@ describe('recordNoCheckIn', () => {
     expect(eventDocs(w.store)).toMatchObject([
       {
         type: 'attendance.noShow',
-        payload: { personId: 'w1', path: checkinOf('w1'), eventPath: EVENT_PATH },
+        payload: {
+          personId: 'w1',
+          path: checkinOf('w1'),
+          eventPath: EVENT_PATH,
+          confirmUntil: iso(END + 24 * 60 * MIN),
+          contestUntil: iso(AFTER + 21 * 24 * 60 * MIN),
+        },
       },
     ]);
     expect(auditDocs(w.store)).toMatchObject([

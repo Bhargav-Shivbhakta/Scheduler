@@ -521,7 +521,7 @@
 - id: R-EXM-021
   rule: "An event's slots are open only while the event is locked (and not changing or cancelled)."
   source: "system-design-pack.md#slot-lifecycle"
-  decision: null
+  decision: T-44
   design: ["Slot lifecycle diagram"]
   verify_by: [unit, integration]
   severity: critical
@@ -551,7 +551,7 @@
   severity: major
   status: designed
 - id: R-EXM-025
-  rule: "Slot state changes only along the defined seven-state lifecycle transitions."
+  rule: "Slot state changes only along the defined seven-state lifecycle transitions, which include the one move out of no_show (no_show to checked_in, for an approved correction or a host confirmation within 24 hours of the event end); only the Booking engine changes a slot's state."
   source: "system-design-pack.md#slot-lifecycle"
   decision: null
   design: ["Slot lifecycle diagram"]
@@ -903,21 +903,21 @@
   severity: critical
   status: implemented
 - id: R-CHK-020
-  rule: "A host may confirm attendance until 24 hours after the event ends, with a fixed reason code that never refers to accommodation or health; the worker is notified before a missing check-in is recorded."
+  rule: "A host may confirm attendance until 24 hours after the event ends, with a fixed reason code that never refers to accommodation or health; when a missing check-in is recorded the worker is notified, with the 24-hour host-confirm route and the 21-day contest route."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
-  decision: T-42
+  decision: T-44
   design: ["engines/attendance hostConfirm, close-out"]
   verify_by: [unit, integration]
   severity: critical
   status: designed
 - id: R-CHK-021
-  rule: "A worker may contest a missing check-in within 21 days; an admin who is not the worker decides within 14 days, and a correction moves the slot from no_show to checked_in and updates hours through events."
+  rule: "A worker may contest a missing check-in within 21 days; an admin who is neither the worker nor a host of that event (the organization admin if there is none) decides within 14 days, and a correction moves the slot from no_show to checked_in and updates hours through events."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
-  decision: T-42
+  decision: T-44
   design: ["engines/attendance contest, correct", "engines/booking set-attendance"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: designed
 - id: R-CHK-022
   rule: "Check-in stores no location, IP address, device fingerprint or image, and the QR payload contains no person ID."
   source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"

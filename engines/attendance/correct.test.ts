@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { correct } from './contest';
-import {} from './no-check-in';
 import { EVENT_PATH, auditDocs, codeOf, ctxOf, eventDocs, iso, slotPath } from './testing.fakes';
 import { DAY, ask, decide, missed, path } from './testing.contest.fakes';
 

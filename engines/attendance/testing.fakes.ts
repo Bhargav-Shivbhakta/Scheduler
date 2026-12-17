@@ -162,3 +162,18 @@ export const auditDocs = (store: FakeStore) =>
   store.paths(`orgs/${ORG}/audit/`).map((p) => store.at(p) as Record<string, unknown>);
 export const eventDocs = (store: FakeStore) =>
   store.paths(`orgs/${ORG}/domainEvents/`).map((p) => store.at(p) as Record<string, unknown>);
+
+/** A person with several roles in the unit (for example worker and host of one event). */
+export const ctxRoles = (pid: string, roles: ('worker' | 'host' | 'unit_admin')[]): Ctx => ({
+  orgId: ORG,
+  pid,
+  oa: false,
+  units: { [UNIT]: roles },
+});
+
+export const orgAdminCtx = (pid = 'oa1'): Ctx => ({ orgId: ORG, pid, oa: true, units: {} });
+
+/** An active membership as Identity writes it. */
+export function seedMembership(store: FakeStore, pid: string, roles: string[], active = true) {
+  store.seedMember(`${UNIT_PATH}/memberships/${pid}`, { roles, active });
+}

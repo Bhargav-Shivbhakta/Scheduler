@@ -10,13 +10,13 @@ Only `index.ts` is public. Every input is validated; a refusal throws `Attendanc
 
 | Function | What |
 | --- | --- |
-| `currentCode(ctx, eventPath, personId, deps)` | An event host only; from `startsAt - checkInWindow` until `endsAt` (end excluded); for a worker who holds a slot and is not yet in. Returns `{code, qr, validUntil}`. The first view creates a `pending` record with `firstCodeShownAt`. Every view is audited (`attendance.codeViewed`, no code in it). |
+| `currentCode(ctx, eventPath, personId, deps)` | An event host only, never for their own record (`NOT_AUTHORIZED`, even if they also hold a slot); from `startsAt - checkInWindow` until `endsAt` (end excluded); for a worker who holds a slot and is not yet in. Returns `{code, qr, validUntil}`. The first view creates a `pending` record with `firstCodeShownAt`. Every view is audited (`attendance.codeViewed`, no code in it). |
 | `checkIn(ctx, eventPath, code, deps)` | The assigned worker only. Counts the attempt first (5 a minute, own transaction), then one transaction: window, assignment, constant-time code compare (current window plus 10 s of the last one; old key accepted for 70 s after a rotation), slot to `checked_in` through Booking, record, audit entry, `attendance.checkedIn`. A repeat returns the first check-in. |
-| `hostConfirm(ctx, eventPath, personIds, reasonCode, deps)` | "Mark present": event host, from window open until 24 h after the end, 1 to 40 people in one transaction, fixed reason (`device_problem`, `code_not_working`, `no_device`, `other`). Also puts right a recorded missing check-in (slot `no_show` back to `checked_in`). Emits `attendance.checkedIn` with method `host` (the worker's notice). |
-| `recordNoCheckIn(runtime, eventPath, personId)` | One worker, 15 minutes after the end: slot to `no_show`, record `no_check_in`, audit, `attendance.noShow` (the worker's notice). Skips anyone present or already recorded. |
-| `closeOutAttendance(source, runtime, now, log?)` | The job (`CLOSE_OUT_SCHEDULE`, every 5 minutes): events that ended 15 min to 24 h ago, workers still `assigned`; one transaction per worker; a failure never stops the rest; reports `truncated` at 20 pages. `CloseOutSource` is the platform port (`endedEvents`, `holders`). |
-| `contest(ctx, checkinPath, reasonCode, deps)` | The person the record is about, within 21 days of the record, once. Sets a decide-by date (14 days). Emits `attendance.contested`. |
-| `correct(ctx, checkinPath, outcome, reasonCode, deps)` | A unit admin who is not the worker. `present` moves the slot back to `checked_in` and the record to present (method `correction`); `upheld` keeps it. One decision. Emits `attendance.corrected` (Hours and Reporting update from it). |
+| `hostConfirm(ctx, eventPath, personIds, reasonCode, deps)` | "Mark present": event host, only on `locked` or `completed` events (else `WINDOW_CLOSED`), from window open until 24 h after the end, 1 to 40 people in one transaction, never including the host themself (the whole call is refused), fixed reason (`device_problem`, `code_not_working`, `no_device`, `other`). Also puts right a recorded missing check-in (slot `no_show` back to `checked_in`). An open contest on the record is closed as `moot` (`outcome: moot`, `reasonCode: host_confirmed`, `decidedBy` the host). Emits `attendance.checkedIn` with method `host` (the worker's notice). |
+| `recordNoCheckIn(runtime, eventPath, personId)` | One worker, 15 minutes after the end: slot to `no_show`, record `no_check_in`, audit, `attendance.noShow` (the worker's notice). Skips anyone present or already recorded. The `attendance.noShow` event carries `confirmUntil` (end + 24 h) and `contestUntil` (record + 21 days) for the worker's notice. |
+| `closeOutAttendance(source, runtime, now, log?)` | The job (`CLOSE_OUT_SCHEDULE`, every 5 minutes): every worker still `assigned` on a slot that ended 15 minutes or more ago, with no look-back limit, so a missed run or outage is caught up later; read in pages of 100 (never capped at 40), at most 20 pages a run (`truncated` says more is left for the next run); one transaction per worker; a failure never stops the rest; idempotent (anyone already recorded or present is skipped). `CloseOutSource.dueWorkers(endedBy, after, limit)` is the platform port; the real one is a collection-group query on slots `(state, endsAt)`. Returns `{checked, recorded, failed, truncated}`. |
+| `contest(ctx, checkinPath, reasonCode, deps)` | The person the record is about, within 21 days of the record, once. Sets a decide-by date (14 days). Emits `attendance.contested` (with `decideBy`). |
+| `correct(ctx, checkinPath, outcome, reasonCode, deps)` | A unit admin who is neither the worker nor a host of that event; if no such unit admin exists, the organization admin (refused while another eligible unit admin exists). Only while the record still says no check-in (else `NOT_CONTESTABLE`; a host confirmation closed it as `moot`). `present` moves the slot back to `checked_in` and the record to present (method `correction`); `upheld` keeps it. One decision. Emits `attendance.corrected` (Hours and Reporting update from it). |
 | `readEventCheckins(ctx, eventPath, scope)` / `unwrapRead` | The only way a unit admin reads check-ins (T-41): one event, at most 100, a `school_official` disclosure naming each person, `read.denied` logged for a refusal. Rows include `confirmedBy` so host patterns are visible. |
 | `parseQrPayload(text)` | Reads the QR text `checkin:v1:{eventId}:{code}` (no person ID). |
 
@@ -31,7 +31,7 @@ Only `index.ts` is public. Every input is validated; a refusal throws `Attendanc
 ## Invariants
 
 - No code, key, attempted code, location, IP address, device or image is stored, logged, audited, emitted or put in an error. The QR payload has the event ID and the code only.
-- The key comes from Secret Manager through `CodeKeyPort` (at least 32 bytes; a rotation needs a different key ID and the rotation instant).
+- The key comes from Secret Manager through `CodeKeyPort` (at least 32 bytes; a rotation needs a different key ID and the rotation instant; a `rotatedAt` more than 2 minutes in the future is refused).
 - Wording is neutral: "No check-in recorded". A missing check-in is information for the university; no function reads it for eligibility, claim order, holds, removal, roster or hiring, and nothing here feeds a score (P-30).
 - Reason codes are fixed lists; none refers to an accommodation or to health.
 - One transaction per state change; the slot, the record, the audit entry and the event commit together. Reruns change nothing twice.
@@ -39,14 +39,14 @@ Only `index.ts` is public. Every input is validated; a refusal throws `Attendanc
 
 ## Rule status
 
-Implemented: R-CHK-002, R-CHK-004, R-CHK-005, R-CHK-007, R-CHK-008, R-CHK-009, R-CHK-011, R-CHK-012, R-CHK-013, R-CHK-014, R-CHK-015, R-CHK-017.
+Implemented: R-CHK-002, R-CHK-003, R-CHK-004, R-CHK-005, R-CHK-006, R-CHK-007, R-CHK-008, R-CHK-009, R-CHK-011, R-CHK-012, R-CHK-013, R-CHK-014, R-CHK-015, R-CHK-017, R-CHK-018, R-CHK-019, R-CHK-022. The R-CHK-019 scan covers engines, `packs/`, `apps/web` and the other functions, for `no_check_in`, `/checkins`, this engine's package and the `no_show` slot state (allow-listed: Booking's lifecycle files and the Rules engine's eligibility types).
 
 Stay `designed`, and why:
-- R-CHK-003, R-CHK-006: `verify_by` lists a rules test, but no Firestore rule can prove "only the host can ask for a code" or "another worker's code is rejected"; the unit and integration tests exist. The catalog needs a `verify_by` change (CTO).
-- R-CHK-010: `verify_by` lists e2e (the host screen); the engine part is proven.
+- R-CHK-020 (notice with the 24 h host-confirm route and the 21-day contest route): the engine emits `attendance.noShow` with `confirmUntil` and `contestUntil`; the notice itself, its template and delivery belong to Notifications and are not built yet.
+- R-CHK-021 (decide-by reminder and hours update): the decider rule and the correction flow are built and tested here; the reminder belongs to Notifications and the hours update to Reporting, neither built yet (T-44).
+- R-CHK-010: `verify_by` lists e2e (the host screen); the engine part, including self-refusal for a host who is also a worker, is proven.
 - R-CHK-001: the host's screen listing assigned workers (T3 screens).
 - R-CHK-016: effort budget; needs the screens.
-- R-CHK-018: the rule text still says the unit admin reads check-ins; T-41 says only through the audited function. The Firestore rule and its rules test follow T-41; the catalog text needs the CTO's decision.
 
 ## Behaviours without a rule ID (listed, not tagged)
 
@@ -55,6 +55,6 @@ Needs IDs from the CTO: hosts confirm until 24 h after the end; the job runs 15 
 ## Known gaps
 
 - The 21-day contest window, 24-hour confirm window, 15-minute close-out delay and 14-day decide-by date are constants in `types.ts`, not organization settings; the data model has no field for them yet.
-- `no_show` to `checked_in` is a new move in the slot table (Booking); the design pack diagram still shows nine moves.
-- The close-out job rereads events that ended in the last 24 hours on every run (reads only, no writes); fine at pilot size, revisit with a done-marker at scale.
+- `no_show` to `checked_in` is a new move in the slot table (Booking, T-42); the design pack and diagram now list it (T-44).
+- The org-admin fallback scans at most 500 memberships for another eligible unit admin; a unit with more members is refused (fails closed) until the identity engine offers an indexed query.
 - The emulator and rules tests run in CI only.

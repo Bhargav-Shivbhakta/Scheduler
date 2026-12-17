@@ -14,6 +14,8 @@ const FIELDS: ReadonlySet<string> = new Set([
   'method',
   'outcome',
   'decideBy',
+  'confirmUntil',
+  'contestUntil',
 ]);
 export const allowAttendanceField = (path: string): boolean => FIELDS.has(path);
 

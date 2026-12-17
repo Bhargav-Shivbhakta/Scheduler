@@ -111,9 +111,13 @@ describe('check-in flow (integration, 2) (2)', () => {
     await enter(w, 'w1', (await show(w, 'w1')).code);
     w.clock = END + 15 * MIN;
     const source = {
-      endedEvents: (_r: unknown, after: string | undefined) =>
-        Promise.resolve(after === undefined ? [EVENT_PATH] : []),
-      holders: () => Promise.resolve(['w1', 'w2']),
+      dueWorkers: () =>
+        Promise.resolve({
+          rows: [
+            { eventPath: EVENT_PATH, personId: 'w1' },
+            { eventPath: EVENT_PATH, personId: 'w2' },
+          ],
+        }),
     };
     const run = () => closeOutAttendance(source, w.runtime, new Date(w.clock));
     expect(await run()).toMatchObject({ recorded: 1, failed: 0 });
@@ -129,9 +133,7 @@ describe('correction flow (integration)', () => {
     const w = makeWorld();
     w.clock = END + 15 * MIN;
     const source = {
-      endedEvents: (_r: unknown, after: string | undefined) =>
-        Promise.resolve(after === undefined ? [EVENT_PATH] : []),
-      holders: () => Promise.resolve(['w1']),
+      dueWorkers: () => Promise.resolve({ rows: [{ eventPath: EVENT_PATH, personId: 'w1' }] }),
     };
     await closeOutAttendance(source, w.runtime, new Date(w.clock));
     w.clock += 24 * 60 * MIN;

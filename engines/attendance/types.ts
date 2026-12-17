@@ -53,8 +53,9 @@ export interface ContestDoc {
 
 export interface CorrectionDoc {
   readonly at: string;
-  readonly outcome: CorrectionOutcome;
-  readonly reasonCode: CorrectionReason;
+  /** `moot`: a host confirmed attendance while a request was open (T-44). */
+  readonly outcome: CorrectionOutcome | 'moot';
+  readonly reasonCode: CorrectionReason | 'host_confirmed';
   readonly decidedBy: string;
 }
 

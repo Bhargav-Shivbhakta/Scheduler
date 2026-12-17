@@ -1,10 +1,11 @@
 import { moveWorkerSlot } from '../booking';
 import type { TxScope } from '../booking';
-import { requireRole } from '../identity';
 import type { Ctx } from '../identity';
 import { AttendanceError } from './errors';
 import { checkCtx, notAuthorized } from './guard';
-import { parseCheckinPath, unitPathOf } from './paths';
+import { deciderRole, requireDecider } from './decider';
+import { loadEvent } from './load';
+import { parseCheckinPath, parseEventPath, unitPathOf } from './paths';
 import type { AttendanceDeps } from './ports';
 import { withRetry } from './retry';
 import { requireAssigned } from './slot';
@@ -38,6 +39,27 @@ async function loadByPath(
 const eventPathOf = (orgId: string, doc: CheckinDoc): string =>
   `orgs/${orgId}/units/${doc.unitId}/events/${doc.eventId}`;
 
+async function trailContested(
+  scope: TxScope,
+  orgId: string,
+  doc: CheckinDoc,
+  c: { checkinPath: string; decideBy: string; reason: string; pid: string },
+): Promise<void> {
+  const { checkinPath, decideBy, reason, pid } = c;
+  await writeTrail(scope, orgId, {
+    actorId: pid,
+    action: 'attendance.contested',
+    target: checkinPath,
+    subjectId: pid,
+    reason,
+    after: { personId: pid, status: doc.status, decideBy },
+    event: {
+      type: 'attendance.contested',
+      payload: { path: checkinPath, eventPath: eventPathOf(orgId, doc), personId: pid, decideBy },
+    },
+  });
+}
+
 /**
  * The worker asks for a correction of "No check-in recorded" within 21 days of the record
  * (legal T11-1 d). Only the person the record is about may ask, once; a repeat returns the first
@@ -70,18 +92,7 @@ export async function contest(
       updatedAt: iso(now),
     };
     scope.tx.set(checkinPath, next);
-    await writeTrail(scope, orgId, {
-      actorId: ctx.pid,
-      action: 'attendance.contested',
-      target: checkinPath,
-      subjectId: ctx.pid,
-      reason,
-      after: { personId: ctx.pid, status: doc.status, decideBy },
-      event: {
-        type: 'attendance.contested',
-        payload: { path: checkinPath, eventPath: eventPathOf(orgId, doc), personId: ctx.pid },
-      },
-    });
+    await trailContested(scope, orgId, doc, { checkinPath, decideBy, reason, pid: ctx.pid });
     return next;
   });
 }
@@ -90,16 +101,46 @@ interface Decision {
   readonly checkinPath: string;
   readonly decision: CorrectionOutcome;
   readonly reason: CorrectionReason;
+  readonly role: 'unit' | 'org';
+}
+
+async function trailCorrected(
+  scope: TxScope,
+  orgId: string,
+  d: Decision & { pid: string; eventPath: string },
+  next: CheckinDoc,
+): Promise<void> {
+  await writeTrail(scope, orgId, {
+    actorId: d.pid,
+    action: 'attendance.corrected',
+    target: d.checkinPath,
+    subjectId: next.personId,
+    reason: d.reason,
+    after: { personId: next.personId, status: next.status, outcome: d.decision },
+    event: {
+      type: 'attendance.corrected',
+      payload: {
+        path: d.checkinPath,
+        eventPath: d.eventPath,
+        personId: next.personId,
+        outcome: d.decision,
+      },
+    },
+  });
 }
 
 async function correctOnce(scope: TxScope, ctx: Ctx, d: Decision): Promise<CheckinDoc> {
   const now = nowMs(scope.now);
   const { doc, orgId } = await loadByPath(scope.tx, d.checkinPath);
-  if (doc.personId === ctx.pid) throw notAuthorized('You cannot decide your own record.');
-  if (doc.correction !== null) {
-    if (doc.correction.outcome === d.decision) return doc;
+  const eventPath = eventPathOf(orgId, doc);
+  const event = await loadEvent(scope.tx, parseEventPath(eventPath), eventPath);
+  const unitPath = unitPathOf(parseCheckinPath(d.checkinPath));
+  await requireDecider(scope.tx, ctx, unitPath, d.role, [doc.personId, ...event.hostIds]);
+  if (doc.correction?.outcome === d.decision) return doc;
+  if (doc.correction !== null && doc.correction.outcome !== 'moot')
     throw new AttendanceError('ALREADY_DECIDED', 'This request was already decided.');
-  }
+  if (doc.status !== 'no_check_in')
+    throw new AttendanceError('NOT_CONTESTABLE', 'This record no longer shows a missing check-in.');
   if (doc.contest === null)
     throw new AttendanceError('NOT_CONTESTABLE', 'Nobody has asked for a correction here.');
   const at = iso(now);
@@ -111,24 +152,12 @@ async function correctOnce(scope: TxScope, ctx: Ctx, d: Decision): Promise<Check
     correction: { at, outcome: d.decision, reasonCode: d.reason, decidedBy: ctx.pid },
     updatedAt: at,
   };
-  const eventPath = eventPathOf(orgId, doc);
   if (present) {
     const slot = await requireAssigned(scope.tx, eventPath, doc.personId);
     moveWorkerSlot(scope.tx, slot, 'checked_in', scope.now);
   }
   scope.tx.set(d.checkinPath, next);
-  await writeTrail(scope, orgId, {
-    actorId: ctx.pid,
-    action: 'attendance.corrected',
-    target: d.checkinPath,
-    subjectId: doc.personId,
-    reason: d.reason,
-    after: { personId: doc.personId, status: next.status, outcome: d.decision },
-    event: {
-      type: 'attendance.corrected',
-      payload: { path: d.checkinPath, eventPath, personId: doc.personId, outcome: d.decision },
-    },
-  });
+  await trailCorrected(scope, orgId, { ...d, pid: ctx.pid, eventPath }, next);
   return next;
 }
 
@@ -150,8 +179,8 @@ export async function correct(
   const ctx = checkCtx(rawCtx);
   const decision = requireOneOf(CORRECTION_OUTCOMES, outcome, 'outcome');
   const reason = requireOneOf(CORRECTION_REASONS, reasonCode, 'reason');
-  requireRole(ctx, unitPathOf(parseCheckinPath(checkinPath)), 'unit_admin');
+  const role = deciderRole(ctx, unitPathOf(parseCheckinPath(checkinPath)));
   return withRetry(deps.runtime, (scope) =>
-    correctOnce(scope, ctx, { checkinPath, decision, reason }),
+    correctOnce(scope, ctx, { checkinPath, decision, reason, role }),
   );
 }

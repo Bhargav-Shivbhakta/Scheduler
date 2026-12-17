@@ -4,7 +4,7 @@ import type { Ctx } from '../identity';
 import { codeFor, qrPayloadOf, windowOf } from './code';
 import { AttendanceError, codeInvalid } from './errors';
 import { buildCheckin } from './docs';
-import { checkCtx } from './guard';
+import { checkCtx, notAuthorized } from './guard';
 import { loadKeys } from './keys';
 import { codeWindowOpen, loadEvent } from './load';
 import { checkinPathOf, parseEventPath } from './paths';
@@ -38,6 +38,7 @@ async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
   const now = nowMs(scope.now);
   const event = await loadEvent(scope.tx, ref, eventPath);
   requireHostOf(ctx, { path: eventPath, hostIds: event.hostIds });
+  if (pid === ctx.pid) throw notAuthorized('You cannot ask for your own code.');
   if (!codeWindowOpen(event, now)) throw codeInvalid();
   const slot = await requireAssigned(scope.tx, eventPath, pid);
   if (slot.state === 'checked_in')
@@ -80,6 +81,6 @@ export async function currentCode(
   const ctx = checkCtx(rawCtx);
   const ref = parseEventPath(eventPath);
   const pid = requireId(personId, 'person');
-  const keys = await loadKeys(deps.keys);
+  const keys = await loadKeys(deps);
   return withRetry(deps.runtime, (scope) => viewOnce(scope, { ctx, ref, eventPath, pid, keys }));
 }

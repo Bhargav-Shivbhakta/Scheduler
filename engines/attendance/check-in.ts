@@ -100,7 +100,7 @@ export async function checkIn(
   const ref = parseEventPath(eventPath);
   requireRole(ctx, unitPathOf(ref), 'worker');
   if (typeof code !== 'string') throw invalidInput('The code must be text.');
-  const keys = await loadKeys(deps.keys);
+  const keys = await loadKeys(deps);
   await takeAttempt(deps.runtime, ctx.orgId, ctx.pid);
   return withRetry(deps.runtime, (scope) =>
     checkInOnce(scope, { ctx, ref, eventPath, code, keys }),

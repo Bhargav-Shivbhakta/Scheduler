@@ -55,7 +55,9 @@ export const codeWindowOpen = (e: EventInfo, now: number): boolean =>
 
 /** A host may mark a worker present from `opensAt` until 24 hours after the end (legal T11-1). */
 export const confirmWindowOpen = (e: EventInfo, now: number): boolean =>
-  e.opensAt <= now && now < e.endsAt + CONFIRM_WINDOW_MS;
+  (e.status === 'locked' || e.status === 'completed') &&
+  e.opensAt <= now &&
+  now < e.endsAt + CONFIRM_WINDOW_MS;
 
 /** The close-out job may record a missing check-in 15 minutes after the end. */
 export const closeOutDue = (e: EventInfo, now: number): boolean =>

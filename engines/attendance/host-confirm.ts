@@ -5,7 +5,7 @@ import { resultOf } from './check-in';
 import type { CheckinResult } from './check-in';
 import { buildCheckin } from './docs';
 import { AttendanceError, invalidInput } from './errors';
-import { checkCtx } from './guard';
+import { checkCtx, notAuthorized } from './guard';
 import { confirmWindowOpen, loadEvent } from './load';
 import type { EventInfo } from './load';
 import { checkinPathOf, parseEventPath } from './paths';
@@ -15,7 +15,7 @@ import { withRetry } from './retry';
 import { loadCheckin, requireAssigned } from './slot';
 import { writeTrail } from './trail';
 import { CONFIRM_REASONS, MAX_PEOPLE_PER_CALL } from './types';
-import type { ConfirmReason } from './types';
+import type { CheckinDoc, ConfirmReason } from './types';
 import { iso, nowMs, requireId, requireOneOf } from './validate';
 
 function cleanPeople(raw: unknown): string[] {
@@ -34,6 +34,13 @@ interface Confirm {
   readonly now: number;
 }
 
+/** A host's confirmation closes an open request: the record no longer shows a missing check-in. */
+function mootOf(existing: CheckinDoc | undefined, host: string, at: string): Partial<CheckinDoc> {
+  const open = existing?.contest != null && existing.correction === null;
+  if (!open) return {};
+  return { correction: { at, outcome: 'moot', reasonCode: 'host_confirmed', decidedBy: host } };
+}
+
 async function confirmOne(scope: TxScope, c: Confirm, pid: string): Promise<CheckinResult> {
   const slot = await requireAssigned(scope.tx, c.eventPath, pid);
   const target = checkinPathOf(c.ref, pid);
@@ -50,7 +57,10 @@ async function confirmOne(scope: TxScope, c: Confirm, pid: string): Promise<Chec
     confirmedBy: c.host,
     reasonCode: c.reason,
   } as const;
-  const doc = buildCheckin(c.ref, pid, c.event.hostIds, at, existing, over);
+  const doc = buildCheckin(c.ref, pid, c.event.hostIds, at, existing, {
+    ...over,
+    ...mootOf(existing, c.host, at),
+  });
   scope.tx.set(target, doc);
   await writeTrail(scope, c.ref.orgId, {
     actorId: c.host,
@@ -91,6 +101,7 @@ export async function hostConfirm(
     const now = nowMs(scope.now);
     const event = await loadEvent(scope.tx, ref, eventPath);
     requireHostOf(ctx, { path: eventPath, hostIds: event.hostIds });
+    if (people.includes(ctx.pid)) throw notAuthorized('You cannot confirm your own attendance.');
     if (!confirmWindowOpen(event, now))
       throw new AttendanceError('WINDOW_CLOSED', 'Attendance can no longer be marked here.');
     const out: CheckinResult[] = [];

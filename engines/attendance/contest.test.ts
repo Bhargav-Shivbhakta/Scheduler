@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { contest } from './contest';
-import {} from './no-check-in';
 import { EVENT_PATH, auditDocs, codeOf, ctxOf, eventDocs, iso, makeWorld } from './testing.fakes';
 import { DAY, RECORDED, ask, missed, path } from './testing.contest.fakes';
 
@@ -18,6 +17,9 @@ describe('contest', () => {
       'attendance.noShow',
       'attendance.contested',
     ]);
+    expect(eventDocs(w.store).at(-1)).toMatchObject({
+      payload: { personId: 'w1', decideBy: iso(w.clock + 14 * DAY) },
+    });
     expect(auditDocs(w.store).at(-1)).toMatchObject({
       action: 'attendance.contested',
       actorId: 'w1',

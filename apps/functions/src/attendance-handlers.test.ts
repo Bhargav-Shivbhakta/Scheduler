@@ -140,9 +140,9 @@ describe('attendance callables: routing', () => {
 
   it('the admin read goes through the audited function, and the close-out job runs the engine', async () => {
     await expect(attendanceCheckins('t', { eventPath: EVENT }, rt())).rejects.toThrow();
-    const source = { endedEvents: () => Promise.resolve([]), holders: () => Promise.resolve([]) };
+    const source = { dueWorkers: () => Promise.resolve({ rows: [] }) };
     expect(await runCloseOut(source, probe(), new Date(0))).toEqual({
-      events: 0,
+      checked: 0,
       recorded: 0,
       failed: 0,
       truncated: false,
