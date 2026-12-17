@@ -1,6 +1,7 @@
 import type { MySlot } from '../api/types';
 import { fmt, S } from '../copy';
 import { examName } from './punch';
+import { localBasic, vtimezone } from './ics-zone';
 
 /** Event text is the class, the exam, the room and the times only (P-46): no names, no hours. */
 export interface CalendarEvent {
@@ -8,15 +9,18 @@ export interface CalendarEvent {
   readonly location: string;
   readonly startsAt: string;
   readonly endsAt: string;
+  /** The organization's IANA zone: calendar files and links carry it (P-56). */
+  readonly timeZone: string;
 }
 
 // @rule R-UX-044
-export function eventOf(slot: MySlot): CalendarEvent {
+export function eventOf(slot: MySlot, timeZone: string): CalendarEvent {
   return {
     title: fmt(S.calendar.eventTitle, { course: slot.courseCode, exam: examName(slot) }),
     location: slot.location.room,
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
+    timeZone,
   };
 }
 
@@ -29,6 +33,7 @@ export function googleUrl(e: CalendarEvent): string {
     text: e.title,
     dates: `${basic(e.startsAt)}/${basic(e.endsAt)}`,
     location: e.location,
+    ctz: e.timeZone,
   });
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
@@ -70,18 +75,19 @@ function uidOf(e: CalendarEvent): string {
   return `${h.toString(16)}@scheduler.invalid`;
 }
 
-/** An iCalendar file with one event. It has no description, attendee or organizer. */
+/** An iCalendar file with one event, in the organization's zone (TZID). It has no description, attendee or organizer. */
 export function icsText(e: CalendarEvent, nowIso: string): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Scheduler//Exam proctoring//EN',
     'CALSCALE:GREGORIAN',
+    ...vtimezone(e.startsAt, e.endsAt, e.timeZone),
     'BEGIN:VEVENT',
     `UID:${uidOf(e)}`,
     `DTSTAMP:${basic(nowIso)}`,
-    `DTSTART:${basic(e.startsAt)}`,
-    `DTEND:${basic(e.endsAt)}`,
+    `DTSTART;TZID=${e.timeZone}:${localBasic(e.startsAt, e.timeZone)}`,
+    `DTEND;TZID=${e.timeZone}:${localBasic(e.endsAt, e.timeZone)}`,
     `SUMMARY:${escapeText(e.title)}`,
     `LOCATION:${escapeText(e.location)}`,
     'END:VEVENT',

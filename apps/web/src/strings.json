@@ -211,6 +211,9 @@
     "pushDenied": "Push notifications are blocked. Change this in your browser or device settings.",
     "pushUnsupported": "This browser can't show push notifications. You will get email."
   },
+  "time": {
+    "yourTime": "{when} your time"
+  },
   "calendar": {
     "title": "Calendar feed",
     "intro": "A private link that shows your own claimed shifts in Outlook, Google Calendar or Apple Calendar. Anyone with this link can see your shifts, and your calendar app's provider will fetch it. Keep it private.",

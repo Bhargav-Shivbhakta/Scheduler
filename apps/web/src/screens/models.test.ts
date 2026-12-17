@@ -134,7 +134,7 @@ it('describes blocks and strips ids for undo', () => {
     startMinute: 540,
     endMinute: 630,
   };
-  expect(describeBusy(once, tz)).toBe('Thu, Dec 17, 9:00 to 10:30 AM');
+  expect(describeBusy(once, tz)).toBe('Thu, Dec 17, 9:00 to 10:30 AM PST');
   expect(describeBusy(weekly, tz)).toBe('Every Tuesday, 9:00 AM to 10:30 AM');
   expect(stripId(once)).toEqual({ kind: 'once', startsAt: once.startsAt, endsAt: once.endsAt });
   expect(stripId(weekly)).toEqual({

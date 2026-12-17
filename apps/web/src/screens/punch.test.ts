@@ -49,35 +49,45 @@ it('[R-UX-048] P-48: takes the exam name from the title, and only claimed slots 
 });
 
 it('[R-UX-044] P-46: the event text is the class, the exam, the room and the times, and nothing else', () => {
-  const event = eventOf(slot);
+  const event = eventOf(slot, TZ);
   expect(event).toEqual({
     title: 'Proctoring: CS 160 Midterm 2',
     location: 'GMCS 333',
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
+    timeZone: TZ,
   });
   const ics = icsText(event, '2026-12-16T20:00:00.000Z');
   expect(ics).toContain('SUMMARY:Proctoring: CS 160 Midterm 2');
   expect(ics).toContain('LOCATION:GMCS 333');
-  expect(ics).toContain('DTSTART:20261217T180000Z');
-  expect(ics).toContain('DTEND:20261217T195000Z');
+  expect(ics).toContain('DTSTART;TZID=America/Los_Angeles:20261217T100000');
+  expect(ics).toContain('DTEND;TZID=America/Los_Angeles:20261217T115000');
+  expect(ics).toContain('BEGIN:VTIMEZONE\r\nTZID:America/Los_Angeles');
+  expect(ics).toContain('DTSTAMP:20261216T200000Z');
   expect(ics).not.toMatch(/DESCRIPTION|ATTENDEE|ORGANIZER|orgs\/|Gateway/);
   expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
   expect(ics.split('\r\n').every((l) => l.length <= 75)).toBe(true);
 });
 
 it('[R-UX-044] P-46: the Google and Outlook links carry the same few fields', () => {
-  const event = eventOf(slot);
+  const event = eventOf(slot, TZ);
   const google = new URL(googleUrl(event));
   expect(google.origin).toBe('https://calendar.google.com');
   expect(google.searchParams.get('text')).toBe('Proctoring: CS 160 Midterm 2');
   expect(google.searchParams.get('dates')).toBe('20261217T180000Z/20261217T195000Z');
   expect(google.searchParams.get('location')).toBe('GMCS 333');
+  expect(google.searchParams.get('ctz')).toBe(TZ);
   const outlook = new URL(outlookUrl(event));
   expect(outlook.origin).toBe('https://outlook.office.com');
   expect(outlook.searchParams.get('subject')).toBe('Proctoring: CS 160 Midterm 2');
   expect(new URL(outlookUrl(event, 'live')).origin).toBe('https://outlook.live.com');
-  expect([...google.searchParams.keys()].sort()).toEqual(['action', 'dates', 'location', 'text']);
+  expect([...google.searchParams.keys()].sort()).toEqual([
+    'action',
+    'ctz',
+    'dates',
+    'location',
+    'text',
+  ]);
 });
 
 it('[R-UX-044] P-46: the one-time-copy line is the approved sentence', () => {

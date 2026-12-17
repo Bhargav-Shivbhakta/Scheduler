@@ -1,5 +1,6 @@
 import { createMockAuth } from './auth/mock-auth';
 import type { SignInFailure, ThemeId } from './auth/session';
+import { createClock } from './api/clock';
 import { createMockServer } from './api/mock/server';
 import { mockPush } from './app/device-mock';
 import type { Deps } from './bootstrap';
@@ -26,12 +27,21 @@ export function createMockDeps(search: string = window.location.search): Deps {
       : { signInFails: params.get('mockSignIn') as SignInFailure }),
   });
   (window as unknown as { __schedulerMockAuth?: unknown }).__schedulerMockAuth = auth;
-  const transport = createMockServer({
+  // `mockSkew=300000` makes this device's clock 5 minutes ahead of the mock server's (P-56).
+  const skew = Number(params.get('mockSkew') ?? 0);
+  const clock = createClock(() => Date.now() + skew);
+  const server = createMockServer({
     surveys: params.get('mockSurveys') === '1',
     scenarios: params.getAll('mockScenario'),
     failures: params.getAll('mockFail'),
   });
-  (window as unknown as { __schedulerMock?: unknown }).__schedulerMock = transport;
+  const transport = {
+    async call(name: Parameters<typeof server.call>[0], input: unknown) {
+      clock.sync(Date.now());
+      return server.call(name, input);
+    },
+  };
+  (window as unknown as { __schedulerMock?: unknown }).__schedulerMock = server;
   const universityName = mockUniversity(params);
-  return { auth, transport, push: mockPush, org: { universityName } };
+  return { auth, transport, push: mockPush, org: { universityName }, now: clock.now };
 }

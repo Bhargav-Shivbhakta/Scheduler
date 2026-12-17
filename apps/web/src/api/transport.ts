@@ -1,4 +1,5 @@
 import { ApiError, type ErrorDetails } from './errors';
+import { serverTimeOf } from './clock';
 import { ERROR_CODES, type CallableName, type ErrorCode } from './types';
 
 /** One callable invocation. Implementations throw ApiError for every refusal. */
@@ -10,6 +11,8 @@ export interface HttpOptions {
   readonly baseUrl: string;
   readonly getToken: () => Promise<string>;
   readonly fetchFn?: typeof fetch;
+  /** Called with the server's time (its `Date` header) after each answer (P-56). */
+  readonly onServerTime?: (ms: number) => void;
 }
 
 const asCode = (value: unknown): ErrorCode =>
@@ -41,6 +44,8 @@ export function createHttpTransport(options: HttpOptions): Transport {
       } catch {
         throw new ApiError('NETWORK');
       }
+      const serverMs = serverTimeOf(response.headers);
+      if (serverMs !== undefined) options.onServerTime?.(serverMs);
       const body = (await response.json().catch(() => ({}))) as {
         result?: unknown;
         error?: { message?: unknown; details?: unknown };

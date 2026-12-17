@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { MySlot } from '../api/types';
+import { useApp } from '../app/ctx';
 import { IconLabel } from '../app/IconLabel';
 import { fmt, S } from '../copy';
 import { Sheet } from '../app/Sheet';
@@ -39,7 +40,8 @@ function Option(props: {
 
 /** A sheet with the four ways to put one claimed slot in a calendar (P-46). */
 export function AddToCalendar(props: { readonly slot: MySlot; readonly onClose: () => void }) {
-  const event = eventOf(props.slot);
+  const { session } = useApp();
+  const event = eventOf(props.slot, session.timeZone);
   const ics = useIcs(event);
   const title = fmt(S.calendar.addTitle, { title: props.slot.title });
   return (

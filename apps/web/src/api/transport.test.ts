@@ -47,3 +47,19 @@ it('reports a failed connection as NETWORK', async () => {
   const down = (() => Promise.reject(new TypeError('x'))) as unknown as typeof fetch;
   await expect(make(down).call('slots.claim', {})).rejects.toMatchObject({ code: 'NETWORK' });
 });
+
+it('[R-UX-052] reports the server time from the Date header after each answer', async () => {
+  const seen: number[] = [];
+  const transport = createHttpTransport({
+    baseUrl: 'https://f.example.invalid',
+    getToken: async () => 't',
+    onServerTime: (ms) => seen.push(ms),
+    fetchFn: async () =>
+      new Response(JSON.stringify({ result: {} }), {
+        status: 200,
+        headers: { Date: 'Fri, 18 Dec 2026 17:00:00 GMT' },
+      }),
+  });
+  await transport.call('slots.claim', {});
+  expect(seen).toEqual([Date.parse('2026-12-18T17:00:00Z')]);
+});

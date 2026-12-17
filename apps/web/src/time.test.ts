@@ -12,12 +12,12 @@ const LA = 'America/Los_Angeles';
 
 it('writes ranges out in the organization time zone, one meridiem when shared', () => {
   expect(formatRange('2026-12-16T17:00:00Z', '2026-12-16T19:00:00Z', LA)).toBe(
-    'Wed, Dec 16, 9:00 to 11:00 AM',
+    'Wed, Dec 16, 9:00 to 11:00 AM PST',
   );
   expect(formatRange('2026-12-16T19:30:00Z', '2026-12-16T21:30:00Z', LA)).toBe(
-    'Wed, Dec 16, 11:30 AM to 1:30 PM',
+    'Wed, Dec 16, 11:30 AM to 1:30 PM PST',
   );
-  expect(formatDateTime('2026-12-16T17:00:00Z', LA)).toBe('Wed, Dec 16, 9:00 AM');
+  expect(formatDateTime('2026-12-16T17:00:00Z', LA)).toBe('Wed, Dec 16, 9:00 AM PST');
 });
 
 it('converts wall-clock times to UTC across the daylight-saving change', () => {

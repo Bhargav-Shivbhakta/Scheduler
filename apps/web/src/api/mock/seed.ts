@@ -131,6 +131,8 @@ function withScenarios(state: MockState, scenarios: readonly string[], now: numb
       change: { what: 'both', noticeUrl: 'https://scheduler.example.invalid/notices/n1' },
     };
   }
+  // Check-in opens 30 minutes before the start, so at 33 minutes it is 3 minutes away (P-56).
+  if (scenarios.includes('soon')) state.mine[2] = held('m3', 'Final, CS 096', 33, now);
   if (scenarios.includes('nocheckin')) state.mine.unshift(noCheckinSlot(base, now));
   if (scenarios.includes('moved'))
     state.mine.unshift(movedSlot(base, movedNumbers(state, now), now));

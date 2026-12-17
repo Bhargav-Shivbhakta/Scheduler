@@ -65,3 +65,4 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 44. **One-line labels.** Navigation and button labels never wrap at any width; assert it. (T3-001 H3)
 45. **Approved copy is used word for word** from the strings file and the Legal review that approved it. (T3-001)
 46. **A release gate lives in the deploy tool, not only in CI.** The check that blocks a bad release runs in `firebase.json`'s `predeploy`, so a deploy from a laptop meets it too; a stand-in value (a placeholder name, an empty variable) must fail the gate, never pass it. (T3-001 round 3)
+47. **A time shown to a person names its zone, and time-sensitive checks use server time.** Show the organization's zone abbreviation, add a device-time line only when it differs, and never compare against the raw device clock. Test the DST days and a midnight crossing. (T3-001, P-56)

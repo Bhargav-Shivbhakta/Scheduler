@@ -31,23 +31,67 @@ const clockText = (iso: string, tz: string): string =>
 const dayLabel = (iso: string, tz: string): string =>
   formatter(tz, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
 
-/** "Tue, Dec 16, 9:00 AM" */
+/** The zone's short name at that instant: "PST" in winter, "PDT" in summer (decision P-56). */
+export function zoneAbbr(iso: string, tz: string): string {
+  const parts = formatter(tz, { timeZoneName: 'short' }).formatToParts(new Date(iso));
+  return plain(parts.find((p) => p.type === 'timeZoneName')?.value ?? tz);
+}
+
+/** The zone this device is set to. Only the second "your time" line uses it. */
+export const deviceZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** "Tue, Dec 16, 9:00 AM PST": every time is shown in the organization's zone, with its name. */
 export function formatDateTime(iso: string, tz: string): string {
-  return `${dayLabel(iso, tz)}, ${clockText(iso, tz)}`;
+  return `${dayLabel(iso, tz)}, ${clockText(iso, tz)} ${zoneAbbr(iso, tz)}`;
 }
 
 export function formatTime(iso: string, tz: string): string {
-  return clockText(iso, tz);
+  return `${clockText(iso, tz)} ${zoneAbbr(iso, tz)}`;
 }
 
-/** "Tue, Dec 16, 9:00 to 11:00 AM", or both meridiems when they differ. */
-export function formatRange(startIso: string, endIso: string, tz: string): string {
+/** "Tue, Dec 16, 9:00 to 11:00 AM", or both meridiems when they differ (no zone name). */
+function plainRange(startIso: string, endIso: string, tz: string): string {
   const a = clock(startIso, tz);
   const b = clock(endIso, tz);
   const am = (p: Intl.DateTimeFormatPart[]) => part(p, 'dayPeriod');
   const hm = (p: Intl.DateTimeFormatPart[]) => `${part(p, 'hour')}:${part(p, 'minute')}`;
-  const start = am(a) === am(b) ? hm(a) : `${hm(a)} ${am(a)}`;
-  return `${dayLabel(startIso, tz)}, ${start} to ${hm(b)} ${am(b)}`;
+  const nextDay =
+    dayLabel(startIso, tz) === dayLabel(endIso, tz) ? '' : `${dayLabel(endIso, tz)}, `;
+  const start = am(a) === am(b) && nextDay === '' ? hm(a) : `${hm(a)} ${am(a)}`;
+  return `${dayLabel(startIso, tz)}, ${start} to ${nextDay}${hm(b)} ${am(b)}`;
+}
+
+/**
+ * "Tue, Dec 16, 9:00 to 11:00 AM PST". When the clocks change inside the range the start carries
+ * its own name: "Sun, Mar 8, 1:30 AM PST to 3:30 AM PDT".
+ */
+export function formatRange(startIso: string, endIso: string, tz: string): string {
+  const from = zoneAbbr(startIso, tz);
+  const to = zoneAbbr(endIso, tz);
+  if (from === to) return `${plainRange(startIso, endIso, tz)} ${to}`;
+  const a = clock(startIso, tz);
+  const b = clock(endIso, tz);
+  const full = (p: Intl.DateTimeFormatPart[]) =>
+    `${part(p, 'hour')}:${part(p, 'minute')} ${part(p, 'dayPeriod')}`;
+  const nextDay =
+    dayLabel(startIso, tz) === dayLabel(endIso, tz) ? '' : `${dayLabel(endIso, tz)}, `;
+  return `${dayLabel(startIso, tz)}, ${full(a)} ${from} to ${nextDay}${full(b)} ${to}`;
+}
+
+/**
+ * The second line for a person whose device is set to another zone: the same range on the
+ * device's clock, or undefined when the device shows the same time as the organization.
+ */
+export function deviceRange(
+  startIso: string,
+  endIso: string,
+  orgTz: string,
+  device: string = deviceZone(),
+): string | undefined {
+  const same = (iso: string) => clockText(iso, device) === clockText(iso, orgTz);
+  const sameDay = (iso: string) => dayLabel(iso, device) === dayLabel(iso, orgTz);
+  if (same(startIso) && same(endIso) && sameDay(startIso)) return undefined;
+  return plainRange(startIso, endIso, device);
 }
 
 export function formatDate(iso: string, tz: string): string {
@@ -63,7 +107,8 @@ export function formatHours(minutes: number): string {
   return h === 0 ? `${m} minutes` : `${hours} ${m} minutes`;
 }
 
-function offsetMinutes(utcMs: number, tz: string): number {
+/** The zone's offset from UTC, in minutes, at that instant. */
+export function offsetMinutes(utcMs: number, tz: string): number {
   const p = formatter(tz, {
     hourCycle: 'h23',
     year: 'numeric',
@@ -95,7 +140,7 @@ export function toMinuteOfDay(time: string): number {
 
 export function minuteToClock(minute: number): string {
   const iso = new Date(Date.UTC(2000, 0, 1, 0, minute)).toISOString();
-  return formatTime(iso, 'UTC');
+  return clockText(iso, 'UTC');
 }
 
 const day24 = (iso: string, tz: string): string => {

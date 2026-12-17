@@ -4347,6 +4347,14 @@
   verify_by: [unit, integration]
   severity: critical
   status: implemented
+- id: R-UX-052
+  rule: "Every time on every screen is shown in the organization's zone with its abbreviation (for example 10:00 AM PST); a device set to a zone that reads differently gets a second line with its own time; check-in and late checks use the device clock corrected against the server's; calendar files carry the organization's TZID."
+  source: "decisions/README.md#product-decisions"
+  decision: T-66
+  design: []
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
 - id: R-RPT-001
   rule: "A pay period splits at month end: a Monday–Sunday week crossing a month boundary yields two parts, each summarised and reported separately."
   source: "plan-and-spec.md#timesheets"

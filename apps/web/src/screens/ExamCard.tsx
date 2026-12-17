@@ -3,6 +3,7 @@ import { errorMessage } from '../api/errors';
 import { courseTone } from '../course';
 import { fmt, S } from '../copy';
 import { SlotCard, type SlotCardAction } from '../ds';
+import { DeviceTime } from './DeviceTime';
 import { placeOf } from './place';
 import { whenOf } from './claim-flow';
 
@@ -44,6 +45,7 @@ export function ExamCard(props: Props) {
       courseTone={courseTone(exam.courseCode)}
       actions={actionsOf(props)}
     >
+      <DeviceTime startsAt={exam.startsAt} endsAt={exam.endsAt} tz={tz} />
       {exam.eligibility.ok ? null : (
         <p className="sc-card__meta">{fmt(S.exams.ineligible, { reason })}</p>
       )}

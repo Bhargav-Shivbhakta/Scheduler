@@ -11,6 +11,8 @@ export interface Deps {
   readonly transport: Transport;
   readonly push: PushPort;
   readonly org: OrgConfig;
+  /** The device clock corrected against the server's (P-56). */
+  readonly now: () => number;
 }
 
 /**

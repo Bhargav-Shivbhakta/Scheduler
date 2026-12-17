@@ -10,6 +10,7 @@ import { DropPanel } from './DropPanel';
 import { MoveChoice } from './MoveChoice';
 import { ChangeNote, Outcomes, SlotNote } from './slot-parts';
 import { useSlotActions, type SlotActions } from './slot-actions';
+import { DeviceTime } from './DeviceTime';
 import { placeOf } from './place';
 import { AddToCalendar } from './AddToCalendar';
 import { ContestSheet } from './ContestSheet';
@@ -113,6 +114,7 @@ function SlotRow(props: RowProps) {
       {...(slot.state === 'no_checkin' ? { statusLabel: S.slots.noCheckin } : {})}
       actions={dropping || slot.state === 'moved' ? [] : actionsOf(props)}
     >
+      <DeviceTime startsAt={slot.startsAt} endsAt={slot.endsAt} tz={tz} />
       <ChangeNote slot={slot} tz={tz} />
       <SlotNote slot={slot} tz={tz} />
       {isClaimed(slot) ? <PunchNote slot={slot} tz={tz} /> : null}
