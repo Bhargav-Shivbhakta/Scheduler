@@ -1,0 +1,115 @@
+import { expect, it } from 'vitest';
+import {
+  ALERTS_SCHEDULE,
+  SENDER_SCHEDULE,
+  WEEKLY_SCHEDULE,
+  alertsJob,
+  calendarRotateToken,
+  icsRequest,
+  notificationsCallableCode,
+  notificationsConsumer,
+  prefsUpdate,
+  quietHoursUpdate,
+  senderJob,
+  weeklyJob,
+} from './notifications-handlers';
+import { makeRuntime } from './notifications-runtime.fakes';
+import { NotificationsError } from '@scheduler/engine-notifications';
+
+const PREFS = { push: true, email: true, quietHours: null, mutedKinds: [], digest: 'weekly' };
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return 'ok';
+  } catch (e) {
+    return notificationsCallableCode(e).code;
+  }
+};
+
+it('[R-NOT-016] runs the outbox sender every minute', () => {
+  expect(SENDER_SCHEDULE).toBe('every 1 minutes');
+});
+
+it('[R-ALR-006] runs the unfilled-alerts job every 15 minutes, and the weekly job hourly', () => {
+  expect(ALERTS_SCHEDULE).toBe('every 15 minutes');
+  expect(WEEKLY_SCHEDULE).toBe('every 60 minutes');
+});
+
+it('lets a signed-in worker set only their own preferences', async () => {
+  const { rt, docs } = makeRuntime();
+  await prefsUpdate('tW', PREFS, rt);
+  expect(docs.get('orgs/orgA/people/workerA/prefs/notifications')).toMatchObject({
+    digest: 'weekly',
+  });
+  expect(await code(prefsUpdate(undefined, PREFS, rt))).toBe('permission-denied');
+  expect(await code(prefsUpdate('tW', { ...PREFS, mutedKinds: ['unfilled_72'] }, rt))).toBe(
+    'invalid-argument',
+  );
+});
+
+it('gives a new feed link and ends the old one', async () => {
+  const { rt, docs } = makeRuntime();
+  const a = await calendarRotateToken('tW', rt);
+  const b = await calendarRotateToken('tW', rt);
+  expect(a.url).toMatch(/^https:\/\/app\.test\/ics\/orgA\.[A-Za-z0-9_-]{43}$/);
+  expect(b.url).not.toBe(a.url);
+  expect([...docs.keys()].filter((k) => k.includes('/calendarFeeds/'))).toHaveLength(1);
+  expect(await code(calendarRotateToken('nope', rt))).toBe('permission-denied');
+});
+
+it('lets only an organization admin set the quiet hours', async () => {
+  const { rt, docs } = makeRuntime();
+  expect(await code(quietHoursUpdate('tW', { start: '22:00', end: '07:00' }, rt))).toBe(
+    'permission-denied',
+  );
+  await quietHoursUpdate('tA', { start: '23:00', end: '06:00' }, rt);
+  expect(docs.get('orgs/orgA/notificationSettings/current')).toMatchObject({
+    quiet: { startMinute: 1380 },
+  });
+});
+
+it('maps engine errors to callable codes with plain messages', () => {
+  const e = (c: 'INVALID_INPUT' | 'NOT_AUTHORIZED' | 'RECORD_INVALID' | 'CONFLICT' | 'NOT_FOUND') =>
+    notificationsCallableCode(new NotificationsError(c, 'A plain sentence.'));
+  expect(e('INVALID_INPUT')).toMatchObject({
+    code: 'invalid-argument',
+    message: 'A plain sentence.',
+  });
+  expect(e('NOT_AUTHORIZED').code).toBe('permission-denied');
+  expect(e('CONFLICT').code).toBe('aborted');
+  expect(e('NOT_FOUND').code).toBe('not-found');
+  expect(e('RECORD_INVALID')).toMatchObject({
+    code: 'internal',
+    message: 'Something went wrong. Try again.',
+  });
+  expect(notificationsCallableCode(new Error('secret detail')).code).toBe('internal');
+});
+
+it('runs the sender job: fan-outs first, then due messages', async () => {
+  const calls: string[] = [];
+  const { rt } = makeRuntime({
+    jobs: { listOpen: () => (calls.push('jobs'), Promise.resolve([])) },
+    index: { listDue: () => (calls.push('due'), Promise.resolve([])) },
+  });
+  expect(await senderJob(rt)).toMatchObject({ fan: { jobs: 0 }, sent: { due: 0 } });
+  expect(calls).toEqual(['jobs', 'due']);
+});
+
+it('runs the alerts, weekly and event jobs through the engine', async () => {
+  const { rt } = makeRuntime();
+  expect(await alertsJob(rt)).toEqual({ events: 0, started: 0 });
+  expect(await weeklyJob(rt)).toEqual([]);
+  expect(await notificationsConsumer('orgA', 'missing', rt)).toBe('ignored');
+});
+
+it('serves a feed and logs the path with the token hidden', async () => {
+  const { rt, logs } = makeRuntime();
+  const { url } = await calendarRotateToken('tW', rt);
+  const path = url.replace('https://app.test', '');
+  const out = await icsRequest(path, rt);
+  expect(out.status).toBe(200);
+  expect(out.headers['Cache-Control']).toBe('no-store');
+  expect(JSON.stringify(logs)).not.toContain(path.split('/')[2] as string);
+  expect(logs).toEqual([['feed request', { path: '/ics/[redacted]' }]]);
+  expect((await icsRequest('/other/x', rt)).status).toBe(404);
+});

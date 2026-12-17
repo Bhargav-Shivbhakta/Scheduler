@@ -1,0 +1,76 @@
+import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import {
+  ALERTS_SCHEDULE,
+  SENDER_SCHEDULE,
+  WEEKLY_SCHEDULE,
+  alertsJob,
+  calendarRotateToken,
+  icsRequest,
+  notificationsCallableCode,
+  notificationsConsumer,
+  prefsUpdate,
+  quietHoursUpdate,
+  senderJob,
+  weeklyJob,
+} from './notifications-handlers';
+import { EMAIL_API_KEY, realNotificationsRuntime } from './notifications-wiring';
+
+/** Maps an engine error to an HttpsError; the message is a plain sentence, never an address. */
+async function notify<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const { code, message, appCode } = notificationsCallableCode(error);
+    throw new HttpsError(code, message, { appCode });
+  }
+}
+
+// Callables require App Check (R-SEC-016).
+const options = { enforceAppCheck: true } as const;
+const sends = { secrets: [EMAIL_API_KEY] };
+
+export const prefs = {
+  update: onCall(options, (req) =>
+    notify(() => prefsUpdate(req.auth?.rawToken, req.data, realNotificationsRuntime())),
+  ),
+};
+
+export const calendarFeedToken = {
+  rotate: onCall(options, (req) =>
+    notify(() => calendarRotateToken(req.auth?.rawToken, realNotificationsRuntime())),
+  ),
+};
+
+export const notificationSettings = {
+  quietHours: onCall(options, (req) =>
+    notify(() => quietHoursUpdate(req.auth?.rawToken, req.data, realNotificationsRuntime())),
+  ),
+};
+
+/** Turns each new domain event into messages; retries on, and the consumer mark makes it idempotent. */
+export const notificationsConsumerTrigger = onDocumentCreated(
+  { document: 'orgs/{orgId}/domainEvents/{id}', retry: true },
+  async (event) => {
+    await notificationsConsumer(event.params.orgId, event.params.id, realNotificationsRuntime());
+  },
+);
+
+export const outboxSender = onSchedule({ schedule: SENDER_SCHEDULE, ...sends }, async () => {
+  await senderJob(realNotificationsRuntime());
+});
+
+export const unfilledAlerts = onSchedule(ALERTS_SCHEDULE, async () => {
+  await alertsJob(realNotificationsRuntime());
+});
+
+export const weeklySummary = onSchedule(WEEKLY_SCHEDULE, async () => {
+  await weeklyJob(realNotificationsRuntime());
+});
+
+/** `/ics/{token}` through a Hosting rewrite. Request logs hold the path with the token hidden. */
+export const ics = onRequest(async (req, res) => {
+  const out = await icsRequest(req.path, realNotificationsRuntime());
+  res.status(out.status).set(out.headers).send(out.body);
+});
