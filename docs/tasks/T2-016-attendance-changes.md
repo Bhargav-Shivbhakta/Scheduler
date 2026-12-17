@@ -187,22 +187,22 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
 ## Rule IDs (`docs/rules/rules.yaml`; retire, never reword)
 
 - **Retire:**
-  - R-CHK-001 and R-CHK-002, superseded by R-CHK-024 (P-56)
-  - R-CHK-015, superseded by R-CHK-027 (P-56 (4), P-57)
+  - R-CHK-001 and R-CHK-002, superseded by R-CHK-030 (P-56)
+  - R-CHK-015, superseded by R-CHK-033 (P-56 (4), P-57)
   - R-EXM-025, superseded by R-EXM-040 (the lifecycle gains `unconfirmed`)
   - R-HRS-016, superseded by R-HRS-067 (P-52)
 - **Add:**
-  - R-CHK-024: window from start − 15 to min(start + 10, end), server-enforced (P-56)
-  - R-CHK-025: one extension to min(start + 20, end), host only, while open (P-56)
-  - R-CHK-026: host push and email at window open, once per host per event (P-56)
-  - R-CHK-027: at close, no check-in recorded only when check-in ran (P-56, P-57)
-  - R-CHK-028: "Check-in not run", minutes kept, confirmation, never an automatic no-show (P-57)
-  - R-CHK-029: `late` rule, record only, read by no decision (P-55, P-30, T-55)
-  - R-CHK-030: undo within 10 s, same host, exact restore, no worker notice (P-54)
-  - R-CHK-031: walk-in request with an in-person ID attestation and no ID number (P-59)
-  - R-CHK-032: walk-in eligibility at request and approval; a refusal is generic to the host and the coordinator is told (P-59)
-  - R-CHK-033: coordinator decision within 24 h by a non-party; hours move only on approval; the original's no-check-in only if the coordinator agrees (P-59)
-  - R-CHK-034: `checkInClosesAt` is required on every slot (checklist 24)
+  - R-CHK-030: window from start − 15 to min(start + 10, end), server-enforced (P-56)
+  - R-CHK-031: one extension to min(start + 20, end), host only, while open (P-56)
+  - R-CHK-032: host push and email at window open, once per host per event (P-56)
+  - R-CHK-033: at close, no check-in recorded only when check-in ran (P-56, P-57)
+  - R-CHK-034: "Check-in not run", minutes kept, confirmation, never an automatic no-show (P-57)
+  - R-CHK-035: `late` rule: only from the ISA's own code check-in, record only, read by no decision, seen by the worker, the event's hosts and the own unit's summary row (P-55, P-30, T-55, P-66 (2))
+  - R-CHK-036: undo within 10 s, same host, exact restore, no worker notice (P-54)
+  - R-CHK-037: walk-in request with an in-person ID attestation and no ID number (P-59)
+  - R-CHK-038: walk-in eligibility at request and approval; a refusal is generic to the host and the coordinator is told (P-59)
+  - R-CHK-039: coordinator decision within 24 h by a non-party; hours move only on approval; the original's no-check-in only if the coordinator agrees (P-59)
+  - R-CHK-040: `checkInClosesAt` is required on every slot (checklist 24)
   - R-HRS-067: ledger work equals the sum of counted (not excluded) entries (P-52)
   - R-HRS-068: exclude at once; include on correction even over the limits, flagged, coordinator told, no over-20 flow (P-52)
   - R-HRS-069: exclude and include never change allocations or approval reductions (P-52)
@@ -211,23 +211,23 @@ Check-in runs by itself on a short, server-enforced window. The window opens at 
   - R-RPT-021: no-show rows 0 minutes and outside subtotals, restored on correction (P-52)
   - R-RPT-022: labels for not run, substitute pending and covered (P-57, P-59)
   - R-RPT-023: no report or CSV shows `late`, except `admin.summary.afterStart` on the exam row of the unit's own weekly summary; no count, filter or history (P-55 (5), P-66 (2))
-  - R-CHK-035: one lateness contest per record within 21 days, decided by a non-party unit admin (L16-3)
-  - R-CHK-036: Mark-present-only run sends the A-1 notice to each unmarked ISA and lists the exam for the coordinator (P-66 (1), L16-5)
-  - R-CHK-037: a walk-in refusal reason stays in the server audit entry only (L16-1, L3-5)
+  - R-CHK-041: one lateness contest per record within 21 days, decided by a non-party unit admin (L16-3)
+  - R-CHK-042: Mark-present-only run sends the A-1 notice to each unmarked ISA and lists the exam for the coordinator (P-66 (1), L16-5)
+  - R-CHK-043: a walk-in refusal reason stays in the server audit entry only (L16-1, L3-5)
   - R-NOT-047: `checkin_open` and `checkin_not_run` content rules (P-56, P-57)
   - R-NOT-048: the host-confirm notice is delayed 15 s and dropped after an undo (P-54)
   - R-NOT-049: `review_correction_over_limit` names no one and carries no other-unit field; the worker gets `correction_over_limit_worker` (P-52, L16-10)
 
 ## Tests (each tagged with its rule ID)
 
-1. `[R-CHK-024]` Exact boundaries: `opensAt − 1 ms` refused, `opensAt` accepted, `closesAt − 1 ms` accepted, `closesAt` refused; a 5-minute exam closes at its end. DST days, an exam across midnight, and a skewed device clock.
-2. `[R-CHK-025]` Extension once; second call `ALREADY_EXTENDED`; co-host race; capped at the end; refused after close; slots' `checkInClosesAt` updated in one transaction.
-3. `[R-CHK-026]` Opening job: one notice per host; job late but before close still sends; first seen after close sends nothing; rerun sends nothing twice.
-4. `[R-CHK-027]`/`[R-CHK-028]`/`[R-CHK-036]` Ran (code shown) gives no-shows; ran (only Mark present) gives no-shows, the A-1 notice to each unmarked ISA and one coordinator item; not run gives `unconfirmed`, minutes kept, one notice; host present, and host not_here going to the coordinator only; admin not_present; after the end + 24 h nothing changes; admin until 21 days.
-5. `[R-CHK-029]`/`[R-CHK-035]`/`[R-RPT-023]` Late true and false cases; a host-method check-in gives `null`; the R-CHK-019 scan finds no reader of `late`; the admin `readEventCheckins` payload has no `late` key; it shows on the own unit's summary row and not for another unit or an org admin; contest once, second refused, after 21 days refused, a host or the worker as decider refused, upheld clears it.
-6. `[R-CHK-030]`/`[R-NOT-048]` Undo at 11.999 s accepted and at 12 s refused; other host refused; restores across close (back to `no_show` and excluded); reopens a moot contest; worker notice never sent after an undo, sent once without one.
-7. `[R-CHK-031..033]`/`[R-CHK-037]`/`[R-HRS-070]` Request with an extra `redId` or `method` key refused; each eligibility failure (enrolled, hours, conflict, cap, access ended) refused with the generic host sentence and a coordinator item, and no reason field leaves the server; the 11th search for an event gives `RATE_LIMITED`; missing `originalAbsent` gives `RECORD_INVALID`; decline leaves "Walk-in not approved" in the walk-in's `myRecords`; approve with both `originalAbsent` values; decline; expiry; decider who is a party refused; a correction on a substituted record credits both.
-8. `[R-CHK-034]` A slot without `checkInClosesAt` is rejected; migration fills it.
+1. `[R-CHK-030]` Exact boundaries: `opensAt − 1 ms` refused, `opensAt` accepted, `closesAt − 1 ms` accepted, `closesAt` refused; a 5-minute exam closes at its end. DST days, an exam across midnight, and a skewed device clock.
+2. `[R-CHK-031]` Extension once; second call `ALREADY_EXTENDED`; co-host race; capped at the end; refused after close; slots' `checkInClosesAt` updated in one transaction.
+3. `[R-CHK-032]` Opening job: one notice per host; job late but before close still sends; first seen after close sends nothing; rerun sends nothing twice.
+4. `[R-CHK-033]`/`[R-CHK-034]`/`[R-CHK-042]` Ran (code shown) gives no-shows; ran (only Mark present) gives no-shows, the A-1 notice to each unmarked ISA and one coordinator item; not run gives `unconfirmed`, minutes kept, one notice; host present, and host not_here going to the coordinator only; admin not_present; after the end + 24 h nothing changes; admin until 21 days.
+5. `[R-CHK-035]`/`[R-CHK-041]`/`[R-RPT-023]` Late true and false cases; a host-method check-in gives `null`; the R-CHK-019 scan finds no reader of `late`; the admin `readEventCheckins` payload has no `late` key; it shows on the own unit's summary row and not for another unit or an org admin; contest once, second refused, after 21 days refused, a host or the worker as decider refused, upheld clears it.
+6. `[R-CHK-036]`/`[R-NOT-048]` Undo at 11.999 s accepted and at 12 s refused; other host refused; restores across close (back to `no_show` and excluded); reopens a moot contest; worker notice never sent after an undo, sent once without one.
+7. `[R-CHK-037..039]`/`[R-CHK-043]`/`[R-HRS-070]` Request with an extra `redId` or `method` key refused; each eligibility failure (enrolled, hours, conflict, cap, access ended) refused with the generic host sentence and a coordinator item, and no reason field leaves the server; the 11th search for an event gives `RATE_LIMITED`; missing `originalAbsent` gives `RECORD_INVALID`; decline leaves "Walk-in not approved" in the walk-in's `myRecords`; approve with both `originalAbsent` values; decline; expiry; decider who is a party refused; a correction on a substituted record credits both.
+8. `[R-CHK-040]` A slot without `checkInClosesAt` is rejected; migration fills it.
 9. `[R-HRS-067..069]`/`[R-NOT-049]` Exclude and include idempotent; include over soft and over hard flags and notifies the coordinator (payload with no other-unit fields) and the worker; allocation and approval reductions untouched; all three orders of stacked exclude, include and move (checklist 11).
 10. `[R-RPT-021..023]` Summary rows and subtotals for every status, CSV the same, `late` absent from every payload.
 11. `[R-EXM-040]` Every new transition, and refusal of changes, drops and cancels on `unconfirmed`.

@@ -143,7 +143,7 @@ enrollment matches are education records under FERPA.
 ## 8. Your rights
 
 - **See your records.** The app shows your hours, shifts, check-ins and requests.
-- **Ask for a correction.** You can contest a "no check-in recorded" within 21 days. For any
+- **Ask for a correction.** You can contest a "no check-in recorded", or once an "after the exam started" record, within 21 days. For any
   other record, ask your department coordinator or use the contact below.
 - **Automatic corrections.** A nightly automatic check fixes mechanical errors, such as a weekly
   total that doesn't match your shifts. Every change is logged with its before and after values,
