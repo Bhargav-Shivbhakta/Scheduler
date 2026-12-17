@@ -14,7 +14,7 @@ function firebaseConfigs(dir = ROOT, out: string[] = []): string[] {
     if (SKIP.has(name)) continue;
     const path = join(dir, name);
     if (statSync(path).isDirectory()) firebaseConfigs(path, out);
-    else if (/^firebase.*\.json$/.test(name)) out.push(relative(ROOT, path));
+    else if (/^firebase.*\.json$|\.firebase\.json$/.test(name)) out.push(relative(ROOT, path));
   }
   return out;
 }
@@ -33,12 +33,28 @@ it('[R-SEC-060] every Firebase config in the repo that can deploy hosting runs a
   }
 });
 
+const PLAIN_DEPLOY = /firebase(?:-tools(?:@[\d.]+)?)?\s+(?:--?[\w-]+(?:[ =]\S+)?\s+)*deploy\b/;
+
 it('[R-SEC-060] the preview config is only ever deployed to a preview channel, never live', () => {
   for (const text of workflows()) {
     if (!text.includes(PREVIEW_CONFIG)) continue;
-    expect(text).toContain('hosting:channel:deploy');
-    expect(text).not.toMatch(/firebase-tools[^\n]*\sdeploy\s/);
+    const joined = text.replace(/\\\n\s*/g, ' ');
+    expect(joined).toContain('hosting:channel:deploy');
+    expect(joined).not.toMatch(PLAIN_DEPLOY);
   }
+  const predeploy = (JSON.parse(read(PREVIEW_CONFIG)) as { hosting: { predeploy: string[] } })
+    .hosting.predeploy;
+  expect(predeploy[0]).toContain("CEO_PREVIEW_CHANNEL === '1'");
+});
+
+it('[R-SEC-060] the plain-deploy pattern catches the usual spellings', () => {
+  for (const cmd of [
+    'firebase deploy',
+    'npx firebase deploy --only hosting',
+    'npx --yes firebase-tools@13.29.1 deploy',
+  ])
+    expect(cmd).toMatch(PLAIN_DEPLOY);
+  expect('firebase-tools@13.29.1 hosting:channel:deploy x').not.toMatch(PLAIN_DEPLOY);
 });
 
 it('[R-SEC-060] the platform deploy script never deploys hosting', () => {
