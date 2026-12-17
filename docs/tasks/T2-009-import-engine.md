@@ -51,3 +51,18 @@ Follow CLAUDE.md. Fixtures must be generated test data; never commit a real file
 ## Done when
 
 `pnpm check` and CI are green, every rule is proven with tagged tests and none are borrowed, the Opus verifier approves, and the legal review is recorded.
+
+## Required changes from the Legal pre-review (these override the sections above)
+
+Every Import finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md` is binding. The main ones:
+
+1. **(High) Removal is scoped to the roster's own term.** A roster import closes only worker roles that came from a roster for that term. It never touches admin roles or other terms.
+   - Before commit, show the removal list and require the admin to type the count.
+   - If more than 10% of the roster or more than 20 people would be removed, ask for a second confirmation.
+2. **Removed people get a required notice that gives no reason.** Admins get a reinstate action. A removal is never a drop.
+3. **Check values as well as headers.** Visa and immigration checks look at cell values (for example "F-1") as well as headers. If any banned roster column is present (student ID or RedID, GPA, date of birth, and the others listed in the review), the whole file is rejected (T-41) and deleted at once.
+4. **Faculty IDs** are matched in memory only, or stored only as an HMAC. They never appear in issues.
+5. **Raw files** are deleted after commit. Abandoned imports are deleted after 7 days unless a legal hold applies. Cloud Storage soft delete and versioning are off for this bucket. Every deletion writes a destruction record with no personal data.
+6. **Audit entries** list the person IDs affected. A changed grading default sends a notice.
+7. **Courses outside the platform** are stored only as busy time.
+8. **Imports are blocked until the org's data agreement is recorded.** Accept only emails on the org's allow-listed domains. Unzipped size is limited to 50 MB.

@@ -149,3 +149,46 @@ describe('Rule Inspector (e) verify_by kinds and run checks', () => {
     expect(out.tests).toHaveLength(1);
   });
 });
+
+describe('Rule Inspector allow-not-run glob (T-40)', () => {
+  const LOAD = 'apps/functions/src/slots.emulator.load.test.ts';
+  const GLOB = '**/*.emulator.load.test.ts';
+  const withLoad = [...good, tag('R-AAA-002', LOAD)];
+  /** Every tagged test except the load test passed, so only the load test can be not-run. */
+  const passedExceptLoad: TestResult[] = good.map((t) => result(t.id, t.file, 'passed'));
+
+  it('[R-CODE-024] excuses a not-run load test whose file matches the glob', () => {
+    const f = errors(
+      run({
+        testTags: withLoad,
+        results: passedExceptLoad,
+        requireRun: true,
+        allowNotRunGlob: GLOB,
+      }),
+      'run',
+    );
+    expect(f).toEqual([]);
+  });
+
+  it('[R-CODE-024] still fails a not-run test whose file is outside the glob', () => {
+    const other = [...good, tag('R-AAA-002', UNIT)];
+    const f = run({
+      testTags: other,
+      results: passedExceptLoad,
+      requireRun: true,
+      allowNotRunGlob: GLOB,
+    });
+    expect(ids(errors(f, 'run'))).toEqual(['R-AAA-002']);
+  });
+
+  it('[R-CODE-024] without the glob, a not-run load test fails with require-run', () => {
+    const f = run({ testTags: withLoad, results: passedExceptLoad, requireRun: true });
+    expect(ids(errors(f, 'run'))).toEqual(['R-AAA-002']);
+  });
+
+  it('[R-CODE-024] never excuses a skipped load test', () => {
+    const results = [...passedExceptLoad, result('R-AAA-002', LOAD, 'skipped')];
+    const f = run({ testTags: withLoad, results, requireRun: true, allowNotRunGlob: GLOB });
+    expect(ids(errors(f, 'run'))).toEqual(['R-AAA-002']);
+  });
+});

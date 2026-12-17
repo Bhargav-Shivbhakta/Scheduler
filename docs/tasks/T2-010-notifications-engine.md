@@ -56,3 +56,22 @@ This engine is the only part of the system that sends messages. Other engines `e
 - Rules are proven.
 - The Opus verifier approves.
 - The legal review is recorded.
+
+## Required changes from the Legal pre-review (these override the sections above)
+
+Every Notifications finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md` is binding. The main ones:
+
+1. **(High) Content classes per template.**
+   - Push text, email subjects and previews about personal records carry no content, only "You have an update in Scheduler".
+   - Notices to hosts or coordinators never name a worker and never show hours. A drop notice says "1 slot reopened".
+2. **Recipient check at send time.** Confirm the recipient is still an active member when the message is sent.
+3. **Quiet hours are set per organisation, and apply to everyone equally for alerts that people race to claim.** A person cannot turn them off for those alerts. Email is never held.
+4. **Expanded required notices.** Use the expanded list of notices that can't be switched off. Survey messages stay off while P-30 is off.
+5. **Calendar feed.**
+   - Strip calendar tokens from request logs.
+   - Include only the person's own assignments, with no names of others.
+   - Stop the feed when the person is removed.
+   - Serve it with `Cache-Control: no-store`.
+   - The UI warns that anyone with the link can see it.
+6. **Email provider conditions.** The provider must sign a DPA, process data in the US, and have tracking off. List it on the public sub-processor list.
+7. **Outbox retention category.** No promotional content and accurate headers in any message. A privacy link in every email. No SMS.
