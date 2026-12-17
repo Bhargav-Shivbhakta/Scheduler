@@ -12,7 +12,7 @@ export interface NotificationsTx extends AuditTx {
 }
 
 /** The part of a transaction a message-queuing function needs: reads and buffered writes. */
-export type QueueTx = Pick<NotificationsTx, 'get' | 'set'>;
+export type QueueTx = Pick<NotificationsTx, 'get' | 'set' | 'delete'>;
 
 /** Runs `fn` in one transaction (the composition root retries on contention). */
 export type TxRunner = <T>(fn: (tx: NotificationsTx) => Promise<T>) => Promise<T>;
@@ -104,6 +104,16 @@ export interface MessageRef {
 export interface OutboxIndex {
   /** Messages `queued` or `sending` whose `sendAfter` is at or before `nowIso`. */
   listDue(nowIso: string, limit: number): Promise<readonly MessageRef[]>;
+}
+/** A device document found by the retention sweep. */
+export interface DeviceRef {
+  readonly orgId: string;
+  readonly pid: string;
+  readonly slot: string;
+}
+export interface DeviceIndex {
+  /** Device documents whose `expiresAt` is at or before `nowIso`, oldest first, capped. */
+  listExpired(nowIso: string, limit: number): Promise<readonly DeviceRef[]>;
 }
 export interface JobIndex {
   listOpen(limit: number): Promise<readonly MessageRef[]>;

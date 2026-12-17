@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
 import { doc, MINUTE, queue, sendOnce } from './sender.fakes';
-import { ADDRESS, member, ORG, START, World } from './testing.ports.fakes';
+import { runSender } from './sender';
+import { ADDRESS, member, ORG, START, TOKEN, World } from './testing.ports.fakes';
 import { updatePrefs } from './prefs';
+import { devicePathOf } from './paths';
 
 const prefs = (over: object) => ({
   push: true,
@@ -34,7 +36,7 @@ it('[R-NOT-009] an urgent alert is sent even to a person who muted everything th
   expect(w.pushes).toHaveLength(0);
 });
 
-it('suppresses a message for a recipient who is no longer a member (Legal N10-2)', async () => {
+it('[R-NOT-021] suppresses a message for a recipient who is no longer a member (Legal N10-2)', async () => {
   const w = new World();
   const path = await queue(w);
   w.people.set('pw1', member({ member: false }));
@@ -103,4 +105,36 @@ it('does not send a message before its send time', async () => {
   const later = new Date(w.clock + 10 * MINUTE).toISOString();
   await queue(w, 'unfilled_72', { sendAfter: later });
   expect(await sendOnce(w)).toMatchObject({ due: 0 });
+});
+
+const registered = (w: World) =>
+  w.store.seed(devicePathOf(ORG, 'pw1', 'd1'), { token: TOKEN, registeredAt: 'x', expiresAt: 'z' });
+
+it('forgets a device token the push service calls dead, keeps the message sent, and logs no token', async () => {
+  const w = new World();
+  registered(w);
+  w.deadTokens.add(TOKEN);
+  await queue(w);
+  expect(await sendOnce(w)).toMatchObject({ sent: 1 });
+  expect(w.store.paths(`orgs/${ORG}/people/pw1/devices/`)).toEqual([]);
+  expect(JSON.stringify(w.logs)).not.toContain(TOKEN);
+});
+
+it('logs a fixed line, and still settles the message, when the dead token cannot be forgotten', async () => {
+  const w = new World();
+  registered(w);
+  w.deadTokens.add(TOKEN);
+  await queue(w);
+  const deps = w.sender();
+  const run: typeof deps.run = (fn) =>
+    w.run((tx) =>
+      fn({
+        get: (p) => (p.includes('/devices/') ? Promise.reject(new Error('down')) : tx.get(p)),
+        set: (p, d) => tx.set(p, d),
+        create: (p, d) => tx.create(p, d),
+        delete: (p) => tx.delete(p),
+      }),
+    );
+  expect(await runSender({ ...deps, run })).toMatchObject({ sent: 1 });
+  expect(w.logs).toContainEqual(['device cleanup failed', { kind: 'push' }]);
 });

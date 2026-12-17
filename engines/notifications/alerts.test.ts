@@ -82,13 +82,13 @@ it('[R-ALR-004] sends nothing for a full event, an unlocked one, or one that has
   expect(marks(w)).toEqual([]);
 });
 
-it('skips a threshold Calendar already marked as passed', async () => {
+it('[R-ALR-011] skips a threshold Calendar already marked as passed', async () => {
   const w = new World();
   at(w, 60);
   expect(await alerts(w, cand({ alertsSent: [72] }))).toEqual({ events: 1, started: 0 });
 });
 
-it('a repeated run sends each threshold once', async () => {
+it('[R-ALR-005] [R-ALR-011] a repeated run sends each threshold once', async () => {
   const w = new World();
   at(w, 72);
   await alerts(w, cand());
@@ -119,4 +119,18 @@ it('fails closed on a threshold with no template, a bad start time or too many r
   at(w, 24);
   await expect(alerts(w, cand({ alertsSent: [72, 48] }))).rejects.toThrow('recipients');
   expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toEqual([]);
+});
+
+it('[R-ALR-011] records each send in a create-only mark that a second create cannot overwrite', async () => {
+  const w = new World();
+  at(w, 72);
+  await alerts(w, cand());
+  const [mark] = marks(w);
+  expect(w.store.at(mark as string)).toMatchObject({ path: EVENT_PATH, threshold: 72, sent: true });
+  await expect(
+    w.run((tx) => {
+      tx.create(mark as string, { threshold: 72 });
+      return Promise.resolve();
+    }),
+  ).rejects.toThrow('ALREADY_EXISTS');
 });

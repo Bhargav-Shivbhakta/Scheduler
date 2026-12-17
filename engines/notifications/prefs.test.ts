@@ -45,7 +45,7 @@ it('[R-NOT-009] keeps null quiet hours and removes a repeated muted kind', async
   expect(out.mutedKinds).toEqual(['slots_open']);
 });
 
-it('refuses to mute an urgent alert or a required notice', async () => {
+it('[R-NOT-023] refuses to mute an urgent alert or a required notice', async () => {
   const w = new World();
   for (const kind of [
     'unfilled_72',

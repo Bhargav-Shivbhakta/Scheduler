@@ -25,7 +25,7 @@ it('[R-NOT-012] a person subscribes, sees own assignments, and sees a new claim 
   items.length = 1;
 });
 
-it('[R-NOT-013] only a hash is stored, rotation ends the old link, and removal ends the feed', async () => {
+it('[R-NOT-013] [R-NOT-024] only a hash is stored, rotation ends the old link, and removal ends the feed', async () => {
   const w = new World();
   const first = (await w.run((tx) => rotateFeedToken(ctx, tx, w))).token;
   const hash = createHash('sha256').update(first).digest('hex');

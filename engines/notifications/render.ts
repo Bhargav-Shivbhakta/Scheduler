@@ -25,7 +25,8 @@ type CoordinatorKind =
   | 'review_overcap'
   | 'review_restore_skipped'
   | 'review_over_soft_limit'
-  | 'review_kept_checked_in';
+  | 'review_kept_checked_in'
+  | 'contest_decide_by';
 
 const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
   slots_open: 'Slots are open',
@@ -46,6 +47,10 @@ const FIXED: Readonly<Record<CoordinatorKind, readonly [string, string]>> = {
   review_restore_skipped: ['You have an allocation item to review', 'Open Scheduler to review it.'],
   review_over_soft_limit: ['You have an allocation item to review', 'Open Scheduler to review it.'],
   review_kept_checked_in: ['You have a shift item to review', 'Open Scheduler to review it.'],
+  contest_decide_by: [
+    'A contest needs a decision',
+    'A contest is waiting for a decision. Open Scheduler to decide by the due date.',
+  ],
 };
 
 /** Staffing: course, kind, day, time, room and how many are still needed (R-ALR-009). */
@@ -58,6 +63,13 @@ function staffingText(kind: StaffingKind, f: StaffingFacts): readonly [string, s
 
 /** The weekly summary says what the numbers are not (Legal N10-9). */
 const SUMMARY_NOTE = 'Scheduled credit, not your timesheet; other campus jobs are not included.';
+/** The neutral sentence below the first line of a missing check-in notice (Legal T2-011 A-1). */
+export const NO_CHECKIN_NOTE = 'No check-in recorded. Your host can still confirm within 24 hours.';
+/** Fixed lines some personal emails always carry, after any number lines. */
+const NOTES: Readonly<Partial<Record<string, string>>> = {
+  weekly_summary: SUMMARY_NOTE,
+  no_checkin_recorded: NO_CHECKIN_NOTE,
+};
 
 const footer = (c: MailConfig): string =>
   `\n\n--\nThis is a service message about your scheduled work. Privacy: ${c.privacyUrl}\nNotification settings: ${c.settingsUrl}`;
@@ -93,7 +105,8 @@ export function render(i: RenderInput): Rendered {
   } else if (cls === 'personal') {
     [title, body] = [PERSONAL_TITLE, PERSONAL_BODY];
     const given = i.lines ?? [];
-    const lines = i.doc.kind === 'weekly_summary' ? [...given, SUMMARY_NOTE] : given;
+    const note = NOTES[i.doc.kind];
+    const lines = note === undefined ? given : [...given, note];
     details = lines.map((l) => `\n${l}`).join('');
   } else {
     [title, body] = FIXED[i.doc.kind as CoordinatorKind];

@@ -3,6 +3,15 @@ export type { EngineInfo } from './engine-info';
 export { NotificationsError, isNotificationsError } from './errors';
 export type { NotificationsErrorCode } from './errors';
 export { enqueue, cancelQueued } from './enqueue';
+export {
+  DEVICE_RETENTION_DAYS,
+  DEVICE_SLOTS,
+  forgetDevice,
+  registerDevice,
+  removeAllDevices,
+  runDeviceCleanup,
+  unregisterDevice,
+} from './devices';
 export type { CancelMatch } from './enqueue';
 export type { MessageInput } from './message';
 export { updatePrefs, readPrefs, readOrgQuiet, setOrgQuietHours } from './prefs';
@@ -20,6 +29,7 @@ export type { Consumed, ConsumerDeps } from './consumer';
 export { calendarFeed, rotateFeedToken, redactFeedPath } from './feed';
 export { sha256Hex } from './hash';
 export type { FeedDeps, FeedResponse, RotateDeps } from './feed';
+export { markPathOf, parseEventPath } from './paths';
 export { TEMPLATES, MUTABLE_KINDS, ALERT_THRESHOLDS, isTemplateKind } from './templates';
 export type { Audience, Channel, ContentClass, Template, TemplateKind } from './templates';
 export {
@@ -36,6 +46,8 @@ export type {
   AlertSource,
   AudiencePort,
   Clock,
+  DeviceIndex,
+  DeviceRef,
   DirectoryPort,
   EmailPort,
   EmailRequest,

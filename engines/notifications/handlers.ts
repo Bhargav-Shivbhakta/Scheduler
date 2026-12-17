@@ -22,7 +22,7 @@ export interface Scope {
 export type Handler = (s: Scope) => Promise<void>;
 
 const CODE = /^[A-Za-z0-9_.:/-]{1,200}$/;
-const text = (v: unknown): string => {
+export const text = (v: unknown): string => {
   if (typeof v !== 'string') throw recordInvalid('An event field is missing.');
   return v;
 };
@@ -35,9 +35,9 @@ async function tell(s: Scope, kind: string, ids: readonly string[], rest: Record
     await enqueue(s.tx, s.orgId, { eventId: s.eventId, kind, recipientId, ...rest } as never, s.d);
 }
 
-const personOf = (s: Scope): string => requireId(s.p['personId'], 'person');
+export const personOf = (s: Scope): string => requireId(s.p['personId'], 'person');
 
-async function toPerson(
+export async function toPerson(
   s: Scope,
   kind: string,
   data: Record<string, string | number>,
@@ -48,12 +48,16 @@ async function toPerson(
   await tell(s, kind, [personOf(s)], { unitId: unitOf(s, path), data, startsAt });
 }
 
-function unitOf(s: Scope, path?: string): string {
+export function unitOf(s: Scope, path?: string): string {
   return path === undefined ? requireId(s.p['unitId'], 'unit') : parseEventPath(path).unitId;
 }
 
-const toAdmins = async (s: Scope, kind: string, unitId: string, data: Record<string, string>) =>
-  tell(s, kind, await s.d.directory.adminsOf(s.orgId, unitId), { unitId, data, startsAt: null });
+export const toAdmins = async (
+  s: Scope,
+  kind: string,
+  unitId: string,
+  data: Record<string, string>,
+) => tell(s, kind, await s.d.directory.adminsOf(s.orgId, unitId), { unitId, data, startsAt: null });
 
 async function toHosts(s: Scope, kind: string, eventPath: string) {
   const ref = parseEventPath(eventPath);

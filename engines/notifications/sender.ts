@@ -1,3 +1,4 @@
+import { forgetDevice } from './devices';
 import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
@@ -88,7 +89,7 @@ async function load(d: SenderDeps, ref: MessageRef, doc: OutboxDoc, wantsEmail: 
 async function deliver(
   d: SenderDeps,
   ref: MessageRef,
-  kind: string,
+  doc: OutboxDoc,
   r: Rendered,
   plan: Plan,
   rec: Recipient,
@@ -101,7 +102,7 @@ async function deliver(
       delivered.push(channel);
     } catch {
       failed = true;
-      d.log('delivery failed', { kind, channel });
+      d.log('delivery failed', { kind: doc.kind, channel });
     }
   };
   if (plan.send.includes('email') && rec.email !== null) {
@@ -110,14 +111,36 @@ async function deliver(
     const email = { to: rec.email, from, replyTo, subject: r.subject, text: r.text };
     await attempt('email', () => d.email.send({ ...email, key: providerKey(ref.id, 'email') }));
   }
-  if (plan.send.includes('push')) await attempt('push', () => pushAll(d, ref, r, rec));
+  if (plan.send.includes('push')) await attempt('push', () => pushAll(d, ref, r, doc, rec));
   return { delivered, failed };
 }
 
-async function pushAll(d: SenderDeps, ref: MessageRef, r: Rendered, rec: Recipient) {
+/** Pushes to each device; a token the push service calls dead is forgotten (Legal N10-7). */
+async function pushAll(
+  d: SenderDeps,
+  ref: MessageRef,
+  r: Rendered,
+  doc: OutboxDoc,
+  rec: Recipient,
+) {
   for (const [n, token] of rec.pushTokens.slice(0, MAX_DEVICES).entries()) {
     const key = providerKey(ref.id, `push${n}`);
-    await d.push.send({ token, title: r.pushTitle, body: r.pushBody, link: r.link, key });
+    const result = await d.push.send({
+      token,
+      title: r.pushTitle,
+      body: r.pushBody,
+      link: r.link,
+      key,
+    });
+    if (result === 'invalid_token') await forget(d, ref.orgId, doc.recipientId, token);
+  }
+}
+
+async function forget(d: SenderDeps, orgId: string, pid: string, token: string): Promise<void> {
+  try {
+    await d.run((tx) => forgetDevice(tx, orgId, pid, token));
+  } catch {
+    d.log('device cleanup failed', { kind: 'push' });
   }
 }
 
@@ -129,7 +152,7 @@ async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<
   const { staffing, lines } = await load(d, ref, doc, plan.send.includes('email'));
   if (TEMPLATES[doc.kind].cls === 'staffing' && staffing === undefined) return suppress;
   const r = render({ doc, config: d.config, staffing, lines });
-  const { delivered, failed } = await deliver(d, ref, doc.kind, r, plan, recipient);
+  const { delivered, failed } = await deliver(d, ref, doc, r, plan, recipient);
   if (failed) return { kind: 'error', delivered };
   if (plan.waitUntil !== null)
     return { kind: 'wait', delivered, skipped: plan.skip, until: plan.waitUntil };

@@ -1,10 +1,13 @@
 import { isAuditError, markProcessed } from '../audit';
-import { HANDLERS, type ConsumerDeps } from './handlers';
+import { HANDLERS as CORE, type ConsumerDeps } from './handlers';
+import { ATTENDANCE_HANDLERS } from './handlers-attendance';
+
+/** Every event that causes a message. */
+export const HANDLERS = { ...CORE, ...ATTENDANCE_HANDLERS };
 import { requireId } from './paths';
 import type { QueueTx } from './ports';
 
 export type { ConsumerDeps } from './handlers';
-export { HANDLERS } from './handlers';
 export const CONSUMER = 'notifications';
 
 /** Holds a handler's writes until it succeeds, so a half-done handler never leaves messages behind. */
@@ -13,6 +16,7 @@ function bufferedTx(tx: QueueTx): QueueTx & { apply(): void } {
   return {
     get: (path) => tx.get(path),
     set: (path, data) => void ops.push(() => tx.set(path, data)),
+    delete: (path) => void ops.push(() => tx.delete(path)),
     apply: () => ops.forEach((op) => op()),
   };
 }

@@ -60,6 +60,7 @@ export class World {
   readonly logs: [string, object][] = [];
   failEmail: Error | null = null;
   failPush: Error | null = null;
+  readonly deadTokens = new Set<string>();
   staffing: StaffingFacts | undefined = FACTS;
   lines: string[] = ['Allocated: 10', 'Scheduled: 4'];
   hosts: string[] = ['ph1'];
@@ -92,7 +93,9 @@ export class World {
     send: (r: PushRequest) => {
       if (this.failPush) return Promise.reject(this.failPush);
       this.pushes.push(r);
-      return Promise.resolve('sent' as const);
+      return Promise.resolve(
+        this.deadTokens.has(r.token) ? ('invalid_token' as const) : ('sent' as const),
+      );
     },
   };
   readonly email = {

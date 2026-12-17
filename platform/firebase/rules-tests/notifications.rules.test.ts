@@ -23,6 +23,7 @@ const SERVER_ONLY = [
   'orgs/o1/notificationSettings/current',
   'orgs/o1/calendarFeeds/0a1b2c',
   'orgs/o1/people/p1/feed/current',
+  'orgs/o1/people/p1/devices/d1',
 ];
 const PREFS = 'orgs/o1/people/p1/prefs/notifications';
 
@@ -59,6 +60,7 @@ describe('outbox, jobs, markers, settings and feed token hashes are closed to ev
       await assertFails(getDocs(collection(db(), 'orgs/o1/outbox')));
       await assertFails(getDocs(collectionGroup(db(), 'outbox')));
       await assertFails(getDocs(collectionGroup(db(), 'calendarFeeds')));
+      await assertFails(getDocs(collectionGroup(db(), 'devices')));
     });
   }
 });

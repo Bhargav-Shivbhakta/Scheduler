@@ -66,11 +66,13 @@ async function notifyCoordinators(
 }
 
 /**
- * One event, one transaction. A marker per threshold (create-only, so a repeated run or a retry
- * finds it and does nothing) is the idempotency key (R-ALR-005). If several thresholds are due
+ * One event, one transaction. A marker per threshold (create-only: a second create fails the
+ * commit, so a repeated run or a retry finds it and does nothing) is the idempotency key (R-ALR-005). If several thresholds are due
  * at once only the latest alerts anyone; the older ones are marked and skipped. The alert fan-out
  * starts for eligible workers; at the last threshold the host and unit admin are told too.
  */
+// @rule R-ALR-005
+// @rule R-ALR-011
 async function alertEvent(d: AlertDeps, c: AlertCandidate, due: readonly AlertThreshold[]) {
   const ref = parseEventPath(c.path);
   const latest = due[due.length - 1] as AlertThreshold;
@@ -79,7 +81,7 @@ async function alertEvent(d: AlertDeps, c: AlertCandidate, due: readonly AlertTh
     if ((await tx.get(markPath(latest))) !== undefined) return false;
     const at = d.now().toISOString();
     for (const h of due)
-      tx.set(markPath(h), { path: ref.path, threshold: h, at, sent: h === latest });
+      tx.create(markPath(h), { path: ref.path, threshold: h, at, sent: h === latest });
     await startFanOut(
       tx,
       ref.orgId,

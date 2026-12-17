@@ -35,7 +35,7 @@ it('[R-ALR-001] at 72 hours every eligible worker gets an unfilled alert by push
   expect(w.emails[0]?.text).toContain('GMCS 333');
 });
 
-it('[R-ALR-002] at 48 hours the alert repeats, and a run an hour later sends no second copy', async () => {
+it('[R-ALR-002] [R-ALR-005] [R-ALR-011] at 48 hours the alert repeats, and a run an hour later sends no second copy', async () => {
   const w = world();
   const j = jobsOf(w);
   w.clock = START - 72 * HOUR;

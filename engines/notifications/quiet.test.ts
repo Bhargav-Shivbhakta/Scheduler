@@ -60,7 +60,7 @@ it('ends the window at the end minute, dropping seconds', () => {
   expect(windowEnd(at(14, 59), TZ, DEFAULT_QUIET).toISOString()).toBe('2027-03-09T15:00:00.000Z');
 });
 
-it('holds a competitive alert to the organization window and ignores personal hours', () => {
+it('[R-NOT-022] holds a competitive alert to the organization window and ignores personal hours', () => {
   const own = { startMinute: 0, endMinute: 1 };
   expect(pushHoldUntil(input({ personal: own }))?.toISOString()).toBe('2027-03-09T15:00:00.000Z');
   expect(

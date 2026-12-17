@@ -95,6 +95,12 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Device tokens for push: written and read only by functions, never by a client.
+      // @rule R-NOT-013
+      match /devices/{id} {
+        allow read, write: if false;
+      }
+
       // The pointer to the person's calendar feed token hash: never readable from a client.
       match /feed/{id} {
         allow read, write: if false;

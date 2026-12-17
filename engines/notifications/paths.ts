@@ -50,3 +50,5 @@ export const feedPathOf = (orgId: string, hash: string): string =>
 export const settingsPathOf = (orgId: string): string =>
   `orgs/${orgId}/notificationSettings/current`;
 export const profilePathOf = (orgId: string): string => `orgs/${orgId}/public/profile`;
+export const devicePathOf = (orgId: string, pid: string, slot: string): string =>
+  `orgs/${orgId}/people/${pid}/devices/${slot}`;

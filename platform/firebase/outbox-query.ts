@@ -55,3 +55,27 @@ export function createJobIndex(db: Firestore) {
     },
   };
 }
+
+const DEVICE = /^orgs\/([^/]+)\/people\/([^/]+)\/devices\/([^/]+)$/;
+
+/** Device records past their expiry, oldest first, capped (single-field collection-group index). */
+export function createDeviceIndex(db: Firestore) {
+  return {
+    async listExpired(
+      nowIso: string,
+      limit: number,
+    ): Promise<readonly { orgId: string; pid: string; slot: string }[]> {
+      const snap = await db
+        .collectionGroup('devices')
+        .where('expiresAt', '<=', nowIso)
+        .orderBy('expiresAt', 'asc')
+        .limit(limitOf(limit))
+        .get();
+      return snap.docs.map((d) => {
+        const m = DEVICE.exec(d.ref.path);
+        if (!m) throw new Error('UNEXPECTED_PATH');
+        return { orgId: m[1] as string, pid: m[2] as string, slot: m[3] as string };
+      });
+    },
+  };
+}

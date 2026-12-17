@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
-import { createJobIndex, createOutboxIndex } from './outbox-query';
+import { createDeviceIndex, createJobIndex, createOutboxIndex } from './outbox-query';
 
 function fake(path: string) {
   const calls: unknown[][] = [];
@@ -46,4 +46,20 @@ it('refuses a limit that is not a whole number of 1 or more, and a path it does 
   }
   const odd = fake('orgs/o1/elsewhere/m1');
   await expect(createOutboxIndex(odd.db).listDue('x', 5)).rejects.toThrow('UNEXPECTED_PATH');
+});
+
+it('lists device records past their expiry, oldest first, capped', async () => {
+  const { db, calls } = fake('orgs/o1/people/p1/devices/d2');
+  expect(await createDeviceIndex(db).listExpired('2027-03-07T18:00:00.000Z', 500)).toEqual([
+    { orgId: 'o1', pid: 'p1', slot: 'd2' },
+  ]);
+  expect(calls).toEqual([
+    ['group', 'devices'],
+    ['where', 'expiresAt', '<=', '2027-03-07T18:00:00.000Z'],
+    ['orderBy', 'expiresAt', 'asc'],
+    ['limit', 500],
+  ]);
+  const odd = fake('orgs/o1/elsewhere/d2');
+  await expect(createDeviceIndex(odd.db).listExpired('x', 5)).rejects.toThrow('UNEXPECTED_PATH');
+  await expect(createDeviceIndex(db).listExpired('x', 0)).rejects.toThrow('INVALID_LIMIT');
 });

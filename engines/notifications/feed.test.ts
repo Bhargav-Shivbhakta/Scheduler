@@ -21,7 +21,7 @@ const deps = (w: World, allow = true) => ({
 const rotate = (w: World, b = 1) =>
   w.run((tx) => rotateFeedToken(ctx, tx, { ...w, random: fixed(b) }));
 
-it('[R-NOT-013] stores only the SHA-256 of the token, never the token', async () => {
+it('[R-NOT-013] [R-NOT-024] stores only the SHA-256 of the token, never the token', async () => {
   const w = new World();
   const { token } = await rotate(w);
   const hash = createHash('sha256').update(token).digest('hex');
@@ -43,7 +43,7 @@ it('[R-NOT-013] rotating the token ends the old URL', async () => {
   expect(w.store.paths(`orgs/${ORG}/calendarFeeds/`)).toHaveLength(1);
 });
 
-it('[R-NOT-012] serves the own assignments as a calendar, never cached, with no hours or other names', async () => {
+it('[R-NOT-012] [R-NOT-024] serves the own assignments as a calendar, never cached, with no hours or other names', async () => {
   const w = new World();
   const { token } = await rotate(w);
   const r = await calendarFeed(token, deps(w));
@@ -72,7 +72,7 @@ it('[R-NOT-012] a feed reflects a change at the next request', async () => {
   expect((await calendarFeed(token, d)).body.match(/BEGIN:VEVENT/g)).toHaveLength(2);
 });
 
-it('answers every bad token with the same empty 404', async () => {
+it('[R-NOT-024] answers every bad token with the same empty 404', async () => {
   const w = new World();
   const { token } = await rotate(w);
   const wrongSecret = `${ORG}.${'A'.repeat(43)}`;
@@ -83,7 +83,7 @@ it('answers every bad token with the same empty 404', async () => {
   }
 });
 
-it('stops the feed when the person holds no role any more', async () => {
+it('[R-NOT-024] stops the feed when the person holds no role any more', async () => {
   const w = new World();
   const { token } = await rotate(w);
   active = false;
@@ -135,7 +135,7 @@ it('uses real randomness when none is given', async () => {
   expect(a.token).not.toBe(b.token);
 });
 
-it('hides the token from request logs', () => {
+it('[R-NOT-024] hides the token from request logs', () => {
   expect(redactFeedPath('/ics/orgA.abcdef')).toBe('/ics/[redacted]');
   expect(redactFeedPath('/ics/')).toBe('/ics/[redacted]');
   expect(redactFeedPath('/healthz')).toBe('/healthz');
