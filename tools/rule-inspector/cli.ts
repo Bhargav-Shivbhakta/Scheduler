@@ -14,6 +14,13 @@ interface Args {
   report: boolean;
   requireRun: boolean;
   failOnSkipped: boolean;
+  allowNotRunGlob?: string;
+}
+
+function requireValue(argv: readonly string[], i: number, flag: string): string {
+  const value = argv[i];
+  if (value === undefined || value === '') throw new Error(`${flag} needs a value`);
+  return value;
 }
 
 export function parseArgs(argv: readonly string[]): Args {
@@ -33,6 +40,7 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (a === '--report') args.report = true;
     else if (a === '--require-run') args.requireRun = true;
     else if (a === '--fail-on-skipped') args.failOnSkipped = true;
+    else if (a === '--allow-not-run-glob') args.allowNotRunGlob = requireValue(argv, ++i, a);
     else throw new Error(`Unknown argument: ${a}`);
   }
   if (args.rules === '') args.rules = join(args.root, 'docs', 'rules', 'rules.yaml');
@@ -53,6 +61,7 @@ export function main(argv: readonly string[]): number {
     manual,
     requireRun: args.requireRun,
     failOnSkipped: args.failOnSkipped,
+    allowNotRunGlob: args.allowNotRunGlob,
   });
   for (const f of out.findings) console.error(`${f.level} [${f.check}] ${f.ruleId}: ${f.message}`);
   const errors = out.findings.filter((f) => f.level === 'error').length;
