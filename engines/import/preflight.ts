@@ -89,8 +89,9 @@ export async function loadTerm(
   given: TermInput | undefined,
 ): Promise<{ term: TermInput; newTerm: boolean }> {
   const stored = await s.tx.get<TermInput>(termPath(orgId, termId));
-  const term = stored ?? given;
-  if (term === undefined) throw invalid('The term is not set up yet.');
+  const picked = stored ?? given;
+  if (picked === undefined) throw invalid('The term is not set up yet.');
+  const term = { name: picked.name, startsOn: picked.startsOn, endsOn: picked.endsOn };
   if (stored === undefined) await requireNoOverlap(s, orgId, termId, term);
   return { term, newTerm: stored === undefined };
 }
