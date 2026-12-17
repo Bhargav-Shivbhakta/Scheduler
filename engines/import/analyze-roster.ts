@@ -103,7 +103,7 @@ function addRow(b: Builder, r: SheetRow, domains: readonly string[]): void {
 }
 
 /**
- * The ISA roster: only display name, university email and enrolled sections are read; rows of
+ * The worker roster: only display name, university email and enrolled sections are read; rows of
  * one email are grouped (R-IMP-013). A bad row blocks its person until the admin skips it.
  */
 // @rule R-IMP-013

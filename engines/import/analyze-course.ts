@@ -127,7 +127,7 @@ function buildRow(r: SheetRow, at: number, ctx: CourseContext, issues: Issue[]):
     room: online || room === '' ? null : room,
     enrollment: count.n,
     online,
-    noExams: !LECTURE_COMPONENTS.has(component),
+    noEvents: !LECTURE_COMPONENTS.has(component),
     confirmedInPerson: false,
     skipped: false,
     merged: false,
@@ -165,7 +165,7 @@ export function lectureIssues(
           ...base,
           code: 'NO_INSTRUCTOR',
           column: null,
-          fixes: ['assign_instructor', 'mark_no_exams', 'accept'],
+          fixes: ['assign_instructor', 'mark_no_events', 'accept'],
         }),
       );
     if (row.online && (row.enrollment ?? 0) >= LARGE_ONLINE_MIN)
@@ -174,7 +174,7 @@ export function lectureIssues(
           ...base,
           code: 'LARGE_ONLINE',
           column: letter(ctx, 'room'),
-          fixes: ['confirm_in_person', 'mark_no_exams', 'accept'],
+          fixes: ['confirm_in_person', 'mark_no_events', 'accept'],
         }),
       );
   });

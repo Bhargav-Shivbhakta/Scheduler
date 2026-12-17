@@ -62,7 +62,7 @@ describe('commitImport (schedule)', () => {
       subject: 'CS',
       classNbr: '1001',
       mode: 'in_person',
-      noExams: false,
+      noEvents: false,
       enrollment: 40,
       updatedBy: 'system',
     });
@@ -82,11 +82,11 @@ describe('commitImport (schedule)', () => {
       code: 'GMCS 333',
     });
   });
-  it('[R-IMP-007] a lab is written with no exams, a lecture is not', async () => {
+  it('[R-IMP-007] a lab is written with no events, a lecture is not', async () => {
     const w = worldWithDirectory();
     await committed(w);
-    expect(offering(w, '1003')?.['noExams']).toBe(true);
-    expect(offering(w, '1001')?.['noExams']).toBe(false);
+    expect(offering(w, '1003')?.['noEvents']).toBe(true);
+    expect(offering(w, '1001')?.['noEvents']).toBe(false);
     expect(offering(w, '1003')?.['hostIds']).toEqual([]);
   });
   it('[R-IMP-017] writes one audit entry on commit with counts and one import.committed event', async () => {
@@ -150,16 +150,16 @@ describe('commitImport (schedule)', () => {
     expect(w.db.under(`orgs/${ORG}/people`)).toEqual(people);
     expect(offering(w, '1001')?.['enrollment']).toBe(45);
   });
-  it('a re-import keeps an admin no-exams choice and the host when the row has none', async () => {
+  it('a re-import keeps an admin no-events choice and the host when the row has none', async () => {
     const w = worldWithDirectory();
     await committed(w);
     const id = offeringIdOf(TERM_ID, 'c|1001');
     const path = `${UNIT_PATH}/offerings/${id}`;
-    w.db.seed(path, { ...(w.db.at(path) as object), noExams: true });
+    w.db.seed(path, { ...(w.db.at(path) as object), noEvents: true });
     const r = await startSchedule(w, [lecture('1001', { 5: '' })]);
     await acceptAll(w, r.importId);
     await commit(w, r.importId);
-    expect(offering(w, '1001')).toMatchObject({ noExams: true });
+    expect(offering(w, '1001')).toMatchObject({ noEvents: true });
     expect((offering(w, '1001')?.['hostIds'] as string[]).length).toBe(1);
   });
   it('[R-IMP-018] a crash between steps is finished by calling commit again, with no repeats', async () => {

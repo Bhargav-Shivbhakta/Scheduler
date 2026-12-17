@@ -112,19 +112,19 @@ describe('applyFix', () => {
     await fix(w, r.importId, issue.id, { type: 'assign_instructor', email: 'p@campus.test' });
     expect(rowOf(w, r.importId, 0).instructorName).toBeNull();
   });
-  it('mark_no_exams and confirm_in_person settle their issues', async () => {
+  it('mark_no_events and confirm_in_person settle their issues', async () => {
     const w = worldWithDirectory();
     const r = await startSchedule(w, problems);
     const list = await listIssues(w.admin, UNIT_PATH, r.importId, w.deps);
     await fix(w, r.importId, list.issues.find((i) => i.code === 'NO_INSTRUCTOR')!.id, {
-      type: 'mark_no_exams',
+      type: 'mark_no_events',
     });
     const large = list.issues.find((i) => i.code === 'LARGE_ONLINE')!;
     expect(await code(fix(w, r.importId, large.id, { type: 'confirm_in_person', room: '' }))).toBe(
       'INVALID_INPUT',
     );
     await fix(w, r.importId, large.id, { type: 'confirm_in_person', room: 'PSFA 100' });
-    expect(rowOf(w, r.importId, 0).noExams).toBe(true);
+    expect(rowOf(w, r.importId, 0).noEvents).toBe(true);
     expect(rowOf(w, r.importId, 2)).toMatchObject({
       room: 'PSFA 100',
       online: false,

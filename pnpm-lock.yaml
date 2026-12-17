@@ -70,6 +70,9 @@ importers:
       '@scheduler/engine-identity':
         specifier: workspace:*
         version: link:../../engines/identity
+      '@scheduler/engine-import':
+        specifier: workspace:*
+        version: link:../../engines/import
       '@scheduler/platform-firebase':
         specifier: workspace:*
         version: link:../../platform/firebase
@@ -138,6 +141,8 @@ importers:
   engines/hours: {}
 
   engines/identity: {}
+
+  engines/import: {}
 
   engines/rules: {}
 

@@ -173,9 +173,9 @@ describe('edge cases', () => {
       'INVALID_INPUT',
     );
     const job = w.db.at<JobDoc>(jobKey(r.importId)) as JobDoc;
-    const ghost = { ...none, id: 'GHOST:9:-', at: 40, fixes: ['mark_no_exams' as const] };
+    const ghost = { ...none, id: 'GHOST:9:-', at: 40, fixes: ['mark_no_events' as const] };
     w.db.seed(jobKey(r.importId), { ...job, issues: [...job.issues, ghost] });
-    expect(await code(fix('GHOST:9:-', { type: 'mark_no_exams' }))).toBe('INVALID_INPUT');
+    expect(await code(fix('GHOST:9:-', { type: 'mark_no_events' }))).toBe('INVALID_INPUT');
   });
   it('a mapping fix with no domain list on the organization fails closed', async () => {
     const w = worldWithDirectory();

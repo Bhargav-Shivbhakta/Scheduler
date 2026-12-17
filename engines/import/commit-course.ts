@@ -95,7 +95,7 @@ function offeringDoc(
     locationId: roomText === null ? null : hashId('l', roomText.toLowerCase()),
     enrollment: row.enrollment,
     mode: row.online ? 'online' : 'in_person',
-    noExams: row.noExams || existing?.['noExams'] === true,
+    noEvents: row.noEvents || existing?.['noEvents'] === true,
     updatedAt: at,
     updatedBy: 'system',
   };

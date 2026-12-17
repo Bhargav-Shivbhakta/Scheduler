@@ -20,7 +20,7 @@ export interface FixInput {
 
 const SOLVES: Record<string, readonly string[]> = {
   assign_instructor: ['INSTRUCTOR_UNMATCHED', 'NO_INSTRUCTOR', 'EMAIL_DOMAIN'],
-  mark_no_exams: ['NO_INSTRUCTOR', 'LARGE_ONLINE', 'INSTRUCTOR_UNMATCHED'],
+  mark_no_events: ['NO_INSTRUCTOR', 'LARGE_ONLINE', 'INSTRUCTOR_UNMATCHED'],
   confirm_in_person: ['LARGE_ONLINE'],
 };
 
@@ -74,7 +74,7 @@ function rowChange(
   domains: readonly string[],
 ): (r: Staged) => Staged {
   if (fix.type === 'skip_row') return (r) => ({ ...r, skipped: true }) as RosterPerson | CourseRow;
-  if (fix.type === 'mark_no_exams') return (r) => ({ ...(r as CourseRow), noExams: true });
+  if (fix.type === 'mark_no_events') return (r) => ({ ...(r as CourseRow), noEvents: true });
   if (fix.type === 'confirm_in_person') {
     const room = textOf(fix['room'], 40);
     return (r) => ({ ...(r as CourseRow), room, online: false, confirmedInPerson: true });

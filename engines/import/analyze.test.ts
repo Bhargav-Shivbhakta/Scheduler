@@ -45,7 +45,7 @@ describe('schedule checks', () => {
     const row = out.staged[0] as CourseRow;
     expect(row.instructorEmail).toBe('prof.one@campus.test');
     expect(row.meetings).toHaveLength(2);
-    expect(row.noExams).toBe(false);
+    expect(row.noEvents).toBe(false);
   });
   it('[R-IMP-010] reads the faculty ID as text and maps it to an email', async () => {
     const d = new FakeDirectory();
@@ -117,7 +117,7 @@ describe('schedule checks', () => {
     expect(a?.merged).toBe(true);
     expect(out.issues.filter((i) => i.severity !== 'info')).toEqual([]);
   });
-  it('[R-IMP-007] only LEC, LED and LLC can have exams; LAB and TAC are busy time only', async () => {
+  it('[R-IMP-007] only LEC, LED and LLC can have events; LAB and TAC are busy time only', async () => {
     const out = parsed(
       await run('schedule', [
         SCHEDULE_HEADER,
@@ -127,7 +127,7 @@ describe('schedule checks', () => {
         lec('4', { 4: 'LED' }),
       ]),
     );
-    expect((out.staged as CourseRow[]).map((r) => r.noExams)).toEqual([false, true, true, false]);
+    expect((out.staged as CourseRow[]).map((r) => r.noEvents)).toEqual([false, true, true, false]);
   });
   it('[R-IMP-008] flags a lecture with no instructor, but not a lab', async () => {
     const out = parsed(
@@ -135,9 +135,9 @@ describe('schedule checks', () => {
     );
     const none = out.issues.filter((i) => i.code === 'NO_INSTRUCTOR');
     expect(none).toHaveLength(1);
-    expect(none[0]?.fixes).toEqual(['assign_instructor', 'mark_no_exams', 'accept']);
+    expect(none[0]?.fixes).toEqual(['assign_instructor', 'mark_no_events', 'accept']);
   });
-  it('[R-IMP-009] flags a large ONLINE lecture for the professor to confirm', async () => {
+  it('[R-IMP-009] flags a large ONLINE lecture for the instructor to confirm', async () => {
     const out = parsed(
       await run('schedule', [
         SCHEDULE_HEADER,

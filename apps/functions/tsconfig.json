@@ -1,13 +1,30 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "outDir": "dist", "rootDir": ".", "tsBuildInfoFile": "dist/.tsbuildinfo" },
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules"],
   "references": [
-    { "path": "../../engines/audit" },
-    { "path": "../../engines/booking" },
-    { "path": "../../engines/calendar" },
-    { "path": "../../engines/identity" },
-    { "path": "../../platform/firebase" }
+    {
+      "path": "../../engines/audit"
+    },
+    {
+      "path": "../../engines/booking"
+    },
+    {
+      "path": "../../engines/calendar"
+    },
+    {
+      "path": "../../engines/import"
+    },
+    {
+      "path": "../../engines/identity"
+    },
+    {
+      "path": "../../platform/firebase"
+    }
   ]
 }

@@ -229,7 +229,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-004
   rule: "The importer finds the real header row (row 2 in SDSU's enrollment file) instead of assuming row 1."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -237,7 +237,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-005
   rule: "Meeting times are read as text (e.g. '09:30 AM') and 'ARR' is treated as no fixed meeting time."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -245,7 +245,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-006
   rule: "Paired lab rows (an in-person row plus an ONLINE row with the same enrollment) are merged so students are not counted twice."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -253,7 +253,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-007
   rule: "Only lecture components LLC, LED and LEC create exam eligibility; LAB and TAC rows are used only as busy time for ISAs."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -261,7 +261,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-008
   rule: "Lectures with no instructor are flagged for the admin to assign an instructor or mark the course as having no exams."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -269,7 +269,7 @@
   design: ["offerings.noExams", "system-design-pack.md#key-data-flows (flow 1)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-009
   rule: "Large ONLINE lectures are flagged so the professor confirms whether exams are in person and gives a room."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -277,7 +277,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-IMP-010
   rule: "Faculty IDs are read as text, never as numbers (leading zeros kept), and mapped to university emails."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -285,7 +285,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 2)"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-011
   rule: "Faculty IDs are used only for matching and are never stored in displayed fields, shown in the app, or committed to the repo."
   source: "plan-and-spec.md#data-sources-and-imports"
@@ -309,7 +309,7 @@
   design: ["people/{p}/enrollments", "Import engine"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-014
   rule: "Spreadsheets are parsed as values only (formulas never evaluated) with file-size and row limits, stored privately."
   source: "system-design-pack.md#threat-model"
@@ -325,7 +325,7 @@
   design: ["system-design-pack.md#key-data-flows (flow 1 step 3)"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-IMP-016
   rule: "Busy times are stored as weekly patterns, not expanded dates, keeping each booking record under 100 KB."
   source: "system-design-pack.md#key-data-flows"
@@ -333,7 +333,7 @@
   design: ["busyIntervals pattern"]
   verify_by: [unit]
   severity: minor
-  status: designed
+  status: implemented
 - id: R-IMP-017
   rule: "Each import writes an audit entry on commit."
   source: "plan-and-spec.md#roles-and-access"
@@ -341,7 +341,7 @@
   design: ["Audit.record in commitImport"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-018
   rule: "Importing is idempotent: re-importing the same semester updates records and does not duplicate offerings, people or busy blocks."
   source: "system-design-pack.md#key-data-flows"
@@ -349,7 +349,7 @@
   design: ["system-design-pack.md#privacy-and-operations-controls"]
   verify_by: [unit, integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-IMP-019
   rule: "Imported unit data is isolated per university and department (every written record carries orgId and unitId)."
   source: "plan-and-spec.md#security-privacy-and-guardrails"

@@ -27,7 +27,7 @@ export interface CourseRow {
   readonly room: string | null;
   readonly enrollment: number | null;
   readonly online: boolean;
-  readonly noExams: boolean;
+  readonly noEvents: boolean;
   readonly confirmedInPerson: boolean;
   readonly skipped: boolean;
   readonly merged: boolean;
@@ -56,7 +56,7 @@ export type IssueStatus = 'open' | 'fixed' | 'accepted';
 export type FixType =
   | 'map_column'
   | 'assign_instructor'
-  | 'mark_no_exams'
+  | 'mark_no_events'
   | 'confirm_in_person'
   | 'skip_row'
   | 'accept';

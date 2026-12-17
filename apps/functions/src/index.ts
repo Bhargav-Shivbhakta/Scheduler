@@ -36,6 +36,16 @@ import {
   signIn,
   unitsCreate,
 } from './identity-handlers';
+import {
+  importCallableCode,
+  importsCommit,
+  importsFix,
+  importsIssues,
+  importsPreviewRemovals,
+  importsReinstate,
+  importsStart,
+} from './import-handlers';
+import { realImportDeps } from './import-wiring';
 import { pingHandler } from './ping';
 import { toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
@@ -178,3 +188,28 @@ export const bookingConsumer = onDocumentCreated(
 export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
+
+/** Import callables report their own typed errors (appCode shows the right screen). */
+const importing = <T>(work: () => Promise<T>) => guardWith(importCallableCode, work);
+const importRuntimes = () => ({ identity: realRuntime(), imports: realImportDeps() });
+
+export const imports = {
+  start: onCall(options, (req) =>
+    importing(() => importsStart(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+  issues: onCall(options, (req) =>
+    importing(() => importsIssues(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+  fix: onCall(options, (req) =>
+    importing(() => importsFix(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+  commit: onCall(options, (req) =>
+    importing(() => importsCommit(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+  previewRemovals: onCall(options, (req) =>
+    importing(() => importsPreviewRemovals(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+  reinstate: onCall(options, (req) =>
+    importing(() => importsReinstate(req.auth?.rawToken, req.data, importRuntimes())),
+  ),
+};

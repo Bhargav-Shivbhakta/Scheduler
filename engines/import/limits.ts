@@ -15,7 +15,7 @@ export const MAX_SECTIONS = 12;
 export const MAX_PATTERNS = 40;
 export const STAGE_DOCS_PER_TX = 200;
 export const MAX_ISSUES = 500;
-/** An ONLINE lecture with at least this many students needs a professor's confirmation. */
+/** An ONLINE lecture with at least this many students needs a instructor's confirmation. */
 export const LARGE_ONLINE_MIN = 50;
 /** Abandoned imports (and their staged rows) are deleted after 7 days. */
 export const ABANDON_DAYS = 7;
