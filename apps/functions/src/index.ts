@@ -10,6 +10,7 @@ import {
   slotsClaim,
   slotsClaimAny,
   eventAssignments,
+  eventHostSlots,
   unitDrops,
   slotsDrop,
   slotsHold,
@@ -153,6 +154,9 @@ export const slots = {
   assignments: onCall(options, (req) =>
     booking(() => eventAssignments(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
+  hostSlots: onCall(options, (req) =>
+    booking(() => eventHostSlots(req.auth?.rawToken, req.data, bookingRuntimes())),
+  ),
   drops: onCall(options, (req) =>
     booking(() => unitDrops(req.auth?.rawToken, req.data, bookingRuntimes())),
   ),
@@ -185,6 +189,8 @@ export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
 });
 
 export const overcap = overcapCallables(options, booking, bookingRuntimes);
+
+export { sweepLapsedHoldsJob } from './hold-job';
 
 /** Expires over-20 requests at their time and sends the halfway reminder, every 5 minutes. */
 export const sweepOverCapJob = onSchedule(SWEEP_SCHEDULE, async () => {

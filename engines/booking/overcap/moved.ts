@@ -4,7 +4,7 @@ import { requestPathOf } from '../paths';
 import type { TxScope } from '../ports';
 import type { BookedSlot } from '../types';
 import { iso } from '../validate';
-import { livePending, withPending } from './booking-doc';
+import { countedPending, withPending } from './booking-doc';
 import { SYSTEM } from './end';
 import { pendingRef } from './create';
 import { previewFor } from './plan';
@@ -53,7 +53,7 @@ export async function startMovedRequest(
 }
 
 const openThatWeek = (p: PersonState, now: number): boolean =>
-  livePending(p.booking, now).some((r) => r.weekKey === p.weekKey);
+  countedPending(p.booking, now).some((r) => r.weekKey === p.weekKey);
 
 function awaiting(
   env: Env,

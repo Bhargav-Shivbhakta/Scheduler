@@ -6,6 +6,8 @@ import type { BookingRuntime } from '@scheduler/engine-booking';
 /** The sweeper runs every 5 minutes and retries events that stayed `changing` over 2 minutes. */
 export const SWEEP_SCHEDULE = 'every 5 minutes';
 export const SWEEP_AFTER_MINUTES = 2;
+/** Lapsed ordinary holds are cleared within a minute (T-56). */
+export const HOLD_SWEEP_SCHEDULE = 'every 1 minutes';
 
 export interface ChangingRow extends ChangingEvent {
   readonly version: number;

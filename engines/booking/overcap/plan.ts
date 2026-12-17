@@ -6,7 +6,7 @@ import type { BookingErrorCode } from '../errors';
 import type { Env, PersonState } from '../load';
 import { personPathOf, requesterPathOf } from '../paths';
 import type { TxScope } from '../ports';
-import { livePending } from './booking-doc';
+import { countedPending } from './booking-doc';
 import {
   NOT_APPROVABLE_TEXT,
   TOO_LATE_TEXT,
@@ -65,7 +65,7 @@ export function requireApprovable(r: ApprovalPreview): Approvable {
   throw new BookingError(code, message);
 }
 
-/** One request per worker per event: once made, whatever its end, no new one for that event (R-HRS-063). */
+/** One request per worker per event: once made, no new one for that event after it was withdrawn, declined or expired (a system void frees it, R-HRS-063). */
 // @rule R-HRS-063
 export async function requireFirstRequest(scope: TxScope, env: Env, pid: string): Promise<void> {
   if ((await scope.tx.get<unknown>(requesterPathOf(env.eventPath, pid))) !== undefined)
@@ -116,7 +116,7 @@ export async function planRequest(
   requireEnabled(env);
   const window = windowFor(now, env.event.startsAt);
   if (window === null) throw new BookingError('OVER_CAP_TOO_LATE', TOO_LATE_TEXT);
-  if (livePending(p.booking, now).some((r) => r.weekKey === p.weekKey))
+  if (countedPending(p.booking, now).some((r) => r.weekKey === p.weekKey))
     throw new BookingError('REQUEST_ALREADY_PENDING', 'You already have a request open this week.');
   await requireFirstRequest(scope, env, p.pid);
   const view = requireApprovable(await previewFor(scope, env, p, window.expiresAt));

@@ -21,7 +21,7 @@ it('[R-HRS-056] once approved the worker is told the new maximum and to report a
   );
 });
 
-it("[R-HRS-064] the texts for a request ended by the switch are Legal's exact words", () => {
+it("[R-HRS-066] the texts for a request ended by the switch are Legal's exact words", () => {
   expect(SWITCH_OFF_WORKER_TEXT).toBe(
     'Your request for approval has ended because over-20 requests were turned off for your university. This was not a decline and does not count as a drop. To take this shift, ask your coordinator to lower your grading hours first.',
   );

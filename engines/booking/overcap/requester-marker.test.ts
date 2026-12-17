@@ -10,7 +10,7 @@ it('[R-HRS-063] a request the system voided (the event moved) does not use up th
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'voided', endReason: 'event_moved' });
 });
 
-it('[R-HRS-063] the one-request marker is kept under the hours retention and names its person', async () => {
+it('[R-HRS-065] the one-request marker is kept under the hours retention and names its person', async () => {
   const w = overWorld();
   await ask(w);
   expect(w.store.at(`${EVENT_PATH}/requesters/w1`)).toMatchObject({

@@ -3,10 +3,6 @@ import { iso } from '../validate';
 import { isLive } from './timing';
 import type { PendingRef } from './types';
 
-/** The references that still hold a slot: one past its expiry reads as expired (R-HRS-057). */
-export const livePending = (b: BookingDoc, now: number): PendingRef[] =>
-  b.pending.filter((r) => isLive(r.expiresAt, now));
-
 /**
  * The booking record without references that no longer hold anything: a request that ran out
  * leaves its reference behind until the worker's record is next written, and it must never be

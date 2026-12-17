@@ -5,6 +5,7 @@ import {
   bookingCallableCode,
   consumeDomainEvent,
   eventAssignments,
+  eventHostSlots,
   slotsClaim,
   slotsClaimAny,
   unitDrops,
@@ -152,6 +153,7 @@ describe('slot callables', () => {
     ]) {
       await expect(slotsClaimAny('t', bad, rt)).rejects.toThrow('The request is not valid.');
       await expect(eventAssignments('t', bad, rt)).rejects.toThrow('The request is not valid.');
+      await expect(eventHostSlots('t', bad, rt)).rejects.toThrow('The request is not valid.');
     }
     await expect(unitDrops('t', { eventPath: 'a' }, rt)).rejects.toThrow(
       'The request is not valid.',

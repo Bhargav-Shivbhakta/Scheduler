@@ -126,8 +126,15 @@ service cloud.firestore {
     // Slots: members of the unit read them (they are the list of open slots). Public slot
     // documents never name a worker: every Booking write sets updatedBy to `system` (R-SEC-052).
     // Only Cloud Functions write, so a claim can never be forged from a browser (R-SEC-011).
+    //
+    // The event's hosts are the exception: they never read slot documents, so a host cannot tell a
+    // held slot (the only holds that exist when surveys are off are over-20 holds) from an open one.
+    // They read slot statuses through the `slots.hostSlots` function, which shows a held slot as open
+    // (T-56). The hosts come from the event document; a missing event document denies everyone.
+    // @rule R-PRV-031
     match /orgs/{o}/units/{u}/events/{e}/slots/{s} {
-      allow read: if isUnitMember(o, u);
+      allow read: if isUnitMember(o, u)
+        && !(request.auth.token.get('pid', '') in get(/databases/$(database)/documents/orgs/$(o)/units/$(u)/events/$(e)).data.get('hostIds', []));
       allow write: if false;
     }
 

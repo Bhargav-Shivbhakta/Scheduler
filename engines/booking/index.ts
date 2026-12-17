@@ -37,6 +37,10 @@ export type {
   ReadResult,
 } from './admin-reads';
 export { claimAny } from './claim-any';
+export { clearLapsedHold, sweepLapsedHolds } from './clear-holds';
+export type { ClearOutcome, HeldSlotSource } from './clear-holds';
+export { HOST_VIEW, readHostSlots } from './host-reads';
+export type { HostSlotRow, HostSlotState } from './host-reads';
 export { RATE_LIMIT_ATTEMPTS, RATE_LIMIT_WINDOW_MS } from './rate-limit';
 export { requestOverCap } from './overcap/create';
 export type { RequestResult } from './overcap/create';

@@ -23,9 +23,13 @@ it('[R-HRS-052] [R-HRS-060] after a move and its expiry, a new request keeps the
   const { w } = await movedOver();
   const moved = requestIn(w);
   expect(work(w)).toBe(0);
-  seedEvent(w.store, 'e2', START + DAY, 1);
-  const ledger = ledgerOf('w1');
-  w.store.seed(ledger, { ...w.store.at(ledger), allocatedByUnit: { u1: 1150 } });
+  seedEvent(w.store, 'e2', START + 7 * DAY, 1); // another week
+  w.store.seed(ledgerOf('w1', '2027-W11'), {
+    allocatedByUnit: { u1: 1150 },
+    workMinutes: 0,
+    entries: [],
+    version: 1,
+  });
   w.clock = NOW + DAY; // the moved request's expiry has passed; the sweep has not run yet
   const second = await ask(w, 'w1', {}, E2);
   expect(second.state).toBe('pending');
@@ -48,4 +52,14 @@ it('[R-HRS-057] a kept slot still counts for time conflicts after its request ra
   w.clock = NOW + DAY;
   const e = await errorOf(claimAny(ctxOf('w1'), `${UNIT_PATH}/events/e3`, w.runtime));
   expect(e).toMatchObject({ code: 'NOT_ELIGIBLE', reason: 'TIME_CONFLICT' });
+});
+
+it('[R-HRS-057] a kept request that ran out still counts as the pending request of its week, until it ends', async () => {
+  const { w } = await movedOver();
+  seedEvent(w.store, 'e4', START + DAY, 1); // the same week, another day
+  const ledger = ledgerOf('w1');
+  w.store.seed(ledger, { ...w.store.at(ledger), allocatedByUnit: { u1: 1150 } });
+  w.clock = NOW + DAY;
+  const e = await errorOf(ask(w, 'w1', {}, `${UNIT_PATH}/events/e4`));
+  expect(e).toMatchObject({ code: 'REQUEST_ALREADY_PENDING' });
 });

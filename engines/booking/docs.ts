@@ -34,8 +34,7 @@ export function parseSlot(raw: unknown): SlotDoc {
     typeof s['held'] === 'boolean' &&
     typeof s['closeOutBlocked'] === 'boolean' &&
     isCount(s['creditMinutes']) &&
-    isCount(s['version']) &&
-    typeof s['closeOutBlocked'] === 'boolean';
+    isCount(s['version']);
   if (!ok) throw recordInvalid('slot');
   return raw as SlotDoc;
 }

@@ -5,6 +5,7 @@ import {
   claimSlot,
   holdSlot,
   readEventAssignments,
+  readHostSlots,
   readUnitDrops,
   unwrapRead,
   releaseAllForPerson,
@@ -96,6 +97,13 @@ export async function eventAssignments(rawToken: unknown, data: unknown, rt: Boo
   const ctx = await session(rawToken, rt);
   const path = onlyField(data, 'eventPath');
   return unwrapRead(await rt.booking.transact((deps) => readEventAssignments(ctx, path, deps)));
+}
+
+/** Callable `events.hostSlots`: a host's view of an event's slots, held shown as open (T-56). */
+export async function eventHostSlots(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  const ctx = await session(rawToken, rt);
+  const path = onlyField(data, 'eventPath');
+  return rt.booking.transact((deps) => readHostSlots(ctx, path, deps.tx));
 }
 
 /** `{unitPath, termId, afterId?, limit?}` and nothing else. */

@@ -1586,10 +1586,26 @@
 - id: R-HRS-064
   rule: "Switching the over-20 feature off voids every open request with reason `switch_off`, paged and idempotent, and approval is refused while the feature is off."
   source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
-  decision: T-49
+  decision: T-53
   design: ["engines/booking overcap switch"]
   verify_by: [unit, integration]
   severity: critical
+  status: implemented
+- id: R-HRS-065
+  rule: "The one-request-per-event marker carries the hours retention category and its person, so the retention job and legal holds treat it as an hours record."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-56
+  design: ["engines/booking overcap requesters"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-HRS-066
+  rule: "The worker and coordinator texts for requests ended by switching the feature off are Legal's exact words and are exported for Notifications."
+  source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
+  decision: T-56
+  design: ["engines/booking overcap text"]
+  verify_by: [unit]
+  severity: major
   status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
@@ -2142,10 +2158,10 @@
   severity: critical
   status: implemented
 - id: R-SRV-014
-  rule: "A hold reserves the slot for exactly 2 minutes (holdUntil); after expiry every read treats the slot as open."
+  rule: "A hold reserves the slot for exactly 2 minutes (the end is kept in the server-only hold record); after expiry every claim treats the slot as open, and a sweeper clears the public held flag within 1 minute (T-56)."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-17
-  design: ["slot.holdUntil"]
+  design: ["slots/{s}/private/hold", "slot.held", "clearLapsedHold sweep every 1 minute"]
   verify_by: [unit, integration]
   severity: critical
   status: implemented

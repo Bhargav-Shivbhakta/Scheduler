@@ -22,6 +22,7 @@ beforeAll(async () => {
       updatedBy: 'system',
       held: false,
     });
+    await setDoc(doc(db, 'orgs/o1/units/u1/events/e1'), { hostIds: ['p4'] });
     await setDoc(doc(db, priv), { assigneeId: 'p1', hostIds: ['p4'] });
     await setDoc(doc(db, drop), { personId: 'p1', slotId: 's1', late: false });
     await setDoc(doc(db, 'orgs/o1/units/u1/memberships/p4'), { roles: ['host'], active: true });
@@ -45,6 +46,14 @@ describe('slots', () => {
     await assertFails(getDoc(doc(as('o1', 'p9', { u2: 4 }), slot)));
     await assertFails(getDoc(doc(as('o2', 'p1', { u1: 4 }), slot)));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), slot)));
+  });
+
+  it('[R-PRV-031] an event host cannot read the slot document, so no hold is ever visible to a host', async () => {
+    await assertFails(getDoc(doc(as('o1', 'p4', { u1: 2 }), slot)));
+    // the host still reads the private assignment, which is the same for every kind of hold
+    await assertSucceeds(getDoc(doc(as('o1', 'p4', { u1: 2 }), priv)));
+    // a host of some other event reads the slot like any other member
+    await assertSucceeds(getDoc(doc(as('o1', 'p6', { u1: 2 }), slot)));
   });
 
   it('[R-SEC-011] no browser writes a slot or its assignment, an assignee or unit admin included', async () => {
