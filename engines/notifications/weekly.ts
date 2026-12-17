@@ -1,11 +1,12 @@
 import { startFanOut } from './jobs';
-import type { Clock, OrgInfo, OrgSource, TxRunner } from './ports';
+import type { Clock, Log, OrgInfo, OrgSource, TxRunner } from './ports';
 import { weekKeyFor } from '../rules';
 import { invalidInput } from './errors';
 import { ORG_WIDE } from './types';
 
 export interface WeeklyDeps extends Clock {
   readonly run: TxRunner;
+  readonly log: Log;
   readonly orgs: OrgSource;
 }
 
@@ -38,9 +39,14 @@ export async function runWeeklySummary(d: WeeklyDeps): Promise<readonly string[]
   const now = d.now();
   const started: string[] = [];
   for (const org of await d.orgs.activeOrgs()) {
-    const { weekday, hour } = localWeekdayHour(now, org.timeZone);
-    if (weekday !== 1 || hour !== 7) continue;
-    if (await startWeekly(d, org, now)) started.push(org.orgId);
+    try {
+      const { weekday, hour } = localWeekdayHour(now, org.timeZone);
+      if (weekday !== 1 || hour !== 7) continue;
+      if (await startWeekly(d, org, now)) started.push(org.orgId);
+    } catch {
+      // One organization with a bad record must not stop the others (R-NOT-027).
+      d.log('ops alert: weekly summary failed for one organization', { orgs: 1 });
+    }
   }
   return started;
 }

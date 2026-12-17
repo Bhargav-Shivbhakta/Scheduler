@@ -4,6 +4,7 @@ import {
   isNotificationsError,
   registerDevice,
   runDeviceCleanup,
+  runOutboxCleanup,
   unregisterDevice,
   redactFeedPath,
   rotateFeedToken,
@@ -28,6 +29,7 @@ import type {
   MailConfig,
   OrgSource,
   OutboxIndex,
+  OutboxRetentionIndex,
   PrefsInput,
   PushPort,
   RateLimitPort,
@@ -56,6 +58,7 @@ export interface NotificationsRuntime extends Clock {
   readonly index: OutboxIndex;
   readonly jobs: JobIndex;
   readonly devices: DeviceIndex;
+  readonly retention: OutboxRetentionIndex;
   readonly recipients: RecipientPort;
   readonly facts: FactsPort;
   readonly audience: AudiencePort;
@@ -110,9 +113,12 @@ export async function devicesUnregister(
 
 /** The daily retention sweep; the log line holds a count only. */
 export async function deviceCleanupJob(rt: NotificationsRuntime) {
-  const removed = await runDeviceCleanup({ run: rt.run, devices: rt.devices, now: rt.now });
-  rt.log('device cleanup', { removed });
-  return removed;
+  const devices = await runDeviceCleanup({ ...rt, run: rt.run, devices: rt.devices });
+  rt.log('device cleanup', { removed: devices });
+  // The finished messages and the addresses saved on them go 30 days after their last change.
+  const outbox = await runOutboxCleanup({ ...rt, outbox: rt.retention });
+  rt.log('outbox cleanup', { removed: outbox });
+  return { devices, outbox };
 }
 
 /** Callable `calendar.rotateToken`: a new feed link; the old one stops working at once. */
@@ -129,10 +135,18 @@ export async function quietHoursUpdate(rawToken: unknown, data: unknown, rt: Not
 }
 
 /** The outbox job: work off fan-outs into messages, then send what is due. */
+// @rule R-NOT-027
 export async function senderJob(rt: NotificationsRuntime) {
-  const fan = await runFanOut({ ...rt, now: rt.now, newId: rt.newId });
-  const sent = await runSender({ ...rt });
-  return { fan, sent };
+  // Independent: a failing fan-out never stops the sender, and the other way round (R-NOT-027).
+  const [fan, sent] = await Promise.allSettled([
+    runFanOut({ ...rt, now: rt.now, newId: rt.newId }),
+    runSender({ ...rt }),
+  ]);
+  if (fan.status === 'rejected') rt.log('ops alert: fan-out run failed', { part: 'fan-out' });
+  if (sent.status === 'rejected') rt.log('ops alert: sender run failed', { part: 'sender' });
+  if (fan.status === 'rejected') throw fan.reason as Error;
+  if (sent.status === 'rejected') throw sent.reason as Error;
+  return { fan: fan.value, sent: sent.value };
 }
 
 export const alertsJob = (rt: NotificationsRuntime) =>

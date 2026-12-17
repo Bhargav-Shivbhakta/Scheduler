@@ -6,7 +6,12 @@ export { runSnapshot } from './snapshot';
 export type { SnapshotReader } from './snapshot';
 export type { MembershipRead } from './firestore-tx';
 export { createDueForLockQuery } from './event-query';
-export { createDeviceIndex, createOutboxIndex, createJobIndex } from './outbox-query';
+export {
+  createDeviceIndex,
+  createOutboxIndex,
+  createOutboxRetentionIndex,
+  createJobIndex,
+} from './outbox-query';
 export type { DocRef } from './outbox-query';
 export { createFcmPush } from './fcm-push';
 export type { MessagingLike } from './fcm-push';

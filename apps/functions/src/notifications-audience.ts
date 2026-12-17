@@ -42,11 +42,16 @@ async function eligibleIn(db: Firestore, eventPath: string, ids: readonly string
  * workers Rules says could claim a slot of the event; `workers` pages through every active worker
  * of the organization. A page is bounded by `limit`, and `next` is null on the last one.
  */
+// @rule R-NOT-030
 export function createAudiencePort(db: Firestore): AudiencePort {
   return {
     async eligibleWorkers(orgId, target, cursor, limit) {
       const ref = parseEventPath(target);
       if (ref.orgId !== orgId) throw new Error('AUDIENCE_TARGET_MISMATCH');
+      // While a change is being applied the workers' eligibility is not settled: wait (L10-1).
+      const event = await db.doc(ref.path).get();
+      if ((event.data() as { status?: unknown } | undefined)?.status === 'changing')
+        return { personIds: [], next: cursor, hold: true as const };
       let q = db.collection(`orgs/${orgId}/units/${ref.unitId}/memberships`).orderBy('__name__');
       if (cursor !== null) q = q.startAfter(cursor);
       const snap = await q.limit(limit).get();

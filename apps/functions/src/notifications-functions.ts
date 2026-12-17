@@ -86,7 +86,11 @@ export const weeklySummary = onSchedule(WEEKLY_SCHEDULE, async () => {
   await weeklyJob(realNotificationsRuntime());
 });
 
-/** `/ics/{token}` through a Hosting rewrite. Request logs hold the path with the token hidden. */
+/**
+ * `/ics/{token}` through a Hosting rewrite. Only this app's own log line hides the token; the
+ * platform's request log still records the raw path until the go-live rewrite (Legal L10-5), and
+ * a calendar client cannot send the token any other way, so R-NOT-024 stays `designed`.
+ */
 export const ics = onRequest(async (req, res) => {
   const out = await icsRequest(req.path, realNotificationsRuntime());
   res.status(out.status).set(out.headers).send(out.body);

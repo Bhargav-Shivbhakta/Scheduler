@@ -41,6 +41,22 @@ export function createOutboxIndex(db: Firestore) {
   };
 }
 
+/** Messages in a final state, last changed at or before the cutoff (needs the (status, updatedAt) index). */
+export function createOutboxRetentionIndex(db: Firestore) {
+  return {
+    async listExpired(cutoffIso: string, limit: number): Promise<readonly DocRef[]> {
+      const snap = await db
+        .collectionGroup('outbox')
+        .where('status', 'in', ['sent', 'suppressed', 'failed', 'cancelled'])
+        .where('updatedAt', '<=', cutoffIso)
+        .orderBy('updatedAt', 'asc')
+        .limit(limitOf(limit))
+        .get();
+      return refsOf(snap.docs, OUTBOX);
+    },
+  };
+}
+
 /** Fan-out jobs that are not done, oldest first, capped (needs the (done, createdAt) index). */
 export function createJobIndex(db: Firestore) {
   return {

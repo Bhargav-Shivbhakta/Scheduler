@@ -18,6 +18,8 @@ export interface MessageInput {
   readonly startsAt?: string | null;
   /** Earliest send time (ISO, UTC). Default: now. */
   readonly sendAfter?: string;
+  /** University address on record when a notice to a former member is queued (L10-2). */
+  readonly emailSnapshot?: string | null;
 }
 
 export interface CleanMessage {
@@ -28,6 +30,7 @@ export interface CleanMessage {
   readonly data: Readonly<Record<string, string | number>>;
   readonly startsAt: string | null;
   readonly sendAfter: string | null;
+  readonly emailSnapshot: string | null;
 }
 
 /** The deterministic outbox ID `{eventId}_{kind}_{recipientId}` (R-NOT-015). */
@@ -38,6 +41,15 @@ function isoOrNull(value: unknown, what: string): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string' || !ISO.test(value) || Number.isNaN(Date.parse(value)))
     throw invalidInput(`The ${what} must be an ISO time in UTC.`);
+  return value;
+}
+
+const ADDRESS = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
+
+function addressOrNull(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !ADDRESS.test(value))
+    throw invalidInput('The address is not valid.');
   return value;
 }
 
@@ -77,5 +89,6 @@ export function cleanMessage(input: unknown): CleanMessage {
     data: cleanData(m['data'], kind),
     startsAt: isoOrNull(m['startsAt'], 'start time'),
     sendAfter: isoOrNull(m['sendAfter'], 'send time'),
+    emailSnapshot: addressOrNull(m['emailSnapshot']),
   };
 }

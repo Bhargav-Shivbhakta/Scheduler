@@ -7,6 +7,7 @@ import type {
   AlertSource,
   Clock,
   DirectoryPort,
+  Log,
   NotificationsTx,
   TxRunner,
 } from './ports';
@@ -22,11 +23,14 @@ export interface AlertDeps extends Clock {
   readonly run: TxRunner;
   readonly source: AlertSource;
   readonly directory: DirectoryPort;
+  readonly log: Log;
 }
 
 export interface AlertSummary {
   readonly events: number;
   readonly started: number;
+  /** Events whose alert failed this run; the others still went out. */
+  readonly failed: number;
 }
 
 const isThreshold = (h: number): h is AlertThreshold =>
@@ -116,9 +120,16 @@ export async function runUnfilledAlerts(d: AlertDeps): Promise<AlertSummary> {
   const now = d.now();
   const found = await d.source.candidates(now.toISOString(), CANDIDATE_LIMIT);
   let started = 0;
+  let failed = 0;
   for (const c of found) {
-    const due = dueThresholds(c, now.getTime());
-    if (due.length > 0 && (await alertEvent(d, c, due))) started += 1;
+    try {
+      const due = dueThresholds(c, now.getTime());
+      if (due.length > 0 && (await alertEvent(d, c, due))) started += 1;
+    } catch {
+      // One bad event must not stop the alerts of the others (R-NOT-027).
+      failed += 1;
+      d.log('ops alert: unfilled alert failed for one event', { events: 1 });
+    }
   }
-  return { events: found.length, started };
+  return { events: found.length, started, failed };
 }

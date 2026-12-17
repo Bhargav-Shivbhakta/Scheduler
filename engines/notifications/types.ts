@@ -31,6 +31,10 @@ export interface OutboxDoc {
   readonly sendAfter: string;
   readonly leaseUntil: string | null;
   readonly attempts: number;
+  /** The university address as it was when a notice to a former member was queued (30-day deletion). */
+  readonly emailSnapshot?: string | null;
+  /** Retention category, so the 30-day deletion finds it. */
+  readonly category?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

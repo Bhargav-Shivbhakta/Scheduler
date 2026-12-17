@@ -1,6 +1,11 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
-import { createDeviceIndex, createJobIndex, createOutboxIndex } from './outbox-query';
+import {
+  createDeviceIndex,
+  createJobIndex,
+  createOutboxIndex,
+  createOutboxRetentionIndex,
+} from './outbox-query';
 
 function fake(path: string) {
   const calls: unknown[][] = [];
@@ -62,4 +67,17 @@ it('lists device records past their expiry, oldest first, capped', async () => {
   const odd = fake('orgs/o1/elsewhere/d2');
   await expect(createDeviceIndex(odd.db).listExpired('x', 5)).rejects.toThrow('UNEXPECTED_PATH');
   await expect(createDeviceIndex(db).listExpired('x', 0)).rejects.toThrow('INVALID_LIMIT');
+});
+
+it('[R-NOT-028] lists finished messages last changed before the cutoff, oldest first, capped', async () => {
+  const { db, calls } = fake('orgs/o1/outbox/m1');
+  const found = await createOutboxRetentionIndex(db).listExpired('2027-02-01T00:00:00.000Z', 500);
+  expect(found).toEqual([{ orgId: 'o1', id: 'm1' }]);
+  expect(calls).toEqual([
+    ['group', 'outbox'],
+    ['where', 'status', 'in', ['sent', 'suppressed', 'failed', 'cancelled']],
+    ['where', 'updatedAt', '<=', '2027-02-01T00:00:00.000Z'],
+    ['orderBy', 'updatedAt', 'asc'],
+    ['limit', 500],
+  ]);
 });

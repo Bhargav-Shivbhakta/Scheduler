@@ -75,6 +75,37 @@ async function weekLines(db: Firestore, orgId: string, pid: string, weekKey: unk
 
 const WITH_WEEK = ['allocation_changed', 'weekly_summary'];
 
+async function zoneOf(db: Firestore, orgId: string): Promise<string> {
+  const zone = str((await read(db, `orgs/${orgId}/public/profile`))?.['timezone'], '');
+  if (zone === '') throw new Error('RECORD_INVALID: organization time zone');
+  return zone;
+}
+
+/** `Wed, Mar 10, 10:00 AM` in the organization's time zone; the stored time is UTC. */
+const stamp = (iso: unknown, timeZone: string): string => {
+  const d = new Date(String(iso));
+  if (Number.isNaN(d.getTime())) throw new Error('RECORD_INVALID: time');
+  const { day, time } = whenOf(d.toISOString(), d.toISOString(), timeZone);
+  return `${day}, ${time.split(' to ')[0] as string}`;
+};
+
+/** The two deadlines of a missing check-in, in the organization's time zone (R-NOT-023). */
+async function noCheckinLines(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const zone = await zoneOf(db, orgId);
+  return [
+    `Your host can still confirm until ${stamp(data['confirmUntil'], zone)}.`,
+    `You can contest until ${stamp(data['contestUntil'], zone)}.`,
+  ];
+}
+
+/** The unit and the day access ended, for the person who was removed (Legal L10-2, I9-2). */
+async function removalLines(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
+  const zone = await zoneOf(db, orgId);
+  const { day } = whenOf(String(data['endedOn']), String(data['endedOn']), zone);
+  return [`Your access in ${str(unit?.['name'], 'your unit')} ended on ${day}.`];
+}
+
 /**
  * Slot facts for staffing text (R-ALR-009) and number-only lines for personal emails (Legal N10-1).
  * A staffing message about an event that is gone, not locked, full, or not in the recipient's unit
@@ -83,7 +114,11 @@ const WITH_WEEK = ['allocation_changed', 'weekly_summary'];
 export function createFactsPort(db: Firestore): FactsPort {
   return {
     staffing: (orgId, path, pid) => staffing(db, orgId, path, pid),
-    personal: async (orgId, kind, data, pid) =>
-      WITH_WEEK.includes(kind) ? weekLines(db, orgId, pid, data['weekKey']) : [],
+    personal: async (orgId, kind, data, pid) => {
+      if (WITH_WEEK.includes(kind)) return weekLines(db, orgId, pid, data['weekKey']);
+      if (kind === 'no_checkin_recorded') return noCheckinLines(db, orgId, data);
+      if (kind === 'removal_notice') return removalLines(db, orgId, data);
+      return [];
+    },
   };
 }

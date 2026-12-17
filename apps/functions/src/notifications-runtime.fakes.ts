@@ -25,6 +25,14 @@ export function memoryRun(docs: Map<string, object>): NotificationsRuntime['run'
 
 const never = (name: string) => () => Promise.reject(new Error(`unexpected call: ${name}`));
 
+const CONFIG = {
+  from: 'S <n@s.test>',
+  replyTo: 'h@s.test',
+  baseUrl: 'https://app.test',
+  privacyUrl: 'https://app.test/privacy',
+  settingsUrl: 'https://app.test/settings',
+};
+
 export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
   const identity = new MemoryRuntime();
   seedRuntime(identity);
@@ -37,20 +45,20 @@ export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
     now: () => new Date('2027-03-01T10:00:00.000Z'),
     newId: () => `id${++n}`,
     log: (m, d) => void logs.push([m, d]),
-    config: {
-      from: 'S <n@s.test>',
-      replyTo: 'h@s.test',
-      baseUrl: 'https://app.test',
-      privacyUrl: 'https://app.test/privacy',
-      settingsUrl: 'https://app.test/settings',
-    },
+    config: CONFIG,
     index: { listDue: () => Promise.resolve([]) },
     jobs: { listOpen: () => Promise.resolve([]) },
     devices: { listExpired: () => Promise.resolve([]) },
+    retention: { listExpired: () => Promise.resolve([]) },
     recipients: { resolve: never('recipients') },
     facts: { staffing: never('facts'), personal: never('facts') },
     audience: { eligibleWorkers: never('audience'), activeWorkers: never('audience') },
-    directory: { hostsOf: never('hosts'), adminsOf: never('admins'), startOf: never('start') },
+    directory: {
+      hostsOf: never('hosts'),
+      adminsOf: never('admins'),
+      startOf: never('start'),
+      emailOf: never('email'),
+    },
     alerts: { candidates: () => Promise.resolve([]) },
     orgs: { activeOrgs: () => Promise.resolve([]) },
     feed: { ownAssignments: () => Promise.resolve({ active: true, items: [] }) },

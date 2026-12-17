@@ -9,12 +9,20 @@ const MONDAY_7 = Date.UTC(2027, 2, 8, 15, 0);
 const weekly = (w: World, tz = TZ, org = ORG) =>
   runWeeklySummary({
     now: w.now,
+    log: w.log,
     newId: w.newId,
     run: w.run,
     orgs: { activeOrgs: () => Promise.resolve([{ orgId: org, timeZone: tz }]) },
   });
 const fan = (w: World) =>
-  runFanOut({ now: w.now, newId: w.newId, run: w.run, jobs: w.jobs, audience: w.audience });
+  runFanOut({
+    now: w.now,
+    newId: w.newId,
+    run: w.run,
+    jobs: w.jobs,
+    audience: w.audience,
+    log: w.log,
+  });
 
 it('reads the local weekday and hour', () => {
   expect(localWeekdayHour(new Date(MONDAY_7), TZ)).toEqual({ weekday: 1, hour: 7 });
@@ -69,7 +77,8 @@ it('follows the organization time zone', async () => {
   expect(await weekly(w, 'America/New_York')).toEqual([ORG]);
 });
 
-it('refuses a bad time zone', async () => {
+it('[R-NOT-027] an organization with a bad time zone is skipped and reported, not fatal', async () => {
   const w = new World();
-  await expect(weekly(w, 'Mars/Base')).rejects.toThrow('time zone');
+  expect(await weekly(w, 'Mars/Base')).toEqual([]);
+  expect(w.logs.map(([m]) => m)).toEqual(['ops alert: weekly summary failed for one organization']);
 });

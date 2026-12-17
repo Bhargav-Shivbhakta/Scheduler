@@ -36,3 +36,9 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 
 ## Scale
 23. **Bounded reads.** Every list has a limit and pages. Nothing reads a whole collection, and nothing in a claim transaction reads other people's documents. (T2-006 L7, T2-007 M4)
+
+## Isolation and upstream contracts
+24. **One bad record never stops the others.** Every job, message, event, organization and device in a loop is caught on its own, counted, and reported with an ops alert that names no person; the scheduled functions that run side by side do not share one try block. Add a test with one poisoned item and the rest delivered. (T2-010 H2)
+25. **Do not fake what the real emitter produces.** A test of a consumer feeds it the events the real upstream engine wrote (Booking, Calendar), not hand-written copies; a hand-faked event can hide a missing emit. Where the upstream engine is not built yet, say so in the report and state the assumed payload. (T2-010 H1)
+26. **No secrets in URL paths.** A token in a path lands in platform request logs, which the app cannot redact. If it cannot be moved out of the path, say so in the rule text and keep the rule `designed` until the go-live rewrite. (T2-010 H3, Legal L10-5)
+

@@ -1,4 +1,4 @@
-import { forgetDevice } from './devices';
+import { pushAll } from './sender-push';
 import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
@@ -21,7 +21,7 @@ import type {
   TxRunner,
 } from './ports';
 import { TEMPLATES } from './templates';
-import { BATCH_SIZE, MAX_DEVICES } from './types';
+import { BATCH_SIZE } from './types';
 import type { OutboxDoc } from './types';
 
 export interface SenderDeps extends Clock {
@@ -51,14 +51,24 @@ interface Context {
   readonly plan: Plan;
 }
 
+/**
+ * A notice to a former member goes by email only, to the address saved when it was queued, since
+ * a fully removed person's record no longer gives one (Legal L10-2).
+ */
+function withSnapshot(found: Recipient, doc: OutboxDoc): Recipient {
+  if (found.member || !TEMPLATES[doc.kind].allowInactive) return found;
+  return { member: false, email: doc.emailSnapshot ?? null, pushTokens: [] };
+}
+
 /** Everything read outside the lease: preferences, quiet hours, time zone and the recipient. */
 async function contextFor(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Context> {
-  const recipient = await d.recipients.resolve(
+  const found = await d.recipients.resolve(
     ref.orgId,
     doc.recipientId,
     TEMPLATES[doc.kind].audience,
     doc.unitId,
   );
+  const recipient = withSnapshot(found, doc);
   const read = await d.run(async (tx) => ({
     prefs: await readPrefs(tx, ref.orgId, doc.recipientId),
     org: await readOrgQuiet(tx, ref.orgId),
@@ -115,35 +125,6 @@ async function deliver(
   return { delivered, failed };
 }
 
-/** Pushes to each device; a token the push service calls dead is forgotten (Legal N10-7). */
-async function pushAll(
-  d: SenderDeps,
-  ref: MessageRef,
-  r: Rendered,
-  doc: OutboxDoc,
-  rec: Recipient,
-) {
-  for (const [n, token] of rec.pushTokens.slice(0, MAX_DEVICES).entries()) {
-    const key = providerKey(ref.id, `push${n}`);
-    const result = await d.push.send({
-      token,
-      title: r.pushTitle,
-      body: r.pushBody,
-      link: r.link,
-      key,
-    });
-    if (result === 'invalid_token') await forget(d, ref.orgId, doc.recipientId, token);
-  }
-}
-
-async function forget(d: SenderDeps, orgId: string, pid: string, token: string): Promise<void> {
-  try {
-    await d.run((tx) => forgetDevice(tx, orgId, pid, token));
-  } catch {
-    d.log('device cleanup failed', { kind: 'push' });
-  }
-}
-
 /** One attempt on a leased message. Any throw becomes a retry; nothing is logged but the kind. */
 async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Outcome> {
   const { recipient, plan } = await contextFor(d, ref, doc);
@@ -175,6 +156,16 @@ export async function processMessage(d: SenderDeps, ref: MessageRef): Promise<Re
   return (await settle(d.run, d, ref, doc, outcome)) ?? 'skipped';
 }
 
+/** One message that cannot even be leased or settled never stops the others (R-NOT-027). */
+async function processGuarded(d: SenderDeps, ref: MessageRef): Promise<Result> {
+  try {
+    return await processMessage(d, ref);
+  } catch {
+    d.log('ops alert: message could not be processed', { messages: 1 });
+    return 'failed';
+  }
+}
+
 /**
  * The outbox sender job (every minute): up to 500 due messages, ten at a time. Each is leased
  * first, so overlapping runs never send one message twice.
@@ -185,7 +176,8 @@ export async function runSender(d: SenderDeps): Promise<SenderSummary> {
   const count = { sent: 0, suppressed: 0, failed: 0, queued: 0, skipped: 0 };
   for (let i = 0; i < due.length; i += CONCURRENCY) {
     const part = due.slice(i, i + CONCURRENCY);
-    for (const r of await Promise.all(part.map((ref) => processMessage(d, ref)))) count[r] += 1;
+    const results = await Promise.all(part.map((ref) => processGuarded(d, ref)));
+    for (const r of results) count[r] += 1;
   }
   return { due: due.length, ...count, retried: count.queued };
 }

@@ -12,8 +12,8 @@ import { loadCheckInWindow, loadEvent, loadUnitPolicy } from './load';
 import { parseEventPath, unitPathOf } from './paths';
 import { CHANGE_PATCH_KEYS, parsePatch } from './patch';
 import type { CalendarDeps, CompleteDeps } from './ports';
-import { writeTrail } from './trail';
-import { EVENT_CATEGORY } from './trail';
+import { emit } from '../audit';
+import { allowCalendarField, EVENT_CATEGORY, writeTrail } from './trail';
 import { MS_PER_MINUTE, STUCK_MINUTES, type EventDoc, type EventResult } from './types';
 import { requireVersion } from './validate';
 
@@ -102,7 +102,28 @@ export async function completeChange(
     after: { status: next.status, version: next.version },
     event: { type, payload: { path: eventPath, unitId: ref.unitId, version: next.version } },
   });
+  if (!event.cancelling) await announceOpenSlots(deps, eventPath, next);
   return { path: eventPath, event: next };
+}
+
+/**
+ * Every open slot once a change completes (created by a larger event, or freed by a release)
+ * gets a `slot.reopened` event, so Notifications can re-offer it (P-44). The ID is fixed per
+ * slot and version, so a retry writes nothing twice.
+ */
+async function announceOpenSlots(deps: CompleteDeps, eventPath: string, next: EventDoc) {
+  const ref = parseEventPath(eventPath);
+  const writeDeps = { newId: deps.newId, now: deps.now, allowField: allowCalendarField };
+  for (const row of await deps.tx.list<{ state?: unknown }>(`${eventPath}/slots`)) {
+    if (row.data.state !== 'open') continue;
+    const payload = {
+      path: `${eventPath}/slots/${row.id}`,
+      unitId: ref.unitId,
+      version: next.version,
+    };
+    const id = `reopened_${ref.eventId}_${row.id}_v${next.version}`;
+    await emit(deps.auditTx, ref.orgId, { type: 'slot.reopened', payload }, writeDeps, id);
+  }
 }
 
 export interface ChangingEvent {

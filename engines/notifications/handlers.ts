@@ -3,6 +3,8 @@ import { recordInvalid } from './errors';
 import { startFanOut } from './jobs';
 import { parseEventPath, requireId } from './paths';
 import type { Clock, DirectoryPort, Log, QueueTx, TxRunner } from './ports';
+import { TEMPLATES } from './templates';
+import type { Template } from './templates';
 import { MAX_RECIPIENTS } from './types';
 
 export interface ConsumerDeps extends Clock {
@@ -45,7 +47,10 @@ export async function toPerson(
 ) {
   const startsAt =
     path === undefined ? null : await s.d.directory.startOf(s.orgId, parseEventPath(path).path);
-  await tell(s, kind, [personOf(s)], { unitId: unitOf(s, path), data, startsAt });
+  // A notice a former member may still get carries the address as it is now (Legal L10-2).
+  const keeps = (TEMPLATES as Record<string, Template>)[kind]?.allowInactive === true;
+  const emailSnapshot = keeps ? await s.d.directory.emailOf(s.orgId, personOf(s)) : null;
+  await tell(s, kind, [personOf(s)], { unitId: unitOf(s, path), data, startsAt, emailSnapshot });
 }
 
 export function unitOf(s: Scope, path?: string): string {
@@ -106,15 +111,19 @@ const slotReleased: Handler = async (s) => {
   await toPerson(s, 'shift_released', { path: slot, item: 'dropped' }, slot);
 };
 
-/** A spot freed by an admin change or removal: the person is told the fixed reason, the spot reopens. */
+/**
+ * A spot an admin freed: the person is told the fixed reason. Only a roster removal reopens it
+ * here; a change completes with `slot.reopened` for every open slot, and a cancelled event has
+ * nothing to re-offer (Legal L10-7).
+ */
+// @rule R-NOT-031
 const slotUnassigned: Handler = async (s) => {
   const slot = text(s.p['path']);
-  await toPerson(s, 'shift_released', { path: slot, item: codeOf(s.p['reason']) }, slot);
-  await reopen(s, slot);
+  const reason = codeOf(s.p['reason']);
+  await toPerson(s, 'shift_released', { path: slot, item: reason }, slot);
+  if (reason === 'roster_removal') await reopen(s, slot);
 };
 
-/** The reopened-slot alert for a spot an event change freed (`slot.reopened`, P-44). */
-const slotReopened: Handler = (s) => reopen(s, text(s.p['path']));
 const slotMoved: Handler = (s) =>
   toPerson(s, 'shift_changed', { path: text(s.p['path']) }, text(s.p['path']));
 
@@ -135,7 +144,8 @@ const keptCheckedIn: Handler = async (s) => {
 const membershipChanged: Handler = async (s) => {
   const roles = s.p['roles'];
   const gone = s.p['active'] === false || (Array.isArray(roles) && !roles.includes('worker'));
-  if (gone) await toPerson(s, 'removal_notice', { unitId: unitOf(s) });
+  const endedOn = s.d.now().toISOString().slice(0, 10);
+  if (gone) await toPerson(s, 'removal_notice', { unitId: unitOf(s), endedOn });
 };
 
 const decided =
@@ -162,7 +172,6 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
   'event.cancelling': hostNotice('host_event_cancelled'),
   'slot.released': slotReleased,
   'slot.unassigned': slotUnassigned,
-  'slot.reopened': slotReopened,
   'slot.moved': slotMoved,
   'ledger.allocationChanged': allocationChanged,
   'ledger.restoreSkipped': review('review_restore_skipped'),

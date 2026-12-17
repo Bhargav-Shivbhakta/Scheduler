@@ -115,23 +115,29 @@ export interface DeviceIndex {
   /** Device documents whose `expiresAt` is at or before `nowIso`, oldest first, capped. */
   listExpired(nowIso: string, limit: number): Promise<readonly DeviceRef[]>;
 }
+export interface OutboxRetentionIndex {
+  /** Sent, suppressed, failed or cancelled messages last changed at or before `cutoffIso`, oldest first. */
+  listExpired(cutoffIso: string, limit: number): Promise<readonly MessageRef[]>;
+}
 export interface JobIndex {
   listOpen(limit: number): Promise<readonly MessageRef[]>;
 }
 
 /** Server-side audiences. Eligibility uses Rules on server-side data (R-ALR-007). */
+export interface AudiencePage {
+  readonly personIds: readonly string[];
+  readonly next: string | null;
+  /** True when the audience is not ready (an event still changing); the job tries again later. */
+  readonly hold?: true;
+}
 export interface AudiencePort {
   eligibleWorkers(
     orgId: string,
     target: string,
     cursor: string | null,
     limit: number,
-  ): Promise<{ readonly personIds: readonly string[]; readonly next: string | null }>;
-  activeWorkers(
-    orgId: string,
-    cursor: string | null,
-    limit: number,
-  ): Promise<{ readonly personIds: readonly string[]; readonly next: string | null }>;
+  ): Promise<AudiencePage>;
+  activeWorkers(orgId: string, cursor: string | null, limit: number): Promise<AudiencePage>;
 }
 
 export interface DirectoryPort {
@@ -139,6 +145,8 @@ export interface DirectoryPort {
   adminsOf(orgId: string, unitId: string): Promise<readonly string[]>;
   /** Start of the event (ISO, UTC), or null when it is unknown. Drives the quiet-hours exceptions. */
   startOf(orgId: string, eventPath: string): Promise<string | null>;
+  /** The university address on record, whatever the person's status; null when there is none. */
+  emailOf(orgId: string, pid: string): Promise<string | null>;
 }
 
 /** A locked event that may need an unfilled-slot alert. */

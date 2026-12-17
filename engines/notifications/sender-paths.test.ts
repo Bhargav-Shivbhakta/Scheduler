@@ -46,16 +46,30 @@ it('[R-NOT-021] suppresses a message for a recipient who is no longer a member (
   expect(w.store.paths(`orgs/${ORG}/domainEvents/`)).toEqual([]);
 });
 
-it('still sends the removal notice and own released-shift notices to a former member', async () => {
+it('[R-NOT-021] still sends the removal notice and own released-shift notices to a former member, by email to the saved address only', async () => {
   const w = new World();
   const gone = member({ member: false, pushTokens: [] });
   w.people.set('pw1', gone);
-  await queue(w, 'removal_notice', { data: { unitId: 'u1' } });
+  const emailSnapshot = ADDRESS;
+  await queue(w, 'removal_notice', {
+    data: { unitId: 'u1', endedOn: '2027-03-01' },
+    emailSnapshot,
+  });
   await queue(w, 'shift_released', {
     data: { path: 'orgs/orgA/units/u1/events/e1', item: 'dropped' },
+    emailSnapshot,
   });
   expect(await sendOnce(w)).toMatchObject({ sent: 2 });
   expect(w.emails.map((e) => e.to)).toEqual([ADDRESS, ADDRESS]);
+  expect(w.pushes).toHaveLength(0);
+});
+
+it('[R-NOT-021] sends nothing to a former member when no address was saved with the notice', async () => {
+  const w = new World();
+  w.people.set('pw1', member({ member: false }));
+  await queue(w, 'removal_notice', { data: { unitId: 'u1', endedOn: '2027-03-01' } });
+  expect(await sendOnce(w)).toMatchObject({ due: 1, sent: 0 });
+  expect(w.emails).toHaveLength(0);
 });
 
 it('never sends to a person with no address on record', async () => {
@@ -75,12 +89,13 @@ it('suppresses a staffing message when the slot facts are gone', async () => {
   expect(w.emails).toHaveLength(0);
 });
 
-it('sends email now and holds the push to the end of quiet hours, then sends it', async () => {
+it('[R-NOT-022] holds the email and the push of a competitive alert to the end of quiet hours, then sends both', async () => {
   const w = new World();
   w.clock = Date.UTC(2027, 2, 9, 8, 0, 30);
   const path = await queue(w, 'unfilled_72');
   await sendOnce(w);
-  expect(doc(w, path)).toMatchObject({ status: 'queued', delivered: ['email'], attempts: 0 });
+  expect(doc(w, path)).toMatchObject({ status: 'queued', delivered: [], attempts: 0 });
+  expect(w.emails).toHaveLength(0);
   expect(doc(w, path).sendAfter).toBe('2027-03-09T15:00:00.000Z');
   expect(await sendOnce(w)).toMatchObject({ due: 0 });
   w.clock = Date.parse('2027-03-09T15:00:00.000Z');

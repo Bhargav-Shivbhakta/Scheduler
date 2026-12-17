@@ -78,6 +78,7 @@ export class World {
   }
 
   now = (): Date => new Date(this.clock);
+  log = (m: string, d: object): void => void this.logs.push([m, d]);
   newId = (): string => `id${String(++this.n).padStart(4, '0')}`;
   run: SenderDeps['run'] = (fn) => this.store.run(fn);
 
@@ -109,6 +110,7 @@ export class World {
     hostsOf: () => Promise.resolve(this.hosts),
     adminsOf: () => Promise.resolve(this.admins),
     startOf: () => Promise.resolve(this.startsAt),
+    emailOf: (_o, pid) => Promise.resolve(this.people.get(pid)?.email ?? null),
   };
   readonly audience: AudiencePort = {
     eligibleWorkers: (_o, _t, cursor, limit) => this.page(cursor, limit),

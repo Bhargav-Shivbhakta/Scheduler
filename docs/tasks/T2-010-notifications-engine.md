@@ -62,7 +62,7 @@ This engine is the only part of the system that sends messages. Other engines `e
 Every Notifications finding in `docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md` is binding. The main ones:
 
 1. **(High) Content classes per template.**
-   - Push text, email subjects and previews about personal records carry no content, only "You have an update in Scheduler".
+   - Push text, email subjects and previews about personal records carry no content, only "You have an update about your shifts" (T-51).
    - Notices to hosts or coordinators never name a worker and never show hours. A drop notice says "1 slot reopened".
 2. **Recipient check at send time.** Confirm the recipient is still an active member when the message is sent.
 3. **Quiet hours are set per organisation, and apply to everyone equally for alerts that people race to claim.** A person cannot turn them off for those alerts. Email is never held.

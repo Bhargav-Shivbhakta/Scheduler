@@ -32,37 +32,43 @@ function isMuted(i: PlanInput): boolean {
   return t.mutable && (i.prefs.mutedKinds.includes(i.doc.kind) || digestOff);
 }
 
+/** When quiet hours end for this message, or null when nothing is held now (Legal N10-3, L10-4). */
+function heldUntil(i: PlanInput): Date | null {
+  return pushHoldUntil({
+    template: TEMPLATES[i.doc.kind],
+    personal: i.prefs.quietHours,
+    org: i.org,
+    timeZone: i.timeZone,
+    now: i.now,
+    startsAt: i.doc.startsAt === null ? null : new Date(i.doc.startsAt),
+  });
+}
+
 /**
  * Decides what to do now for the channels still pending. Email is sent whenever the person has an
  * address and the message is not muted: urgent alerts and required notices ignore the email
- * preference (R-NOT-001, Legal N10-4); email is never held. Push needs the person's push switch and
- * a device, and waits out quiet hours (Legal N10-3).
+ * preference (R-NOT-001, Legal N10-4). Push needs the person's push switch and a device. Within
+ * the organization's quiet hours both channels of a competitive alert wait for the end of them,
+ * unless the event starts within 24 hours (R-NOT-022); other email is never held.
  */
 // @rule R-NOT-009
+// @rule R-NOT-022
 export function planDelivery(i: PlanInput): Plan {
   const left = pending(i.doc);
   if (isMuted(i)) return { send: [], skip: left, waitUntil: null };
   const t = TEMPLATES[i.doc.kind];
+  const hold = heldUntil(i);
   const send: Channel[] = [];
   const skip: Channel[] = [];
   let waitUntil: Date | null = null;
   for (const c of left) {
-    if (c === 'email') {
-      const on = i.recipient.email !== null && (!t.mutable || i.prefs.email);
-      (on ? send : skip).push(c);
-    } else if (!i.prefs.push || i.recipient.pushTokens.length === 0) skip.push(c);
-    else {
-      const hold = pushHoldUntil({
-        template: t,
-        personal: i.prefs.quietHours,
-        org: i.org,
-        timeZone: i.timeZone,
-        now: i.now,
-        startsAt: i.doc.startsAt === null ? null : new Date(i.doc.startsAt),
-      });
-      if (hold === null) send.push(c);
-      else waitUntil = hold;
-    }
+    const wanted =
+      c === 'email'
+        ? i.recipient.email !== null && (!t.mutable || i.prefs.email)
+        : i.prefs.push && i.recipient.pushTokens.length > 0;
+    if (!wanted) skip.push(c);
+    else if (hold !== null && (c === 'push' || t.competitive)) waitUntil = hold;
+    else send.push(c);
   }
   return { send, skip, waitUntil };
 }

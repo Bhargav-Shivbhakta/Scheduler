@@ -15,13 +15,14 @@ export function jobsOf(w: World) {
         ORG,
         id,
       ),
-    fanOut: () => runFanOut({ ...base, jobs: w.jobs, audience: w.audience }),
+    fanOut: () => runFanOut({ ...base, jobs: w.jobs, audience: w.audience, log: w.log }),
     send: () => runSender(w.sender()),
     alerts: (...c: AlertCandidate[]) =>
       runUnfilledAlerts({
         ...base,
         source: { candidates: () => Promise.resolve(c) },
         directory: w.directory,
+        log: w.log,
       }),
   };
 }

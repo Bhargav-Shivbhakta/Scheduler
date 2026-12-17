@@ -4,7 +4,7 @@ import { TEMPLATES } from './templates';
 import type { OutboxDoc } from './types';
 
 /** Fixed words for any message about a person's own record (Legal N10-1). */
-export const PERSONAL_TITLE = 'You have an update in Scheduler';
+export const PERSONAL_TITLE = 'You have an update about your shifts';
 export const PERSONAL_BODY = 'Open Scheduler to see it.';
 
 export interface Rendered {
@@ -69,7 +69,15 @@ export const NO_CHECKIN_NOTE = 'No check-in recorded. Your host can still confir
 const NOTES: Readonly<Partial<Record<string, string>>> = {
   weekly_summary: SUMMARY_NOTE,
   no_checkin_recorded: NO_CHECKIN_NOTE,
+  removal_notice: 'If this is a mistake, contact your coordinator.',
 };
+
+/** The outcome of a decided contest, from its fixed code. */
+function outcomeLine(doc: OutboxDoc): readonly string[] {
+  return doc.kind === 'contest_decided'
+    ? [`Outcome: ${String(doc.data['outcome']).replaceAll('_', ' ')}`]
+    : [];
+}
 
 const footer = (c: MailConfig): string =>
   `\n\n--\nThis is a service message about your scheduled work. Privacy: ${c.privacyUrl}\nNotification settings: ${c.settingsUrl}`;
@@ -104,7 +112,7 @@ export function render(i: RenderInput): Rendered {
     [title, body] = staffingText(i.doc.kind as StaffingKind, i.staffing);
   } else if (cls === 'personal') {
     [title, body] = [PERSONAL_TITLE, PERSONAL_BODY];
-    const given = i.lines ?? [];
+    const given = [...outcomeLine(i.doc), ...(i.lines ?? [])];
     const note = NOTES[i.doc.kind];
     const lines = note === undefined ? given : [...given, note];
     details = lines.map((l) => `\n${l}`).join('');

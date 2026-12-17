@@ -23,8 +23,9 @@ const SERVER_ONLY = [
   'orgs/o1/notificationSettings/current',
   'orgs/o1/calendarFeeds/0a1b2c',
   'orgs/o1/people/p1/feed/current',
-  'orgs/o1/people/p1/devices/d1',
 ];
+const DEVICE = 'orgs/o1/people/p1/devices/d1';
+const DEAD = 'orgs/o1/deadLetters/e1';
 const PREFS = 'orgs/o1/people/p1/prefs/notifications';
 
 beforeAll(async () => {
@@ -33,6 +34,8 @@ beforeAll(async () => {
     for (const path of SERVER_ONLY)
       await setDoc(doc(ctx.firestore(), path), { pid: 'p1', hash: '0a1b2c' });
     await setDoc(doc(ctx.firestore(), PREFS), { push: true });
+    await setDoc(doc(ctx.firestore(), DEVICE), { token: 'x' });
+    await setDoc(doc(ctx.firestore(), DEAD), { type: 'x' });
   });
 });
 afterAll(async () => {
@@ -61,6 +64,20 @@ describe('outbox, jobs, markers, settings and feed token hashes are closed to ev
       await assertFails(getDocs(collectionGroup(db(), 'outbox')));
       await assertFails(getDocs(collectionGroup(db(), 'calendarFeeds')));
       await assertFails(getDocs(collectionGroup(db(), 'devices')));
+    });
+  }
+});
+
+describe('device tokens and dead-lettered notices are closed to every client', () => {
+  for (const [name, db] of Object.entries(callers)) {
+    it(`[R-NOT-025] [R-NOT-029] ${name} cannot read, list, write or delete them`, async () => {
+      for (const path of [DEVICE, DEAD]) {
+        await assertFails(getDoc(doc(db(), path)));
+        await assertFails(setDoc(doc(db(), path), { token: 'x' }));
+        await assertFails(deleteDoc(doc(db(), path)));
+      }
+      await assertFails(getDocs(collectionGroup(db(), 'devices')));
+      await assertFails(getDocs(collection(db(), 'orgs/o1/deadLetters')));
     });
   }
 });

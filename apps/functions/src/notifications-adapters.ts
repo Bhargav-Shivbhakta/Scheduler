@@ -79,6 +79,11 @@ export function createDirectoryPort(db: Firestore): DirectoryPort {
         .get();
       return snap.docs.filter((d) => (d.data() as MemberData).active === true).map((d) => d.id);
     },
+    async emailOf(orgId, pid) {
+      const person = await db.doc(`orgs/${orgId}/people/${pid}`).get();
+      const email = (person.data() as { emailLower?: unknown } | undefined)?.emailLower;
+      return typeof email === 'string' ? email : null;
+    },
     async startOf(_orgId, eventPath) {
       const event = await db.doc(eventPath).get();
       const at = (event.data() as { startsAt?: unknown } | undefined)?.startsAt;

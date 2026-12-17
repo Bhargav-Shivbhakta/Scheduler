@@ -104,7 +104,7 @@ describe('applyEventChange: odd records (1/2)', () => {
     return { w, version: event.version, id: domainEventId(w.store, 'event.changed') };
   }
 
-  it('keeps a slot whose times and minutes did not change, and only marks it checked', async () => {
+  it('[R-EXM-018] tells each assignee of a room-only change with slot.moved (P-44), and moves no hours', async () => {
     const w = await held(2);
     w.store.seed('orgs/o1/locations/r2', { name: 'r2' });
     const { event } = await calendar(w, (d) =>
@@ -116,7 +116,11 @@ describe('applyEventChange: odd records (1/2)', () => {
       assignments: [{ eventVersion: event.version }],
     });
     expect(w.store.at(slotPath(1))).toMatchObject({ locationIds: ['r2'] });
-    expect(trailDocs(w.store).audit.map((a) => a['action'])).not.toContain('slot.moved');
+    const moved = trailDocs(w.store).events.filter((e) => e['type'] === 'slot.moved');
+    expect(moved.map((e) => (e['payload'] as { personId: string }).personId).sort()).toEqual([
+      'w1',
+      'w2',
+    ]);
   });
 
   it('[R-EXM-037] keeps a checked-in slot unchanged while the other moves', async () => {

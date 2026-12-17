@@ -9,6 +9,7 @@ import {
   createFcmPush,
   createJobIndex,
   createOutboxIndex,
+  createOutboxRetentionIndex,
   runInTransaction,
 } from '@scheduler/platform-firebase';
 import type { EmailProvider } from '@scheduler/platform-firebase';
@@ -74,6 +75,7 @@ export function realNotificationsRuntime(): NotificationsRuntime {
     index: createOutboxIndex(db),
     jobs: createJobIndex(db),
     devices: createDeviceIndex(db),
+    retention: createOutboxRetentionIndex(db),
     recipients: createRecipientPort(db, () => new Date()),
     directory: createDirectoryPort(db),
     orgs: createOrgSource(db),

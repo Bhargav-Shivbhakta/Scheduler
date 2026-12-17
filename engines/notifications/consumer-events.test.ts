@@ -53,14 +53,21 @@ it('tells the worker about each over-20 decision and the coordinator about reque
   ).toEqual(['approved', 'declined', 'expired']);
 });
 
-it('marks a malformed event as handled, logs only a fixed line, and writes nothing', async () => {
+it('[R-NOT-029] dead-letters a malformed required notice with an ops alert and no payload, and never sends', async () => {
   const w = new World();
   emit(w, 'slot.released', { path: SLOT_PATH, personId: 'a/b' });
   expect(await consume(w)).toBe('malformed');
   expect(await consume(w)).toBe('duplicate');
   expect(w.outbox()).toEqual([]);
   expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toEqual([]);
-  expect(w.logs).toEqual([['event payload not usable', { type: 'notifications.malformed' }]]);
+  expect(w.logs).toEqual([
+    [
+      'ops alert: required notice could not be built, dead-lettered',
+      { type: 'notifications.malformed' },
+    ],
+  ]);
+  expect(w.store.at(`orgs/${ORG}/deadLetters/ev1`)).toMatchObject({ type: 'slot.released' });
+  expect(JSON.stringify(w.store.at(`orgs/${ORG}/deadLetters/ev1`))).not.toContain('a/b');
   emit(w, 'event.locked', 'not an object', 'x');
   expect(await consume(w, 'x')).toBe('malformed');
 });

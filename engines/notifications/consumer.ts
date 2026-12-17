@@ -5,7 +5,7 @@ import { ATTENDANCE_HANDLERS } from './handlers-attendance';
 /** Every event that causes a message. */
 export const HANDLERS = { ...CORE, ...ATTENDANCE_HANDLERS };
 import { requireId } from './paths';
-import type { QueueTx } from './ports';
+import type { NotificationsTx, QueueTx } from './ports';
 
 export type { ConsumerDeps } from './handlers';
 export const CONSUMER = 'notifications';
@@ -21,6 +21,19 @@ function bufferedTx(tx: QueueTx): QueueTx & { apply(): void } {
   };
 }
 
+/** Parked for operations: the type and a reason code only, never the payload (R-NOT-029). */
+function deadLetter(
+  tx: NotificationsTx,
+  org: string,
+  id: string,
+  type: unknown,
+  e: unknown,
+  now: Date,
+) {
+  const reason = String((e as { code: string }).code);
+  tx.create(`orgs/${org}/deadLetters/${id}`, { type, reason, at: now.toISOString() });
+}
+
 export type Consumed = 'applied' | 'ignored' | 'duplicate' | 'malformed';
 
 /**
@@ -28,6 +41,7 @@ export type Consumed = 'applied' | 'ignored' | 'duplicate' | 'malformed';
  * a second delivery does nothing twice (R-NOT-015). Events that cause no message are ignored and
  * not marked. A malformed payload is marked and logged, never retried.
  */
+// @rule R-NOT-029
 export async function consumeDomainEvent(
   d: ConsumerDeps,
   orgId: string,
@@ -57,9 +71,13 @@ export async function consumeDomainEvent(
       return 'applied' as const;
     } catch (e) {
       if ((e as { name?: unknown }).name !== 'NotificationsError') throw e;
+      deadLetter(tx, org, eventId, doc.type, e, d.now());
       return 'malformed' as const;
     }
   });
-  if (found === 'malformed') d.log('event payload not usable', { type: 'notifications.malformed' });
+  if (found === 'malformed')
+    d.log('ops alert: required notice could not be built, dead-lettered', {
+      type: 'notifications.malformed',
+    });
   return found;
 }

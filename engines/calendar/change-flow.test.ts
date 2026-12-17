@@ -82,6 +82,30 @@ it('[R-EXM-016] Booking completes a change: changing becomes locked, once, at th
   expect(await codeOf(run(w, () => completeChange(path, 4, w.deps)))).toBe('INVALID_INPUT');
 });
 
+const reopened = (w: World) =>
+  w.store
+    .paths('orgs/orgA/domainEvents/')
+    .map((p) => w.store.at<{ type: string; payload: Record<string, unknown> }>(p))
+    .filter((e) => e?.type === 'slot.reopened')
+    .map((e) => e?.payload);
+
+it('[R-EXM-016] completing a change re-announces every open slot once, and none for a cancellation', async () => {
+  const w = makeWorld();
+  const path = await locked(w);
+  await change(w, path, shift);
+  await run(w, () => completeChange(path, 3, w.deps));
+  const slots = reopened(w);
+  expect(slots.length).toBeGreaterThan(0);
+  expect(slots[0]).toMatchObject({ unitId: 'u1', version: 4 });
+  expect(String(slots[0]?.['path'])).toContain(`${path}/slots/s`);
+  const before = slots.length;
+  expect(await codeOf(run(w, () => completeChange(path, 3, w.deps)))).toBe('VERSION_CONFLICT');
+  expect(reopened(w)).toHaveLength(before);
+  await run(w, () => adminCancelEvent(admin, path, 'other', 4, w.deps));
+  await run(w, () => completeChange(path, 5, w.deps));
+  expect(reopened(w)).toHaveLength(before);
+});
+
 it('a cancellation completes as cancelled', async () => {
   const w = makeWorld();
   const path = await locked(w);

@@ -116,7 +116,8 @@ it('[R-HRS-014] the weekly summary reaches each worker once, however often the h
   const orgs = {
     activeOrgs: () => Promise.resolve([{ orgId: ORG, timeZone: 'America/Los_Angeles' }]),
   };
-  const weekly = () => runWeeklySummary({ now: w.now, newId: w.newId, run: w.run, orgs });
+  const weekly = () =>
+    runWeeklySummary({ now: w.now, log: w.log, newId: w.newId, run: w.run, orgs });
   for (let i = 0; i < 3; i += 1) {
     await weekly();
     await j.fanOut();
@@ -124,6 +125,6 @@ it('[R-HRS-014] the weekly summary reaches each worker once, however often the h
     w.clock += 15 * 60_000;
   }
   expect(w.emails).toHaveLength(3);
-  expect(w.emails[0]?.subject).toBe('You have an update in Scheduler');
+  expect(w.emails[0]?.subject).toBe('You have an update about your shifts');
   expect(w.emails[0]?.text).toContain('Allocated: 10');
 });

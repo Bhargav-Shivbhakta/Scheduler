@@ -82,10 +82,13 @@ it('skips email when there is no address on record', () => {
   });
 });
 
-it('[R-NOT-022] holds only the push in quiet hours and sends the email now', () => {
+it('[R-NOT-022] holds both channels of a competitive alert in quiet hours, and only the push of other notices', () => {
   const p = plan(doc('slot_reopened'), { now: NIGHT });
-  expect(p.send).toEqual(['email']);
+  expect(p.send).toEqual([]);
   expect(p.waitUntil?.toISOString()).toBe('2027-03-09T15:00:00.000Z');
+  const own = { ...DEFAULT_PREFS, quietHours: { startMinute: 0, endMinute: 360 } };
+  expect(plan(doc('slot_claimed'), { prefs: own, now: NIGHT }).send).toEqual(['email']);
+  expect(plan(doc('shift_changed'), { now: NIGHT }).send).toEqual(['push', 'email']);
 });
 
 it('plans only the channels still pending', () => {
@@ -110,11 +113,11 @@ it('[R-NOT-022] does not use the personal window for a competitive alert', () =>
   expect(plan(doc('unfilled_72'), { prefs }).send).toEqual(['push', 'email']);
 });
 
-it('[R-NOT-022] no personal setting lifts the organization window for a competitive alert, and email is never held', () => {
+it('[R-NOT-022] no personal setting lifts the organization window for a competitive alert, on either channel', () => {
   const own = { startMinute: 600, endMinute: 660 };
   for (const quietHours of [null, own]) {
     const p = plan(doc('unfilled_72'), { prefs: { ...DEFAULT_PREFS, quietHours }, now: NIGHT });
-    expect(p.send).toEqual(['email']);
+    expect(p.send).toEqual([]);
     expect(p.skip).toEqual([]);
     expect(p.waitUntil?.toISOString()).toBe('2027-03-09T15:00:00.000Z');
   }

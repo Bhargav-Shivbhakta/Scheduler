@@ -96,7 +96,7 @@ service cloud.firestore {
       }
 
       // Device tokens for push: written and read only by functions, never by a client.
-      // @rule R-NOT-013
+      // @rule R-NOT-025
       match /devices/{id} {
         allow read, write: if false;
       }
@@ -114,6 +114,12 @@ service cloud.firestore {
     }
 
     match /orgs/{o}/notificationJobs/{id} {
+      allow read, write: if false;
+    }
+
+    // Malformed required notices parked for operations: type and reason code only.
+    // @rule R-NOT-029
+    match /orgs/{o}/deadLetters/{id} {
       allow read, write: if false;
     }
 

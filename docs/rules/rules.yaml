@@ -3884,9 +3884,9 @@
   severity: major
   status: implemented
 - id: R-NOT-022
-  rule: "Quiet hours for alerts that people race to claim are set per organization and apply to everyone equally; no person can opt out of them, and email is never held."
-  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
-  decision: T-43
+  rule: "Quiet hours for alerts that people race to claim are set per organization and apply to everyone equally; no person can opt out of them. Both push and email of such an alert are held until quiet hours end, unless the event starts within 24 hours (the urgent exception, the same on both channels). Other email is never held."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
   design: ["engines/notifications"]
   verify_by: [unit]
   severity: critical
@@ -3900,12 +3900,68 @@
   severity: critical
   status: implemented
 - id: R-NOT-024
-  rule: "A calendar feed holds only the person's own assignments, uses a random revocable token stored as a hash and stripped from logs, stops when the person is removed, and is served with Cache-Control no-store."
-  source: "docs/legal/reviews/2026-12-16-T2-009-010-011-spec-prereview.md"
-  decision: T-43
+  rule: "A calendar feed holds only the person's own assignments, uses a random revocable token stored as a hash, stops when the person is removed, and is served with Cache-Control no-store. The app's own log line hides the token; the platform request log keeps the raw path until the go-live rewrite."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
   design: ["engines/notifications"]
   verify_by: [unit, integration]
   severity: critical
+  status: designed
+- id: R-NOT-025
+  rule: "Device push tokens are written and read only by functions: no client can read, list, write or delete them."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["platform/firebase/firestore.rules"]
+  verify_by: [rules-test]
+  severity: critical
+  status: implemented
+- id: R-NOT-026
+  rule: "Recipients of an alert that people race to claim are put in a cryptographically random order for every fan-out, so no worker is always first."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-027
+  rule: "A failing job, message, event, organization or device never stops the others: each is caught on its own, a job is parked after 3 failures with an ops alert, and the sender runs independently of the fan-out."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-028
+  rule: "Finished outbox messages (and any address saved on them) are deleted 30 days after their last change, in pages, safe to repeat."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "platform/firebase"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-029
+  rule: "A required notice that cannot be built is dead-lettered (type and reason code only, no payload, closed to clients) with an ops alert; it is never silently dropped."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "platform/firebase/firestore.rules"]
+  verify_by: [unit, rules-test]
+  severity: major
+  status: implemented
+- id: R-NOT-030
+  rule: "A re-offer fan-out waits while its event is being changed and never finishes with zero recipients because of it."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications", "apps/functions"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-NOT-031
+  rule: "A cancelled event tells its assignees only; it never re-offers the freed slots or tells hosts that a slot reopened."
+  source: "docs/legal/reviews/T2-010-notifications.md"
+  decision: T-51
+  design: ["engines/notifications"]
+  verify_by: [unit]
+  severity: major
   status: implemented
 - id: R-ALR-011
   rule: "An unfilled-slot alert threshold is sent at most once per event: thresholds Calendar pre-marked in alertsSent are never sent, and each send is recorded in a create-only alert mark."

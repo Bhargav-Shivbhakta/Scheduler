@@ -134,3 +134,37 @@ it('the feed shows a shift whose event or room is missing with fixed words and n
   const own = await createFeedPort(db.asFirestore(), () => START).ownAssignments(ORG, 'w1');
   expect(own.items[0]).toMatchObject({ summary: 'Course shift', room: '' });
 });
+
+it('[R-NOT-023] puts both deadlines of a missing check-in, and the unit and day of a removal, in the personal lines', async () => {
+  const db = fresh();
+  db.seed(UNIT_PATH, { name: 'Computer Science' });
+  const facts = createFactsPort(db.asFirestore());
+  const lines = await facts.personal(
+    ORG,
+    'no_checkin_recorded',
+    { confirmUntil: iso(START), contestUntil: iso(START + 48 * HOUR) },
+    'w1',
+  );
+  expect(lines).toEqual([
+    'Your host can still confirm until Wed, Mar 10, 10:00 AM.',
+    'You can contest until Fri, Mar 12, 10:00 AM.',
+  ]);
+  const gone = await facts.personal(
+    ORG,
+    'removal_notice',
+    { unitId: 'u1', endedOn: iso(START) },
+    'w1',
+  );
+  expect(gone).toEqual(['Your access in Computer Science ended on Wed, Mar 10.']);
+  await expect(
+    facts.personal(ORG, 'no_checkin_recorded', { confirmUntil: 'x', contestUntil: 'y' }, 'w1'),
+  ).rejects.toThrow('time');
+  db.seed(`orgs/${ORG}/public/profile`, {});
+  await expect(
+    facts.personal(ORG, 'removal_notice', { unitId: 'u9', endedOn: iso(START) }, 'w1'),
+  ).rejects.toThrow('time zone');
+  db.seed(`orgs/${ORG}/public/profile`, { timezone: 'America/Los_Angeles' });
+  expect(
+    await facts.personal(ORG, 'removal_notice', { unitId: 'u9', endedOn: iso(START) }, 'w1'),
+  ).toEqual(['Your access in your unit ended on Wed, Mar 10.']);
+});

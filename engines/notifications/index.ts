@@ -18,7 +18,8 @@ export { updatePrefs, readPrefs, readOrgQuiet, setOrgQuietHours } from './prefs'
 export type { PrefsInput } from './prefs';
 export { runSender, processMessage } from './sender';
 export type { SenderDeps, SenderSummary } from './sender';
-export { runFanOut, startFanOut } from './jobs';
+export { runFanOut, shuffled, startFanOut } from './jobs';
+export { OUTBOX_RETENTION_DAYS, runOutboxCleanup } from './retention';
 export type { FanOutDeps, JobSpec } from './jobs';
 export { runUnfilledAlerts } from './alerts';
 export type { AlertDeps, AlertSummary } from './alerts';
@@ -44,6 +45,7 @@ export type { OutboxDoc, PrefsDoc, QuietHours } from './types';
 export type {
   AlertCandidate,
   AlertSource,
+  AudiencePage,
   AudiencePort,
   Clock,
   DeviceIndex,
@@ -58,6 +60,7 @@ export type {
   Log,
   MailConfig,
   MessageRef,
+  OutboxRetentionIndex,
   NotificationsTx,
   OrgInfo,
   OrgSource,

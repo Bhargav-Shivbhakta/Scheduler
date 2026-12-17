@@ -3,6 +3,7 @@ import { cleanMessage, messageId, type MessageInput } from './message';
 import { requireId, outboxPathOf } from './paths';
 import type { Clock, QueueTx } from './ports';
 import { isTemplateKind, TEMPLATES } from './templates';
+import { NOTIFICATIONS_CATEGORY } from './types';
 import type { OutboxDoc } from './types';
 
 const MAX_CANCEL = 100;
@@ -42,6 +43,8 @@ export async function enqueue(
     skipped: [],
     status: 'queued',
     sendAfter: m.sendAfter ?? at,
+    emailSnapshot: m.emailSnapshot,
+    category: NOTIFICATIONS_CATEGORY,
     leaseUntil: null,
     attempts: 0,
     createdAt: at,

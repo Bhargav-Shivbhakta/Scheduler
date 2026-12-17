@@ -31,19 +31,75 @@ it('[R-NOT-023] tells the person when a host records their check-in, and not whe
   expect(sent(w)).toEqual(['checkin_by_host>pw1']);
 });
 
-it('[R-NOT-023] tells the person about a missing check-in, a decided contest, and the admins about the deadline', async () => {
+const NO_SHOW = {
+  path: SLOT_PATH,
+  personId: 'pw1',
+  confirmUntil: '2027-03-09T20:00:00.000Z',
+  contestUntil: '2027-03-12T20:00:00.000Z',
+};
+const CONTESTED = {
+  path: SLOT_PATH,
+  eventPath: EVENT_PATH,
+  personId: 'pw1',
+  decideBy: '2027-03-20T20:00:00.000Z',
+};
+const consume = (w: World, id: string) => consumeDomainEvent(deps(w), ORG, id);
+const queued = (w: World) => w.outbox().filter((m) => m.kind === 'contest_decide_by');
+
+it('[R-NOT-023] tells the person about a missing check-in with both deadlines', async () => {
   const w = new World();
-  emit(w, 'attendance.noShow', { path: SLOT_PATH, personId: 'pw1' }, 'a');
-  emit(w, 'contest.decided', { path: SLOT_PATH, personId: 'pw1' }, 'b');
-  emit(w, 'contest.decideByReminder', { path: EVENT_PATH }, 'c');
-  for (const id of ['a', 'b', 'c']) await consumeDomainEvent(deps(w), ORG, id);
-  expect(sent(w)).toEqual([
-    'contest_decide_by>pa1',
-    'contest_decided>pw1',
-    'no_checkin_recorded>pw1',
-  ]);
-  const reminder = w.outbox().find((m) => m.kind === 'contest_decide_by') as OutboxDoc;
+  emit(w, 'attendance.noShow', NO_SHOW, 'a');
+  await consume(w, 'a');
+  expect(sent(w)).toEqual(['no_checkin_recorded>pw1']);
+  const [doc] = w.outbox();
+  expect(doc?.data).toMatchObject({
+    confirmUntil: NO_SHOW.confirmUntil,
+    contestUntil: NO_SHOW.contestUntil,
+  });
+});
+
+it('[R-NOT-023] a contest schedules one decide-by reminder for the unit admins, a day before, without naming the worker', async () => {
+  const w = new World();
+  emit(w, 'attendance.contested', CONTESTED, 'c');
+  await consume(w, 'c');
+  expect(sent(w)).toEqual(['contest_decide_by>pa1']);
+  const [reminder] = queued(w);
+  expect(reminder?.sendAfter).toBe('2027-03-19T20:00:00.000Z');
   expect(JSON.stringify(reminder)).not.toContain('pw1');
+  emit(w, 'attendance.contested', CONTESTED, 'c2');
+  await consume(w, 'c2');
+  expect(queued(w)).toHaveLength(1);
+});
+
+it('[R-NOT-023] a correction tells the person the outcome and withdraws the reminder', async () => {
+  const w = new World();
+  emit(w, 'attendance.contested', CONTESTED, 'c');
+  emit(w, 'attendance.corrected', { ...CONTESTED, outcome: 'present' }, 'k');
+  await consume(w, 'c');
+  await consume(w, 'k');
+  expect(queued(w)[0]?.status).toBe('cancelled');
+  const decided = w.outbox().find((m) => m.kind === 'contest_decided');
+  expect(decided?.recipientId).toBe('pw1');
+  expect(decided?.data).toMatchObject({ outcome: 'present' });
+});
+
+it('[R-NOT-023] a malformed contest or re-offer is refused, not guessed', async () => {
+  const w = new World();
+  emit(w, 'attendance.contested', { ...CONTESTED, decideBy: 'soon' }, 'a');
+  emit(w, 'slot.reopened', { path: SLOT_PATH, unitId: 'u1', version: 'x' }, 'b');
+  expect(await consume(w, 'a')).toBe('malformed');
+  expect(await consume(w, 'b')).toBe('malformed');
+  expect(w.store.at(`orgs/${ORG}/deadLetters/a`)).toBeDefined();
+});
+
+it('[R-NOT-023] re-offers every open slot of a change once, as one job per event version', async () => {
+  const w = new World();
+  const at = { unitId: 'u1', version: 3 };
+  emit(w, 'slot.reopened', { ...at, path: `${EVENT_PATH}/slots/s1` }, 'a');
+  emit(w, 'slot.reopened', { ...at, path: `${EVENT_PATH}/slots/s2` }, 'b');
+  await consume(w, 'a');
+  await consume(w, 'b');
+  expect(w.store.paths(`orgs/${ORG}/notificationJobs/`)).toHaveLength(1);
 });
 
 it('[R-NOT-023] every required notice, check-in notices included, refuses to be switched off', async () => {

@@ -162,3 +162,14 @@ it.each(badMatch)('refuses %s', async (_n, m) => {
   const w = new World();
   expect(await code(w.run((tx) => cancelQueued(tx, ORG, m as never, w)))).toBe('INVALID_INPUT');
 });
+
+it('refuses a saved address that is not a text address', async () => {
+  const w = new World();
+  const base = { eventId: 'e1', kind: 'removal_notice', recipientId: 'pw1', unitId: 'u1' };
+  const data = { unitId: 'u1', endedOn: '2027-03-01T00:00:00.000Z' };
+  for (const emailSnapshot of [7, 'no at sign', 'a b@c.d']) {
+    await expect(
+      w.run((tx) => enqueue(tx, ORG, { ...base, data, emailSnapshot } as never, w)),
+    ).rejects.toThrow('address');
+  }
+});

@@ -2,7 +2,15 @@ import { record } from '../audit';
 import type { Ctx } from '../identity';
 import { invalidInput } from './errors';
 import { devicePathOf, requireId } from './paths';
-import type { Clock, DeviceIndex, NotificationsTx, QueueTx, TxRunner } from './ports';
+import type {
+  Clock,
+  DeviceIndex,
+  DeviceRef,
+  Log,
+  NotificationsTx,
+  QueueTx,
+  TxRunner,
+} from './ports';
 import { MAX_DEVICES, NOTIFICATIONS_CATEGORY } from './types';
 
 /** A device record stays for 60 days after the app last registered it (Legal N10-7). */
@@ -136,23 +144,40 @@ export function removeAllDevices(tx: QueueTx, orgId: string, pid: string): void 
   for (const slot of DEVICE_SLOTS) tx.delete(devicePathOf(org, person, slot));
 }
 
-/** The retention sweep (daily): deletes device records past their expiry, up to 500 a run. */
+/** Most pages one sweep reads; the rest waits for the next daily run. */
+const MAX_SWEEP_PAGES = 40;
+
+/** The retention sweep (daily): deletes every device record past its expiry, a page at a time. */
 export async function runDeviceCleanup(d: {
   readonly run: TxRunner;
   readonly devices: DeviceIndex;
   readonly now: () => Date;
+  readonly log?: Log;
 }): Promise<number> {
-  const due = await d.devices.listExpired(d.now().toISOString(), SWEEP_LIMIT);
   const now = d.now().toISOString();
   let removed = 0;
-  for (const ref of due)
-    removed += await d.run(async (tx) => {
-      const path = devicePathOf(ref.orgId, ref.pid, ref.slot);
-      const doc = await tx.get<DeviceDoc>(path);
-      // Re-read inside the transaction: a device registered again since the listing stays.
-      if (doc === undefined || doc.expiresAt > now) return 0;
-      tx.delete(path);
-      return 1;
-    });
+  for (let page = 0; page < MAX_SWEEP_PAGES; page += 1) {
+    const due = await d.devices.listExpired(now, SWEEP_LIMIT);
+    let progress = 0;
+    for (const ref of due) {
+      try {
+        progress += await d.run((tx) => dropExpired(tx, ref, now));
+      } catch {
+        // One unreadable record must not stop the sweep (R-NOT-027).
+        d.log?.('ops alert: device record could not be swept', { devices: 1 });
+      }
+    }
+    removed += progress;
+    if (due.length < SWEEP_LIMIT || progress === 0) break;
+  }
   return removed;
+}
+
+async function dropExpired(tx: QueueTx, ref: DeviceRef, now: string): Promise<number> {
+  const path = devicePathOf(ref.orgId, ref.pid, ref.slot);
+  const doc = await tx.get<DeviceDoc>(path);
+  // Re-read inside the transaction: a device registered again since the listing stays.
+  if (doc === undefined || doc.expiresAt > now) return 0;
+  tx.delete(path);
+  return 1;
 }

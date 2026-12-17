@@ -139,3 +139,12 @@ it('limits a feed key to 60 requests an hour on one instance', async () => {
   expect(await limiter.allow('k')).toBe(true);
   expect(createRateLimiter(() => 0)).toBeDefined();
 });
+
+it('[R-NOT-021] reads the address of a person who was just removed, for the one-time removal notice', async () => {
+  const removed = [d('orgs/o1/people/p1', { ...person, status: 'removed' })];
+  const port = createDirectoryPort(fakeDb(removed));
+  expect(await port.emailOf('o1', 'p1')).toBe(person.emailLower);
+  expect(await port.emailOf('o1', 'nobody')).toBeNull();
+  const none = createDirectoryPort(fakeDb([d('orgs/o1/people/p2', { status: 'removed' })]));
+  expect(await none.emailOf('o1', 'p2')).toBeNull();
+});

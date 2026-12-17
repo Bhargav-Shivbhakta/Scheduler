@@ -22,6 +22,9 @@
     },
     {
       "path": "../hours"
+    },
+    {
+      "path": "../notifications"
     }
   ]
 }

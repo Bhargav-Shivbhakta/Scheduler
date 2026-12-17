@@ -63,7 +63,9 @@ it('[R-EXM-001] [R-EXM-003] [R-EXM-004] [R-ACC-015] [R-EXM-016] [R-STF-013] [R-E
     expect.arrayContaining(['event.created', 'event.locked', 'event.changed', 'event.cancelling']),
   );
   expect(t.actions).toContain('event.created');
-  expect(t.actions).toHaveLength(t.types.length);
+  // `slot.reopened` events (P-44) have no audit entry of their own.
+  expect(t.types).toContain('slot.reopened');
+  expect(t.actions).toHaveLength(t.types.filter((x) => x !== 'slot.reopened').length);
 });
 
 it('[R-EXM-009] [R-EXM-012] [R-EXM-014] short notice: locked at posting, host corrects for 15 minutes, then EVENT_LOCKED', async () => {

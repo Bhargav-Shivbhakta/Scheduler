@@ -14,7 +14,14 @@ const emit = (w: World, type: string, payload: unknown, id = 'ev1') =>
   w.store.seed(`orgs/${ORG}/domainEvents/${id}`, { type, payload, at: 'x' });
 const consume = (w: World, id = 'ev1') => consumeDomainEvent(deps(w), ORG, id);
 const fan = (w: World) =>
-  runFanOut({ now: w.now, newId: w.newId, run: w.run, jobs: w.jobs, audience: w.audience });
+  runFanOut({
+    now: w.now,
+    newId: w.newId,
+    run: w.run,
+    jobs: w.jobs,
+    audience: w.audience,
+    log: w.log,
+  });
 const sent = (w: World) =>
   w
     .outbox()

@@ -113,3 +113,17 @@ it('keeps only the alert hours that have a template, and skips a unit with none'
     [],
   );
 });
+
+it('[R-NOT-030] a re-offer waits while the event is still being changed, then lists the eligible workers', async () => {
+  const db = fresh();
+  const event = db.docs.get(EVENT_PATH) as object;
+  db.seed(EVENT_PATH, { ...event, status: 'changing' });
+  const port = createAudiencePort(db.asFirestore());
+  expect(await port.eligibleWorkers(ORG, EVENT_PATH, 'c1', 10)).toEqual({
+    personIds: [],
+    next: 'c1',
+    hold: true,
+  });
+  db.seed(EVENT_PATH, { ...event, status: 'locked' });
+  expect((await port.eligibleWorkers(ORG, EVENT_PATH, null, 10)).hold).toBeUndefined();
+});

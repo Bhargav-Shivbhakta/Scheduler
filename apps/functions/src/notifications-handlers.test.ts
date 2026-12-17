@@ -101,7 +101,7 @@ it('runs the sender job: fan-outs first, then due messages', async () => {
 
 it('runs the alerts, weekly and event jobs through the engine', async () => {
   const { rt } = makeRuntime();
-  expect(await alertsJob(rt)).toEqual({ events: 0, started: 0 });
+  expect(await alertsJob(rt)).toEqual({ events: 0, started: 0, failed: 0 });
   expect(await weeklyJob(rt)).toEqual([]);
   expect(await notificationsConsumer('orgA', 'missing', rt)).toBe('ignored');
 });
@@ -142,8 +142,23 @@ it('sweeps expired device records daily and logs only a count', async () => {
     token: TOKEN,
     expiresAt: '2000-01-01T00:00:00.000Z',
   });
-  expect(await deviceCleanupJob(rt)).toBe(1);
+  expect(await deviceCleanupJob(rt)).toEqual({ devices: 1, outbox: 0 });
   expect(docs.size).toBe(0);
-  expect(logs).toEqual([['device cleanup', { removed: 1 }]]);
+  expect(logs).toEqual([
+    ['device cleanup', { removed: 1 }],
+    ['outbox cleanup', { removed: 0 }],
+  ]);
   expect(JSON.stringify(logs)).not.toContain(TOKEN);
+});
+
+it('[R-NOT-027] the sender still runs when the fan-out fails, and the failure is reported afterwards', async () => {
+  const { rt, logs } = makeRuntime({
+    jobs: { listOpen: () => Promise.reject(new Error('index down')) },
+    index: { listDue: () => Promise.resolve([]) },
+  });
+  await expect(senderJob(rt)).rejects.toThrow('index down');
+  expect(logs.map(([m]) => m)).toEqual(['ops alert: fan-out run failed']);
+  const other = makeRuntime({ index: { listDue: () => Promise.reject(new Error('down')) } });
+  await expect(senderJob(other.rt)).rejects.toThrow('down');
+  expect(other.logs.map(([m]) => m)).toEqual(['ops alert: sender run failed']);
 });

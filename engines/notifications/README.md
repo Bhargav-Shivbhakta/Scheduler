@@ -88,3 +88,16 @@ tracking off (the adapter sets this), and a sub-processor list kept in `docs/leg
 
 The Hosting rewrite for `/ics/**` and the failed-message monitoring alert go to the go-live task (T-43). The feed lists
 the person's own worker assignments only (a host's own events are not in it yet).
+
+## Round 3 (decision T-51)
+
+- **Isolation (R-NOT-027):** `runSender`, `runFanOut`, `runUnfilledAlerts`, `runWeeklySummary` and the device sweep catch errors per message, job, event, organization and device. A job is parked after 3 failures (`parked`, ops alert in the log). Push tries every device before a message is retried.
+- **Fair order (R-NOT-026):** a competitive fan-out page is shuffled with `crypto.randomInt` and given a random sub-second `sendAfter`, so low IDs do not win.
+- **Waiting audiences (R-NOT-030):** an `AudiencePage` with `hold: true` leaves the job untouched (the apps adapter holds while the event is `changing`).
+- **Quiet hours (R-NOT-022):** both push and email of competitive notices wait for the window end unless the event starts within 24 hours; other email is never held.
+- **Attendance payloads (assumed, the Attendance branch is not on origin):** `attendance.checkedIn {path, personId, method}`, `attendance.noShow {path, personId, confirmUntil, contestUntil}`, `attendance.contested {path, eventPath, personId, decideBy}`, `attendance.corrected {path, eventPath, personId, outcome}`. Notifications schedules the decide-by reminder itself (one per contest) and cancels it on a correction.
+- **Retention (R-NOT-028):** `runOutboxCleanup` deletes finished messages 30 days after their last change; a removal notice keeps the person's address as `emailSnapshot` only on that message.
+- **Dead letters (R-NOT-029):** a malformed required notice is written to `orgs/{o}/deadLetters/{eventId}` (type and reason code only) with an ops alert.
+- **Cancellations (R-NOT-031):** `slot.unassigned` with `event_cancelled` tells the worker only.
+- **Known limits:** the feed rate limiter is per instance; `slot.reopened` over-announces slots that were already open; R-NOT-024 stays `designed` until the go-live path rewrite.
+
