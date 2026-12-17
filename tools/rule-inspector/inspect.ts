@@ -8,6 +8,7 @@ import {
   type TestRef,
   type TestResult,
 } from './types';
+import { globToRegExp } from './glob';
 import { kindOf } from './scan';
 
 export interface InspectInput {
@@ -19,6 +20,11 @@ export interface InspectInput {
   readonly requireRun: boolean;
   /** Fail on skipped or todo tagged tests even when not-run tests are tolerated (local check). */
   readonly failOnSkipped?: boolean;
+  /**
+   * Glob of test files allowed not to run (CI pull requests whose load-race job was skipped).
+   * Only the `not-run` status is excused, and only for files that match. Skipped tests still fail.
+   */
+  readonly allowNotRunGlob?: string;
 }
 
 /** Joins source tags with report results; results with no source tag are kept too. */
@@ -119,8 +125,10 @@ export function inspect(input: InspectInput): { findings: Finding[]; tests: Test
     findings.push(...ruleFindings(rule, own, manual));
   }
   if (input.requireRun || input.failOnSkipped) {
+    const allowed = input.allowNotRunGlob ? globToRegExp(input.allowNotRunGlob) : null;
+    const excused = (x: TestRef) => x.status === 'not-run' && allowed?.test(x.file) === true;
     const bad = (x: TestRef) =>
-      x.status === 'skipped' || (input.requireRun && x.status === 'not-run');
+      x.status === 'skipped' || (input.requireRun && x.status === 'not-run' && !excused(x));
     for (const t of tests.filter(bad)) {
       findings.push({
         level: 'error',

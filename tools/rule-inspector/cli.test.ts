@@ -70,3 +70,12 @@ describe('rule-inspector CLI', () => {
     expect(manualEvidence(join(root, 'nope'))).toEqual([]);
   });
 });
+
+describe('rule-inspector CLI allow-not-run flag', () => {
+  it('[R-CODE-024] reads --allow-not-run-glob and rejects it without a value', () => {
+    const args = parseArgs(['--allow-not-run-glob', '**/*.emulator.load.test.ts']);
+    expect(args.allowNotRunGlob).toBe('**/*.emulator.load.test.ts');
+    expect(parseArgs([]).allowNotRunGlob).toBeUndefined();
+    expect(() => parseArgs(['--allow-not-run-glob'])).toThrow(/needs a value/);
+  });
+});
