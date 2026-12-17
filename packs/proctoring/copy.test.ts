@@ -71,3 +71,49 @@ it('[R-NOT-044] the line is left out when the removal notice already lists the s
   const current = render({ doc: released('dropped'), config, slots: shift, former: false });
   expect(current.text).not.toContain('Shift released:');
 });
+
+const SLOTS = {
+  unit: 'Computer Science',
+  product: 'the scheduling app',
+  startDate: 'Mon, Jan 5',
+  endDate: 'Fri, May 21',
+  date: 'Fri, May 21',
+  TZ: 'PDT',
+  privacyLink: 'https://app.test/privacy',
+  PRIVACY_CONTACT: 'privacy@sdsu.example',
+  n: '3',
+  shifts: '2 shifts after that date were released',
+};
+const textOf = (kind: string, data: Record<string, string | number> = { unitId: 'u1' }) =>
+  render({ doc: { kind, recipientId: 'p1', data } as unknown as OutboxDoc, config, slots: SLOTS })
+    .text;
+
+it('[R-NOT-050] [R-NOT-051] the access notices read exactly as Legal worded them (review 6.2)', () => {
+  expect(textOf('access_welcome')).toContain(
+    'Your ISA access for Computer Science in the scheduling app is open from Mon, Jan 5 until 11:59 PM PDT on Fri, May 21. Sign in with your @sdsu.edu email. Read how the scheduling app uses your information: https://app.test/privacy.',
+  );
+  expect(textOf('access_ending')).toContain(
+    'Your ISA access for Computer Science ends at 11:59 PM PDT on Fri, May 21. Ask your department coordinator if you need longer. To keep a copy of your records, download them from My hours before then.',
+  );
+  expect(textOf('access_ended')).toContain(
+    "Your ISA access to Computer Science in the scheduling app ended at 11:59 PM PDT on Fri, May 21. Shifts after that date were released. Your records are kept under SDSU's rules. To get a copy or ask for a correction, write to your department coordinator or privacy@sdsu.example.",
+  );
+  expect(textOf('access_endedEarly', { unitId: 'u1', count: 2 })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. 2 shifts after that date were released and offered to other ISAs. Ask your department coordinator if you have questions.',
+  );
+  expect(textOf('access_extended')).toContain(
+    'Your ISA access to Computer Science now lasts until 11:59 PM PDT on Fri, May 21.',
+  );
+  expect(textOf('access_reopened')).toContain(
+    "Your ISA access to Computer Science is open again until 11:59 PM PDT on Fri, May 21. Shifts that were released aren't given back, but you can claim open ones.",
+  );
+});
+
+it('[R-NOT-050] the coordinator notice says "ISA accesses" for many and "1 ISA access" for one, with no worker named', () => {
+  expect(textOf('access_ending_admin', { unitId: 'u1', count: 3 })).toContain(
+    '3 ISA accesses in Computer Science end in the next 7 days. Open People to review them.',
+  );
+  expect(textOf('access_ending_admin', { unitId: 'u1', count: 1 })).toContain(
+    '1 ISA access in Computer Science ends in the next 7 days.',
+  );
+});

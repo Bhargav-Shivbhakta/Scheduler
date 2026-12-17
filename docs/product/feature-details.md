@@ -391,13 +391,13 @@ The engine parts are on main (`main:engines/attendance`). The screen does not ex
 | TP-02 | Coordinator or unit admin adds by official email with a start date and a required end date (at most 12 months, can be extended); professors can't add | decided | P-49 (2) | — |
 | TP-03 | Same rules as any ISA (cross-department limits, not-enrolled check, check-in, surveys) | decided | P-49 (3) | — |
 | TP-04 | 7 days before the end, the worker and coordinator are told | decided | P-49 (4) | — |
-| TP-05 | End date set less than 7 days ahead | missing | Proposal: send the notice at once | CTO |
-| TP-06 | What "end date" means | missing | Proposal: access ends at 23:59 org time on that date (DST-safe, computed in the org zone) | CEO |
-| TP-07 | Slot that starts before the end but ends after it | missing | P-49 refuses only slots that start after. Proposal: a slot must end by the access end | CEO |
+| TP-05 | End date set less than 7 days ahead | built in T2-014 (T-74): sent at once | Proposal: send the notice at once | CTO |
+| TP-06 | What "end date" means | built in T2-014 (T-74): 23:59 org time, DST-safe | Proposal: access ends at 23:59 org time on that date (DST-safe, computed in the org zone) | CEO |
+| TP-07 | Slot that starts before the end but ends after it | built in T2-014 (T-74) as R-CLM-040; CEO still to confirm | P-49 refuses only slots that start after. Proposal: a slot must end by the access end | CEO |
 | TP-08 | At the end: membership closes, later slots are released and re-offered, the worker and professor are told, the "not registered" screen shows, devices and feed are revoked | decided | P-49 (4), T-58 (2) | — |
-| TP-09 | Start date in the future | missing | Proposal: until the start, sign-in shows the same not-registered screen (no reveal, P-44); the welcome email on the start date says access is open | CEO + Legal |
-| TP-10 | Re-opening after expiry | missing | Proposal: re-open restores access only; released slots stay released | CEO |
-| TP-11 | Add form | missing | Proposal: email (allow-listed domains only, no duplicates), start date, end date and a confirmation sheet that repeats the dates. At most 50 adds a day per coordinator. Audited | CTO |
+| TP-09 | Start date in the future | built in T2-014 (T-74) | Proposal: until the start, sign-in shows the same not-registered screen (no reveal, P-44); the welcome email on the start date says access is open | CEO + Legal |
+| TP-10 | Re-opening after expiry | built in T2-014 (T-74), within the term ceiling (P-68) | Proposal: re-open restores access only; released slots stay released | CEO |
+| TP-11 | Add form | built in T2-014 (T-74) | Proposal: email (allow-listed domains only, no duplicates), start date, end date and a confirmation sheet that repeats the dates. At most 50 adds a day per coordinator. Audited | CTO |
 | TP-12 | Nothing deleted at expiry; records stay read-only under retention | decided | P-49 (5) | — |
 | TP-13 | SDSU account only for now | decided | P-49 (6) | — |
 

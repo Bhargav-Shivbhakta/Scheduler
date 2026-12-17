@@ -193,4 +193,5 @@ export { sweepLapsedHoldsJob, sweepOverCapJob } from './overcap-jobs';
 
 export { imports, importSweep, importDueRemovals, importObjectHolds } from './import-callables';
 // Notifications (T2-010): preferences, calendar feed, event consumer and the scheduled jobs.
+export { access, accessCloseJob, accessNoticeJob } from './access-callables';
 export * from './notifications-functions';

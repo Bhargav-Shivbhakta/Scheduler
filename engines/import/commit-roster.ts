@@ -29,7 +29,13 @@ export async function peopleStep(env: StepEnv, index: number): Promise<StepTally
   const people = live(await loadChunk(s, job, importId, index));
   if (people.length === 0) return NONE;
   const rows = people.map((p) => ({ email: p.emailLower, displayName: p.displayName }));
-  const written = await env.deps.identity.upsertRoster(env.ctx, env.unitPath, rows, s.identity);
+  const written = await env.deps.identity.upsertRoster(
+    env.ctx,
+    env.unitPath,
+    rows,
+    job.termId,
+    s.identity,
+  );
   await identityTrail(s, job.orgId, written);
   const added = written.events
     .filter((e) => e.type === 'person.added')

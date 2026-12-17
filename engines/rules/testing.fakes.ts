@@ -113,6 +113,7 @@ export class FakeWorker {
     const result = checkEligibility({
       workerId: this.id,
       isActiveMember: true,
+      access: { startsAt: 0, endsAt: Number.MAX_SAFE_INTEGER },
       booking: this.booking,
       slot,
       event: event.view,

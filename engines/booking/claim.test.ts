@@ -52,7 +52,7 @@ describe('claimSlot (1/5)', () => {
   });
 });
 
-describe('claimSlot (2/5)', () => {
+describe('claimSlot (2/5) (1/2)', () => {
   it('[R-CLM-013] the first eligible worker wins and no score is read', async () => {
     const w = makeWorld(['w1', 'w2'], 1);
     w.store.seed(bookingOf('w2'), emptyBooking({ score: 99 }));
@@ -73,11 +73,21 @@ describe('claimSlot (2/5)', () => {
     expect(e).toMatchObject({ code: 'NOT_ELIGIBLE', reason: 'IS_HOST' });
     expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open' });
   });
+});
 
+describe('claimSlot (2/5) (2/2)', () => {
   it('refuses a worker whose membership is not active, mapped through the Rules table', async () => {
     const w = makeWorld();
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: false,
       defaultGradingMinutesPerWeek: 600,
     });
@@ -88,7 +98,7 @@ describe('claimSlot (2/5)', () => {
   });
 });
 
-describe('claimSlot (3/5)', () => {
+describe('claimSlot (3/5) (1/2)', () => {
   it('[R-CLM-033] refuses another organization, another unit and a caller without the role', async () => {
     const w = makeWorld();
     expect(await codeOf(claimSlot(ctxOf('w1', 'worker', 'o2'), slotPath(1), w.runtime))).toBe(
@@ -121,7 +131,9 @@ describe('claimSlot (3/5)', () => {
       /slot path/,
     );
   });
+});
 
+describe('claimSlot (3/5) (2/2)', () => {
   it('[R-CLM-032] refuses a claim when the booking record is missing (Import creates it)', async () => {
     const w = makeWorld(['w1']);
     w.store.docs.delete(bookingOf('w1'));

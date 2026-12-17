@@ -105,6 +105,7 @@ export const RELEASE_REASONS = [
   'time_conflict',
   'roster_removal',
   'eligibility_lost',
+  'access_ended',
 ] as const;
 export type ReleaseReason = (typeof RELEASE_REASONS)[number];
 

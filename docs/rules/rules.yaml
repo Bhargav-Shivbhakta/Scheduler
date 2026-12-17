@@ -222,6 +222,110 @@
   verify_by: [ci-check]
   severity: major
   status: implemented
+- id: R-ACC-030
+  rule: "A worker membership carries a readable access window (start, exclusive end, kind, terms); one without it is refused, and the migration lists the rows it cannot fill instead of guessing."
+  source: "docs/tasks/T2-014-access-windows.md (P-49)"
+  decision: T-74
+  design: ["Identity.parseWorkerAccess", "Identity.planAccessMigration"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-ACC-031
+  rule: "A roster commit is refused without the term's access end and gives each worker the later end of their terms; changing the term end re-applies it in pages of 100, one membership per transaction, audited."
+  source: "docs/tasks/T2-014-access-windows.md (P-49)"
+  decision: T-74
+  design: ["Identity.rosterAccess", "Identity.setTermAccessEnd", "Identity.applyTermEnd", "Import.requireAccessEnd"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-ACC-032
+  rule: "A temporary proctor is added by the unit admin of that unit only, for an allowed email domain, with the HR attestation, at most 50 adds a day, and no other path adds one."
+  source: "docs/tasks/T2-014-access-windows.md (P-49)"
+  decision: T-74
+  design: ["Identity.addTemporary", "Identity.requireManage"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-033
+  rule: "Extend, end-early and reopen are unit admin only, take a fixed reason and the expected version, never go past the term ceiling (R-ACC-039), and are audited; refusals are audited with their code."
+  source: "docs/tasks/T2-014-access-windows.md (P-49; P-68)"
+  decision: T-74
+  design: ["Identity.extendAccess", "Identity.endEarly", "Identity.reopenAccess", "apps/functions access handlers"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-034
+  rule: "A worker role outside its access window is absent at the exact instant in sign-in, session and claims, before any job runs."
+  source: "docs/tasks/T2-014-access-windows.md (P-49)"
+  decision: T-74
+  design: ["Identity.effectiveRoles", "Identity.resolveSession"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-ACC-035
+  rule: "When access ends, the close job closes the worker role through Identity (previousRoles, person.removed for the last membership), one membership per transaction, skips a membership extended meanwhile, and blocks and alerts after 3 failures without naming anyone."
+  source: "docs/tasks/T2-014-access-windows.md (P-49; T-62)"
+  decision: T-74
+  design: ["Identity.closeExpiredWorker", "apps/functions closeExpiredJob"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-036
+  rule: "Nothing is deleted when access ends; reopening restores the role and a new window and gives back no released slot."
+  source: "docs/tasks/T2-014-access-windows.md (P-49)"
+  decision: T-74
+  design: ["Identity.reopenAccess"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-ACC-037
+  rule: "A temporary add needs the HR attestation; the proctor answers the enrollment question before any claim and only the yes matches are stored under the person; trial organizations refuse temporary access."
+  source: "docs/tasks/T2-014-access-windows.md (Legal L14-1, L14-2, L14-3)"
+  decision: T-74
+  design: ["Identity.addTemporary", "Booking.loadBooking", "apps/functions accessAnswerEnrollment"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-ACC-038
+  rule: "For 30 days after access ends, a person with no other open membership may sign in to a records-only view with no unit roles; after that, the not-registered reply."
+  source: "docs/tasks/T2-014-access-windows.md (Legal L14-4; T-72)"
+  decision: T-74
+  design: ["Identity.isRecordsOnly", "Identity.resolveSession"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-ACC-039
+  rule: "A temporary proctor's access ends no later than the current term's last day (23:59 org time); the server refuses a later end with END_AFTER_TERM, and with no current term nothing is added. There is no 12-month maximum."
+  source: "docs/tasks/T2-014-access-windows.md (P-68)"
+  decision: T-74
+  design: ["Identity.checkDates", "Identity.extendAccess", "apps/functions termLimit"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-CLM-040
+  rule: "A claim is refused when the shift's credited end falls after the access end or its start before the access start."
+  source: "docs/tasks/T2-014-access-windows.md (P-49 (4); TP-07)"
+  decision: T-74
+  design: ["Rules.accessCheck", "Booking.eligibility"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-NOT-050
+  rule: "The 7-day notice goes once per end date (at once when less than 7 days are left, otherwise from 09:00 org time), the welcome goes once per start, and coordinators get a count only, never a name."
+  source: "docs/tasks/T2-014-access-windows.md (P-49 (4))"
+  decision: T-74
+  design: ["Identity.markEndingNoticeSent", "apps/functions endingNoticeJob"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-NOT-051
+  rule: "When access ends, the worker gets the access-ended notice instead of the removal notice, with dates read at send time and the privacy contact from the environment; it fails closed when either is missing."
+  source: "docs/tasks/T2-014-access-windows.md (P-49 (4))"
+  decision: T-74
+  design: ["Notifications.shiftsReleased", "apps/functions accessSlots"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-IMP-001
   rule: "Imports accept CSV and Excel files using standard templates with a column-mapping step so any university's export can be mapped."
   source: "plan-and-spec.md#data-sources-and-imports"

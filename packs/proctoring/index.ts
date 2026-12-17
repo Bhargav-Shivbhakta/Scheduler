@@ -22,3 +22,4 @@ export {
   summaryLink,
 } from './reporting-copy';
 export type { ReadyEmailInput } from './reporting-copy';
+export { engineReason } from './access-reasons';

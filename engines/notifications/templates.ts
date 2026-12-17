@@ -80,6 +80,14 @@ export const TEMPLATES = {
     allowInactive: true,
     fields: ['unitId', 'endedOn', 'termId', 'source'],
   }),
+  // Access window notices (P-49, T2-014). All required; the dates are read from the membership at send time.
+  access_welcome: personal({ required: true, fields: ['unitId'] }),
+  access_ending: personal({ required: true, fields: ['unitId'] }),
+  access_extended: personal({ required: true, fields: ['unitId'] }),
+  access_reopened: personal({ required: true, fields: ['unitId'] }),
+  access_endedEarly: personal({ required: true, fields: ['unitId', 'count'] }),
+  access_ended: personal({ required: true, allowInactive: true, fields: ['unitId'] }),
+  access_ending_admin: coordinator('unit_admin', { required: true, fields: ['unitId', 'count'] }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
   checkin_by_host: personal({ required: true }),
   no_checkin_recorded: personal({

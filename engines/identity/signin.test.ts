@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { beforeSignIn, type SignInEvent } from './signin';
-import { makeWorld, orgDoc, person, seedWorld, T0, type World } from './testing.fakes';
+import { makeWorld, OPEN_WINDOW, orgDoc, person, seedWorld, T0, type World } from './testing.fakes';
 
 let w: World;
 const event = (extra: Partial<SignInEvent> = {}): SignInEvent => ({
@@ -187,7 +187,11 @@ describe('beforeSignIn: organization and roster (2)', () => {
     expect(await deny(idle)).toBe('NOT_AUTHORIZED');
     w.store.seed('orgs/orgA/units/u1/memberships/idle', { roles: ['worker'], active: false });
     expect(await deny(idle)).toBe('NOT_AUTHORIZED');
-    w.store.seed('orgs/orgA/units/u1/memberships/idle', { roles: ['worker'], active: true });
+    w.store.seed('orgs/orgA/units/u1/memberships/idle', {
+      roles: ['worker'],
+      active: true,
+      workerAccess: OPEN_WINDOW,
+    });
     expect(await deny(idle)).toBe('OK');
     person(w, 'orgA', 'idle', 'idle@a.test', { status: 'removed' });
     expect(await deny(idle)).toBe('NOT_AUTHORIZED');

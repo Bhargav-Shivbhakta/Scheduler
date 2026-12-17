@@ -1,3 +1,4 @@
+import { effectiveRoles, isRecordsOnly } from './access-window';
 import { compactClaims, type ClaimMembership } from './claims';
 import { notAuthorized } from './errors';
 import { hasMfa, stripAdmin, type MfaEvidence } from './mfa';
@@ -94,14 +95,25 @@ export async function beforeSignIn(
   const email = typeof event.email === 'string' ? event.email.trim().toLowerCase() : '';
   if (subject === undefined || email === '' || !event.authUid) throw notAuthorized(DENIED);
   const hit = await findPerson(deps, orgId, subject, email);
-  if (hit?.person.status !== 'active') throw notAuthorized(DENIED);
+  if (hit === undefined) throw notAuthorized(DENIED);
   const memberships = await deps.tx.listMemberships(orgId, hit.pid);
-  if (!hit.person.orgAdmin && !memberships.some((m) => m.data.active)) throw notAuthorized(DENIED);
   const now = deps.now();
+  const open = memberships.filter((m) => effectiveRoles(m.data, now.getTime()).length > 0);
+  // After worker access ends, the person may open their own records for 30 days (R-ACC-038).
+  const recordsOnly =
+    !hit.person.orgAdmin && open.length === 0 && isRecordsOnly(memberships, now.getTime());
+  const statusOk =
+    hit.person.status === 'active' || (recordsOnly && hit.person.status === 'removed');
+  if (!statusOk) throw notAuthorized(DENIED);
+  if (!hit.person.orgAdmin && open.length === 0 && !recordsOnly) throw notAuthorized(DENIED);
   const bound = { ...hit.person, samlSubject: subject, authUid: event.authUid, lastActiveAt: now };
   deps.tx.set(personPath(orgId, hit.pid), { ...bound, updatedAt: now.toISOString() });
   const ids = { orgId, pid: hit.pid, orgAdmin: hit.person.orgAdmin };
-  const claims = claimsFor(org, ids, memberships, event);
+  const effective = open.map((m) => ({
+    ...m,
+    data: { ...m.data, roles: effectiveRoles(m.data, now.getTime()) },
+  }));
+  const claims = claimsFor(org, ids, effective, event);
   const audit = hit.first ? [bindingAudit(hit.pid, orgId, subject, now)] : [];
   return { orgId, pid: hit.pid, claims, audit };
 }

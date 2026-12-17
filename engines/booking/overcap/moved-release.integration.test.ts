@@ -73,6 +73,14 @@ it('[R-HRS-057] a request that could never be approved is not made: the move rel
   await claimSlot(w1, slotPath(1), w.runtime);
   w.store.seedMember('orgs/o1/units/u2/memberships/w1', {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     defaultGradingMinutesPerWeek: 1100,
   });

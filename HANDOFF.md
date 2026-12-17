@@ -77,6 +77,8 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 
 ## 5. Open items (owner in brackets)
 
+- [ ] **T2-014 worker access windows** built on `phase2/t2-014-access-windows` (draft PR), decision T-74 with P-68. Open: Opus verifier, Legal review of the built feature (provisional wording for `DATE_OUT_OF_RANGE` and `END_AFTER_TERM`), CEO to confirm TP-07 and the 60-day grace for regular ISAs, deployment setting `PRIVACY_CONTACT`, audited worker list (T2-012). [CTO]
+
 - [ ] **Legal review 2026-12-15 found 4 High risks** (`docs/legal/reviews/2026-12-15-baseline-review.md`): no real data before a signed agreement; founder conflict of interest and IP (talk to a lawyer before any SDSU contract talks); surveys, score and survey gate likely need union (UAW 4123) bargaining; 20-hour warn-not-block design. CEO decisions needed [CEO]
 - [ ] Decide whether to force-push to erase one real faculty ID from the first commit's history (removed in commit a5f1dcb; still in history) [CEO]
 - [ ] Firebase: staging `scheduler-9f248` and a production project exist; record the production project ID; confirm Blaze plan and a monthly budget alert on both [CEO]
