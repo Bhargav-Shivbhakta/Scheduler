@@ -1576,7 +1576,7 @@
   severity: major
   status: implemented
 - id: R-HRS-063
-  rule: "A worker may make one over-20 request per event; after it is withdrawn, declined, voided or expired, a new request for the same event is refused."
+  rule: "A worker may make one over-20 request per event; after it is withdrawn, declined or expired, a new request for the same event is refused. A request voided by the system (event_moved, event_cancelled, roster_removed, switch_off) does not use up the worker's one request (T-53)."
   source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
   decision: T-49
   design: ["engines/booking overcap"]
