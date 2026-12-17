@@ -52,7 +52,7 @@ describe('stored document parsers fail closed (1/3)', () => {
 });
 
 describe('the sweep flag is required on every slot', () => {
-  it('[R-CHK-015] refuses a slot with no closeOutBlocked field, or a non-boolean one', () => {
+  it('[R-CHK-023] refuses a slot with no closeOutBlocked field, or a non-boolean one', () => {
     const without = Object.fromEntries(
       Object.entries(slotDoc()).filter(([k]) => k !== 'closeOutBlocked'),
     );

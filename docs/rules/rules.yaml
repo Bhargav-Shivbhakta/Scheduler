@@ -926,6 +926,14 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-CHK-023
+  rule: "Every slot document carries a boolean `closeOutBlocked`; a slot without it is refused with RECORD_INVALID, so no slot drops out of the close-out sweep."
+  source: "docs/verification/2026-12-16-T2-011-attendance.md"
+  decision: T-50
+  design: ["engines/booking parseSlot", "engines/booking freshSlot"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-CLM-001
   rule: "Every eligible ISA is notified by push and email when an exam's slots open (7 days before)."
   source: "plan-and-spec.md#claiming-alerts-and-drops"

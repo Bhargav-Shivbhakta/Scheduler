@@ -11,6 +11,7 @@ const isIso = (v: unknown): v is string => typeof v === 'string' && !Number.isNa
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => isId(x));
 
 /** The stored slot, or RECORD_INVALID. Nothing is defaulted: a missing field fails closed. */
+// @rule R-CHK-023
 export function parseSlot(raw: unknown): SlotDoc {
   const s = asRecord(raw);
   const ok =
