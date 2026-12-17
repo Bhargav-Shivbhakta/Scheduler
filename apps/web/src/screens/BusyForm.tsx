@@ -49,7 +49,7 @@ function DayPicker({
         onChange={(e) => onChange(e.target.value)}
       >
         {S.busy.days.map((d, i) => (
-          <option key={d} value={i}>
+          <option key={d} value={i + 1}>
             {d}
           </option>
         ))}

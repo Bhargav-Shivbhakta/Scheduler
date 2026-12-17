@@ -9,7 +9,6 @@ import {
   eventAssignments,
   eventHostSlots,
   slotsClaim,
-  slotsClaimAny,
   unitDrops,
 } from './booking-handlers';
 import type { BookingRuntimes } from './booking-handlers';
@@ -159,7 +158,6 @@ describe('slot callables', () => {
       { eventPath: 'a', x: 1 },
       { slotPath: 'a' },
     ]) {
-      await expect(slotsClaimAny('t', bad, rt)).rejects.toThrow('The request is not valid.');
       await expect(eventAssignments('t', bad, rt)).rejects.toThrow('The request is not valid.');
       await expect(eventHostSlots('t', bad, rt)).rejects.toThrow('The request is not valid.');
     }

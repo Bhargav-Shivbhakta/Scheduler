@@ -15,7 +15,7 @@ import {
 } from '@scheduler/platform-firebase';
 import type { CalendarHandlerDeps, CalendarRuntime } from './calendar-handlers';
 
-function database(): Firestore {
+export function database(): Firestore {
   if (getApps().length === 0) initializeApp();
   return getFirestore();
 }

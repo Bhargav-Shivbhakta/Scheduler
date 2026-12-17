@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createAuthSeam } from './auth/seam';
+import { UNCONFIGURED_MARKER } from './auth/unconfigured-auth';
 import legalConfig from './legal-config.json';
 import { productionProblems, type GateInput } from './production-gate';
 
@@ -77,4 +79,17 @@ describe('R-SEC-060: the production gate on built files', () => {
     const r = productionProblems({ ...READY, legal: legalConfig });
     expect(r.legal.length).toBeGreaterThanOrEqual(3);
   });
+});
+
+it('[R-SEC-060] a release fails while a built file still uses the unconfigured sign-in', () => {
+  const files = { 'dist/assets/index.js': `x={unconfigured:'${UNCONFIGURED_MARKER}'}` };
+  const r = productionProblems({ ...READY, files });
+  expect(r.build).toEqual([]);
+  expect(r.legal).toEqual([
+    'dist/assets/index.js still uses the unconfigured sign-in (T2-017 supplies the real one)',
+  ]);
+});
+
+it('[R-SEC-060] the http wiring uses the unconfigured sign-in through the one seam', () => {
+  expect(createAuthSeam().auth).toHaveProperty('unconfigured', UNCONFIGURED_MARKER);
 });

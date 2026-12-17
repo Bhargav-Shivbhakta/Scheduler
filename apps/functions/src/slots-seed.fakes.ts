@@ -98,6 +98,14 @@ export function eventDocs(slots: number): Doc[] {
   return [[EVENT_PATH, event], ...slotDocs];
 }
 
+const confirmation = () => ({
+  offeringId: 'off1',
+  termId: 't1',
+  confirmedAt: stamp().updatedAt,
+  textVersion: 'enrol-v1',
+  category: 'enrolmentConfirmation',
+});
+
 export function workerDocs(w: string): Doc[] {
   return [
     [
@@ -135,5 +143,6 @@ export function workerDocs(w: string): Doc[] {
         updatedBy: 'import',
       },
     ],
+    [`orgs/o1/people/${w}/enrolmentConfirmations/off1__t1`, confirmation()],
   ];
 }
