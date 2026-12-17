@@ -93,3 +93,99 @@ Risk: **H** High (blocks the merge), **M** Medium (must be closed before any org
 As cited in the 2026-12-16 T2-009/010/011 spec pre-review and earlier reviews (34 CFR 99;
 15 USC 7701, 16 CFR 316; Bus. & Prof. 17529.5, 22575; UAW 4123 Unit 11 Art. 26.2). Not
 re-checked on the web today.
+
+## Round 3 re-check — 2026-12-16
+
+Reviewer: Legal and compliance team (Claude Opus, fresh session). **Not legal advice.** PR #9,
+branch `phase2/t2-010-notifications` at `f44f310`, read in a fresh worktree against decision T-51.
+Tests run: `engines/notifications`, `apps/functions/src/notifications*`, `packs/proctoring`
+(32 files, 273 tests), all pass. No code was changed.
+
+**Verdict: Not ready to merge. One new High (L10-10).** Every L10 item is closed or properly
+tracked. Fix L10-10, then the PR may merge with the Mediums below as go-live items.
+
+### Earlier findings
+
+| # | Status | Evidence / remaining gap |
+| --- | --- | --- |
+| L10-1 (H) | **Closed** | `keepAndMove` always writes `slot.moved` (`engines/booking/change-slot.ts`); `[R-EXM-018] tells each assignee of a room-only change` drives a real Calendar `adminUpdateEvent` + Booking `applyEventChange` and checks the payload against the event catalog; Notifications maps `slot.moved` to required `shift_changed`. |
+| L10-2 (M) | **Closed** | `toPerson` saves `emailOf` (no status check) on `allowInactive` messages; the sender uses that snapshot for a former member, email only; the 30-day sweep deletes it (R-NOT-028). |
+| L10-3 (M) | **Closed for one page; residual L** | Crypto Fisher–Yates per page plus a random `sendAfter` within 1 s before job creation; ties sort by hashed message ID. Pages are still taken in person-ID order and the sender runs on its own, so on a unit over 200 workers the sender can send page 1 before page 2 is queued. Accept for the SDSU pilot; before a larger unit, release a competitive job's messages only once the job is done (L10-3b). |
+| L10-4 (M) | **Closed** | `planDelivery` holds push and email of a competitive alert in the org window; see R-NOT-022 below. |
+| L10-5 (M) | Tracked | HANDOFF go-live list (feed token in request logs, provider DPA / tracking, UI warning); R-NOT-024 correctly `designed`. |
+| L10-6 (L) | **Mostly closed** | Daily sweep of finished messages after 30 days; `category` set. Legal holds are not checked by the sweep; acceptable while outbox holds IDs only, but add the hold check in the Retention task. |
+| L10-7 (L) | **Closed** | No re-offer or host notice for `event_cancelled`; Calendar emits no `slot.reopened` for a cancellation (R-NOT-031). |
+| L10-8 (L) | **Closed** | `person.removed` deletes the feed pointer and the hashed feed doc, and all devices. A re-added person needs a new link. Per-instance rate limit noted in T-51 as a go-live limit. |
+| L10-9 (L) | **Open, not tracked** | T3-001 does not mention device re-registration on start/sign-in or `devices.unregister` on sign-out. Add it to T3-001. |
+
+### New findings
+
+| # | Risk | Finding | Required change |
+| --- | --- | --- | --- |
+| L10-10 | **H** | `membershipChanged` sends the required, unmutable `removal_notice` whenever `roles` lacks `worker`, including `active: true` grants. Identity emits `membership.changed {roles:['host'], active:true}` when a professor is imported or given a role, so **every professor added, and any non-worker admin whose roles change, gets "Your proctoring access in {unit} for {term} ended on {date}"**. The test `tells a person who lost the worker role…` asserts this (event `a`). It is a false statement about a person's status in a notice that exists for Art. 26.2 notice. | Send only when a worker role was actually lost: `active: false` for a membership that held `worker`, or a role change whose previous roles included `worker` (Identity adds `previousRoles`, or Notifications reads its own record). Replace event `a` in the test with a negative case. Tag R-NOT-023. |
+| L10-11 | M | The removal date is wrong by one day in US time zones. The handler stores `endedOn` as the UTC date (`YYYY-MM-DD`); `removalSlots` parses it as UTC midnight and formats it in the org zone, so `2026-12-16` shows as "Tue, Dec 15" in Los Angeles (checked with Node). The facts test passes a full instant, so it does not catch this. | Store the removal instant (ISO time) and format it in the org zone, or format the date-only value with `timeZone: 'UTC'`. Test with a date-only value and a US zone. |
+| L10-12 | M | `contest_decided` renders `Outcome: upheld`. In Attendance, `upheld` means the no-check-in record **stays**; a worker reads "upheld" as "my contest was upheld". A worker misled into thinking they won could miss a university grievance or timesheet deadline. | Fixed sentences per outcome: `present` → "Your correction request was decided: you are now recorded as present." `upheld` → "Your correction request was decided: the record stays as no check-in. This is not a timesheet and does not replace any university process." Tagged template test. |
+| L10-13 | M | A-1 / A-4 partly done: the unit admins get one reminder 24 h before decide-by. There is no notice when a contest is opened, no reminder 3 days before, no escalation to the org admin and no notice to the worker when decide-by passes. A host confirmation that makes a contest `moot` does not cancel the reminder (L). | Before go-live: a required `contest_opened` notice to the unit's admins (naming no one), the reminder at 3 days before decide-by, and at decide-by an escalation to the org admin plus a notice to the worker; never decide automatically. Cancel the reminder on a host confirmation too. |
+| L10-14 | L | A required notice that fails at send time (for example a facts read that throws) ends as `failed` after 5 attempts with only a plain log line, not an "ops alert". | Covered by the go-live failed-message monitoring alert (T-43); make sure it includes required kinds. |
+
+### A-1 attendance notices, word for word
+
+- **`no_checkin_recorded`**: the engine default is Legal's A-1 sentence word for word, with
+  `{what}` = "{course}, {day}", `{confirmBy}` = end + 24 h and `{contestBy}` = `contestUntil` from
+  Attendance, both in the org zone. No proctoring words appear, so no pack override is needed.
+  `fillCopy` refuses a missing value, so no half-filled notice goes out. The push title and email
+  subject stay content-free. **Matches.**
+- **`checkin_by_host`**: required, sent only for method `host`. **Matches.**
+- **`contest_decided`**: required, but the outcome wording is misleading (L10-12).
+- **`contested` to admins**: only the decide-by reminder exists (L10-13).
+
+### I9-2 removal text and the fallbacks
+
+`packs/proctoring/copy.ts` matches row 34 word for word, with `{dates}` renamed `{shifts}`. The
+engine default only drops "proctoring" (R-NOT-034). This is fine.
+
+**Ruling on the fallbacks: acceptable for merge, not for go-live (Medium, L10-15).**
+- "the current term" is true, but vague. Removals are scoped to one roster term (T-41), so the term
+  is always known when a removal happens. The roster-removal task must emit `termId`.
+- "see your calendar in the app" is **not true for the common case**. A person removed from their
+  last unit has status `removed`, their refresh tokens are revoked, and their feed link is deleted
+  (L10-8), so they cannot see any calendar. Their per-slot `shift_released` emails also say only
+  "Open Scheduler to see it". The removed person therefore never learns which shifts were released.
+  Released slots are not restored automatically, so a mistaken removal cannot be checked or fixed
+  without that list.
+- **Required before any organization goes `active`:**
+  1. The roster-removal event carries `termId` and the released shift days and times, and the
+     notice lists them.
+  2. Until then, the fallback must be true. Use "all your upcoming shifts in {unit}" (true because
+     Booking releases a person's future slots in that unit). Never send "see your calendar in the
+     app" to a person whose status is `removed`.
+  3. `shift_released` to a former member puts the shift's day and time in the email body, which
+     N10-1 allows because the email goes to their own address.
+  4. Fix L10-11 (the wrong date).
+- A-11 (how a departed worker asks for an attendance correction) stays with the Import task.
+
+### Other checks
+
+- **R-NOT-022 (quiet hours) is fair between night and day readers.** A competitive alert uses only
+  the organization's window. Personal hours are ignored. Push and email are held together and
+  released at the same instant. The urgent exception (start within 24 h) applies to both channels
+  and to everyone, so a night reader gains nothing over a day reader. Only non-competitive email
+  goes at once, and nobody races for it. Two notes:
+  - The comment on `pushHoldUntil` still says "Email is never held". Update it (nit).
+  - The urgent exception still favours whoever is awake. That is the trade-off R-NOT-022 states.
+    Lawyer question 1 still applies.
+- **Shuffle is sound.** `node:crypto` `randomInt` Fisher–Yates is unbiased (`pick(i+1)`). Tests
+  check that the result is a permutation, that crypto is the default, and that the order is not ID
+  order. Residual L10-3b above.
+- **Dead-letter handling is sound.** A payload that cannot build a notice is marked processed and
+  parked in `deadLetters`. The record holds the type, a reason code and a time, with no payload.
+  Clients cannot read it (rules `false`), an "ops alert" log line is written, and the buffered
+  transaction leaves no partial messages behind. Other errors are rethrown and retried. There is no
+  retention rule for `deadLetters`, but they hold no personal data.
+- **Feed-token revocation is sound.** See L10-8. While a person keeps another unit, the feed stays
+  and serves only their own assignments.
+
+### Required before merge
+
+L10-10. Mediums L10-11, L10-12, L10-13, L10-15 must be closed before any organization goes
+`active`. L10-3b, L10-6 (holds), L10-9 and L10-14 are Low.
