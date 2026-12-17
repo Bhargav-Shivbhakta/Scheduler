@@ -45,7 +45,7 @@ it('[R-NOT-020] a personal notice reaches the phone and the subject line with no
   await consumeDomainEvent(deps(w), ORG, 'a');
   await consumeDomainEvent(deps(w), ORG, 'b');
   await jobsOf(w).fanOut();
-  await jobsOf(w).send();
+  await jobsOf(w).sendReleased();
   const own = w.pushes.filter((p) => p.title === PERSONAL_TITLE);
   expect(own.length).toBeGreaterThan(0);
   expect(own.every((p) => p.body === PERSONAL_BODY)).toBe(true);
@@ -64,11 +64,11 @@ it('[R-NOT-022] in the organization quiet hours a competitive alert holds push a
   emitEvent(w, 'lk', 'event.locked', { path: EVENT_PATH });
   await j.consume('lk');
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   expect(w.emails).toHaveLength(0);
   expect(w.pushes).toHaveLength(0);
   w.clock = Date.UTC(2027, 2, 8, 15, 5); // 07:05 Pacific
-  await j.send();
+  await j.sendReleased();
   expect(w.emails.length).toBeGreaterThan(0);
   expect(w.pushes.length).toBeGreaterThan(0);
 });
@@ -86,7 +86,7 @@ it('[R-NOT-023] a person who switched everything off still gets every required c
   emit(w, 'attendance.corrected', payloadOf('attendance.corrected'), 'c');
   for (const id of ['a', 'b', 'c']) await consumeDomainEvent(deps(w), ORG, id);
   w.clock = START + 2 * HOUR;
-  await jobsOf(w).send();
+  await jobsOf(w).sendReleased();
   expect(w.emails).toHaveLength(3);
   expect(w.emails.every((e) => e.to === 'worker.one@university.test')).toBe(true);
 });
@@ -104,7 +104,7 @@ it('[R-NOT-023] [R-NOT-035] a change tells the hosts and the assigned workers on
     'shift_changed>pw1',
     'shift_released>pw2',
   ]);
-  await jobsOf(w).send();
+  await jobsOf(w).sendReleased();
   const notices = w.pushes.filter(
     (p) => p.title === PERSONAL_TITLE || p.title === 'Your event changed',
   );

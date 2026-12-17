@@ -64,6 +64,34 @@ it('[R-NOT-021] still sends the removal notice and own released-shift notices to
   expect(w.pushes).toHaveLength(0);
 });
 
+it('[R-NOT-044] a released shift sent to a former member names the shift, unless the removal notice already lists it', async () => {
+  const w = new World();
+  w.people.set('pw1', member({ member: false, pushTokens: [] }));
+  const data = (item: string) => ({ path: 'orgs/orgA/units/u1/events/e1/slots/s1', item });
+  await queue(w, 'shift_released', { data: data('dropped'), emailSnapshot: ADDRESS });
+  await queue(w, 'shift_released', {
+    eventId: 'ev2',
+    data: data('roster_removal'),
+    emailSnapshot: ADDRESS,
+  });
+  expect(await sendOnce(w)).toMatchObject({ sent: 2 });
+  const line = 'Shift released: CS 160, Wed, Mar 10, 10:00 AM to 11:00 AM.';
+  const mails = w.emails.map((e) => e.text.includes(line));
+  expect(mails.filter(Boolean)).toHaveLength(1);
+  expect(w.emails.every((e) => e.subject === 'You have an update about your shifts')).toBe(true);
+});
+
+it('[R-NOT-044] a former member whose shift facts cannot be read gets no half-filled notice', async () => {
+  const w = new World();
+  w.people.set('pw1', member({ member: false, pushTokens: [] }));
+  const data = { path: 'orgs/orgA/units/u1/events/e1/slots/s1', item: 'dropped' };
+  const path = await queue(w, 'shift_released', { data, emailSnapshot: ADDRESS });
+  w.slots = { ...w.slots, course: undefined as never };
+  expect(await sendOnce(w)).toMatchObject({ sent: 0 });
+  expect(w.emails).toHaveLength(0);
+  expect(doc(w, path).status).toBe('queued'); // retried later, never sent with a gap
+});
+
 it('[R-NOT-021] sends nothing to a former member when no address was saved with the notice', async () => {
   const w = new World();
   w.people.set('pw1', member({ member: false }));

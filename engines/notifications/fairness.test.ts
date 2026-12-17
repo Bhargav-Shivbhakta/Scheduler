@@ -25,7 +25,7 @@ function bigUnit() {
   return w;
 }
 
-it('[R-NOT-026] no message of a fan-out is sent until every page is queued, then all go together', async () => {
+it('[R-NOT-038] no message of a fan-out is sent until every page is queued, then all go together', async () => {
   const w = bigUnit();
   const j = jobsOf(w);
   await w.run((tx) => startFanOut(tx, ORG, spec, w));
@@ -53,18 +53,40 @@ it('[R-NOT-026] no message of a fan-out is sent until every page is queued, then
   const job = w.store.at<{ done: boolean; releasedAt?: string }>(
     `orgs/${ORG}/notificationJobs/e1_slots_open`,
   );
-  expect(job).toMatchObject({ done: true, releasedAt: w.now().toISOString() });
+  expect(job).toMatchObject({ done: true, releasedAt: new Date(w.clock + 30_000).toISOString() });
   w.clock += 31_000; // the messages that waited look again after 30 seconds
   for (let i = 0; i < 30; i += 1) await j.send();
   expect(w.emails).toHaveLength(450);
 });
 
-it('[R-NOT-026] a fan-out that is parked releases what it queued, and a vanished job holds nothing back', async () => {
+it('[R-NOT-038] a fan-out that is parked releases what it queued, and a vanished job holds nothing back', async () => {
   const w = bigUnit();
   const j = jobsOf(w);
   await w.run((tx) => startFanOut(tx, ORG, spec, w));
   await j.fanOut();
   w.store.docs.delete(`orgs/${ORG}/notificationJobs/e1_slots_open`);
+  for (let i = 0; i < 30; i += 1) await j.send();
+  expect(w.emails).toHaveLength(450);
+});
+
+it('[R-NOT-038] with more than 200 recipients the first and the last page are released at the same moment', async () => {
+  const w = bigUnit();
+  const j = jobsOf(w);
+  await w.run((tx) => startFanOut(tx, ORG, spec, w));
+  await j.fanOut();
+  const releasedAt = new Date(w.clock + 30_000).toISOString();
+  const jobPath = `orgs/${ORG}/notificationJobs/e1_slots_open`;
+  expect(w.store.at<{ releasedAt?: string }>(jobPath)?.releasedAt).toBe(releasedAt);
+  for (let i = 0; i < 5; i += 1) await j.send(); // everything is due but gated: nothing goes
+  expect(w.emails).toHaveLength(0);
+  const times = new Map(w.outbox().map((m) => [m.recipientId, m.sendAfter]));
+  expect(times.get('pw0000')).toBe(releasedAt); // page 1
+  expect(times.get('pw0449')).toBe(releasedAt); // page 3, the last
+  expect(new Set(times.values())).toEqual(new Set([releasedAt]));
+  w.clock = Date.parse(releasedAt) - 1; // one millisecond early: still held
+  for (let i = 0; i < 5; i += 1) await j.send();
+  expect(w.emails).toHaveLength(0);
+  w.clock = Date.parse(releasedAt); // exactly at releasedAt: all may go
   for (let i = 0; i < 30; i += 1) await j.send();
   expect(w.emails).toHaveLength(450);
 });

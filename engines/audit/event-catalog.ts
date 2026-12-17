@@ -8,6 +8,7 @@
 export const EVENT_PAYLOAD_FIELDS = {
   'slot.moved': ['minutes', 'noticeMinutes', 'path', 'personId'],
   'slot.reopened': ['path', 'unitId', 'version'],
+  'slot.holdEnded': ['path', 'reason', 'state'],
   'slot.released': ['minutes', 'path', 'personId', 'reason', 'state'],
   'slot.unassigned': ['minutes', 'path', 'personId', 'reason', 'state'],
   'membership.changed': ['active', 'orgId', 'personId', 'previousRoles', 'roles', 'unitId'],
@@ -19,10 +20,10 @@ export const EVENT_PAYLOAD_FIELDS = {
   'attendance.corrected': ['eventPath', 'outcome', 'path', 'personId'],
 } as const satisfies Record<string, readonly string[]>;
 
-/** Fields an emitter may add on some paths (a grant names its `role`; a drop says if it was `late`). */
+/** Fields an emitter may add on some paths (a membership change may name its `termId`; a drop says if it was `late`). */
 export const EVENT_OPTIONAL_FIELDS: Readonly<Partial<Record<CatalogEventType, readonly string[]>>> =
   {
-    'membership.changed': ['role'],
+    'membership.changed': ['termId'],
     'slot.released': ['late', 'noticeMinutes'],
     'slot.unassigned': ['late', 'noticeMinutes'],
   };

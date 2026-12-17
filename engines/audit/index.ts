@@ -18,7 +18,7 @@ export {
   RECIPIENT_KINDS,
 } from './disclosure';
 export type { Disclosure, DisclosureBasis, DisclosurePurpose, RecipientKind } from './disclosure';
-export { AUDIT_CATEGORY, planPurge } from './retention';
+export { AUDIT_CATEGORY, cleanHold, planPurge } from './retention';
 export type { LegalHold, PurgeCandidate, RetentionPolicy } from './retention';
 export { DENIED_STEMS } from './sanitize';
 export type {

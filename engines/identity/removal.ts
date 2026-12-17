@@ -1,6 +1,7 @@
 import { requireRole } from './guards';
+import { membershipChangedEvent } from './membership-event';
 import { makeEvent } from './people';
-import { membershipPath, parseUnitPath, personPath } from './paths';
+import { membershipPath, orgPath, parseUnitPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { Ctx, MembershipDoc, PersonDoc, Written } from './types';
 import { requireId } from './validate';
@@ -67,12 +68,10 @@ export async function releaseOnRemoval(
   const personRemoved = await closeMembership(ctx, { orgId, unitId, pid }, current, person, deps);
   const payload = { orgId, unitId, personId: pid };
   const events = [
-    makeEvent(deps, 'membership.changed', {
-      ...payload,
-      roles: [],
-      previousRoles: current.roles,
-      active: false,
-    }),
+    membershipChangedEvent(
+      { orgPath: orgPath(orgId), unitId, personId: pid, roles: [], previousRoles: current.roles },
+      deps,
+    ),
   ];
   if (personRemoved) events.push(makeEvent(deps, 'person.removed', payload));
   const at = deps.now().toISOString();

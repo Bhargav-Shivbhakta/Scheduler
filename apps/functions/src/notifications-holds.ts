@@ -1,35 +1,41 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import { FieldPath, type Firestore } from 'firebase-admin/firestore';
+import { cleanHold } from '@scheduler/engine-audit';
 import type { HoldPort, OutboxHold } from '@scheduler/engine-notifications';
 
-const MAX_HOLDS = 200;
+const PAGE = 200;
+const MAX_HOLDS = 5000;
 
 /**
- * Legal holds live at `orgs/{org}/legalHolds/{id}` with a `category`, a `subjectId` or both.
- * More holds than the limit, or a hold that is not understood, holds everything (fail closed):
- * a record we cannot be sure about is never deleted.
+ * Legal holds live at `orgs/{org}/legalHolds/{id}` with `{category?, subjectId?, unitId?}`. Each
+ * is parsed by Audit's `cleanHold`, which refuses a hold it does not understand. They are read in
+ * pages of 200, up to 5000; one more throws. Any throw makes the sweep skip the organization with
+ * an ops alert (fail closed): a record we cannot be sure about is never deleted (R-NOT-042).
  */
+// @rule R-NOT-042
 export function createHoldPort(db: Firestore): HoldPort {
   return {
     async holdsOf(orgId) {
-      const snap = await db
-        .collection(`orgs/${orgId}/legalHolds`)
-        .limit(MAX_HOLDS + 1)
-        .get();
-      if (snap.size > MAX_HOLDS) throw new Error('too many legal holds to read');
-      return snap.docs.map((d) => holdOf(d.data()));
+      const out: OutboxHold[] = [];
+      let after: string | undefined;
+      for (;;) {
+        let q = db
+          .collection(`orgs/${orgId}/legalHolds`)
+          .orderBy(FieldPath.documentId())
+          .limit(PAGE);
+        if (after !== undefined) q = q.startAfter(after);
+        const snap = await q.get();
+        for (const d of snap.docs) {
+          const { category, subjectId, unitId } = cleanHold({ holdId: d.id, ...d.data() });
+          out.push({
+            ...(category !== undefined ? { category } : {}),
+            ...(subjectId !== undefined ? { subjectId } : {}),
+            ...(unitId !== undefined ? { unitId } : {}),
+          });
+          if (out.length > MAX_HOLDS) throw new Error('too many legal holds to read');
+        }
+        if (snap.docs.length < PAGE) return out;
+        after = snap.docs[snap.docs.length - 1]?.id;
+      }
     },
-  };
-}
-
-function holdOf(raw: Record<string, unknown>): OutboxHold {
-  const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
-  const category = text(raw['category']);
-  const subjectId = text(raw['subjectId']);
-  const clean = (category !== undefined) !== (raw['category'] !== undefined);
-  const cleanSubject = (subjectId !== undefined) !== (raw['subjectId'] !== undefined);
-  if (clean || cleanSubject) return {};
-  return {
-    ...(category !== undefined ? { category } : {}),
-    ...(subjectId !== undefined ? { subjectId } : {}),
   };
 }

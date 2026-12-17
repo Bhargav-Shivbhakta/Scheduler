@@ -115,5 +115,7 @@ it('[R-NOT-023] each outcome has its own sentence, "upheld" is never shown, and 
   expect(decided('upheld')).not.toMatch(/Outcome|upheld/);
   expect(() => decided('other')).toThrow('outcome');
   const overdue = render({ doc: personalDoc('contest_overdue'), config: CONFIG }).text;
-  expect(overdue).toContain('has not been decided yet');
+  expect(overdue).toContain(
+    "Your correction request was not decided by its due date. Your record is unchanged, and nothing is decided automatically. Your organization's administrators have been told. If you have questions, contact your coordinator. This is not a timesheet and does not replace any university process.",
+  );
 });

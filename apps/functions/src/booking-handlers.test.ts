@@ -20,6 +20,8 @@ function probe() {
         tx: {
           get: (path: string) => {
             calls.push(path);
+            // A removal first looks for its saved plan (none yet), then reads the person's bookings.
+            if (path.includes('/removalPlans/')) return Promise.resolve(undefined);
             return Promise.reject(new Error('stop'));
           },
           list: (path: string) => {
@@ -82,7 +84,7 @@ describe('consumeDomainEvent', () => {
     await expect(
       consumeDomainEvent('o1', 'd2', { type: 'membership.changed', payload }, runtime),
     ).rejects.toThrow();
-    expect(calls[0]).toContain('orgs/o1/people/p1');
+    expect(calls.at(-1)).toContain('orgs/o1/people/p1');
   });
 });
 
@@ -126,7 +128,7 @@ describe('membership.changed as Identity emits it (T-37)', () => {
     await expect(
       consumeDomainEvent('o1', 'd5', { type: 'membership.changed', payload }, lost.runtime),
     ).rejects.toThrow();
-    expect(lost.calls[0]).toContain('orgs/o1/people/p1');
+    expect(lost.calls.at(-1)).toContain('orgs/o1/people/p1');
     const kept = probe();
     const still = { ...base, roles: ['worker', 'unit_admin'], previousRoles: ['unit_admin'] };
     expect(

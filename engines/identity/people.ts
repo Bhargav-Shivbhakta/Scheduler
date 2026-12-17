@@ -1,5 +1,6 @@
 import { invalidInput } from './errors';
-import { emailIndexPath, membershipPath, personPath, unitPath } from './paths';
+import { membershipChangedEvent } from './membership-event';
+import { emailIndexPath, membershipPath, orgPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { CleanRow } from './validate';
 import type {
@@ -20,7 +21,7 @@ export interface GrantSummary {
 
 export function makeEvent(
   deps: IdentityDeps,
-  type: DomainEvent['type'],
+  type: Exclude<DomainEvent['type'], 'membership.changed'>,
   payload: Record<string, unknown>,
 ): DomainEvent {
   return { id: deps.newId(), type, payload, at: deps.now().toISOString() };
@@ -128,17 +129,19 @@ export async function grantRole(
     const mPath = membershipPath(path.orgId, path.unitId, pid);
     const roles = await ensureRole(deps, mPath, { orgId: path.orgId, pid }, role, ctx.pid);
     const roleChanged = roles !== null;
-    const where = { orgId: path.orgId, unitId: path.unitId, personId: pid };
+    const where = { unitId: path.unitId, personId: pid };
     if (isNew) events.push(makeEvent(deps, 'person.added', { orgId: path.orgId, personId: pid }));
     if (roles !== null)
       events.push(
-        makeEvent(deps, 'membership.changed', {
-          ...where,
-          role,
-          roles,
-          previousRoles: roles.filter((r) => r !== role),
-          active: true,
-        }),
+        membershipChangedEvent(
+          {
+            orgPath: orgPath(path.orgId),
+            ...where,
+            roles,
+            previousRoles: roles.filter((r) => r !== role),
+          },
+          deps,
+        ),
       );
     if (isNew) added++;
     else if (roleChanged) changed++;

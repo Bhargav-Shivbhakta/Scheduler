@@ -33,7 +33,6 @@ describe('upsertPeopleFromRoster', () => {
       roles: ['worker'],
       previousRoles: [],
       active: true,
-      role: 'worker',
     });
     const created = await w.store.findOne<{ displayName: string }>(
       'orgs/orgA/people',

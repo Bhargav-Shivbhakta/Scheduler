@@ -2,6 +2,7 @@ import { runUnfilledAlerts } from './alerts';
 import { consumeDomainEvent } from './consumer';
 import { runFanOut } from './jobs';
 import { runSender } from './sender';
+import { RELEASE_DELAY_MS } from './types';
 import type { AlertCandidate } from './ports';
 import { ORG, type World } from './testing.ports.fakes';
 
@@ -17,6 +18,12 @@ export function jobsOf(w: World) {
       ),
     fanOut: () => runFanOut({ ...base, jobs: w.jobs, audience: w.audience, log: w.log }),
     send: () => runSender(w.sender()),
+    /** The sender once (competitive messages wait for the fan-out's release time), then again after it. */
+    sendReleased: async () => {
+      await runSender(w.sender());
+      w.clock += RELEASE_DELAY_MS;
+      return runSender(w.sender());
+    },
     alerts: (...c: AlertCandidate[]) =>
       runUnfilledAlerts({
         ...base,

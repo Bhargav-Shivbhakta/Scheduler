@@ -25,6 +25,7 @@ interface Released {
  * sends the required removal notice from it (Legal I9-2, L10-15). One event per removal event.
  */
 // @rule R-NOT-034
+// @rule R-NOT-041
 export async function announceShiftsReleased(
   runtime: BookingRuntime,
   orgId: string,
@@ -33,7 +34,9 @@ export async function announceShiftsReleased(
   released: readonly Released[],
   notice: ShiftsNotice,
 ): Promise<void> {
-  const termId = released[0]?.termId ?? notice.closedTermId;
+  // The term of the earliest shift freed; with none, the term of the closed membership (T-62).
+  const earliest = [...released].sort((a, b) => a.startsAt - b.startsAt)[0];
+  const termId = earliest?.termId ?? notice.closedTermId;
   const startsAt = released.map((r) => iso(r.startsAt)).sort();
   const id = `shiftsReleased_${notice.eventKey}`;
   await withRetry(runtime, async (scope) => {

@@ -19,6 +19,7 @@ const FINAL = new Set(['sent', 'suppressed', 'failed', 'cancelled']);
 
 interface Stored {
   readonly recipientId?: string;
+  readonly unitId?: string;
   readonly status: string;
   readonly updatedAt: string;
 }
@@ -61,7 +62,10 @@ async function dropOne(
     const list = await holds.of(ref.orgId);
     return await d.run((tx) => dropExpired(tx, ref, cutoff, list));
   } catch {
-    d.log('ops alert: outbox message could not be swept', { messages: 1 });
+    // An organization whose holds cannot be read is skipped, never swept: the alert is raised
+    // once per organization per sweep, and names no person.
+    if (holds.failed(ref.orgId)) holds.alert(d.log, ref.orgId);
+    else d.log('ops alert: outbox message could not be swept', { messages: 1 });
     return 0;
   }
 }
@@ -69,13 +73,27 @@ async function dropOne(
 /** Reads an organization's holds once per sweep; a failed read stays failed for that sweep. */
 class HoldCache {
   private readonly seen = new Map<string, Promise<readonly OutboxHold[]>>();
+  private readonly broken = new Set<string>();
+  private readonly alerted = new Set<string>();
   constructor(private readonly port: HoldPort) {}
   of(orgId: string): Promise<readonly OutboxHold[]> {
     const known = this.seen.get(orgId);
     if (known !== undefined) return known;
-    const read = this.port.holdsOf(orgId);
+    const read = this.port.holdsOf(orgId).catch((e: unknown) => {
+      this.broken.add(orgId);
+      throw e;
+    });
     this.seen.set(orgId, read);
     return read;
+  }
+  failed(orgId: string): boolean {
+    return this.broken.has(orgId);
+  }
+  /** One ops alert per organization whose holds could not be read; it names no person. */
+  alert(log: Log, orgId: string): void {
+    if (this.alerted.has(orgId)) return;
+    this.alerted.add(orgId);
+    log('ops alert: outbox cleanup skipped, legal holds could not be read', { orgs: 1 });
   }
 }
 
@@ -83,7 +101,8 @@ function isHeld(doc: Stored, holds: readonly OutboxHold[]): boolean {
   return holds.some(
     (h) =>
       (h.category === undefined || h.category === NOTIFICATIONS_CATEGORY) &&
-      (h.subjectId === undefined || h.subjectId === doc.recipientId),
+      (h.subjectId === undefined || h.subjectId === doc.recipientId) &&
+      (h.unitId === undefined || h.unitId === doc.unitId),
   );
 }
 

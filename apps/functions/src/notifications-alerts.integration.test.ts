@@ -62,6 +62,7 @@ const told = (w: ReturnType<typeof world>, kind: string) =>
 const run = async (w: ReturnType<typeof world>) => {
   await alertsJob(w.rt);
   await senderJob(w.rt);
+  w.state.clock += 30_000; // a competitive fan-out is released 30 s after its last page (R-NOT-026)
   await senderJob(w.rt);
 };
 
@@ -133,6 +134,7 @@ it('[R-NOT-003] [R-CLM-001] a locked event opens its slots to eligible workers o
   });
   expect(await notificationsConsumer(ORG, 'ev1', w.rt)).toBe('applied');
   await senderJob(w.rt);
+  w.state.clock += 30_000;
   await senderJob(w.rt);
   expect(told(w, 'slots_open')).toEqual(['w1', 'w3']);
   expect(w.emails.every((e) => e.to !== 'h1@u.test' && e.to !== 'a1@u.test')).toBe(true);

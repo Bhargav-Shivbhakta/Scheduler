@@ -89,9 +89,9 @@ const stamp = (iso: unknown, timeZone: string): string => {
   return `${day}, ${time.split(' to ')[0] as string}`;
 };
 
-/** The values of the missing check-in sentence (Legal A-1), in the organization's time zone. */
-async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
-  const ref = parseEventPath(String(data['path']));
+/** The course, day and time of the event a path (event or slot) belongs to, in the org's zone. */
+async function eventFacts(db: Firestore, orgId: string, path: unknown) {
+  const ref = parseEventPath(String(path));
   const event = await read(db, ref.path);
   if (ref.orgId !== orgId || event === undefined) throw new Error('RECORD_INVALID: event');
   const offering = await read(
@@ -100,7 +100,19 @@ async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string,
   );
   const zone = await zoneOf(db, orgId);
   const course = `${str(offering?.['subject'], 'Course')} ${str(offering?.['catalog'], '')}`.trim();
-  const { day } = whenOf(String(event['startsAt']), String(event['endsAt']), zone);
+  return { zone, course, ...whenOf(String(event['startsAt']), String(event['endsAt']), zone) };
+}
+
+/** The values of the shift line a former member reads (Legal L10-15): course, day and time. */
+// @rule R-NOT-044
+async function releasedShift(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const { course, day, time } = await eventFacts(db, orgId, data['path']);
+  return { course, day, time };
+}
+
+/** The values of the missing check-in sentence (Legal A-1), in the organization's time zone. */
+async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
+  const { zone, course, day } = await eventFacts(db, orgId, data['path']);
   return {
     what: `${course}, ${day}`,
     confirmBy: stamp(data['confirmUntil'], zone),
@@ -109,8 +121,11 @@ async function noCheckinSlots(db: Firestore, orgId: string, data: Record<string,
 }
 
 /** `Wed, Mar 12, 10:00 AM` for each shift start, in the organization's zone; "None" for no shifts. */
+// @rule R-NOT-045
 function shiftDates(starts: unknown, zone: string): string {
-  const list = Array.isArray(starts) ? starts.map((t) => stamp(t, zone)) : [];
+  // Fail closed: an unreadable list is never shown as "None" (Legal L10-16).
+  if (!Array.isArray(starts)) throw new Error('RECORD_INVALID: released shifts');
+  const list = starts.map((t) => stamp(t, zone));
   return list.length === 0 ? 'None' : list.join('; ');
 }
 
@@ -119,13 +134,15 @@ function shiftDates(starts: unknown, zone: string): string {
  * released. The day is the removal instant shown in the organization's zone (L10-11); the shifts
  * come from Booking's `person.shiftsReleased` event, named by `source`.
  */
+// @rule R-NOT-041
 async function removalSlots(db: Firestore, orgId: string, data: Record<string, unknown>) {
   const unit = await read(db, `orgs/${orgId}/units/${String(data['unitId'])}`);
   const term = await read(db, `orgs/${orgId}/terms/${String(data['termId'])}`);
   const source = await read(db, `orgs/${orgId}/domainEvents/${String(data['source'])}`);
   const zone = await zoneOf(db, orgId);
   const { day } = whenOf(String(data['endedOn']), String(data['endedOn']), zone);
-  const payload = source?.['payload'] as { startsAt?: unknown } | undefined;
+  if (source === undefined) throw new Error('RECORD_INVALID: removal source event');
+  const payload = source['payload'] as { startsAt?: unknown } | undefined;
   return {
     unit: str(unit?.['name'], 'your unit'),
     term: str(term?.['name'], 'the current term'),
@@ -149,6 +166,7 @@ export function createFactsPort(db: Firestore): FactsPort {
     slots: async (orgId, kind, data) => {
       if (kind === 'no_checkin_recorded') return noCheckinSlots(db, orgId, data);
       if (kind === 'removal_notice') return removalSlots(db, orgId, data);
+      if (kind === 'shift_released') return releasedShift(db, orgId, data);
       throw new Error('RECORD_INVALID: notice kind');
     },
   };

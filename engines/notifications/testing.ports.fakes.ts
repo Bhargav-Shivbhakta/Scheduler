@@ -13,6 +13,9 @@ import type {
   StaffingFacts,
 } from './ports';
 import type { SenderDeps } from './sender';
+import { SLOTS, slotValues } from './testing.slots.fakes';
+
+export { SLOTS };
 import { FakeStore } from './testing.store.fakes';
 import type { OutboxDoc } from './types';
 
@@ -42,17 +45,6 @@ export const FACTS: StaffingFacts = {
 
 export const ADDRESS = 'worker.one@university.test';
 export const TOKEN = 'device-token-secret-1';
-/** Values for the `{slots}` of the notice sentences. */
-export const SLOTS: Readonly<Record<string, string>> = {
-  what: 'CS 160, Wed, Mar 10',
-  confirmBy: 'Thu, Mar 11, 11:00 AM',
-  contestBy: 'Wed, Mar 31, 10:00 AM',
-  unit: 'Computer Science',
-  term: 'Spring 2027',
-  date: 'Wed, Mar 10',
-  shifts: 'Mar 12, Mar 19',
-};
-
 export const member = (extra: Partial<Recipient> = {}): Recipient => ({
   member: true,
   email: ADDRESS,
@@ -102,7 +94,9 @@ export class World {
   readonly facts: FactsPort = {
     staffing: () => Promise.resolve(this.staffing),
     personal: () => Promise.resolve(this.lines),
-    slots: () => Promise.resolve(this.slots),
+    slots: (_o, kind) => {
+      return slotValues(this.slots, kind);
+    },
   };
   readonly push = {
     send: (r: PushRequest) => {

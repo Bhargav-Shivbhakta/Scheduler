@@ -3,7 +3,8 @@ import { gateWait } from './sender-gate';
 import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
-import { SLOTTED, render, type Rendered } from './render';
+import { render, type Rendered } from './render';
+import { load } from './sender-load';
 import { profilePathOf } from './paths';
 import { readOrgQuiet, readPrefs } from './prefs';
 import { recordInvalid } from './errors';
@@ -82,24 +83,6 @@ async function contextFor(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promi
   return { recipient, plan };
 }
 
-/** What the text needs: slot facts for staffing messages, number lines for personal emails. */
-async function load(d: SenderDeps, ref: MessageRef, doc: OutboxDoc, wantsEmail: boolean) {
-  const cls = TEMPLATES[doc.kind].cls;
-  const staffing =
-    cls === 'staffing'
-      ? await d.facts.staffing(ref.orgId, String(doc.data['path']), doc.recipientId)
-      : undefined;
-  const lines =
-    cls === 'personal' && wantsEmail
-      ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
-      : [];
-  const slots =
-    cls === 'personal' && wantsEmail && SLOTTED.has(doc.kind)
-      ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
-      : undefined;
-  return { staffing, lines, slots };
-}
-
 /** Tries every channel on its own, so one failing channel never loses the other's progress. */
 async function deliver(
   d: SenderDeps,
@@ -137,9 +120,15 @@ async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<
   const { recipient, plan } = await contextFor(d, ref, doc);
   const suppress: Outcome = { kind: 'done', delivered: [], skipped: pending(doc) };
   if (!recipient.member && !TEMPLATES[doc.kind].allowInactive) return suppress;
-  const { staffing, lines, slots } = await load(d, ref, doc, plan.send.includes('email'));
+  const { staffing, lines, slots } = await load(
+    d,
+    ref,
+    doc,
+    plan.send.includes('email'),
+    !recipient.member,
+  );
   if (TEMPLATES[doc.kind].cls === 'staffing' && staffing === undefined) return suppress;
-  const r = render({ doc, config: d.config, staffing, lines, slots });
+  const r = render({ doc, config: d.config, staffing, lines, slots, former: !recipient.member });
   const { delivered, failed } = await deliver(d, ref, doc, r, plan, recipient);
   if (failed) return { kind: 'error', delivered };
   if (plan.waitUntil !== null)

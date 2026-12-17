@@ -90,8 +90,8 @@ const eventLocked: Handler = async (s) => {
   );
 };
 
-/** A freed spot: eligible workers hear a slot reopened and the host gets a short notice (P-44). */
-async function reopen(s: Scope, slot: string): Promise<void> {
+/** Offers one open slot to the eligible workers only (shuffled, one shared release time). */
+async function offer(s: Scope, slot: string): Promise<void> {
   const ref = parseEventPath(slot);
   const startsAt = await s.d.directory.startOf(s.orgId, ref.path);
   const spec = { kind: 'slot_reopened' as const, eventId: s.eventId, unitId: ref.unitId, startsAt };
@@ -101,8 +101,26 @@ async function reopen(s: Scope, slot: string): Promise<void> {
     { ...spec, data: { path: slot }, audience: 'eligible', target: slot },
     s.d,
   );
-  await toHosts(s, 'host_slot_reopened', ref.path);
 }
+
+/** A freed spot: eligible workers hear a slot reopened and the host gets a short notice (P-44). */
+async function reopen(s: Scope, slot: string): Promise<void> {
+  await offer(s, slot);
+  await toHosts(s, 'host_slot_reopened', parseEventPath(slot).path);
+}
+
+/**
+ * An over-20 hold ended and the slot reopened (T2-008 emits `slot.holdEnded {path, state, reason}`).
+ * Only eligible workers are offered the slot. Hosts are told nothing: they must not learn that a
+ * request ended, so neither `host_slot_reopened` nor any other host notice is sent (R-NOT-040).
+ */
+// @rule R-NOT-040
+const holdEnded: Handler = async (s) => {
+  const slot = text(s.p['path']);
+  text(s.p['reason']);
+  if (text(s.p['state']) !== 'open') return;
+  await offer(s, slot);
+};
 
 /** A drop: the spot reopens, and the dropper gets a receipt. */
 const slotReleased: Handler = async (s) => {
@@ -164,6 +182,7 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
   'event.cancelling': hostNotice('host_event_cancelled'),
   'slot.released': slotReleased,
   'slot.unassigned': slotUnassigned,
+  'slot.holdEnded': holdEnded,
   'slot.moved': slotMoved,
   'ledger.allocationChanged': allocationChanged,
   'ledger.restoreSkipped': review('review_restore_skipped'),

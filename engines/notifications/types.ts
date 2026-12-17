@@ -6,6 +6,8 @@ export const LEASE_MS = 60_000;
 export const MAX_ATTEMPTS = 5;
 export const BATCH_SIZE = 500;
 export const FAN_OUT_PAGE = 200;
+/** The whole fan-out is released this long after its last page was queued (R-NOT-026). */
+export const RELEASE_DELAY_MS = 30_000;
 export const MAX_DEVICES = 5;
 /** Waits before the 2nd to 5th attempt: 1, 2, 4 and 8 minutes. */
 export const BACKOFF_MINUTES: readonly number[] = [1, 2, 4, 8];

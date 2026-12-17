@@ -88,17 +88,32 @@ export const DEFAULT_COPY: Readonly<Record<string, string>> = {
     'Your correction request was decided: you are now recorded as present.',
   'contest_decided.upheld':
     'Your correction request was decided: the record stays as no check-in. This is not a timesheet and does not replace any university process.',
-  // Sent when the decide-by time passes; nothing is ever decided automatically. Wording to be
-  // confirmed by Legal (T-58).
+  // Sent when the decide-by time passes; nothing is ever decided automatically (Legal round 4).
   contest_overdue:
-    'Your correction request has not been decided yet. The record is unchanged and nothing is decided automatically. This is not a timesheet and does not replace any university process.',
+    "Your correction request was not decided by its due date. Your record is unchanged, and nothing is decided automatically. Your organization's administrators have been told. If you have questions, contact your coordinator. This is not a timesheet and does not replace any university process.",
+  // A released shift named for a former member, who can no longer open the app (Legal L10-15).
+  'shift_released.former':
+    'Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.',
 };
 /** The kinds whose sentence has `{slots}` that the facts port fills. */
 export const SLOTTED: ReadonlySet<string> = new Set(['no_checkin_recorded', 'removal_notice']);
 
-/** The sentence key of a message: a decided contest has one sentence per outcome. */
-const copyKey = (doc: OutboxDoc): string =>
-  doc.kind === 'contest_decided' ? `contest_decided.${String(doc.data['outcome'])}` : doc.kind;
+/**
+ * The sentence key of a message: a decided contest has one sentence per outcome, and a shift
+ * released to a former member has its own line, unless the same removal's notice already lists the
+ * shift (`roster_removal`).
+ */
+// @rule R-NOT-044
+export function copyKey(doc: OutboxDoc, former = false): string {
+  if (doc.kind === 'contest_decided') return `contest_decided.${String(doc.data['outcome'])}`;
+  if (doc.kind === 'shift_released' && former && doc.data['item'] !== 'roster_removal')
+    return 'shift_released.former';
+  return doc.kind;
+}
+
+/** True when the message's sentence has `{slots}` that the facts port must fill. */
+export const needsSlots = (doc: OutboxDoc, former: boolean): boolean =>
+  SLOTTED.has(doc.kind) || copyKey(doc, former) === 'shift_released.former';
 /** Fixed lines some personal emails always carry, after any number lines. */
 const NOTES: Readonly<Partial<Record<string, string>>> = { weekly_summary: SUMMARY_NOTE };
 
@@ -113,7 +128,7 @@ export function fillCopy(copy: string, slots: Readonly<Record<string, string>>):
 
 /** The notice sentence of a kind that has one, or nothing. */
 function copyLine(i: RenderInput): readonly string[] {
-  const key = copyKey(i.doc);
+  const key = copyKey(i.doc, i.former === true);
   const copy = i.config.copy?.[key] ?? DEFAULT_COPY[key];
   if (copy === undefined && i.doc.kind === 'contest_decided')
     throw recordInvalid('The correction outcome is not known.');
@@ -136,6 +151,8 @@ export interface RenderInput {
   readonly lines?: readonly string[];
   /** Values for the `{slots}` of the notice sentence. */
   readonly slots?: Readonly<Record<string, string>>;
+  /** The recipient no longer holds the role; they get the longer notice lines. */
+  readonly former?: boolean;
 }
 
 /**

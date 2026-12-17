@@ -4,6 +4,8 @@ import { personOf, text, toPerson, unitOf } from './handlers';
 import type { Handler, Scope } from './handlers';
 import { sha256Hex } from './hash';
 import { parseEventPath } from './paths';
+import { TEMPLATES } from './templates';
+import type { Template } from './templates';
 import { MAX_RECIPIENTS } from './types';
 
 const HOUR = 3_600_000;
@@ -20,6 +22,7 @@ const eventOf = (s: Scope): string => text(s.p['eventPath']);
 const contestKey = (s: Scope): string =>
   `c_${sha256Hex(`${pathOf(s)}:${personOf(s)}`).slice(0, 24)}`;
 
+// @rule R-NOT-046
 async function toMany(
   s: Scope,
   ids: readonly string[],
@@ -27,14 +30,13 @@ async function toMany(
 ) {
   if (ids.length > MAX_RECIPIENTS) throw invalidInput('Too many recipients.');
   const sendAfter = m.at === undefined ? {} : { sendAfter: m.at.toISOString() };
+  // A notice a former member may still get carries the address as it is now (Legal L10-17).
+  const keeps = (TEMPLATES as Record<string, Template>)[m.kind]?.allowInactive === true;
   for (const recipientId of new Set(ids)) {
     const { eventId, kind, unitId, data } = m;
-    await enqueue(
-      s.tx,
-      s.orgId,
-      { eventId, kind, recipientId, unitId, data, startsAt: null, ...sendAfter },
-      s.d,
-    );
+    const emailSnapshot = keeps ? await s.d.directory.emailOf(s.orgId, recipientId) : null;
+    const rest = { recipientId, unitId, data, startsAt: null, emailSnapshot, ...sendAfter };
+    await enqueue(s.tx, s.orgId, { eventId, kind, ...rest } as never, s.d);
   }
 }
 

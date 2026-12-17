@@ -27,7 +27,7 @@ it('[R-ALR-001] at 72 hours every eligible worker gets an unfilled alert by push
   const j = jobsOf(w);
   await j.alerts(cand());
   await j.fanOut();
-  const out = await j.send();
+  const out = await j.sendReleased();
   expect(out).toMatchObject({ sent: 3 });
   expect(w.emails).toHaveLength(3);
   expect(w.pushes).toHaveLength(3);
@@ -41,16 +41,16 @@ it('[R-ALR-002] [R-ALR-005] [R-ALR-011] at 48 hours the alert repeats, and a run
   w.clock = START - 72 * HOUR;
   await j.alerts(cand());
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   w.clock = START - 48 * HOUR;
   await j.alerts(cand({ alertsSent: [72] }));
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   expect(w.emails).toHaveLength(6);
   w.clock += HOUR;
   await j.alerts(cand({ alertsSent: [72] }));
   await j.fanOut();
-  expect(await j.send()).toMatchObject({ due: 0 });
+  expect(await j.sendReleased()).toMatchObject({ due: 0 });
   expect(subjects(w)).toEqual(['Slots still need people: CS 160 final']);
 });
 
@@ -60,7 +60,7 @@ it('[R-ALR-004] once the slots are filled no alert goes out', async () => {
   w.clock = START - 72 * HOUR;
   await j.alerts(cand({ unfilledSlots: 0 }));
   await j.fanOut();
-  expect(await j.send()).toMatchObject({ due: 0 });
+  expect(await j.sendReleased()).toMatchObject({ due: 0 });
   expect(to(w)).toBe(0);
 });
 
@@ -70,7 +70,7 @@ it('the 24 hour alert also reaches the host and the unit admin, who read fixed t
   w.clock = START - 24 * HOUR;
   await j.alerts(cand({ alertsSent: [72, 48] }));
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   expect(subjects(w).sort()).toEqual([
     'A slot is still open',
     'Last day: slots still need people: CS 160 final',
@@ -84,7 +84,7 @@ it('[R-NOT-003] [R-CLM-001] a locked event opens slots to eligible workers only'
   emitEvent(w, 'ev1', 'event.locked', { path: EVENT_PATH, unitId: 'u1', version: 2 });
   expect(await j.consume('ev1')).toBe('applied');
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   expect(w.emails).toHaveLength(3);
   expect(w.emails.every((e) => e.subject === 'Slots are open: CS 160 final')).toBe(true);
   expect(w.pushes).toHaveLength(3);
@@ -102,7 +102,7 @@ it('a drop reopens the slot for workers and tells the host only that 1 slot reop
   emitEvent(w, 'ev2', 'slot.released', { path: SLOT_PATH, personId: 'pw2', reason: 'dropped' });
   await j.consume('ev2');
   await j.fanOut();
-  await j.send();
+  await j.sendReleased();
   const host = w.emails.filter((e) => e.subject === '1 slot reopened');
   expect(host).toHaveLength(1);
   expect(host[0]?.text).not.toMatch(/pw2|dropped/);
@@ -121,7 +121,7 @@ it('[R-HRS-014] the weekly summary reaches each worker once, however often the h
   for (let i = 0; i < 3; i += 1) {
     await weekly();
     await j.fanOut();
-    await j.send();
+    await j.sendReleased();
     w.clock += 15 * 60_000;
   }
   expect(w.emails).toHaveLength(3);

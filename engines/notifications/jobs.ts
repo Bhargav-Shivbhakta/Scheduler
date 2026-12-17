@@ -5,7 +5,7 @@ import { randomInt } from 'node:crypto';
 import type { AudiencePort, Clock, JobIndex, Log, QueueTx, TxRunner } from './ports';
 import { TEMPLATES } from './templates';
 import type { TemplateKind } from './templates';
-import { FAN_OUT_PAGE, MAX_JOBS_PER_RUN, MAX_PAGES_PER_JOB } from './types';
+import { FAN_OUT_PAGE, MAX_JOBS_PER_RUN, MAX_PAGES_PER_JOB, RELEASE_DELAY_MS } from './types';
 
 export interface JobSpec {
   readonly kind: TemplateKind;
@@ -109,8 +109,11 @@ async function runPage(d: FanOutDeps, orgId: string, id: string): Promise<boolea
       ...job,
       cursor: page.next,
       done: page.next === null,
-      // Set once the last page is queued: only then may any message of the fan-out be sent.
-      ...(page.next === null && race ? { releasedAt: d.now().toISOString() } : {}),
+      // Set once the last page is queued: one moment for the whole fan-out, 30 s later, so the
+      // first page has no head start over the last (R-NOT-026).
+      ...(page.next === null && race
+        ? { releasedAt: new Date(d.now().getTime() + RELEASE_DELAY_MS).toISOString() }
+        : {}),
       failures: 0,
       updatedAt: d.now().toISOString(),
     });

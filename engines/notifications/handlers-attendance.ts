@@ -3,7 +3,7 @@ import { startFanOut } from './jobs';
 import { contested, corrected, withdraw } from './handlers-contest';
 import { personOf, text, toPerson, unitOf } from './handlers';
 import type { Handler, Scope } from './handlers';
-import { invalidInput } from './errors';
+import { invalidInput, recordInvalid } from './errors';
 import { feedPathOf, feedPointerPathOf, parseEventPath, requireId } from './paths';
 
 /** The event path, which every attendance event carries beside the record path. */
@@ -52,13 +52,20 @@ const slotReopened: Handler = async (s) => {
  * (Legal I9-2) is sent from it, so it names the real term and shifts; no membership event sends it
  * (a grant is never a removal, Legal L10-10). The shift times are read from this event at send time.
  */
-const shiftsReleased: Handler = (s) =>
-  toPerson(s, 'removal_notice', {
+// @rule R-NOT-045
+const shiftsReleased: Handler = (s) => {
+  const starts = s.p['startsAt'];
+  const readable = (t: unknown) => typeof t === 'string' && !Number.isNaN(Date.parse(t));
+  // An unreadable list is never read as "no shifts": it is dead-lettered with an ops alert.
+  if (!Array.isArray(starts) || !starts.every(readable))
+    throw recordInvalid('The released shifts could not be read.');
+  return toPerson(s, 'removal_notice', {
     unitId: unitOf(s),
     endedOn: s.d.now().toISOString(),
     termId: text(s.p['termId']),
     source: s.eventId,
   });
+};
 
 /** A removed person's devices and calendar link go with them (Legal N10-7, L10-8). */
 const personRemoved: Handler = async (s) => {
