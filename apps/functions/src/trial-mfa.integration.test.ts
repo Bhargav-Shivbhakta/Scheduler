@@ -41,3 +41,12 @@ it('[R-ACC-021] trialAdmin.list and setRoles are owner only; setRoles changes ro
   });
   expect(rt.docs.get(`${T}/units/u1/memberships/isa`)).toMatchObject({ roles: ['host'] });
 });
+
+it('[R-ACC-021] trialAdmin.list also returns when each tester agreed, the trial end and its zone', async () => {
+  rt.put(`${T}/public/profile`, { timezone: 'America/Los_Angeles' });
+  const out = await trialAdminList('tOwner', {}, rt);
+  expect(out.timeZone).toBe('America/Los_Angeles');
+  expect(out.trialEndsAt).toBe('2026-03-31T07:00:00.000Z');
+  const isa = out.testers.find((t) => t.pid === 'isa');
+  expect(isa?.agreedAt).toBe('2026-01-04T00:00:00.000Z');
+});

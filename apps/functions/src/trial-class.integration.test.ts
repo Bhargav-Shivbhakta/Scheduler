@@ -70,3 +70,11 @@ it('[R-EXM-040] bad codes, titles and terms are refused, and a unit holds at mos
   for (let i = 0; i < 50; i++) await trialAddClass('tProf', body, rt);
   expect(await codeOf(trialAddClass('tProf', body, rt))).toBe('invalid-argument:INVALID_INPUT');
 });
+
+it('[R-EXM-040] a class title with a long number or the word student is refused (L17-10)', async () => {
+  for (const title of ['Section 123456789', 'Student roster', 'CS for ssn holders'])
+    expect(await codeOf(trialAddClass('tProf', { ...body, title }, rt))).toBe(
+      'invalid-argument:INVALID_INPUT',
+    );
+  expect(await codeOf(trialAddClass('tProf', { ...body, title: 'Intro to CS 2' }, rt))).toBe('ok');
+});

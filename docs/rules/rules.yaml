@@ -4960,6 +4960,14 @@
   verify_by: [integration]
   severity: major
   status: implemented
+- id: R-ACC-026
+  rule: "SMS is allowed for the platform owner only during the trial (TR-18): where a trial gate exists, a non-trial organization cannot be activated until system/trialGate.ownerSmsOffAt is set."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-78
+  design: ["activateOrg requireOwnerSmsOff", "bootstrap OWNER_SMS_OFF_ON"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
 - id: R-ACC-020
   rule: "In a trial org every callable except trial.acknowledge, devices.unregister and ping refuses until the person has acknowledged the current notice version, and a trial org's sessions end at trialEndsAt; acknowledging twice writes one audit entry."
   source: "plan-and-spec.md#security-privacy-and-guardrails"

@@ -20,6 +20,9 @@ export async function setGateDate(
   const key = item === 'chairNotifiedAt' || item === 'shadowConfirmedAt' ? item : undefined;
   if (key === undefined || typeof date !== 'string' || !DAY.test(date))
     throw invalidInput('Enter the date.');
+  const profile = await deps.tx.get<{ timezone?: string }>(`orgs/${orgId}/public/profile`);
+  if (date > today(deps.now(), profile?.timezone))
+    throw invalidInput('The date cannot be in the future.');
   const at = deps.now().toISOString();
   deps.tx.set(orgPath(orgId), { ...org, trialGate: { ...org.trialGate, [key]: date } });
   return {
@@ -36,4 +39,18 @@ export async function setGateDate(
     ],
     events: [],
   };
+}
+
+/** Today's date (YYYY-MM-DD) in the organization's zone, or UTC when it has none (L17-9). */
+function today(now: Date, zone: string | undefined): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone ?? 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
 }

@@ -127,7 +127,16 @@ export function trialAdminList(rawToken: unknown, data: unknown, rt: Runtime) {
   return rt.transact(async (deps) => {
     await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
     exactKeys(data ?? {}, []);
-    return { testers: await listTesters(await trialOrgId(deps), deps) };
+    const orgId = await trialOrgId(deps);
+    const org = await deps.tx.get<OrgDoc>(`orgs/${orgId}`);
+    const profile = await deps.tx.get<{ timezone?: string }>(`orgs/${orgId}/public/profile`);
+    const ends = org?.trialEndsAt instanceof Date ? org.trialEndsAt.toISOString() : null;
+    // The end date and the zone to show it in (L3-2 (c), L17-11).
+    return {
+      testers: await listTesters(orgId, deps),
+      trialEndsAt: ends,
+      timeZone: profile?.timezone ?? null,
+    };
   });
 }
 

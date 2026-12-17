@@ -68,6 +68,7 @@ export async function activateOrg(
   if (ref === '' || ref.length > 120) throw invalidInput('The HECVAT reference is required.');
   const org = await deps.tx.get<OrgDoc>(orgPath(id));
   if (!org) throw invalidInput('That organization does not exist.');
+  await requireOwnerSmsOff(org, deps);
   const next = { ...org, status: 'active' as const, agreementSignedAt: signed, hecvatRef: ref };
   deps.tx.set(orgPath(id), next);
   const entry = audit(
@@ -78,6 +79,19 @@ export async function activateOrg(
     deps.now(),
   );
   return { value: { orgId: id }, audit: [entry], events: [] };
+}
+
+/**
+ * TR-18 (R-ACC-026): SMS is allowed for the owner only during the trial. Where a trial gate exists
+ * on this project, a non-trial organization cannot be activated until the owner has moved to an
+ * authenticator app and turned SMS off (`system/trialGate.ownerSmsOffAt`, set by the bootstrap).
+ */
+// @rule R-ACC-026
+async function requireOwnerSmsOff(org: OrgDoc, deps: IdentityDeps): Promise<void> {
+  if (org.kind === 'trial') return;
+  const gate = await deps.tx.get<{ ownerSmsOffAt?: unknown }>('system/trialGate');
+  if (gate !== undefined && typeof gate.ownerSmsOffAt !== 'string')
+    throw invalidInput('Turn SMS off for the platform owner before activating this organization.');
 }
 
 /** Sets or clears the organization-admin flag; platform owner only, audited, tokens revoked. */

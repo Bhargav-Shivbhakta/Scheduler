@@ -12,6 +12,8 @@ import {
 export const MAX_TRIAL_CLASSES_PER_UNIT = 50;
 const CODE = /^([A-Z]{1,5}) ?([0-9]{1,4}[A-Z]?)$/;
 const TITLE = /^[A-Za-z0-9][A-Za-z0-9 &,.:'()/+-]{0,79}$/;
+/** A title never carries a student ID (5 or more digits in a row) or says it names a student (L17-10). */
+const NOT_A_TITLE = /\d{5,}|\b(student|redid|ssn)\b/i;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const unitPathOf = (o: string, u: string) => `orgs/${o}/units/${u}`;
 
@@ -34,7 +36,7 @@ function parse(input: AddClassInput, ctx: Ctx) {
   const code = typeof input.courseCode === 'string' ? CODE.exec(input.courseCode.trim()) : null;
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (!code) throw bad('The course code is not valid.');
-  if (!TITLE.test(title)) throw bad('The title is not valid.');
+  if (!TITLE.test(title) || NOT_A_TITLE.test(title)) throw bad('The title is not valid.');
   if (typeof input.termId !== 'string' || !ID.test(input.termId))
     throw bad('The term is not valid.');
   return {

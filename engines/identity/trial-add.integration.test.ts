@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { appointAdmin } from './units';
-import { grantOrgAdmin } from './platform';
+import { activateOrg, grantOrgAdmin } from './platform';
 import { addTester, MAX_TESTERS } from './trial-admin';
 import { setGateDate } from './trial-gate-date';
 import { TRIAL_GATE_PATH } from './trial-gate';
@@ -177,4 +177,24 @@ it('[R-ACC-024] no document ID in the trial org, the allow list or the link reco
   expect(
     await w.store.get(`orgs/${ORG}/emailIndex/${emailHmac(PEPPER, 'friend.one@sdsu.edu')}`),
   ).toBeDefined();
+});
+
+it('[R-ACC-021] a gate date in the future (in the org zone) is refused; today and the past are accepted', async () => {
+  w.store.seed(`orgs/${ORG}/public/profile`, { timezone: 'America/Los_Angeles' });
+  // The clock is 2026-01-05 10:00 UTC, which is 02:00 on Jan 5 in Los Angeles.
+  const set = (d: string) => codeOf(w.run((x) => setGateDate(owner, ORG, 'chairNotifiedAt', d, x)));
+  expect(await set('2026-01-06')).toBe('INVALID_INPUT');
+  expect(await set('2026-01-05')).toBe('OK');
+  expect(await set('2026-01-04')).toBe('OK');
+});
+
+it('[R-ACC-026] where a trial gate exists, a non-trial org is not activated until the owner SMS is turned off', async () => {
+  w.store.seed('orgs/orgX', { slug: 'x', status: 'pending', kind: 'standard' });
+  const good = { agreementSignedAt: '2026-01-01', hecvatRef: 'H-1' };
+  const go = () => codeOf(w.run((d) => activateOrg(owner, 'orgX', good, d)));
+  expect(await go()).toBe('INVALID_INPUT');
+  w.store.seed(TRIAL_GATE_PATH, { ownerSmsOffAt: '2026-01-04T00:00:00.000Z' });
+  expect(await go()).toBe('OK');
+  w.store.docs.delete(TRIAL_GATE_PATH);
+  expect(await go()).toBe('OK');
 });

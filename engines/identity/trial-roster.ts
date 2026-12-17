@@ -23,6 +23,8 @@ export interface TesterRow {
   readonly email: string;
   readonly roles: readonly { readonly unitId: string; readonly roles: readonly UnitRole[] }[];
   readonly agreed: boolean;
+  /** When the person agreed to the notice (ISO), or null. */
+  readonly agreedAt: string | null;
   readonly consentRecordedAt: string | null;
   readonly invitedAt: string;
 }
@@ -47,6 +49,7 @@ export async function listTesters(orgId: string, deps: IdentityDeps): Promise<Te
         .filter((m) => m.data.active)
         .map((m) => ({ unitId: m.unitId, roles: m.data.roles })),
       agreed: p.trialNoticeAck != null,
+      agreedAt: p.trialNoticeAck?.at ?? null,
       consentRecordedAt: p.trialConsentRecordedAt ?? null,
       invitedAt: p.createdAt,
     });

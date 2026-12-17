@@ -79,14 +79,19 @@ async function provisionOwner(db: DocStore, i: BootstrapInput): Promise<Record<s
   const now = (i.now ?? (() => new Date()))();
   if (Number.isNaN(logsOn.getTime()) || logsOn.getTime() > now.getTime())
     throw new Error('DATA_ACCESS_LOGS_ON must be a date that has passed');
+  const smsOff = i.env['OWNER_SMS_OFF_ON'];
   const hmac = emailHmac(need(i.env, 'TRIAL_LINK_PEPPER'), owner);
   await db.doc('system/platformOwners').set({ testerEmailHmacs: [hmac] }, { merge: true });
-  await db
-    .doc('system/trialGate')
-    .set(
-      { ownerListSetAt: now.toISOString(), dataAccessLogsOnAt: logsOn.toISOString() },
-      { merge: true },
-    );
+  await db.doc('system/trialGate').set(
+    {
+      ownerListSetAt: now.toISOString(),
+      dataAccessLogsOnAt: logsOn.toISOString(),
+      ...(smsOff === undefined || smsOff === ''
+        ? {}
+        : { ownerSmsOffAt: new Date(smsOff).toISOString() }),
+    },
+    { merge: true },
+  );
   return { owners: 'set', gate: 'set' };
 }
 

@@ -74,6 +74,7 @@ jobs:
           OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
           PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
           DATA_ACCESS_LOGS_ON: ${{ vars.DATA_ACCESS_LOGS_ON }}
+          OWNER_SMS_OFF_ON: ${{ vars.OWNER_SMS_OFF_ON }}
           # The two environment secrets of `staging-admin`; only the HMAC of the owner address is stored.
           PLATFORM_OWNER_SDSU_EMAIL: ${{ secrets.PLATFORM_OWNER_SDSU_EMAIL }}
           TRIAL_LINK_PEPPER: ${{ secrets.TRIAL_LINK_PEPPER }}
