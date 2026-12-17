@@ -2,6 +2,12 @@
 
 Newest first. One line per change; link the file that holds the detail.
 
+## 2026-12-17
+
+- **T2-010 Notifications engine merged** (PR #9): push and email with quiet hours on both channels; required notices that cannot be muted; P-44 change notices only to the exam's hosts and registered workers (room-only changes included); re-offers only for freed slots, sent to eligible workers in a crypto-shuffled order with one release time per fan-out; devices (max 5, 60-day expiry, deleted on removal); removal notice with the real term and released shifts; typed `membership.changed` with `previousRoles`; dead-lettering; 30-day outbox sweep with legal holds. 5 Opus rounds, legal no open High (`docs/verification/2026-12-16-T2-010-notifications.md`). Decisions T-43, T-51, T-58, T-62.
+- **T2-013 Reporting engine merged** (PR #13): weekly coordinator summary (Mon–Sun weeks split at month end; ready at close + 24 h, before the approver deadline); the ISA's own summary; audited disclosure records; CSV through a 15-minute signed URL, deleted after 24 h; punch note with "(scheduled …)"; "No check-in recorded"; unit reports, with the over-20 list limited to the coordinator's own unit. 3 Opus rounds, legal approved with conditions (`docs/verification/2026-12-16-T2-013-reporting.md`). Decisions T-52, T-59, T-60.
+- Product: feature detail register (`docs/product/feature-details.md`). Process: every task spec lists its small behaviours (CLAUDE.md).
+
 ## 2026-12-16
 
 - **T2-010 round 5 (decision T-62):** typed `membership.changed` through `membershipChangedEvent` with required `previousRoles` (R-NOT-037); one `releasedAt` 30 s after the last page releases a whole fan-out together (R-NOT-038); `remove-person` saves its planned slots so a retried run reports them all (R-NOT-039); `slot.holdEnded` re-offers to eligible workers and tells no host (R-NOT-040); removal-notice term, Audit `cleanHold` legal holds with an ops alert, Legal's `contest_overdue` and former-member shift line word for word, L10-16 and L10-17 (R-NOT-041..046). L10-14 stays a go-live item.
