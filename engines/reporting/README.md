@@ -9,7 +9,7 @@ through `ReportCopy`.
 
 ## Rules implemented
 
-R-RPT-001..017 (see `docs/rules/rules.yaml`, decision T-54).
+R-RPT-001..017 (see `docs/rules/rules.yaml`, decision T-59).
 
 ## Periods
 

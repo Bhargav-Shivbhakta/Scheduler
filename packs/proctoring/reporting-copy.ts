@@ -11,7 +11,7 @@ export const PRODUCT_NAME = 'Scheduler';
 export const notice = (product: string): string =>
   `Scheduled proctoring credit and check-in records from ${product}. This is not a timesheet and not the official record of hours worked; the HR timesheet is. Times can differ for valid reasons (early arrival, an exam that ran over, a late host confirmation). Records may still change while a check-in can be confirmed or contested. Talk to the ISA before acting on any difference.`;
 
-/** Legal R13-7: no-show is never shown. `pending` has no Legal wording yet (flagged in T-54). */
+/** Legal R13-7: no-show is never shown. `pending` has no Legal wording yet (flagged in T-59). */
 export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
   return {
     notice: notice(product),
