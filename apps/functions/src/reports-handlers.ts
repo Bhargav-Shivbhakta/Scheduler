@@ -101,11 +101,7 @@ export async function reportsWeeklySummaryCsv(
 }
 
 const unitDeps = (rt: ReportRuntimes) => ({ events: rt.events, notice: rt.copy.notice });
-const hoursDeps = (rt: ReportRuntimes) => ({
-  notice: rt.copy.notice,
-  inUnitOnly: rt.copy.inUnitOnly,
-  unitName,
-});
+const hoursDeps = (rt: ReportRuntimes, fileId: string) => ({ copy: rt.copy, unitName, fileId });
 
 export async function reportsCoverage(rawToken: unknown, data: unknown, rt: ReportRuntimes) {
   const ctx = await session(rawToken, rt);
@@ -128,11 +124,14 @@ export async function reportsNoExams(rawToken: unknown, data: unknown, rt: Repor
 
 export async function reportsOverCap(rawToken: unknown, data: unknown, rt: ReportRuntimes) {
   const ctx = await session(rawToken, rt);
-  return unwrapRead(await rt.report.transact((s) => overCapList(ctx, data, s, hoursDeps(rt))));
+  return unwrapRead(
+    await rt.report.transact((s) => overCapList(ctx, data, s, { notice: rt.copy.notice })),
+  );
 }
 
 /**
- * `reports.hours`: a unit path gives a unit admin this unit's rows; an organization path gives an
+ * `reports.hours`: a unit path gives a unit admin this unit's hours as a CSV file behind a short-lived
+ * link (same rules as the summary file); an organization path gives an
  * organization admin unit totals only, never a person's row (R13-4).
  */
 export async function reportsHours(rawToken: unknown, data: unknown, rt: ReportRuntimes) {
@@ -140,9 +139,13 @@ export async function reportsHours(rawToken: unknown, data: unknown, rt: ReportR
   const org = typeof data === 'object' && data !== null && 'orgPath' in data;
   if (org)
     return unwrapRead(
-      await rt.report.transact((s) => orgUnitTotals(ctx, data, s, { events: rt.events })),
+      await rt.report.transact((s) =>
+        orgUnitTotals(ctx, data, s, { events: rt.events, notice: rt.copy.notice }),
+      ),
     );
-  return unwrapRead(await rt.report.transact((s) => hoursExport(ctx, data, s, hoursDeps(rt))));
+  const deps = hoursDeps(rt, rt.newId());
+  const file = unwrapRead(await rt.report.transact((s) => hoursExport(ctx, data, s, deps)));
+  return publishExport(file, rt.store, () => new Date());
 }
 
 /** The scheduled job that tells coordinators a summary is ready (R-RPT-006). */

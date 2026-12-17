@@ -150,6 +150,8 @@ it('[R-RPT-017] rejects settings that are not valid', async () => {
     { timesheetDeadlineDay: 0 },
     { timesheetDeadlineDay: 29 },
     { timesheetDeadlineDay: 1.5 },
+    { approverDeadlineDay: 1 },
+    { approverDeadlineDay: 29 },
     { monthEndReminder: 'yes' },
   ]) {
     expect(await codeOf(env(w, bad))).toBe('RECORD_INVALID');

@@ -1,8 +1,4 @@
-import {
-  CLOSE_OUT_DELAY_MS,
-  CONFIRM_WINDOW_MS,
-  CONTEST_WINDOW_MS,
-} from '@scheduler/engine-attendance';
+import { CLOSE_OUT_DELAY_MS, CONTEST_WINDOW_MS } from '@scheduler/engine-attendance';
 import { ReportingError } from '@scheduler/engine-reporting';
 import type { ShiftFact, ShiftMethod, ShiftStatus } from '@scheduler/engine-reporting';
 
@@ -49,15 +45,17 @@ const METHODS: Record<string, ShiftMethod> = {
   correction: 'admin_correction',
 };
 
-/** Until when the record can still change: a host may confirm, then the worker may ask for a correction. */
+/**
+ * Until when the record can still change. A row not closed out yet can become "No check-in
+ * recorded" and then be contested, so its date is the latest the record can change (Legal L13-3).
+ */
 function changeableUntil(
   s: ShiftStatus,
   v: CheckinView | undefined,
   endsAt: number,
 ): number | null {
-  if (s === 'pending') return endsAt + CONFIRM_WINDOW_MS;
   if (s === 'contested') return ms(v?.contest?.decideBy, 'check-in');
-  if (s === 'missing' && v?.correction === null)
+  if ((s === 'missing' && v?.correction === null) || s === 'pending')
     return endsAt + CLOSE_OUT_DELAY_MS + CONTEST_WINDOW_MS;
   return null;
 }

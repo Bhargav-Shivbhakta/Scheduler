@@ -15,12 +15,19 @@ export const MAX_SHIFTS = 400;
 /** One page of a unit report, and its ceiling. */
 export const REPORT_PAGE_DEFAULT = 50;
 export const REPORT_PAGE_MAX = 100;
+/** A report range covers at most six months (T-60); longer is refused, never cut. */
+export const MAX_RANGE_MS = 186 * 24 * MS_HOUR;
 
 /** Organization settings Reporting reads (`orgs/{o}/policy/current`, `public/profile`). */
 export interface ReportingPolicy {
   readonly payPeriod: 'calendar_month';
-  /** Day of the next month on which the month-end part must be ready (P-51); default 1. */
+  /** Day of the next month by which a worker enters hours in the HR timesheet (P-51); default 1. */
   readonly timesheetDeadlineDay: number;
+  /**
+   * Day of the next month (end of that day) by which the approver signs the timesheets; default 5
+   * (T-60). A month-end summary must be ready before it.
+   */
+  readonly approverDeadlineDay: number;
   /** Optional reminder to workers two days before month end; off unless the organization turns it on. */
   readonly monthEndReminder: boolean;
 }
@@ -89,6 +96,21 @@ export interface ReportCopy {
   readonly inUnitOnly: string;
   /** Holds `{date}`. */
   readonly generated: string;
+  /** Plain words for how a check-in was made (R13-7, L13-9). */
+  readonly methodLabels: Readonly<Record<ShiftMethod, string>>;
+  /** Plain words for who confirmed it; never a name. */
+  readonly roleLabels: Readonly<Record<ConfirmerRole, string>>;
+  /** Heading words of the subtotals; each holds `{month}` where it names the month (L13-5). */
+  readonly totalLabels: {
+    readonly part: string;
+    readonly partCheckedIn: string;
+    readonly monthSoFar: string;
+    readonly monthSoFarCheckedIn: string;
+    readonly monthAll: string;
+    readonly monthAllCheckedIn: string;
+  };
+  /** Holds `{date}`: shown when a summary is read before it is ready (L13-6). */
+  readonly notFinal: string;
 }
 
 export interface SummaryRow {
@@ -98,8 +120,9 @@ export interface SummaryRow {
   readonly scheduledStart: string;
   readonly scheduledEnd: string;
   readonly checkedInAt: string | null;
-  readonly method: ShiftMethod | null;
-  readonly confirmedByRole: ConfirmerRole | null;
+  /** Plain words (the pack's label), never the stored value. */
+  readonly method: string | null;
+  readonly confirmedBy: string | null;
   readonly status: ShiftStatus;
   readonly statusLabel: string;
   readonly minutes: number;
@@ -125,6 +148,13 @@ export interface PersonSummary {
   readonly month: Subtotal & { readonly monthKey: string; readonly monthClosed: boolean };
   /** `in {unit} only`: no total here ever covers another unit (R13-8). */
   readonly totalsLabel: string;
+  /** The headings of the four totals, in the copy's words (L13-5). */
+  readonly totalHeadings: {
+    readonly part: string;
+    readonly partCheckedIn: string;
+    readonly month: string;
+    readonly monthCheckedIn: string;
+  };
 }
 
 export interface WeeklySummary {
@@ -137,5 +167,7 @@ export interface WeeklySummary {
   readonly generatedAt: string;
   readonly generatedLabel: string;
   readonly readyAt: string;
+  /** "Not final" text when the summary is read before it is ready, else null (L13-6). */
+  readonly banner: string | null;
   readonly people: readonly PersonSummary[];
 }

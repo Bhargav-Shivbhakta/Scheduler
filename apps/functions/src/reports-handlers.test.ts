@@ -6,6 +6,7 @@ import {
   reportsCoverage,
   reportsHours,
   reportsMySummary,
+  reportsOverCap,
   reportsWeeklySummary,
   reportsWeeklySummaryCsv,
   runExportCleanup,
@@ -64,6 +65,33 @@ it('[R-RPT-007] stores a CSV and returns a 15-minute link only after the read co
   });
 });
 
+it('[R-RPT-019] the over-cap list for a unit admin is read from this unit\u2019s requests only', async () => {
+  const store = new MiniStore();
+  const { rt } = runtimesOf(store);
+  const rtWith = {
+    ...rt,
+    report: {
+      ...rt.report,
+      transact: <T>(fn: (s: never) => Promise<T>) =>
+        rt.report.transact((s) =>
+          fn({
+            ...s,
+            tx: {
+              ...s.tx,
+              listPage: (col: string) => {
+                expect(col).toBe(`${UNIT}/overcapRequests`);
+                return Promise.resolve([]);
+              },
+            },
+          } as never),
+        ),
+    },
+  };
+  const page = await reportsOverCap('t', { unitPath: UNIT }, rtWith);
+  expect(page.rows).toEqual([]);
+  expect(store.audit).toMatchObject([{ action: 'report.read' }]);
+});
+
 it('[R-RPT-014] the unit reports refuse a host, and an organization path gives only unit totals', async () => {
   const host = { orgId: 'o1', pid: 'h1', oa: false, units: { u1: ['host' as const] } };
   const range = { from: '2027-04-05T07:00:00.000Z', to: '2027-04-12T07:00:00.000Z' };
@@ -73,15 +101,16 @@ it('[R-RPT-014] the unit reports refuse a host, and an organization path gives o
   await expect(
     reportsHours(
       't',
-      { unitPath: UNIT, weekKey: '2027-W14' },
+      { unitPath: UNIT, weekKey: '2027-W14', acknowledged: true },
       runtimesOf(new MiniStore(), host).rt,
     ),
   ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
-  const orgAdmin = { orgId: 'o1', pid: 'oa', oa: true, units: {} };
+  await expect(
+    reportsOverCap('t', { unitPath: UNIT }, runtimesOf(new MiniStore(), host).rt),
+  ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
   await expect(
     reportsHours('t', { orgPath: 'orgs/o1', ...range }, runtimesOf(new MiniStore(), host).rt),
   ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
-  void orgAdmin;
 });
 
 it('maps engine errors to callable errors without showing a stored record', () => {

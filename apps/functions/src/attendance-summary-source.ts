@@ -1,5 +1,15 @@
-import { readEventCheckins, unwrapRead as unwrapCheckins } from '@scheduler/engine-attendance';
-import { readEventAssignments, unwrapRead as unwrapAssignments } from '@scheduler/engine-booking';
+import {
+  readEventCheckins,
+  readOwnCheckin,
+  unwrapRead as unwrapCheckins,
+} from '@scheduler/engine-attendance';
+import {
+  readEventAssignments,
+  readOwnShifts,
+  readSlotShift,
+  unwrapRead as unwrapAssignments,
+} from '@scheduler/engine-booking';
+import type { SlotShift } from '@scheduler/engine-booking';
 import type { Ctx } from '@scheduler/engine-identity';
 import type {
   EventLister,
@@ -33,21 +43,11 @@ async function contextOf(scope: ReportScope, eventPath: string): Promise<Context
   return { title: e['kind'], course: `${o['subject']} ${o['catalog']}` };
 }
 
-function baseOf(
-  personId: string,
-  slotPath: string,
-  slot: unknown,
-  c: Context,
-): ShiftBase | undefined {
-  const s = asRec(slot);
-  const [startsAt, endsAt] = [Date.parse(String(s['startsAt'])), Date.parse(String(s['endsAt']))];
-  const credit = s['creditMinutes'];
-  if (Number.isNaN(startsAt) || Number.isNaN(endsAt) || !Number.isSafeInteger(credit))
-    throw invalidRecord('slot');
-  if (s['state'] === 'cancelled' || s['state'] === 'open' || s['state'] === 'closed')
+function baseOf(personId: string, slot: SlotShift, c: Context): ShiftBase | undefined {
+  if (slot.state === 'cancelled' || slot.state === 'open' || slot.state === 'closed')
     return undefined;
-  const eventId = slotPath.split('/')[5] as string;
-  return { personId, eventId, slotPath, startsAt, endsAt, creditMinutes: credit as number, ...c };
+  const { slotPath, eventId, startsAt, endsAt, creditMinutes } = slot;
+  return { personId, eventId, slotPath, startsAt, endsAt, creditMinutes, ...c };
 }
 
 /** An event's shifts for a unit admin: every assigned slot with its worker's check-in, by audited reads. */
@@ -60,7 +60,7 @@ async function eventFacts(ctx: Ctx, eventPath: string, scope: ReportScope): Prom
   const out: ShiftFact[] = [];
   for (const a of assigned) {
     if (a.assigneeId === null) continue;
-    const base = baseOf(a.assigneeId, a.slotPath, await scope.tx.get<unknown>(a.slotPath), c);
+    const base = baseOf(a.assigneeId, await readSlotShift(scope.tx, a.slotPath), c);
     if (base !== undefined) out.push(factOf(base, byPerson.get(a.assigneeId), null));
   }
   return out;
@@ -83,33 +83,21 @@ async function eventIdsIn(
   return { ids, truncated: true };
 }
 
-/** A worker's own shifts in a unit, found through their own booking record and their own check-in records. */
+/** A worker's own shifts in a unit, found through Booking's and Attendance's own-record reads. */
 async function ownFacts(
   ctx: Ctx,
   unitPath: string,
   range: { fromMs: number; toMs: number },
   scope: ReportScope,
 ) {
-  const terms = await scope.tx.listPage<unknown>(`orgs/${ctx.orgId}/people/${ctx.pid}/booking`, {
-    limit: 50,
-  });
   const out: ShiftFact[] = [];
-  for (const t of terms) {
-    const list = asRec(t.data)['assignments'];
-    if (!Array.isArray(list)) throw invalidRecord('booking');
-    for (const raw of list) {
-      const a = asRec(raw);
-      const at = a['startsAt'];
-      if (typeof at !== 'number' || at < range.fromMs || at >= range.toMs) continue;
-      if (typeof a['slotPath'] !== 'string' || !a['slotPath'].startsWith(`${unitPath}/`)) continue;
-      const eventPath = a['slotPath'].split('/slots/')[0] as string;
-      const c = await contextOf(scope, eventPath);
-      const base =
-        c && baseOf(ctx.pid, a['slotPath'], await scope.tx.get<unknown>(a['slotPath']), c);
-      if (!base) continue;
-      const path = `${unitPath}/checkins/${base.eventId}_${ctx.pid}`;
-      out.push(factOf(base, (await scope.tx.get<CheckinView>(path)) ?? undefined, path));
-    }
+  for (const a of await readOwnShifts(ctx, scope.tx, unitPath, range)) {
+    const eventPath = a.slotPath.split('/slots/')[0] as string;
+    const c = await contextOf(scope, eventPath);
+    const base = c && baseOf(ctx.pid, await readSlotShift(scope.tx, a.slotPath), c);
+    if (!base) continue;
+    const own = await readOwnCheckin(ctx, scope.tx, eventPath);
+    out.push(factOf(base, own.row as CheckinView | undefined, own.path));
   }
   return out.sort((x, y) => x.startsAt - y.startsAt);
 }

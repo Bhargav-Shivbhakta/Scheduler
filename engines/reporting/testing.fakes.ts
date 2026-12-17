@@ -32,6 +32,17 @@ export const COPY: ReportCopy = {
   updated: 'Updated {date}',
   inUnitOnly: 'in {unit} only',
   generated: 'Generated {date}',
+  methodLabels: { code: 'By code', host: 'By host', admin_correction: 'By admin correction' },
+  roleLabels: { host: 'Host', admin: 'Admin' },
+  totalLabels: {
+    part: 'Scheduled minutes, this part',
+    partCheckedIn: 'Scheduled minutes of shifts with a check-in, this part',
+    monthSoFar: 'Scheduled minutes, {month} so far',
+    monthSoFarCheckedIn: 'Scheduled minutes of shifts with a check-in, {month} so far',
+    monthAll: 'Scheduled minutes, all of {month}',
+    monthAllCheckedIn: 'Scheduled minutes of shifts with a check-in, all of {month}',
+  },
+  notFinal: 'Not final. Ready on {date}.',
 };
 
 export const ctxOf = (

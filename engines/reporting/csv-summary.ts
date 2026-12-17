@@ -17,7 +17,7 @@ export const CSV_COLUMNS = [
   'Scheduled start',
   'Scheduled end',
   'Checked in at',
-  'Method',
+  'How checked in',
   'Confirmed by',
   'Status',
   'Minutes',
@@ -38,10 +38,10 @@ function totals(p: PersonSummary): Cell[][] {
     '',
   ];
   return [
-    line('Scheduled minutes this part', p.part.scheduledMinutes),
-    line('Checked-in minutes this part', p.part.checkedInMinutes),
-    line('Scheduled minutes this month so far', p.month.scheduledMinutes),
-    line('Checked-in minutes this month so far', p.month.checkedInMinutes),
+    line(p.totalHeadings.part, p.part.scheduledMinutes),
+    line(p.totalHeadings.partCheckedIn, p.part.checkedInMinutes),
+    line(p.totalHeadings.month, p.month.scheduledMinutes),
+    line(p.totalHeadings.monthCheckedIn, p.month.checkedInMinutes),
   ];
 }
 
@@ -55,7 +55,7 @@ function rowsOf(p: PersonSummary): Cell[][] {
     r.scheduledEnd,
     r.checkedInAt,
     r.method,
-    r.confirmedByRole,
+    r.confirmedBy,
     r.statusLabel,
     r.minutes,
     r.canChangeNote,
@@ -65,13 +65,15 @@ function rowsOf(p: PersonSummary): Cell[][] {
 
 /**
  * The summary as CSV text. Row 1 is the "not a time record" notice (R13-2 b, R13-5 d), row 2 the
- * generated time, row 3 the headings. Minutes are numbers written by this function; every text
+ * "Not final" banner when the summary is read before it is ready (L13-6), then the generated
+ * time and the headings. Minutes are numbers written by this function; every text
  * cell is neutralised (R-RPT-007). The labels are the screen's labels (R-RPT-016).
  */
 // @rule R-RPT-010
 export function summaryToCsv(summary: WeeklySummary): string {
   const body = summary.people.flatMap((p) => [...rowsOf(p), ...totals(p)]);
-  return toCsv([[summary.notice], [summary.generatedLabel], [...CSV_COLUMNS], ...body]);
+  const banner = summary.banner === null ? [] : [[summary.banner]];
+  return toCsv([[summary.notice], ...banner, [summary.generatedLabel], [...CSV_COLUMNS], ...body]);
 }
 
 export interface CsvFile {

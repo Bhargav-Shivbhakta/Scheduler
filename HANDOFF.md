@@ -5,7 +5,7 @@ Keep it current: the Documentation team updates it at the end of every work sess
 
 Last updated: 2026-12-16 (America/Los_Angeles)
 
-T2-013 Reporting: built on `phase2/t2-013-reporting`, draft PR open; next is fresh-session verification and Legal review of the code (`docs/legal/reviews/2026-12-16-T2-013-as-built-needed.md`). Month-end reminder wording is pending Legal.
+T2-013 Reporting: built on `phase2/t2-013-reporting` (draft PR #13). Legal build review done, no High (`docs/legal/reviews/T2-013-reporting.md`); round-2 rulings are decision T-60 and are built. Next: fresh-session verification of round 2. Carried: the send-time recipient check (L13-10) belongs to T2-010; paste `docs/legal/labor-relations-t2-013-section.md` into the packet when T2-008 merges.
 
 ## 1. What this project is
 

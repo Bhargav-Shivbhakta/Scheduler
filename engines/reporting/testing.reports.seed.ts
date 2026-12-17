@@ -67,6 +67,21 @@ function seedPeople(w: World): void {
     version: 1,
     entries: [{ slotPath: `${UNIT_PATH}/events/e1/slots/s1`, unitId: 'u1', minutes }],
   });
+  const request = (personId: string, state: string, minutes: number) => ({
+    personId,
+    slotPath: `${UNIT_PATH}/events/e1/slots/s1`,
+    weekKey: WEEK,
+    requestedMinutes: minutes,
+    reasonCode: 'other',
+    workerConfirmed: true,
+    state,
+    expiresAt: '2027-04-06T17:00:00.000Z',
+    version: 1,
+  });
+  s.seed(`${UNIT_PATH}/overcapRequests/r1`, request('w2', 'pending', 150));
+  s.seed(`${UNIT_PATH}/overcapRequests/r2`, request('w1', 'approved', 150));
+  s.seed(`${UNIT_PATH}/overcapRequests/r3`, request('w2', 'declined', 150));
+  s.seed(`${OTHER_UNIT_PATH}/overcapRequests/r9`, request('w1', 'pending', 90));
   s.seed(`orgs/${ORG}/people/w1/ledgers/${WEEK}`, ledger(400));
   s.seed(`orgs/${ORG}/people/w2/ledgers/${WEEK}`, ledger(100));
 }
@@ -77,8 +92,8 @@ export function setup() {
   seedPeople(w);
   const deps: UnitReportDeps = { events: storeLister(w.store), notice: COPY.notice };
   const hours = {
-    notice: COPY.notice,
-    inUnitOnly: COPY.inUnitOnly,
+    copy: COPY,
+    fileId: 'f1',
     unitName: async (s: ReportScope, p: string) => must(await s.tx.get<{ name: string }>(p)).name,
   };
   return { w, deps, hours };

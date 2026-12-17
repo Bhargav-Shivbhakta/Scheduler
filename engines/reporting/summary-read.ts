@@ -1,6 +1,6 @@
 import type { Ctx } from '../identity';
 import { zonedToUtc } from '../rules';
-import { localStamp } from './clock';
+import { localClock, localStamp } from './clock';
 import { invalidInput, recordInvalid, tooLarge } from './errors';
 import { checkCtx, parseUnitPath, roleError } from './guard';
 import { periodPart, partReadyAt } from './periods';
@@ -77,8 +77,15 @@ export async function loadFacts(
   const fromMs = zonedToUtc(`${input.monthKey}-01`, 0, env.timeZone);
   const page = await fetch({ fromMs, toMs: Date.parse(part.endsAt) }, MAX_SHIFTS);
   if (page.truncated) throw tooLarge('summary');
-  const readyAtMs = partReadyAt(part, { ...env, ...env.reporting });
+  const readyAtMs = partReadyAt(part);
   return { env, part, facts: page.facts, readyAtMs };
+}
+
+/** "Not final" text for a summary read before it is ready (L13-6), else null. */
+function bannerFor(copy: ReportCopy, at: number, readyAtMs: number, timeZone: string) {
+  return at < readyAtMs
+    ? copy.notFinal.replaceAll('{date}', localClock(readyAtMs, timeZone).date)
+    : null;
 }
 
 async function assemble(
@@ -116,6 +123,7 @@ async function assemble(
     generatedAt: new Date(at).toISOString(),
     generatedLabel: copy.generated.replaceAll('{date}', localStamp(at, timeZone)),
     readyAt: new Date(readyAtMs).toISOString(),
+    banner: bannerFor(copy, at, readyAtMs, timeZone),
     people,
   };
 }

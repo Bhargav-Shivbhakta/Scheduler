@@ -15,6 +15,19 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
+/**
+ * The only files in the functions app that may read attendance records, by exact name. A new
+ * file is NOT exempt because its name starts with `attendance-`: add it here with a reason (T-60).
+ */
+const ATTENDANCE_FILES = [
+  'attendance-functions.ts',
+  'attendance-handlers.ts',
+  'attendance-keys.ts',
+  'attendance-source.ts',
+  // Reporting's adapter: Attendance's own audited and own-record reads only (no direct documents)
+  'attendance-summary-facts.ts',
+  'attendance-summary-source.ts',
+];
 const sources = (dir: string) =>
   walk(join(ROOT, dir)).filter((p) => !/\.test\.ts$|\.fakes\.ts$/.test(p));
 
@@ -22,7 +35,9 @@ describe('privacy of attendance records', () => {
   it('[R-CHK-019] no other engine or function reads a missing check-in or the check-in records', () => {
     const others = [
       ...sources('engines').filter((p) => !p.includes('/engines/attendance/')),
-      ...sources('apps/functions/src').filter((p) => !p.includes('/attendance-')),
+      ...sources('apps/functions/src').filter(
+        (p) => !ATTENDANCE_FILES.some((a) => p.endsWith(`/${a}`)),
+      ),
     ];
     for (const file of others) {
       const text = readFileSync(file, 'utf8');

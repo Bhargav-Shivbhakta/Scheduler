@@ -24,8 +24,7 @@ export async function noteSummaryUpdated(
   const at = nowMs(now);
   const env = await runtime.snapshot((r) => loadReportingEnv(r, orgId));
   const part = summaryPeriods(env, { fromMs: shiftStartsAt, toMs: shiftStartsAt + 1 })[0];
-  if (part === undefined || partReadyAt(part, { ...env, ...env.reporting }) > at)
-    return 'not-ready';
+  if (part === undefined || partReadyAt(part) > at) return 'not-ready';
   const day = localClock(at, env.timeZone).date.replaceAll('-', '');
   const id = `ru_${part.weekKey}_${part.monthKey}_${day}_${unitId}`;
   const payload = { unitPath, periodPart: { weekKey: part.weekKey, monthKey: part.monthKey } };

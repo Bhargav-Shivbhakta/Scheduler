@@ -46,7 +46,7 @@ it('[R-RPT-004] the audited reads of Booking and Attendance log a disclosure eac
   expect(audit.map((a) => (a as { purpose: string }).purpose)).toEqual(['review', 'review']);
 });
 
-it('classifies contested, decided and pending records, and reads nothing for a cancelled event', async () => {
+it('[R-RPT-015] classifies contested, decided and pending records (a pending row can change until the contest window ends, L13-3)', async () => {
   const w = world();
   w.docs.set(
     `${UNIT}/checkins/e1_w2`,
@@ -80,7 +80,14 @@ it('classifies contested, decided and pending records, and reads nothing for a c
     confirmedByRole: 'admin',
     changedAt: END + 5,
   });
-  expect(by['w3']).toMatchObject({ status: 'pending', changeableUntil: END + 24 * 3_600_000 });
+  expect(by['w3']).toMatchObject({
+    status: 'pending',
+    changeableUntil: END + 15 * 60_000 + 21 * 86_400_000,
+  });
+});
+
+it('reads nothing for a cancelled event', async () => {
+  const w = world();
   w.docs.set(EVENT, { offeringId: 'off1', kind: 'Midterm 2', status: 'cancelled' });
   expect(
     (await createShiftSource(lister).unitShifts(admin, UNIT, RANGE, w.scope, 100)).facts,

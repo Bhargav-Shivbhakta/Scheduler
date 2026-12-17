@@ -1,7 +1,13 @@
 import { must } from './testing.must';
 import { expect, it } from 'vitest';
 import { addDays, isoWeekday, weekKeyFor, zonedToUtc } from '../rules';
-import { partReadyAt, periodPart, summaryPeriods, weekStartDate } from './periods';
+import {
+  approverDeadlineAt,
+  partReadyAt,
+  periodPart,
+  summaryPeriods,
+  weekStartDate,
+} from './periods';
 import { codeOf } from './testing.fakes';
 
 const POLICY = { timeZone: 'America/Los_Angeles', workweekStartDay: 1 };
@@ -130,40 +136,49 @@ const policy = {
   ...POLICY,
   payPeriod: 'calendar_month' as const,
   timesheetDeadlineDay: 1,
+  approverDeadlineDay: 5,
   monthEndReminder: false,
 };
 
-it('[R-RPT-017] a month-end part is ready by the 1st for months of 28, 29, 30 and 31 days', () => {
-  for (const [y, m, days] of [
-    [2027, 2, 28],
-    [2028, 2, 29],
-    [2027, 4, 30],
-    [2027, 1, 31],
-  ] as const) {
-    expect(new Date(Date.UTC(y, m, 0)).getUTCDate()).toBe(days);
+const monthEnds = (): [number, number][] => [
+  [2027, 2],
+  [2028, 2],
+  [2027, 4],
+  [2027, 1],
+  [2027, 12],
+];
+
+it('[R-RPT-015] a month-end part is ready 24 hours after it closes, the start of the 2nd', () => {
+  for (const [y, m] of monthEnds()) {
     const last = lastDayOf(y, m);
     const part = must(
       summaryPeriods(policy, range(last, addDays(last, 1))).find((p) => p.closesMonth),
     );
-    const ready = partReadyAt(part, policy);
-    const endOfDeadlineDay = zonedToUtc(addDays(last, 1), 1440, policy.timeZone);
-    expect(ready).toBeLessThanOrEqual(endOfDeadlineDay);
-    expect(ready).toBe(Date.parse(part.endsAt) + 24 * 3_600_000);
+    expect(partReadyAt(part)).toBe(Date.parse(part.endsAt) + 24 * 3_600_000);
+    expect(partReadyAt(part)).toBe(zonedToUtc(addDays(last, 2), 0, policy.timeZone));
   }
 });
 
-it('[R-RPT-017] a later deadline day, or a short day, never makes the part late', () => {
-  const part = must(summaryPeriods(policy, range('2027-10-31', '2027-11-01'))[0]);
-  expect(partReadyAt(part, { ...policy, timesheetDeadlineDay: 3 })).toBe(
-    Date.parse(part.endsAt) + 24 * 3_600_000,
-  );
-  const lisbon = { ...policy, timeZone: 'Pacific/Apia' };
-  for (const p of summaryPeriods(lisbon, range('2027-01-01', '2027-04-01', lisbon.timeZone)))
-    expect(partReadyAt(p, lisbon)).toBeLessThanOrEqual(Date.parse(p.endsAt) + 24 * 3_600_000);
+it('[R-RPT-017] a month-end part is ready before the approver deadline, in months of 28 to 31 days', () => {
+  for (const [y, m] of monthEnds()) {
+    const last = lastDayOf(y, m);
+    const part = must(
+      summaryPeriods(policy, range(last, addDays(last, 1))).find((p) => p.closesMonth),
+    );
+    const deadline = must(approverDeadlineAt(part, policy));
+    expect(partReadyAt(part)).toBeLessThan(deadline);
+    expect(deadline).toBe(zonedToUtc(addDays(last, 5), 1440, policy.timeZone));
+    for (const day of [2, 3, 28])
+      expect(partReadyAt(part)).toBeLessThan(
+        must(approverDeadlineAt(part, { ...policy, approverDeadlineDay: day })),
+      );
+  }
+  const mid = must(summaryPeriods(policy, range('2027-03-01', '2027-03-08'))[0]);
+  expect(approverDeadlineAt(mid, policy)).toBeNull();
 });
 
 it('[R-RPT-015] a part that does not end a month is ready 24 hours after it closes', () => {
   const part = must(summaryPeriods(policy, range('2027-03-01', '2027-03-08'))[0]);
   expect(part.closesMonth).toBe(false);
-  expect(partReadyAt(part, policy)).toBe(Date.parse(part.endsAt) + 86_400_000);
+  expect(partReadyAt(part)).toBe(Date.parse(part.endsAt) + 86_400_000);
 });

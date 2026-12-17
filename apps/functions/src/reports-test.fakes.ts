@@ -75,7 +75,7 @@ export function runtimesOf(store: MiniStore, ctx: Ctx = unitAdmin) {
   const bucket: ExportStore = {
     put: (name) => Promise.resolve(void puts.push(name)),
     signedUrl: (name, _f, at) => Promise.resolve(`https://files.example/${name}?exp=${at}`),
-    list: () => Promise.resolve([]),
+    list: () => Promise.resolve({ objects: [], next: undefined }),
     remove: () => Promise.resolve(),
   };
   const source: ShiftSource = {
@@ -88,7 +88,7 @@ export function runtimesOf(store: MiniStore, ctx: Ctx = unitAdmin) {
     source,
     events: () => Promise.resolve({ ids: [] }),
     store: bucket,
-    copy: reportCopy('Scheduler'),
+    copy: reportCopy(),
     newId: () => 'file1',
   };
   return { rt, puts };

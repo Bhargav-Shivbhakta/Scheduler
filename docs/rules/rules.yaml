@@ -538,7 +538,7 @@
   rule: "The admin dashboard lists courses with no exams posted yet."
   source: "plan-and-spec.md#exam-scheduling-and-staffing"
   decision: null
-  design: ["Reporting.coursesWithoutExams", "reports.noExams"]
+  design: ["Reporting.offeringsWithoutEvents", "reports.noExams"]
   verify_by: [unit, e2e]
   severity: major
   status: designed
@@ -1825,10 +1825,10 @@
   severity: critical
   status: designed
 - id: R-HRS-035
-  rule: "The coordinator sees a list of pending over-20 requests and of ISAs whose allocated plus claimed hours exceed 20."
+  rule: "The coordinator sees the list of pending over-20 requests on slots in their own unit, with each request's status, date and this unit's minutes; the list never selects or filters on the cross-unit ledger or any all-unit total (T-60)."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
-  decision: P-25
-  design: ["Reporting.overCapList", "reports.overCap"]
+  decision: P-25, T-60
+  design: ["Reporting.overCapList", "reports.overCap", "R-RPT-019"]
   verify_by: [unit, integration]
   severity: major
   status: designed
@@ -4132,9 +4132,9 @@
   severity: critical
   status: implemented
 - id: R-RPT-015
-  rule: "A part is ready 24 hours after it closes (month-end parts no later than the end of the deadline day); rows still within the confirm or contest window say they can still change, and later changes post an updated notice."
+  rule: "A summary part is ready 24 hours after it closes (a month-end part at the start of the 2nd); rows still within the confirm or contest window say they can still change, and later changes post an updated notice; a summary read before it is ready shows a Not final banner (T-60)."
   source: "plan-and-spec.md#timesheets"
-  decision: P-51
+  decision: T-60
   design: ["Reporting.partReadyAt, noteSummaryUpdated"]
   verify_by: [unit, integration]
   severity: major
@@ -4148,10 +4148,26 @@
   severity: major
   status: implemented
 - id: R-RPT-017
-  rule: "The pay period and timesheet deadline day are org settings, validated, defaulting to calendar month and day 1; an optional month-end reminder is off by default."
+  rule: "The pay period, the worker's timesheet deadline day and the approver's deadline day (default 5) are org settings, validated, defaulting to calendar month, day 1 and day 5; a month-end summary is ready before the approver's deadline; an optional month-end reminder is off by default and uses Legal's text (T-60)."
   source: "plan-and-spec.md#timesheets"
-  decision: P-51
-  design: ["Reporting.validateReportingPolicy"]
+  decision: T-60
+  design: ["Reporting.validateReportingPolicy", "Reporting.approverDeadlineAt"]
   verify_by: [unit]
   severity: major
+  status: implemented
+- id: R-RPT-018
+  rule: "The coverage report lists, per event in a range of at most six months, the slots required, filled and open, for the coordinator of the unit only, and names no person."
+  source: "system-design-pack.md#engines"
+  decision: T-60
+  design: ["Reporting.coverage", "reports.coverage"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-RPT-019
+  rule: "The over-20 list shows only pending requests on slots in the caller's unit, never selecting or filtering on the cross-unit ledger or any all-unit total, so it cannot reveal work in another unit; the read is logged as a disclosure."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: T-60
+  design: ["Reporting.overCapList", "reports.overCap"]
+  verify_by: [unit, integration]
+  severity: critical
   status: implemented

@@ -88,15 +88,26 @@ export function periodPart(policy: PeriodPolicy, weekKey: string, monthKey: stri
 
 /**
  * When the part's summary is ready: the part closes, plus 24 hours for a host to confirm
- * (R13-6). A part that ends the month is ready no later than the end of the deadline day of
- * the next month (P-51), even in a time zone where that day is shorter than 24 hours.
+ * (R13-6). A month-end part is therefore ready at the start of the 2nd. The worker's own deadline
+ * (`timesheetDeadlineDay`) does not move it: workers have their punch notes from the end of each
+ * shift; what ready time must beat is the approver's deadline (T-60).
  */
 // @rule R-RPT-015
+export function partReadyAt(part: PeriodPart): number {
+  return Date.parse(part.endsAt) + READY_DELAY_MS;
+}
+
+/**
+ * The end of the approver's deadline day in the month after a month-end part, or null for a part
+ * that does not end its month. A month-end part must be ready before it (R-RPT-017).
+ */
 // @rule R-RPT-017
-export function partReadyAt(part: PeriodPart, policy: PeriodPolicy & ReportingPolicy): number {
-  const base = Date.parse(part.endsAt) + READY_DELAY_MS;
-  if (!part.closesMonth) return base;
-  const day = String(policy.timesheetDeadlineDay).padStart(2, '0');
+export function approverDeadlineAt(
+  part: PeriodPart,
+  policy: PeriodPolicy & ReportingPolicy,
+): number | null {
+  if (!part.closesMonth) return null;
+  const day = String(policy.approverDeadlineDay).padStart(2, '0');
   const next = addDays(part.endDate, 1).slice(0, 7);
-  return Math.min(base, zonedToUtc(`${next}-${day}`, 1440, policy.timeZone));
+  return zonedToUtc(`${next}-${day}`, 1440, policy.timeZone);
 }

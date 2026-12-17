@@ -104,3 +104,14 @@ it('[R-RPT-012] the summary is never stored: a read changes nothing but the audi
   expect([...w.store.docs.keys()].filter((p) => !p.includes('/audit/')).sort()).toEqual(before);
   expect(w.audit()).toHaveLength(1);
 });
+
+it('[R-RPT-012] the summary adapter reads booking and check-in records only through the engines\u2019 own read functions', () => {
+  const adapter = code(join(ROOT, 'apps/functions/src/attendance-summary-source.ts'));
+  expect(adapter).toMatch(/readEventCheckins/);
+  expect(adapter).toMatch(/readOwnCheckin/);
+  expect(adapter).toMatch(/readOwnShifts/);
+  expect(adapter).not.toMatch(/listPage|\/booking|\/checkins|private\/assignment|\.list\(/);
+  expect(code(join(ROOT, 'apps/functions/src/attendance-summary-facts.ts'))).not.toMatch(
+    /tx\.(get|list)/,
+  );
+});

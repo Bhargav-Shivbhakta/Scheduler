@@ -44,6 +44,32 @@ export const checkin = (pid: string, over: object = {}) => ({
   ...over,
 });
 
+function ownBooking(): object {
+  return {
+    assignments: [
+      {
+        slotPath: `${EVENT}/slots/s1`,
+        unitId: 'u1',
+        eventId: 'e1',
+        startsAt: START,
+        endsAt: END,
+        minutes: 150,
+        bufferMinutes: 0,
+        eventVersion: 1,
+      },
+    ],
+    busyIntervals: [],
+    enrolledOfferingIds: [],
+    pendingSurveyCount: 0,
+    activeHold: null,
+    holdsDayKey: null,
+    holdsToday: 0,
+    version: 1,
+    updatedAt: iso(START - 1e9),
+    updatedBy: 'system',
+  };
+}
+
 function seedDocs(docs: Map<string, object>): void {
   docs.set(EVENT, { offeringId: 'off1', kind: 'Midterm 2', status: 'locked' });
   docs.set(`${UNIT}/offerings/off1`, { subject: 'CS', catalog: '160', termId: 't1' });
@@ -66,18 +92,7 @@ function seedDocs(docs: Map<string, object>): void {
     `${UNIT}/checkins/e1_w3`,
     checkin('w3', { method: 'host', confirmedBy: 'h1', hostConfirmedAt: iso(END + 3_600_000) }),
   );
-  docs.set(`orgs/${ORG}/people/w1/booking/t1`, {
-    assignments: [
-      {
-        slotPath: `${EVENT}/slots/s1`,
-        unitId: 'u1',
-        eventId: 'e1',
-        startsAt: START,
-        endsAt: END,
-        minutes: 150,
-      },
-    ],
-  });
+  docs.set(`orgs/${ORG}/people/w1/booking/t1`, ownBooking());
 }
 
 export function world(): { scope: ReportScope; audit: object[]; docs: Map<string, object> } {

@@ -9,7 +9,13 @@ export {
   validateReportingPolicy,
 } from './policy';
 export type { ReportingEnv } from './policy';
-export { partReadyAt, periodPart, summaryPeriods, weekStartDate } from './periods';
+export {
+  approverDeadlineAt,
+  partReadyAt,
+  periodPart,
+  summaryPeriods,
+  weekStartDate,
+} from './periods';
 export { shiftNote } from './note';
 export type { ShiftNoteInput } from './note';
 export { localClock } from './clock';
@@ -19,7 +25,14 @@ export type { SummaryDeps, SummaryInput } from './summary-read';
 export { summaryToCsv, weeklySummaryCsv } from './csv-summary';
 export type { CsvFile } from './csv-summary';
 export { deleteExpiredExports, publishExport, EXPORT_PREFIX } from './exports';
-export type { DeleteResult, DeleteRuntime, ExportStore, Published, StoredObject } from './exports';
+export type {
+  DeleteResult,
+  DeleteRuntime,
+  ExportStore,
+  Published,
+  StoredObject,
+  StoredPage,
+} from './exports';
 export {
   READY_LOOKBACK_MS,
   READY_SCHEDULE,
@@ -33,8 +46,10 @@ export { offeringsWithoutEvents } from './course-reports';
 export type { CourseRow } from './course-reports';
 export { coverage, forecast } from './unit-reports';
 export type { CoverageRow, ForecastRow, UnitReportDeps } from './unit-reports';
-export { hoursExport, overCapList } from './hours-reports';
-export type { HoursReport, HoursReportDeps, HoursRow } from './hours-reports';
+export { hoursExport } from './hours-reports';
+export { overCapList } from './over-cap-list';
+export type { OverCapRow } from './over-cap-list';
+export type { HoursReportDeps } from './hours-reports';
 export { orgUnitTotals } from './org-totals';
 export type { UnitTotal } from './org-totals';
 export { unwrapRead } from './trail';

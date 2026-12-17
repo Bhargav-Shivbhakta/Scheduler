@@ -7,10 +7,11 @@ import {
 } from './index';
 import { codeOf } from './testing.fakes';
 
-it('[R-RPT-017] defaults to a calendar-month pay period, deadline day 1 and no reminder', () => {
+it('[R-RPT-017] defaults to a calendar-month pay period, deadline day 1, approver deadline day 5 and no reminder', () => {
   expect(validateReportingPolicy({})).toEqual({
     payPeriod: 'calendar_month',
     timesheetDeadlineDay: 1,
+    approverDeadlineDay: 5,
     monthEndReminder: false,
   });
 });
@@ -20,9 +21,11 @@ it('[R-RPT-017] accepts a valid change and refuses everything else', async () =>
   expect(on).toEqual({
     payPeriod: 'calendar_month',
     timesheetDeadlineDay: 3,
+    approverDeadlineDay: 5,
     monthEndReminder: true,
   });
   expect(updateReportingPolicy(on, { timesheetDeadlineDay: 2 }).timesheetDeadlineDay).toBe(2);
+  expect(updateReportingPolicy(on, { approverDeadlineDay: 9 }).approverDeadlineDay).toBe(9);
   const bad = [
     null,
     [],
@@ -31,6 +34,10 @@ it('[R-RPT-017] accepts a valid change and refuses everything else', async () =>
     { timesheetDeadlineDay: 0 },
     { timesheetDeadlineDay: 29 },
     { timesheetDeadlineDay: '1' },
+    { approverDeadlineDay: 1 },
+    { approverDeadlineDay: 29 },
+    { approverDeadlineDay: 2.5 },
+    { timesheetDeadlineDay: 6 },
     { timesheetDeadlineDay: Number.NaN },
     { monthEndReminder: 1 },
   ];

@@ -1,7 +1,6 @@
 import { must } from './testing.must';
 import { expect, it } from 'vitest';
 import {
-  deleteExpiredExports,
   neutralise,
   publishExport,
   summaryToCsv,
@@ -9,7 +8,7 @@ import {
   unwrapRead,
   weeklySummaryCsv,
 } from './index';
-import type { ExportStore, StoredObject } from './index';
+import { FakeBucket } from './testing.bucket.fakes';
 import {
   COPY,
   NOW,
@@ -25,35 +24,6 @@ import {
 
 const IN = { unitPath: UNIT_PATH, weekKey: '2027-W13', monthKey: '2027-04', acknowledged: true };
 const at = (day: number) => Date.UTC(2027, 3, day, 17, 0);
-
-class FakeBucket implements ExportStore {
-  readonly objects = new Map<string, { text: string; createdAt: number }>();
-  readonly links: { name: string; fileName: string; expiresAtMs: number }[] = [];
-  now = NOW;
-  failRemove = new Set<string>();
-  put(name: string, text: string) {
-    this.objects.set(name, { text, createdAt: this.now });
-    return Promise.resolve();
-  }
-  signedUrl(name: string, fileName: string, expiresAtMs: number) {
-    this.links.push({ name, fileName, expiresAtMs });
-    return Promise.resolve(`https://files.example/${name}?exp=${expiresAtMs}`);
-  }
-  list(prefix: string, limit: number): Promise<readonly StoredObject[]> {
-    return Promise.resolve(
-      [...this.objects]
-        .filter(([n]) => n.startsWith(prefix))
-        .map(([name, o]) => ({ name, createdAt: o.createdAt }))
-        .sort((a, b) => a.createdAt - b.createdAt)
-        .slice(0, limit),
-    );
-  }
-  remove(name: string) {
-    if (this.failRemove.has(name)) return Promise.reject(new Error('down'));
-    this.objects.delete(name);
-    return Promise.resolve();
-  }
-}
 
 async function build(facts = [fact({ startsAt: at(1) })]) {
   const w = makeWorld();
@@ -82,19 +52,41 @@ it('[R-RPT-010] row 1 is the notice, then the time, the headings, the rows and t
   const { file } = await build();
   const lines = file.text.trim().split('\r\n');
   expect(lines[0]).toBe(COPY.notice);
-  expect(lines[1]).toMatch(/^Generated 2027-04-01 /);
-  expect(lines[2]).toBe(
-    'Name,Course,Title,Date,Scheduled start,Scheduled end,Checked in at,Method,Confirmed by,Status,Minutes,Can still change,Updated',
-  );
+  expect(lines[1]).toBe('Not final. Ready on 2027-04-06.');
+  expect(lines[2]).toMatch(/^Generated 2027-04-01 /);
   expect(lines[3]).toBe(
-    'Avery Quinn,CS 160,Midterm 2,2027-04-01,10:00,11:50,2027-04-01 09:50,code,,Checked in,150,,',
+    'Name,Course,Title,Date,Scheduled start,Scheduled end,Checked in at,How checked in,Confirmed by,Status,Minutes,Can still change,Updated',
   );
-  expect(lines.slice(4).map((l) => l.split(',')[2])).toEqual([
-    'Scheduled minutes this part in Computer Science only',
-    'Checked-in minutes this part in Computer Science only',
-    'Scheduled minutes this month so far in Computer Science only',
-    'Checked-in minutes this month so far in Computer Science only',
+  expect(lines[4]).toBe(
+    'Avery Quinn,CS 160,Midterm 2,2027-04-01,10:00,11:50,2027-04-01 09:50,By code,,Checked in,150,,',
+  );
+  expect(lines).toHaveLength(9);
+});
+
+it('[R-RPT-010] the totals say scheduled minutes, in this unit only, and "so far" until the month is closed (L13-5)', async () => {
+  const { file } = await build();
+  const heads = file.text
+    .trim()
+    .split('\r\n')
+    .slice(5)
+    .map((l) => l.replace(/,+\d+,*$/, '').replace(/^Avery Quinn,,/, ''));
+  expect(heads).toEqual([
+    '"Scheduled minutes, this part in Computer Science only"',
+    '"Scheduled minutes of shifts with a check-in, this part in Computer Science only"',
+    '"Scheduled minutes, April 2027 so far in Computer Science only"',
+    '"Scheduled minutes of shifts with a check-in, April 2027 so far in Computer Science only"',
   ]);
+});
+
+it('[R-RPT-010] after the summary is ready the file has no Not final row', async () => {
+  const w = makeWorld();
+  w.clock = Date.UTC(2027, 3, 7, 12, 0);
+  const source = fakeSource({ [UNIT_PATH]: [fact({ startsAt: at(1) })] });
+  const file = unwrapRead(
+    await w.run((s) => weeklySummaryCsv(admin(), IN, s, { source, copy: COPY, fileId: 'f1' })),
+  );
+  expect(file.text).not.toMatch(/Not final/);
+  expect(file.text.split('\r\n')[1]).toMatch(/^Generated 2027-04-07 /);
 });
 
 it('[R-RPT-007] neutralises a name that starts with a formula character, and uses the screen\u2019s labels', async () => {
@@ -155,42 +147,13 @@ it('[R-RPT-007] the signed link lasts 15 minutes at most and carries the file na
   expect(bucket.objects.get(file.objectName)?.text).toBe(file.text);
 });
 
-it('[R-RPT-007] deletes exports after 24 hours, writes a destruction record, and retries a failure', async () => {
-  const w = makeWorld();
-  const bucket = new FakeBucket();
-  const runtime = {
-    transact: <T>(
-      fn: Parameters<typeof w.run>[0] extends never ? never : (s: never) => Promise<T>,
-    ) => w.run(fn as never) as Promise<T>,
-  };
-  const files = [
-    ['exports/o1/u1/old1.csv', NOW - 25 * 3_600_000],
-    ['exports/o1/u1/old2.csv', NOW - 30 * 3_600_000],
-    ['exports/o1/u1/new.csv', NOW - 23 * 3_600_000],
-    ['elsewhere/x.csv', NOW - 99 * 3_600_000],
-  ] as const;
-  for (const [n, t] of files) bucket.objects.set(n, { text: 'x', createdAt: t });
-  bucket.failRemove.add('exports/o1/u1/old1.csv');
-  const now = () => new Date(NOW);
-  expect(await deleteExpiredExports(bucket, runtime, now)).toEqual({ deleted: 1, failed: 1 });
-  expect([...bucket.objects.keys()].sort()).toEqual([
-    'elsewhere/x.csv',
-    'exports/o1/u1/new.csv',
-    'exports/o1/u1/old1.csv',
-  ]);
-  bucket.failRemove.clear();
-  expect(await deleteExpiredExports(bucket, runtime, now)).toEqual({ deleted: 1, failed: 0 });
-  expect([...bucket.objects.keys()].sort()).toEqual(['elsewhere/x.csv', 'exports/o1/u1/new.csv']);
-  const records = w.audit().filter((e) => e['action'] === 'report.exportDeleted');
-  expect(records.map((e) => e['target'])).toEqual(['orgs/o1/units/u1', 'orgs/o1/units/u1']);
-  expect(w.store.paths('orgs/o1/audit/').filter((p) => p.endsWith('csvdel_old1'))).toHaveLength(1);
-  expect(await codeOf(deleteExpiredExports({} as ExportStore, runtime, now))).toBe('INVALID_INPUT');
-});
-
 it('summaryToCsv of an empty summary is the notice, the time and the headings', async () => {
   const { file } = await build([]);
-  expect(file.text.trim().split('\r\n')).toHaveLength(3);
-  expect(summaryToCsv({ notice: 'n', generatedLabel: 'g', people: [] } as never)).toContain(
-    'n\r\ng\r\nName,',
-  );
+  expect(file.text.trim().split('\r\n')).toHaveLength(4);
+  expect(
+    summaryToCsv({ notice: 'n', generatedLabel: 'g', banner: null, people: [] } as never),
+  ).toContain('n\r\ng\r\nName,');
+  expect(
+    summaryToCsv({ notice: 'n', generatedLabel: 'g', banner: 'b', people: [] } as never),
+  ).toContain('n\r\nb\r\ng\r\nName,');
 });

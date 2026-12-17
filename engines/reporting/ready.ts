@@ -68,7 +68,7 @@ export const readyEventId = (unitId: string, p: Pick<PeriodPart, 'weekKey' | 'mo
 export function duePartsAt(env: ReportingEnv, now: number): PeriodPart[] {
   const parts = summaryPeriods(env, { fromMs: now - READY_LOOKBACK_MS - 8 * MS_DAY, toMs: now });
   return parts.filter((p) => {
-    const at = partReadyAt(p, { ...env, ...env.reporting });
+    const at = partReadyAt(p);
     return at <= now && at > now - READY_LOOKBACK_MS;
   });
 }
@@ -124,8 +124,7 @@ export async function monthEndReminder(
 
 /**
  * The scheduled job: for each active organization and unit, emits `report.weeklySummaryReady`
- * once per unit and part when the part is ready (its close plus 24 hours, never later than the
- * deadline day for a month-end part). Only IDs travel: no hours, names or counts (R-RPT-006). A
+ * once per unit and part when the part is ready (its close plus 24 hours, T-60). Only IDs travel: no hours, names or counts (R-RPT-006). A
  * failure on one organization, unit or part is counted and never stops the rest.
  */
 // @rule R-RPT-006

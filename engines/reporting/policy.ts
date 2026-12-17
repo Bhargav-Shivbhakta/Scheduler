@@ -8,6 +8,7 @@ import { asRecord, requireInt } from './validate';
 export const DEFAULT_REPORTING_POLICY: ReportingPolicy = {
   payPeriod: 'calendar_month',
   timesheetDeadlineDay: 1,
+  approverDeadlineDay: 5,
   monthEndReminder: false,
 };
 const KEYS = Object.keys(DEFAULT_REPORTING_POLICY);
@@ -34,7 +35,19 @@ export function validateReportingPolicy(input: unknown): ReportingPolicy {
     1,
     28,
   );
-  return { payPeriod, timesheetDeadlineDay: day, monthEndReminder: reminder };
+  const approver = requireInt(
+    p['approverDeadlineDay'] ?? d.approverDeadlineDay,
+    'approver deadline day',
+    2,
+    28,
+  );
+  if (approver < day) throw invalidInput('The approver deadline cannot be before the deadline.');
+  return {
+    payPeriod,
+    timesheetDeadlineDay: day,
+    approverDeadlineDay: approver,
+    monthEndReminder: reminder,
+  };
 }
 
 export function updateReportingPolicy(current: ReportingPolicy, patch: unknown): ReportingPolicy {

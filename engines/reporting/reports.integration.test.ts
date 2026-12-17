@@ -3,7 +3,7 @@ import { offeringsWithoutEvents, coverage, forecast, unwrapRead } from './index'
 import { COPY, UNIT_PATH, admin, codeOf } from './testing.fakes';
 import { RANGE, WEEK, setup } from './testing.reports.seed';
 
-it('[R-EXM-023] coverage lists each live event with its required, filled and open slots', async () => {
+it('[R-RPT-018] coverage lists each live event with its required, filled and open slots', async () => {
   const { w, deps } = setup();
   const page = unwrapRead(
     await w.run((s) => coverage(admin(), { unitPath: UNIT_PATH, ...RANGE }, s, deps)),

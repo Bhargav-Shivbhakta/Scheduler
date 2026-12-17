@@ -4,8 +4,8 @@ import { checkCtx, parseUnitPath, roleError } from './guard';
 import type { EventLister, ReportScope } from './ports';
 import { logRead, refuse } from './trail';
 import type { ReadResult } from './trail';
-import { REPORT_CATEGORIES, REPORT_PAGE_DEFAULT, REPORT_PAGE_MAX } from './types';
-import { asRecord, instantOf, isId, requireInt } from './validate';
+import { MAX_RANGE_MS, REPORT_CATEGORIES, REPORT_PAGE_DEFAULT, REPORT_PAGE_MAX } from './types';
+import { asRecord, instantOf, isId, requireInt, requireWeekKey } from './validate';
 
 export interface ReportPage<T> {
   readonly notice: string;
@@ -47,6 +47,9 @@ export function checkReportInput(raw: unknown): ReportInput {
     (from === undefined || to === undefined || to <= from)
   )
     throw invalidInput('The range is not valid.');
+  if (from !== undefined && to !== undefined && to - from > MAX_RANGE_MS)
+    throw invalidInput('The range is longer than six months.');
+  if (r['weekKey'] !== undefined) requireWeekKey(r['weekKey']);
   for (const k of ['termId', 'afterId'])
     if (r[k] !== undefined && !isId(r[k])) throw invalidInput(`The ${k} is not valid.`);
   return {

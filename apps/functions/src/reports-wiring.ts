@@ -123,12 +123,18 @@ export function bucketStore(bucketName: string): ExportStore {
         });
       return url;
     },
-    async list(prefix, limit) {
-      const [files] = await bucket().getFiles({ prefix, maxResults: limit });
-      return files
+    async list(prefix, limit, after) {
+      const [files, next] = await bucket().getFiles({
+        prefix,
+        maxResults: limit,
+        autoPaginate: false,
+        ...(after === undefined ? {} : { pageToken: after }),
+      });
+      const objects = files
         .map((f) => ({ name: f.name, createdAt: Date.parse(String(f.metadata.timeCreated)) }))
-        .filter((o) => !Number.isNaN(o.createdAt))
-        .sort((a, b) => a.createdAt - b.createdAt);
+        .filter((o) => !Number.isNaN(o.createdAt));
+      const token = (next as { pageToken?: string } | null | undefined)?.pageToken;
+      return { objects, next: token };
     },
     async remove(name) {
       await bucket().file(name).delete({ ignoreNotFound: true });

@@ -20,6 +20,8 @@ export type {
   DueWorker,
 } from './close-out';
 export { readEventCheckins, unwrapRead } from './admin-reads';
+export { readOwnCheckin } from './own-reads';
+export type { OwnCheckin } from './own-reads';
 export type { CheckinRow, ReadResult } from './admin-reads';
 export { allowAttendanceField } from './trail';
 export { parseQrPayload } from './code';

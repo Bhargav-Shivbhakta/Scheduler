@@ -19,9 +19,17 @@ export interface ExportStore {
   put(name: string, text: string, meta: { fileName: string }): Promise<void>;
   /** A link that lets one download as an attachment named `fileName` until `expiresAtMs`. */
   signedUrl(name: string, fileName: string, expiresAtMs: number): Promise<string>;
-  /** Objects under a prefix, oldest first, at most `limit`. */
-  list(prefix: string, limit: number): Promise<readonly StoredObject[]>;
+  /**
+   * One page of the objects under a prefix, at most `limit`, in any order. `next` is the token for
+   * the following page and is undefined on the last one.
+   */
+  list(prefix: string, limit: number, after?: string): Promise<StoredPage>;
   remove(name: string): Promise<void>;
+}
+
+export interface StoredPage {
+  readonly objects: readonly StoredObject[];
+  readonly next: string | undefined;
 }
 
 export interface Published {
@@ -51,6 +59,8 @@ const OBJECT =
   /^exports\/([A-Za-z0-9_-]{1,64})\/([A-Za-z0-9_-]{1,64})\/([A-Za-z0-9_-]{1,64})\.csv$/;
 export const EXPORT_PREFIX = 'exports/';
 export const DELETE_PAGE = 100;
+/** A run reads at most this many pages (a ceiling against a store that never ends). */
+export const DELETE_MAX_PAGES = 1000;
 
 export interface DeleteRuntime {
   transact<T>(
@@ -94,8 +104,24 @@ async function destroy(o: StoredObject, runtime: DeleteRuntime): Promise<boolean
   return true;
 }
 
+async function removeOne(
+  o: StoredObject,
+  store: ExportStore,
+  runtime: DeleteRuntime,
+  out: { deleted: number; failed: number },
+): Promise<void> {
+  try {
+    if (!(await destroy(o, runtime))) return;
+    await store.remove(o.name);
+    out.deleted += 1;
+  } catch {
+    out.failed += 1;
+  }
+}
+
 /**
- * Deletes every export older than 24 hours (R13-5 a). For each one it writes a destruction record
+ * Deletes every export older than 24 hours (R13-5 a), paging through the whole prefix (T-60), not
+ * just the first page. For each one it writes a destruction record
  * (create-only, a fixed ID, so a retry writes none twice) and then removes the object; a failure
  * is counted and retried by the next run. Objects that do not look like ours are left alone.
  */
@@ -107,17 +133,14 @@ export async function deleteExpiredExports(
 ): Promise<DeleteResult> {
   const cutoff = nowMs(now) - EXPORT_KEEP_MS;
   if (typeof store?.list !== 'function') throw invalidInput('A store is required.');
-  let deleted = 0;
-  let failed = 0;
-  for (const o of await store.list(EXPORT_PREFIX, DELETE_PAGE)) {
-    if (o.createdAt > cutoff) continue;
-    try {
-      if (!(await destroy(o, runtime))) continue;
-      await store.remove(o.name);
-      deleted += 1;
-    } catch {
-      failed += 1;
-    }
+  const out = { deleted: 0, failed: 0 };
+  let after: string | undefined;
+  for (let i = 0; i < DELETE_MAX_PAGES; i += 1) {
+    const page = await store.list(EXPORT_PREFIX, DELETE_PAGE, after);
+    for (const o of page.objects)
+      if (o.createdAt <= cutoff) await removeOne(o, store, runtime, out);
+    if (page.next === undefined) break;
+    after = page.next;
   }
-  return { deleted, failed };
+  return out;
 }

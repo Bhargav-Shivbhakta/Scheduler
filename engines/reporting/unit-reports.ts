@@ -53,7 +53,7 @@ async function loadEvent(scope: ReportScope, unitPath: string, id: string) {
  * Per event in a range: the slots it needs, how many are taken and how many are open. No person
  * is read, so the audit entry has no subject. A unit admin of the unit only (R-RPT-014).
  */
-// @rule R-EXM-023
+// @rule R-RPT-018
 export function coverage(
   rawCtx: unknown,
   rawInput: unknown,

@@ -1,8 +1,11 @@
 import { shiftNote } from '@scheduler/engine-reporting';
 import type { ReportCopy, ShiftNoteInput } from '@scheduler/engine-reporting';
 
-/** The product's name in the notices. A placeholder until the CEO names the product. */
-export const PRODUCT_NAME = 'Scheduler';
+/**
+ * How the notices name the product (Legal L13-4): a description, used only mid-sentence, until the
+ * CEO names the product and a trademark search clears the name.
+ */
+export const PRODUCT_NAME = 'the proctoring scheduling app';
 
 /**
  * Legal R13-2 (b), word for word: on the summary screen, in row 1 of the CSV and in every report
@@ -11,7 +14,7 @@ export const PRODUCT_NAME = 'Scheduler';
 export const notice = (product: string): string =>
   `Scheduled proctoring credit and check-in records from ${product}. This is not a timesheet and not the official record of hours worked; the HR timesheet is. Times can differ for valid reasons (early arrival, an exam that ran over, a late host confirmation). Records may still change while a check-in can be confirmed or contested. Talk to the ISA before acting on any difference.`;
 
-/** Legal R13-7: no-show is never shown. `pending` has no Legal wording yet (flagged in T-59). */
+/** Legal R13-7 and L13-3: no-show is never shown; a row not yet closed out says it is not final. */
 export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
   return {
     notice: notice(product),
@@ -19,7 +22,7 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
     statusLabels: {
       present: 'Checked in',
       missing: 'No check-in recorded',
-      pending: 'Not recorded yet',
+      pending: 'No check-in recorded yet (not final)',
       contested: 'Under review (ISA asked for a correction)',
       corrected: 'Corrected by {role}',
     },
@@ -27,6 +30,24 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
     updated: 'Updated {date}',
     inUnitOnly: 'in {unit} only',
     generated: 'Generated {date}',
+    // Legal L13-9
+    methodLabels: {
+      code: 'Check-in code',
+      host: 'Confirmed by professor',
+      admin_correction: 'Corrected by department admin',
+    },
+    roleLabels: { host: 'Professor', admin: 'Department admin' },
+    // Legal L13-5: scheduled credit, never "worked"; "all of" once the part ends the month
+    totalLabels: {
+      part: 'Scheduled minutes, this part',
+      partCheckedIn: 'Scheduled minutes of shifts with a check-in, this part',
+      monthSoFar: 'Scheduled minutes, {month} so far',
+      monthSoFarCheckedIn: 'Scheduled minutes of shifts with a check-in, {month} so far',
+      monthAll: 'Scheduled minutes, all of {month}',
+      monthAllCheckedIn: 'Scheduled minutes of shifts with a check-in, all of {month}',
+    },
+    // Legal L13-6
+    notFinal: 'Not final. This summary is ready on {date}.',
   };
 }
 
@@ -87,9 +108,41 @@ export function readyEmail(i: ReadyEmailInput): { subject: string; body: string 
 /** Legal R13-6 (c): the one content-free notice when a closed part changes. */
 export const UPDATED_NOTICE = 'A proctoring summary you viewed has been updated.';
 
+/** `2026-12` as `December 2026`, for the reminder. */
+export function reminderMonth(monthKey: string): string {
+  const [y, m] = monthKey.split('-');
+  const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August'];
+  const rest = ['September', 'October', 'November', 'December'];
+  return `${[...names, ...rest][Number(m) - 1]} ${y}`;
+}
+
+/** `2027-01-01` (a local date in the organization's zone) as `Friday, January 1, 2027`. */
+export function reminderDeadline(localDate: string): string {
+  const d = new Date(`${localDate}T12:00:00Z`);
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(d);
+}
+
 /**
- * P-51 reminder to ISAs two days before month end. No hours. PENDING LEGAL WORDING (the
- * organization turns it on; nothing sends it until Legal approves this text).
+ * Legal L13-2, word for word: the optional P-51 reminder (off unless the organization turns it
+ * on). It holds no hours, names or counts, and goes only to people with an active worker
+ * membership at send time (Notifications, T2-010).
  */
-export const monthEndReminderText = (month: string, deadline: string): string =>
-  `Report your ${month} hours in your HR timesheet by ${deadline}.`;
+export function monthEndReminder(i: { month: string; deadline: string; product: string }): {
+  push: { title: string; body: string };
+  email: { subject: string; body: string };
+} {
+  const body = `Enter the hours you actually worked in ${i.month} in your HR timesheet by ${i.deadline}. Your HR timesheet is the official record.`;
+  return {
+    push: { title: 'Timesheet reminder', body },
+    email: {
+      subject: `Timesheet reminder: ${i.month} hours due by ${i.deadline}`,
+      body: `${body} ${i.product.charAt(0).toUpperCase()}${i.product.slice(1)} does not send hours to HR. Questions about your hours or the deadline go to your department or HR. This email contains no records.`,
+    },
+  };
+}
