@@ -6,13 +6,16 @@ import {
   validateUnitPolicy,
   weekKeyFor,
 } from '../rules';
-import type { EventStatus, OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
+import type { OrgPolicy, UnitPolicy, WeekLedger } from '../rules';
 import { ledgerView } from '../hours';
-import { parseAssignment, parseBooking, parseSlot } from './docs';
+import { parseAssignment, parseBooking, parseRequestHold, parseSlot } from './docs';
+import type { RequestHoldDoc } from './docs';
+import { withoutStale } from './overcap/booking-doc';
 import { loadFlags } from './flags';
 import { invalidInput, recordInvalid, viaRules, BookingError } from './errors';
 import {
   assignmentPathOf,
+  requestHoldPathOf,
   bookingPathOf,
   eventPathOf,
   membershipPathOf,
@@ -23,21 +26,13 @@ import {
 import type { SlotRef } from './paths';
 import type { BookingTx } from './ports';
 import type { AssignmentDoc, BookingDoc, SlotDoc } from './types';
+import { parseEvent } from './event-doc';
+import type { EventState } from './event-doc';
 import { asRecord, isId, requireInstant } from './validate';
+export type { EventState };
 
-const STATUSES: readonly string[] = ['scheduled', 'locked', 'changing', 'cancelled', 'completed'];
 const UNIT_KEYS = Object.keys(DEFAULT_UNIT_POLICY);
 const ORG_KEYS = Object.keys(DEFAULT_ORG_POLICY);
-
-/** The event fields Booking reads (the stored event has more). Times are epoch ms. */
-export interface EventState {
-  readonly status: EventStatus;
-  readonly startsAt: number;
-  readonly endsAt: number;
-  readonly hostIds: readonly string[];
-  readonly version: number;
-  readonly cancelling: boolean;
-}
 
 export interface Env {
   readonly ref: SlotRef;
@@ -46,6 +41,8 @@ export interface Env {
   readonly unitPath: string;
   readonly slot: SlotDoc;
   readonly assignment: AssignmentDoc;
+  /** Set while an over-limit request holds the slot (server-only record, never public). */
+  readonly requestHold: RequestHoldDoc | undefined;
   readonly event: EventState;
   readonly unitPolicy: UnitPolicy;
   readonly orgPolicy: OrgPolicy;
@@ -56,25 +53,6 @@ export interface Env {
   readonly overCapEnabled: boolean;
   /** The slot's offering as it is now: its term and its current hosts (R-STF-007). */
   readonly offering: { readonly termId: string; readonly hostIds: readonly string[] };
-}
-
-function parseEvent(raw: unknown): EventState {
-  const e = asRecord(raw);
-  const ok =
-    e !== undefined &&
-    STATUSES.includes(e['status'] as string) &&
-    Array.isArray(e['hostIds']) &&
-    e['hostIds'].every((h) => isId(h)) &&
-    Number.isSafeInteger(e['version']);
-  if (!ok) throw recordInvalid('event');
-  return {
-    status: e['status'] as EventStatus,
-    startsAt: requireInstant(e['startsAt'], 'event start'),
-    endsAt: requireInstant(e['endsAt'], 'event end'),
-    hostIds: e['hostIds'] as string[],
-    version: e['version'] as number,
-    cancelling: e['cancelling'] === true,
-  };
 }
 
 const pick = (doc: Record<string, unknown>, keys: string[]) =>
@@ -132,6 +110,7 @@ export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
   const slot = parseSlot(await tx.get<unknown>(slotPath));
   if (slot.unitId !== ref.unitId || slot.eventId !== ref.eventId) throw recordInvalid('slot');
   const assignment = parseAssignment(await tx.get<unknown>(assignmentPathOf(slotPath)));
+  const requestHold = parseRequestHold(await tx.get<unknown>(requestHoldPathOf(slotPath)));
   const eventRaw = await tx.get<unknown>(eventPath);
   if (eventRaw === undefined) throw invalidInput('This event does not exist.');
   const org = await loadOrg(tx, ref.orgId, ref.unitId);
@@ -147,6 +126,7 @@ export async function loadEnv(tx: BookingTx, slotPath: string): Promise<Env> {
     unitPath: unitPathOf(ref.orgId, ref.unitId),
     slot,
     assignment,
+    requestHold,
     event: parseEvent(eventRaw),
     ...org,
   };
@@ -173,7 +153,12 @@ export function bookingPathFor(env: Env, pid: string): string {
 
 /** Membership and booking record. A missing record is refused: Import creates it. */
 // @rule R-CLM-032
-export async function loadBooking(tx: BookingTx, env: Env, pid: string): Promise<BookingState> {
+export async function loadBooking(
+  tx: BookingTx,
+  env: Env,
+  pid: string,
+  now: number,
+): Promise<BookingState> {
   const m = asRecord(await tx.get<unknown>(membershipPathOf(env.ref.orgId, env.ref.unitId, pid)));
   const roles = m?.['roles'];
   const isMember = m?.['active'] === true && Array.isArray(roles) && roles.includes('worker');
@@ -182,12 +167,17 @@ export async function loadBooking(tx: BookingTx, env: Env, pid: string): Promise
   if (raw === undefined)
     throw new BookingError('BOOKING_RECORD_MISSING', 'This worker has no booking record yet.');
   const personPath = personPathOf(env.ref.orgId, pid);
-  return { pid, personPath, isMember, bookingPath, booking: parseBooking(raw) };
+  return { pid, personPath, isMember, bookingPath, booking: withoutStale(parseBooking(raw), now) };
 }
 
 /** `loadBooking` plus the ledger view of the week the slot starts in (all units, T-30). */
-export async function loadPerson(tx: BookingTx, env: Env, pid: string): Promise<PersonState> {
-  const base = await loadBooking(tx, env, pid);
+export async function loadPerson(
+  tx: BookingTx,
+  env: Env,
+  pid: string,
+  now: number,
+): Promise<PersonState> {
+  const base = await loadBooking(tx, env, pid, now);
   const startsAt = requireInstant(env.slot.startsAt, 'slot start');
   const weekKey = viaRules(() =>
     weekKeyFor(startsAt, env.timeZone, env.orgPolicy.workweekStartDay),

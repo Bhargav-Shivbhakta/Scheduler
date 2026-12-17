@@ -33,6 +33,7 @@ const CODES = {
   OVER_CAP_NOT_APPROVABLE: 'failed-precondition',
   ALLOCATION_TOO_LOW: 'failed-precondition',
   REQUEST_ALREADY_PENDING: 'already-exists',
+  REQUEST_ALREADY_MADE: 'already-exists',
   REQUEST_EXPIRED: 'failed-precondition',
   REQUEST_NOT_PENDING: 'failed-precondition',
   REQUEST_NOT_FOUND: 'not-found',

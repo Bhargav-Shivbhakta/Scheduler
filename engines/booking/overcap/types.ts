@@ -30,7 +30,12 @@ export const DECLINE_REASONS = ['hours_not_reducible', 'staffing', 'other'] as c
 export type DeclineReason = (typeof DECLINE_REASONS)[number];
 
 /** Why a request was voided (R-HRS-058). */
-export const VOID_REASONS = ['event_moved', 'event_cancelled', 'roster_removed'] as const;
+export const VOID_REASONS = [
+  'event_moved',
+  'event_cancelled',
+  'roster_removed',
+  'switch_off',
+] as const;
 export type VoidReason = (typeof VOID_REASONS)[number];
 
 export type RequestOrigin = 'claim' | 'event_moved';
@@ -82,3 +87,6 @@ export interface PendingRef extends BookedSlot {
   readonly expiresAt: number;
   readonly origin: RequestOrigin;
 }
+
+/** The public slot of a request hold ends like an ordinary hold does (2 minutes), so it looks like one. */
+export const PUBLIC_HOLD_MS = 120_000;

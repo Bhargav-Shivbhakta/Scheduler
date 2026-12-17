@@ -44,6 +44,8 @@ describe('stored document parsers fail closed (1/3)', () => {
       { ...slotDoc(), creditMinutes: Number.NaN },
       { ...slotDoc(), version: -1 },
       { ...slotDoc(), offeringId: undefined },
+      { ...slotDoc(), closeOutBlocked: undefined },
+      { ...slotDoc(), closeOutBlocked: 'no' },
     ])
       expect(() => parseSlot(bad)).toThrowError(
         expect.objectContaining({ code: 'RECORD_INVALID' }),

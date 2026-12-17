@@ -7,6 +7,7 @@ import {
   overCapGet,
   overCapList,
   overCapRequest,
+  overCapSwitch,
   overCapWithdraw,
 } from './overcap-handlers';
 
@@ -17,6 +18,9 @@ export function overcapCallables(
   runtimes: () => BookingRuntimes,
 ) {
   return {
+    switch: onCall(options, (req) =>
+      booking(() => overCapSwitch(req.auth?.rawToken, req.data, runtimes())),
+    ),
     request: onCall(options, (req) =>
       booking(() => overCapRequest(req.auth?.rawToken, req.data, runtimes())),
     ),

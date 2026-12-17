@@ -9,6 +9,7 @@ import {
   overCapGet,
   overCapList,
   overCapRequest,
+  overCapSwitch,
   overCapWithdraw,
   sweepOverCap,
 } from './overcap-handlers';
@@ -110,20 +111,59 @@ it('carry the engine’s details to the app, so the screen shows the worker’s 
   });
 });
 
-it('sweeps each unit with an open request, and adds nothing when there are none', async () => {
-  const { rt } = probe();
-  await expect(
-    sweepOverCap({ unitsWithOpenRequests: () => Promise.resolve([]) }, rt.booking),
-  ).resolves.toEqual({ expired: 0, reminded: 0 });
-  const calls: string[] = [];
-  const runtime = {
-    ...rt.booking,
-    transact: (fn: unknown) => {
-      calls.push('transact');
-      return (rt.booking.transact as (f: unknown) => Promise<unknown>)(fn).catch(() => []);
-    },
+async function* units(...paths: string[]) {
+  for (const p of paths) yield p;
+}
+
+/** A runtime whose unit listing answers with one open request and whose reads then fail. */
+function failing(listFails: boolean) {
+  return {
+    transact: (fn: (d: unknown) => Promise<unknown>) =>
+      fn({
+        tx: {
+          get: () => Promise.reject(Object.assign(new Error('x'), { code: 'RECORD_INVALID' })),
+          listPage: (_p: string, o: { where: { equals: string } }) =>
+            listFails
+              ? Promise.reject(new Error('stop'))
+              : Promise.resolve(o.where.equals === 'pending' ? [{ id: 'r1', data: {} }] : []),
+        },
+        auditTx: undefined,
+        now: () => new Date(0),
+        newId: () => 'x',
+      }),
+    isContention: () => false,
   } as unknown as BookingRuntime;
-  const out = await sweepOverCap({ unitsWithOpenRequests: () => Promise.resolve([UNIT]) }, runtime);
-  expect(out).toEqual({ expired: 0, reminded: 0 });
-  expect(calls.length).toBeGreaterThan(0);
+}
+
+it('[R-HRS-060] sweeps nothing when no unit has an open request', async () => {
+  const { rt } = probe();
+  const out = await sweepOverCap({ unitsWithOpenRequests: () => units() }, rt.booking);
+  expect(out).toEqual({ expired: 0, reminded: 0, failedRequests: 0, failedUnits: 0 });
+});
+
+it('[R-HRS-060] a request that fails is logged and skipped, and the next unit is still swept', async () => {
+  const logged: string[] = [];
+  const source = { unitsWithOpenRequests: () => units(UNIT, 'orgs/o1/units/u2') };
+  const out = await sweepOverCap(source, failing(false), (m, d) =>
+    logged.push(`${m} ${d['path']}`),
+  );
+  expect(out).toMatchObject({ failedRequests: 2, failedUnits: 0 });
+  expect(logged).toHaveLength(2);
+  expect(logged[1]).toContain('u2');
+});
+
+it('[R-HRS-060] a unit that fails is logged and skipped, and the next unit is still swept', async () => {
+  const logged: string[] = [];
+  const source = { unitsWithOpenRequests: () => units(UNIT, 'orgs/o1/units/u2') };
+  const out = await sweepOverCap(source, failing(true), (m) => logged.push(m));
+  expect(out).toMatchObject({ failedUnits: 2, failedRequests: 0 });
+  expect(logged).toEqual(['over-20 sweep: unit failed', 'over-20 sweep: unit failed']);
+});
+
+it('refuses a switch request without its organization before touching anything', async () => {
+  const { rt, calls } = probe();
+  await expect(overCapSwitch('t', { enabled: true }, rt)).rejects.toThrow(
+    'The request is not valid.',
+  );
+  expect(calls).toEqual([]);
 });

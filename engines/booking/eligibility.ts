@@ -21,6 +21,15 @@ export interface EligibilityOptions {
 /** Stands in for the holder of a slot that an over-limit request holds: never a real person. */
 export const REQUEST_HOLDER = '#request';
 
+/** When the slot's hold ends: an over-limit request's own window, else the public hold end. */
+function holdEnd(env: Env): number | null {
+  const shown =
+    env.requestHold === undefined
+      ? env.slot.holdUntil
+      : new Date(env.requestHold.until).toISOString();
+  return shown === null ? null : requireInstant(shown, 'hold end');
+}
+
 /** Builds the one input object `checkEligibility` takes from what the transaction read. */
 export function eligibilityInput(
   env: Env,
@@ -28,7 +37,7 @@ export function eligibilityInput(
   o: EligibilityOptions,
 ): EligibilityInput {
   const { slot, assignment, event } = env;
-  const holdUntil = slot.holdUntil === null ? null : requireInstant(slot.holdUntil, 'hold end');
+  const holdUntil = holdEnd(env);
   return {
     workerId: p.pid,
     isActiveMember: p.isMember,
@@ -49,7 +58,7 @@ export function eligibilityInput(
       startsAt: requireInstant(slot.startsAt, 'slot start'),
       endsAt: requireInstant(slot.endsAt, 'slot end'),
       creditMinutes: slot.creditMinutes,
-      holdBy: slot.heldRequestId === undefined ? assignment.holdBy : REQUEST_HOLDER,
+      holdBy: env.requestHold === undefined ? assignment.holdBy : REQUEST_HOLDER,
       holdUntil,
     },
     event: { startsAt: event.startsAt, endsAt: event.endsAt, status: event.status },

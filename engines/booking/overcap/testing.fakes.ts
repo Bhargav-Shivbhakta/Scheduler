@@ -58,19 +58,24 @@ export function overWorld(o: Options = {}): World {
 }
 
 /** The numbers the worker is shown by the first call (nothing is held by it). */
-export async function numbersOf(w: World, pid = 'w1') {
-  const e = (await errorOf(claimAny(ctxOf(pid), EVENT_PATH, w.runtime))) as BookingError;
+export async function numbersOf(w: World, pid = 'w1', eventPath = EVENT_PATH) {
+  const e = (await errorOf(claimAny(ctxOf(pid), eventPath, w.runtime))) as BookingError;
   return { code: e.code, details: e.details ?? {} };
 }
 
 /** Both steps: the first call's numbers, then the confirmation with exactly those. */
-export async function ask(w: World, pid = 'w1', over: Record<string, unknown> = {}) {
-  const { details } = await numbersOf(w, pid);
+export async function ask(
+  w: World,
+  pid = 'w1',
+  over: Record<string, unknown> = {},
+  eventPath = EVENT_PATH,
+) {
+  const { details } = await numbersOf(w, pid, eventPath);
   const confirm = {
     textVersion: details['textVersion'],
     maxGradingMinutes: details['maxGradingMinutes'],
   };
-  return requestOverCap(ctxOf(pid), EVENT_PATH, { ...reasonInput, ...confirm, ...over }, w.runtime);
+  return requestOverCap(ctxOf(pid), eventPath, { ...reasonInput, ...confirm, ...over }, w.runtime);
 }
 
 export const doc = (w: World, path: string) => w.store.at<Record<string, unknown>>(path);

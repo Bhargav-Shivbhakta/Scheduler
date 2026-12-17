@@ -143,6 +143,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Which over-20 request holds a slot lives here and nowhere public, so an over-20 hold looks
+    // like any other hold to hosts and workers (R-PRV-031, T-49 (4)). Nobody reads or writes it
+    // from a browser, hosts and the held worker included.
+    // @rule R-PRV-031
+    match /orgs/{o}/units/{u}/events/{e}/slots/{s}/private/requestHold {
+      allow read, write: if false;
+    }
+
+    // Who has already made an over-20 request for an event: server-only (R-HRS-063).
+    match /orgs/{o}/units/{u}/events/{e}/requesters/{p} {
+      allow read, write: if false;
+    }
+
     // Drop history: the person it is about only; unit admins read it through the audited
     // `readUnitDrops` function (R-SEC-053).
     match /orgs/{o}/units/{u}/drops/{id} {

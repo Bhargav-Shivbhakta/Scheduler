@@ -1,3 +1,4 @@
+import { keptWaiting } from './overcap/booking-doc';
 import { checkDrop } from '../rules';
 import type { Ctx } from '../identity';
 import { BookingError, viaRules } from './errors';
@@ -39,8 +40,8 @@ async function dropOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Slo
     if (reason === 'NOT_ASSIGNEE') return current(slotPath, env);
     throw new BookingError(reason, 'This slot cannot be dropped now.');
   }
-  const person = await loadBooking(scope.tx, env, ctx.pid);
-  const waiting = person.booking.pending.find((r) => r.slotPath === slotPath);
+  const person = await loadBooking(scope.tx, env, ctx.pid, now);
+  const waiting = keptWaiting(person.booking, slotPath);
   if (waiting !== undefined) return releaseKept(scope, ctx, waiting.requestPath, env);
   return releaseAssignment(scope, {
     env,

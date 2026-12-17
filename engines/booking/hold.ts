@@ -25,7 +25,7 @@ async function holdOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Hol
   requireUnitRole(ctx, unitPathOf(ref.orgId, ref.unitId), 'worker');
   const env = await loadEnv(scope.tx, slotPath);
   requireNotHost(env, ctx.pid);
-  const person = await loadPerson(scope.tx, env, ctx.pid);
+  const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const now = nowMs(scope.now);
   // The survey gate is ignored for a hold (T-19); everything else must pass.
   const eligibility = viaRules(() =>

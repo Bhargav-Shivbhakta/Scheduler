@@ -1,3 +1,4 @@
+import { keptWaiting } from './overcap/booking-doc';
 import { checkEligibility, weekKeyFor } from '../rules';
 import type { Eligibility } from '../rules';
 import { eligibilityInput } from './eligibility';
@@ -70,8 +71,8 @@ function recheck(env: Env, p: PersonState, booked: BookedSlot, now: number): Eli
 // @rule R-EXM-018
 export async function recheckSlot(scope: TxScope, env: Env, version: number): Promise<SlotOutcome> {
   if (!isTaken(env)) return 'skipped';
-  const p = await loadPerson(scope.tx, env, assigneeOf(env));
-  const waiting = p.booking.pending.find((r) => r.slotPath === env.slotPath);
+  const p = await loadPerson(scope.tx, env, assigneeOf(env), nowMs(scope.now));
+  const waiting = keptWaiting(p.booking, env.slotPath);
   if (waiting !== undefined) return changedWhileWaiting(scope, waiting, version);
   const booked = bookedOf(p, env.slotPath);
   if (booked.eventVersion >= version) return 'skipped';
@@ -109,7 +110,7 @@ export async function recheckSlot(scope: TxScope, env: Env, version: number): Pr
 /** A slot held for an open request: the event changed, so the request ends as voided (R-HRS-058). */
 async function voidHeld(scope: TxScope, env: Env): Promise<SlotOutcome> {
   const cause = env.event.cancelling ? 'event_cancelled' : 'event_moved';
-  const path = requestPathOf(env.unitPath, env.slot.heldRequestId as string);
+  const path = requestPathOf(env.unitPath, (env.requestHold as { requestId: string }).requestId);
   return (await voidRequest(scope, path, cause)) ? 'released' : 'skipped';
 }
 
@@ -132,6 +133,6 @@ export async function processSlot(
   const env = await loadEnv(scope.tx, slotPath);
   if (env.event.status !== 'changing' || env.event.version !== version) return 'skipped';
   if (env.slot.state === 'checked_in') return keepCheckedIn(scope, env, version);
-  if (env.slot.heldRequestId !== undefined) return voidHeld(scope, env);
+  if (env.requestHold !== undefined) return voidHeld(scope, env);
   return env.event.cancelling ? cancelSlot(scope, env) : recheckSlot(scope, env, version);
 }

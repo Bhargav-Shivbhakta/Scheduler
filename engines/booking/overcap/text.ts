@@ -1,7 +1,11 @@
 /** Fixed texts (Legal T2-008 rows 5, 6, 7). Screens fill the `{}` fields; nothing here is free text. */
-export const WORKER_TEXT_VERSION = 'worker-v1';
+export const WORKER_TEXT_VERSION = 'worker-v2';
 export const WORKER_CONFIRMATION_TEXT =
-  'Confirm that you will grade no more than {n} hours for {unit} in the week of {date}, so your total stays within {limit} hours. If you end up working more, tell your coordinator so all hours are paid.';
+  'I will grade no more than {n} hours for {unit} in the week of {date}, so my total stays within {limit} hours. If I end up working more, I will tell my coordinator so all my hours are recorded and paid.';
+
+/** What the worker is told once the coordinator approves (Legal T2-008 row 5 (v)). */
+export const APPROVED_WORKER_TEXT =
+  'Approved. Your grading this week is now {n} hours. Do not grade more than {n} hours. If you do, tell your coordinator so your hours are recorded and paid.';
 
 export const COORDINATOR_TEXT_VERSION = 'coordinator-v1';
 export const COORDINATOR_CONFIRMATION_TEXT =

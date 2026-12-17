@@ -58,6 +58,7 @@ function slotTemplate(times: { startsAt: string; endsAt: string }) {
     ...times,
     locationIds: ['r1'],
     holdUntil: null,
+    closeOutBlocked: false,
     creditMinutes: 90,
     version: 1,
     ...stamp(),

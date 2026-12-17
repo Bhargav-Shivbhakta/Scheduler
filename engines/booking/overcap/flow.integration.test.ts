@@ -37,3 +37,18 @@ it('[R-HRS-053] a coordinator who is also the worker cannot decide their own req
   const e = await errorOf(decideOverCap(both, r.requestPath, APPROVE, 1, w.runtime));
   expect((e as { code: string }).code).toBe('SELF_DECISION');
 });
+
+it('[R-HRS-059] only a unit admin of the slot’s unit decides: a worker, a host and another unit’s admin are refused', async () => {
+  const w = overWorld();
+  const r = await ask(w);
+  const others = [
+    ctxOf('w2'),
+    { ...ctxOf('w2'), units: { u1: ['host'] } },
+    { ...ctxOf('w2'), units: { u2: ['unit_admin'] } },
+  ];
+  for (const who of others) {
+    const e = await errorOf(decideOverCap(who, r.requestPath, APPROVE, 1, w.runtime));
+    expect((e as { code: string }).code).toBe('NOT_AUTHORIZED');
+  }
+  expect(doc(w, r.requestPath)).toMatchObject({ state: 'pending' });
+});

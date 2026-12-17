@@ -20,7 +20,7 @@ export async function keepCheckedIn(
   version: number,
 ): Promise<SlotOutcome> {
   const pid = assigneeOf(env);
-  const p = await loadPerson(scope.tx, env, pid);
+  const p = await loadPerson(scope.tx, env, pid, nowMs(scope.now));
   const booked = bookedOf(p, env.slotPath);
   if (booked.eventVersion >= version) return 'skipped';
   const assignments = p.booking.assignments.map((a) =>

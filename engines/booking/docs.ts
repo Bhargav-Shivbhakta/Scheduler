@@ -24,7 +24,7 @@ export function parseSlot(raw: unknown): SlotDoc {
     isIso(s['endsAt']) &&
     strings(s['locationIds']) &&
     (s['holdUntil'] === null || isIso(s['holdUntil'])) &&
-    (s['heldRequestId'] === undefined || isId(s['heldRequestId'])) &&
+    typeof s['closeOutBlocked'] === 'boolean' &&
     isCount(s['creditMinutes']) &&
     isCount(s['version']);
   if (!ok) throw recordInvalid('slot');
@@ -106,4 +106,17 @@ export function parseBooking(raw: unknown): BookingDoc {
   const activeHold = parseHold(b['activeHold']);
   const pending = (b['pending'] as unknown[]).map(parsePendingRef);
   return { ...(raw as BookingDoc), assignments, busyIntervals: busy, activeHold, pending };
+}
+
+/** The server-only record of an over-limit hold: the request and when the hold ends. */
+export interface RequestHoldDoc {
+  readonly requestId: string;
+  readonly until: number;
+}
+
+export function parseRequestHold(raw: unknown): RequestHoldDoc | undefined {
+  if (raw === undefined) return undefined;
+  const r = asRecord(raw);
+  if (r === undefined || !isId(r['requestId']) || !isCount(r['until'])) throw recordInvalid('slot');
+  return { requestId: r['requestId'], until: r['until'] };
 }

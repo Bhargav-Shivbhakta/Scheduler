@@ -16,7 +16,18 @@ import {
   UNIT_PATH,
 } from '../testing.fakes';
 import { requestOverCap } from './create';
-import { ask, doc, numbersOf, overWorld, reasonInput } from './testing.fakes';
+import { decideOverCap } from './decide';
+import { withdrawOverCap } from './withdraw';
+import {
+  ADMIN,
+  ask,
+  DECLINE,
+  doc,
+  moveEvent,
+  numbersOf,
+  overWorld,
+  reasonInput,
+} from './testing.fakes';
 
 const w1 = ctxOf('w1');
 
@@ -45,7 +56,7 @@ it('[R-HRS-054] exactly 60 minutes left is allowed; 59 minutes is OVER_CAP_TOO_L
   expect((await ask(ok)).expiresAt).toBe(iso(START - DAY));
   const late = at(START - 25 * 3_600_000 + 60_000);
   expect((await numbersOf(late)).code).toBe('OVER_CAP_TOO_LATE');
-  const input = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const input = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   expect((await errorOf(requestOverCap(w1, EVENT_PATH, input, late.runtime))).code).toBe(
     'OVER_CAP_TOO_LATE',
   );
@@ -57,13 +68,11 @@ it('[R-HRS-054] exactly 60 minutes left is allowed; 59 minutes is OVER_CAP_TOO_L
 it('[R-HRS-057] holds the slot for others without naming anyone: no private assignment is written', async () => {
   const w = overWorld();
   const r = await ask(w);
-  const held = w.store.paths(`${UNIT_PATH}/events/e1/slots/`).filter((p) => !p.includes('private'));
-  const slot = held.map((p) => w.store.at(p)).find((s) => s?.['heldRequestId'] !== undefined);
-  expect(slot).toMatchObject({ state: 'open', holdUntil: iso(NOW + DAY), updatedBy: 'system' });
+  const slot = w.store.at(r.slotPath);
+  expect(slot).toMatchObject({ state: 'open', holdUntil: iso(NOW + 120_000), updatedBy: 'system' });
   expect(JSON.stringify(slot)).not.toContain('w1');
-  expect(
-    w.store.paths(`${UNIT_PATH}/events/e1/slots/`).filter((p) => p.includes('private')),
-  ).toEqual([]);
+  expect(w.store.at(`${r.slotPath}/private/assignment`)).toBeUndefined();
+  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toMatchObject({ until: NOW + DAY });
   expect(r.state).toBe('pending');
 });
 
@@ -81,7 +90,7 @@ it('[R-HRS-057] one open request per week: a second ask in the same week is REQU
   const w = overWorld({ slots: 1 });
   seedEvent(w.store, 'e2', START + DAY, 1);
   await ask(w);
-  const input = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const input = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   const e2 = 'orgs/o1/units/u1/events/e2';
   expect((await errorOf(requestOverCap(w1, e2, input, w.runtime))).code).toBe(
     'REQUEST_ALREADY_PENDING',
@@ -94,7 +103,7 @@ it('[R-HRS-057] a request that ran out no longer blocks a new one the same week'
   seedEvent(w.store, 'e2', START + DAY, 1);
   await ask(w);
   w.clock = NOW + DAY; // exactly at the expiry
-  const second = await ask(w, 'w1');
+  const second = await ask(w, 'w1', {}, `${UNIT_PATH}/events/e2`);
   expect(second.state).toBe('pending');
 });
 
@@ -132,7 +141,7 @@ it('[R-HRS-057] no hold is placed for a request that could never be approved', a
   expect(w.store.at(slotPath(1))).toMatchObject({ version: 1, holdUntil: null });
 });
 
-it('[R-HRS-057] the hard limit is never overridable: work alone over it is HOUR_CAP_HARD', async () => {
+it('[R-HRS-034] the hard limit is never overridable: work alone over it is HOUR_CAP_HARD', async () => {
   const w = overWorld({ grading: 0 });
   w.store.seed(`orgs/o1/people/w1/ledgers/2027-W10`, {
     allocatedByUnit: { u1: 0 },
@@ -150,19 +159,39 @@ it('[R-HRS-057] a hold that ran out reads as open: the next claim takes the slot
   const claimed = await claimAny(ctxOf('w2'), EVENT_PATH, w.runtime);
   expect(claimed).toMatchObject({ state: 'assigned' });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired', decidedBy: null });
-  expect(w.store.at(slotPath(1))?.['heldRequestId']).toBeUndefined();
+  expect(w.store.at(`${slotPath(1)}/private/requestHold`)).toBeUndefined();
   const types = trailDocs(w.store).events.map((e) => e['type']);
   expect(types).toContain('overcap.expired');
 });
 
-it('a slot whose marker has no request, or a request that is still running, is a broken record and fails closed', async () => {
+it('a slot whose hold record has no request, or a request that is still running, is a broken record and fails closed', async () => {
   const w = overWorld({ workers: ['w1', 'w2'], slots: 1, grades: { w2: 100 } });
-  await ask(w);
-  const slot = w.store.at<Record<string, unknown>>(slotPath(1)) as Record<string, unknown>;
+  const r = await ask(w);
+  const hold = `${r.slotPath}/private/requestHold`;
   w.clock = NOW + DAY;
-  w.store.seed(slotPath(1), { ...slot, heldRequestId: 'missing' });
+  w.store.seed(hold, { requestId: 'missing', until: NOW + DAY });
   expect((await errorOf(claimAny(ctxOf('w2'), EVENT_PATH, w.runtime))).code).toBe('RECORD_INVALID');
   w.clock = NOW; // the real request is still running, yet the hold shows an earlier end
-  w.store.seed(slotPath(1), { ...slot, holdUntil: iso(NOW - 60_000) });
-  expect((await errorOf(claimAny(ctxOf('w2'), EVENT_PATH, w.runtime))).code).toBe('RECORD_INVALID');
+  w.store.seed(hold, { requestId: r.requestPath.split('/').pop(), until: NOW - 60_000 });
+  expect((await errorOf(claimSlot(ctxOf('w2'), slotPath(1), w.runtime))).code).toBe(
+    'RECORD_INVALID',
+  );
 });
+
+// one request per event (R-HRS-063)
+const endings: [string, (w: ReturnType<typeof overWorld>, path: string) => Promise<unknown>][] = [
+  ['withdrawn', (w, path) => withdrawOverCap(ctxOf('w1'), path, w.runtime)],
+  ['declined', (w, path) => decideOverCap(ADMIN, path, DECLINE, 1, w.runtime)],
+  ['expired', async (w) => void (w.clock = NOW + DAY)],
+  ['voided', (w) => moveEvent(w, 0, 60)],
+];
+for (const [name, end] of endings) {
+  it(`[R-HRS-063] once a request is ${name}, a new request for the same event is refused`, async () => {
+    const w = overWorld();
+    const r = await ask(w);
+    await end(w, r.requestPath);
+    const e = await errorOf(claimAny(ctxOf('w1'), EVENT_PATH, w.runtime));
+    expect(e).toMatchObject({ code: 'REQUEST_ALREADY_MADE' });
+    expect(w.store.paths(`${UNIT_PATH}/overcapRequests/`)).toHaveLength(1);
+  });
+}

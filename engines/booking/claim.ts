@@ -6,12 +6,11 @@ import { requireOpenAndFree } from './precheck';
 import { takeClaimAttempt } from './rate-limit';
 import { requireEligible, eligibilityInput } from './eligibility';
 import { needsReason, planRequest } from './overcap/plan';
-import { withoutMarker } from './overcap/slot';
 import { expireStaleHold } from './overcap/stale';
 import { checkCtx, requireUnitRole } from './guard';
 import { loadEnv, loadPerson } from './load';
 import type { Env, PersonState } from './load';
-import { parseSlotPath, assignmentPathOf, unitPathOf } from './paths';
+import { parseSlotPath, assignmentPathOf, requestHoldPathOf, unitPathOf } from './paths';
 import type { BookingRuntime, TxScope } from './ports';
 import { withRetry } from './retry';
 import { writeTrail } from './trail';
@@ -56,7 +55,7 @@ function withClaim(env: Env, p: PersonState, at: string): BookingDoc {
 export function claimedSlot(env: Env, at: string): SlotDoc {
   requireTransition(env.slot.state, 'assigned');
   return {
-    ...withoutMarker(env.slot),
+    ...env.slot,
     state: 'assigned',
     holdUntil: null,
     version: env.slot.version + 1,
@@ -101,6 +100,8 @@ async function writeClaim(
   const slot = claimedSlot(env, at);
   const hostIds = env.event.hostIds;
   scope.tx.set(env.slotPath, slot);
+  // A hold that ran out (already marked expired by `expireStaleHold`) leaves its private record.
+  if (env.requestHold !== undefined) scope.tx.delete(requestHoldPathOf(env.slotPath));
   scope.tx.set(assignmentPathOf(env.slotPath), {
     assigneeId: p.pid,
     hostIds,
@@ -149,7 +150,7 @@ export async function claimOnce(
       existing: true,
     };
   requireNotHost(env, ctx.pid);
-  const person = await loadPerson(scope.tx, env, ctx.pid);
+  const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const now = nowMs(scope.now);
   const verdict = requireEligible(eligibilityInput(env, person, { now, surveyGate: true }));
   // Over the soft limit: the worker's own numbers come back, nothing is held (R-HRS-021).

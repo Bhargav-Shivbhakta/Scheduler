@@ -18,7 +18,7 @@ import { ask, bookingDoc, doc, numbersOf, overWorld, reasonInput } from './testi
 const w1 = ctxOf('w1');
 
 // over-limit claim: step one (no confirmation)
-it('[R-HRS-021] answers NEEDS_HOUR_REASON with the worker’s own numbers and holds nothing', async () => {
+it('[R-HRS-021] [R-HRS-062] answers NEEDS_HOUR_REASON with the worker’s own numbers and holds nothing', async () => {
   const w = overWorld();
   const commits = w.store.commits.length;
   const { code, details } = await numbersOf(w);
@@ -31,10 +31,12 @@ it('[R-HRS-021] answers NEEDS_HOUR_REASON with the worker’s own numbers and ho
     softLimitMinutes: 1200,
     maxGradingMinutes: 1110,
     weekKey: '2027-W10',
-    textVersion: 'worker-v1',
+    textVersion: 'worker-v2',
     expiresAt: iso(NOW + DAY),
   });
-  expect(String(details['text'])).toContain('tell your coordinator so all hours are paid');
+  expect(String(details['text'])).toContain(
+    'I will tell my coordinator so all my hours are recorded and paid',
+  );
   expect(w.store.commits.length).toBe(commits);
   expect(w.store.at(slotPath(1))).toMatchObject({ state: 'open', version: 1 });
   expect(w.store.paths(`${UNIT_PATH}/overcapRequests`)).toEqual([]);
@@ -50,7 +52,7 @@ it('[R-HRS-019] a claim that reaches exactly 20 hours is assigned; one minute ov
 it('[R-HRS-055] while requests are off, claimAny and requestOverCap both answer HOUR_CAP_SOFT', async () => {
   const w = overWorld({ enabled: false });
   expect((await numbersOf(w)).code).toBe('HOUR_CAP_SOFT');
-  const input = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const input = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   expect((await errorOf(requestOverCap(w1, EVENT_PATH, input, w.runtime))).code).toBe(
     'HOUR_CAP_SOFT',
   );
@@ -75,7 +77,7 @@ it('[R-HRS-019] [R-HRS-020] holds one slot, writes the request and the booking r
     state: 'pending',
     workerConfirmed: true,
     confirmedMaxGradingMinutes: 1110,
-    confirmationTextVersion: 'worker-v1',
+    confirmationTextVersion: 'worker-v2',
     otherCampusJob: 'no',
     reasonCode: 'no_grading_assigned',
     origin: 'claim',
@@ -93,7 +95,7 @@ it('[R-HRS-019] [R-HRS-020] holds one slot, writes the request and the booking r
 
 it('[R-HRS-056] a wrong or missing maximum or text version gets the numbers again and holds nothing', async () => {
   const w = overWorld();
-  const good = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const good = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   for (const bad of [{ maxGradingMinutes: 1000 }, { textVersion: 'old' }]) {
     const e = await errorOf(requestOverCap(w1, EVENT_PATH, { ...good, ...bad }, w.runtime));
     expect(e).toMatchObject({ code: 'NEEDS_HOUR_REASON' });
@@ -115,7 +117,7 @@ it('[R-HRS-056] stores the maximum the worker confirmed and the text version', a
   const r = await ask(w, 'w1', { reasonCode: 'other', otherCampusJob: 'yes' });
   expect(doc(w, r.requestPath)).toMatchObject({
     confirmedMaxGradingMinutes: 1110,
-    confirmationTextVersion: 'worker-v1',
+    confirmationTextVersion: 'worker-v2',
     reasonCode: 'other',
     otherCampusJob: 'yes',
   });
@@ -123,7 +125,7 @@ it('[R-HRS-056] stores the maximum the worker confirmed and the text version', a
 
 it('refuses reasons and answers that are not on the fixed lists, and extra worker input', async () => {
   const w = overWorld();
-  const base = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const base = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   const bad = [
     { ...base, reasonCode: 'event_moved' },
     { ...base, reasonCode: 'I was sick' },
@@ -143,7 +145,7 @@ it('refuses reasons and answers that are not on the fixed lists, and extra worke
 it('refuses a request when the worker already holds a slot or the slot needs no request', async () => {
   const w = overWorld({ grading: 100 });
   await claimSlot(w1, slotPath(1), w.runtime);
-  const input = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 0 };
+  const input = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 0 };
   expect((await errorOf(requestOverCap(w1, EVENT_PATH, input, w.runtime))).code).toBe(
     'INVALID_INPUT',
   );
@@ -155,7 +157,7 @@ it('refuses a request when the worker already holds a slot or the slot needs no 
 
 it('refuses a host, a person outside the unit and a bad event path', async () => {
   const w = overWorld();
-  const input = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1110 };
+  const input = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1110 };
   const host = ctxOf('h1', 'host');
   expect((await errorOf(requestOverCap(host, EVENT_PATH, input, w.runtime))).code).toBe(
     'NOT_AUTHORIZED',

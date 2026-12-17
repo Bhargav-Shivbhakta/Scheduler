@@ -15,8 +15,15 @@ export const SWEEP_STATES: readonly RequestState[] = ['pending', 'awaiting_worke
 export interface SweepOutcome {
   readonly expired: number;
   readonly reminded: number;
+  /** Requests the job could not handle now (path and a fixed code); the rest were still handled. */
+  readonly failed: readonly SweepFailure[];
   /** Pass as `after` to continue; null when both pages were short. */
   readonly next: SweepCursor | null;
+}
+
+export interface SweepFailure {
+  readonly path: string;
+  readonly code: string;
 }
 
 type Step = 'expired' | 'reminded' | 'skipped';
@@ -85,6 +92,7 @@ export async function sweepOverCapRequests(
   const limit = checkPage(options);
   const counts = { expired: 0, reminded: 0, skipped: 0 };
   const next: Record<string, string> = {};
+  const failed: SweepFailure[] = [];
   for (const state of SWEEP_STATES) {
     const afterId = options.after?.[state as 'pending'];
     const page = await withRetry(runtime, (scope) =>
@@ -96,11 +104,16 @@ export async function sweepOverCapRequests(
     );
     for (const row of page) {
       const path = requestPathOf(unitPath, row.id);
-      counts[await withRetry(runtime, (scope) => sweepOne(scope, path))] += 1;
+      try {
+        counts[await withRetry(runtime, (scope) => sweepOne(scope, path))] += 1;
+      } catch (error) {
+        // One request that cannot be handled never stops the others (R-HRS-060).
+        failed.push({ path, code: String((error as { code?: unknown }).code ?? 'ERROR') });
+      }
     }
     const last = page[page.length - 1];
     if (page.length === limit && last !== undefined) next[state] = last.id;
   }
   const more = Object.keys(next).length > 0;
-  return { expired: counts.expired, reminded: counts.reminded, next: more ? next : null };
+  return { expired: counts.expired, reminded: counts.reminded, failed, next: more ? next : null };
 }

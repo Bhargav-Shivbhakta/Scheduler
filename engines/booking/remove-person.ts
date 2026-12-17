@@ -41,7 +41,7 @@ async function releaseOne(scope: TxScope, slotPath: string, pid: string): Promis
   const now = nowMs(scope.now);
   const mine = env.assignment.assigneeId === pid && env.slot.state === 'assigned';
   if (!mine || now >= env.event.startsAt) return false;
-  const person = await loadBooking(scope.tx, env, pid);
+  const person = await loadBooking(scope.tx, env, pid, now);
   const noticeMinutes = noticeOf(bookedOf(person, slotPath), now);
   const request = {
     env,

@@ -27,7 +27,7 @@ it('[R-HRS-027] assigns the slot, lowers this unit’s allocation, adds the work
   expect(w.store.commits.length).toBe(commits + 1);
   const slot = w.store.at(r.slotPath);
   expect(slot).toMatchObject({ state: 'assigned', holdUntil: null, updatedBy: 'system' });
-  expect(slot?.['heldRequestId']).toBeUndefined();
+  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
   expect(w.store.at(`${r.slotPath}/private/assignment`)).toMatchObject({
     assigneeId: 'w1',
     holdBy: null,
@@ -109,8 +109,7 @@ it('[R-HRS-027] runs the claim checks again: a worker who has since left the uni
     ...b,
     assignments: [{ ...other, ...times, eventVersion: 1 }],
   });
-  const slot = clash.store.at(r2.slotPath) as Record<string, unknown>;
-  expect(slot['heldRequestId']).toBeDefined();
+  expect(clash.store.at(`${r2.slotPath}/private/requestHold`)).toBeDefined();
   expect(await errorOf(decide(clash, r2.requestPath))).toMatchObject({ code: 'NOT_ELIGIBLE' });
 });
 

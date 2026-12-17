@@ -65,6 +65,7 @@ export const slotDoc = (over: Record<string, unknown> = {}) => ({
   endsAt: iso(END),
   locationIds: ['r1'],
   holdUntil: null,
+  closeOutBlocked: false,
   creditMinutes: 90,
   version: 1,
   createdAt: iso(NOW - 10 * DAY),

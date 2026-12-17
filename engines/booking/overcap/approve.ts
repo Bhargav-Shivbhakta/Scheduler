@@ -7,15 +7,14 @@ import { BookingError, recordInvalid } from '../errors';
 import { loadPerson } from '../load';
 import type { Env, PersonState } from '../load';
 import { NO_CLAIM_CAPS } from '../no-caps';
-import { assignmentPathOf, personPathOf } from '../paths';
+import { assignmentPathOf, personPathOf, requestHoldPathOf } from '../paths';
 import type { TxScope } from '../ports';
 import type { BookedSlot } from '../types';
-import { iso } from '../validate';
+import { iso, nowMs } from '../validate';
 import { withoutPending } from './booking-doc';
 import type { Loaded } from './load';
 import { refused } from './load';
-import { previewFor, requireApprovable } from './plan';
-import { withoutMarker } from './slot';
+import { previewFor, requireApprovable, requireEnabled } from './plan';
 import { COORDINATOR_TEXT_VERSION, TOO_LOW_COORDINATOR_TEXT } from './text';
 import { trailRequest } from './trail';
 import type { RequestDoc, RequestState } from './types';
@@ -33,7 +32,8 @@ function checkView(env: Env, request: RequestDoc): Env {
   const caps = request.origin === 'claim' ? {} : NO_CLAIM_CAPS;
   return {
     ...env,
-    slot: { ...withoutMarker(env.slot), state: 'open', holdUntil: null },
+    slot: { ...env.slot, state: 'open', holdUntil: null },
+    requestHold: undefined,
     assignment: { ...env.assignment, holdBy: null },
     unitPolicy: { ...env.unitPolicy, ...caps },
   };
@@ -70,6 +70,7 @@ async function assign(scope: TxScope, l: Loaded, p: PersonState, now: number): P
   if (request.origin !== 'claim') return;
   const slot = claimedSlot(env, iso(now));
   scope.tx.set(env.slotPath, slot);
+  scope.tx.delete(requestHoldPathOf(env.slotPath));
   const claimedAt = iso(now);
   const assignment = { assigneeId: p.pid, hostIds: env.event.hostIds, claimedAt, holdBy: null };
   scope.tx.set(assignmentPathOf(env.slotPath), assignment);
@@ -158,7 +159,8 @@ export function requireApplied(done: ApprovalResult): Extract<ApprovalResult, { 
 export async function approve(scope: TxScope, ctx: Ctx, l: Loaded, text: string, now: number) {
   if (text !== COORDINATOR_TEXT_VERSION)
     throw new BookingError('INVALID_INPUT', 'The confirmation text is out of date.');
-  const p = await loadPerson(scope.tx, l.env, l.request.personId);
+  requireEnabled(l.env); // switching requests off ends open ones; none is approved while off
+  const p = await loadPerson(scope.tx, l.env, l.request.personId, nowMs(scope.now));
   recheckApproval(l, p, now);
   const preview = await previewFor(scope, l.env, p, Date.parse(l.request.expiresAt));
   if (!preview.ok && preview.reason === 'ALLOCATION_TOO_LOW') return notApprovable(scope, ctx, l);

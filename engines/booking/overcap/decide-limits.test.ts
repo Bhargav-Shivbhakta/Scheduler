@@ -75,7 +75,7 @@ it('[R-HRS-053] a coordinator can never decide their own request, and the refusa
     {
       reasonCode: 'other',
       otherCampusJob: 'no',
-      textVersion: 'worker-v1',
+      textVersion: 'worker-v2',
       maxGradingMinutes: 1110,
     },
     w.runtime,
@@ -95,7 +95,7 @@ it('[R-HRS-053] a coordinator can never decide their own request, and the refusa
   expect((await decide(w, r.requestPath, APPROVE, 1, other)).state).toBe('approved');
 });
 
-it('only a unit admin of the slot’s unit may decide: hosts, workers, other units and other orgs are refused and audited', async () => {
+it('[R-HRS-059] only a unit admin of the slot’s unit may decide: hosts, workers, other units and other orgs are refused and audited', async () => {
   const w = overWorld();
   const r = await ask(w);
   const callers: Ctx[] = [
@@ -125,7 +125,7 @@ it('declining reopens the slot with a fixed code and tells Notifications; it is 
   });
   const slot = w.store.at(r.slotPath);
   expect(slot).toMatchObject({ state: 'open', holdUntil: null, version: 3, updatedBy: 'system' });
-  expect(slot?.['heldRequestId']).toBeUndefined();
+  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
   expect(w.store.at(ledgerOf('w1'))).toBeUndefined();

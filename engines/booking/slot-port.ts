@@ -41,6 +41,7 @@ function freshSlot(v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
     endsAt: v.endsAt,
     locationIds: [...v.locationIds],
     holdUntil: null,
+    closeOutBlocked: false,
     creditMinutes: v.creditMinutes,
     version: 1,
     createdAt: at,

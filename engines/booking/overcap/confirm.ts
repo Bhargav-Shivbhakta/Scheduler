@@ -44,7 +44,7 @@ async function confirmOnce(ctx: Ctx, requestPath: string, input: RequestInput, s
     return refused(new BookingError('REQUEST_EXPIRED', 'This request has expired.'));
   }
   requireEnabled(l.env);
-  const person = await loadPerson(scope.tx, l.env, ctx.pid);
+  const person = await loadPerson(scope.tx, l.env, ctx.pid, nowMs(scope.now));
   const view = requireApprovable(
     await previewFor(scope, l.env, person, Date.parse(l.request.expiresAt)),
   );

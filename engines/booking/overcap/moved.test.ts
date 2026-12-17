@@ -28,7 +28,7 @@ import {
 } from './testing.fakes';
 
 const w1 = ctxOf('w1');
-const keep = { ...reasonInput, textVersion: 'worker-v1', maxGradingMinutes: 1080 };
+const keep = { ...reasonInput, textVersion: 'worker-v2', maxGradingMinutes: 1080 };
 const types = (w: Parameters<typeof requestIn>[0]) =>
   trailDocs(w.store).events.map((e) => e['type']);
 

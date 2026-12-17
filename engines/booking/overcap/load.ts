@@ -1,3 +1,4 @@
+import { nowMs } from '../validate';
 import { IdentityError } from '../../identity';
 import type { Ctx } from '../../identity';
 import { record } from '../../audit';
@@ -31,7 +32,7 @@ export async function loadRequest(scope: TxScope, requestPath: string): Promise<
   if (slot.orgId !== ref.orgId || slot.unitId !== ref.unitId || request.unitId !== ref.unitId)
     throw recordInvalid('request');
   const env = await loadEnv(scope.tx, request.slotPath);
-  const person = await loadBooking(scope.tx, env, request.personId);
+  const person = await loadBooking(scope.tx, env, request.personId, nowMs(scope.now));
   return { requestPath, unitPath: unitPathOf(ref.orgId, ref.unitId), request, env, person };
 }
 

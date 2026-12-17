@@ -21,8 +21,9 @@ import type { Numbers, Plan } from './plan';
 import { expireStaleHold } from './stale';
 import { trailRequest } from './trail';
 import { WORKER_TEXT_VERSION } from './text';
+import { PUBLIC_HOLD_MS } from './types';
 import type { PendingRef, RequestDoc } from './types';
-import { requestPathOf } from '../paths';
+import { requestHoldPathOf, requesterPathOf, requestPathOf } from '../paths';
 
 export interface RequestResult {
   readonly requestPath: string;
@@ -102,14 +103,17 @@ async function write(scope: TxScope, env: Env, p: PersonState, doc: RequestDoc, 
   const path = requestPathOf(env.unitPath, scope.newId());
   const slot: SlotDoc = {
     ...env.slot,
-    holdUntil: doc.expiresAt,
-    heldRequestId: path.split('/').pop() as string,
+    // Looks like any other hold (2 minutes); the request's own window lives in the private record.
+    holdUntil: iso(now + PUBLIC_HOLD_MS),
     version: env.slot.version + 1,
     updatedAt: iso(now),
     updatedBy: 'system',
   };
   scope.tx.set(env.slotPath, slot);
+  const hold = { requestId: path.split('/').pop() as string, until: Date.parse(doc.expiresAt) };
+  scope.tx.set(requestHoldPathOf(env.slotPath), hold);
   scope.tx.set(path, doc);
+  scope.tx.set(requesterPathOf(env.eventPath, p.pid), { requestId: path.split('/').pop() });
   scope.tx.set(
     p.bookingPath,
     withPending(p.booking, pendingRef(env, doc, path, 'claim'), now, p.pid),
@@ -139,7 +143,7 @@ export async function requestOnce(
   const env = await loadEnv(scope.tx, slotPath);
   if (holdsSlot(env, ctx.pid)) throw invalidInput('You already hold a slot in this event.');
   requireNotHost(env, ctx.pid);
-  const person = await loadPerson(scope.tx, env, ctx.pid);
+  const person = await loadPerson(scope.tx, env, ctx.pid, nowMs(scope.now));
   const verdict = requireEligible(eligibilityInput(env, person, { now, surveyGate: true }));
   if (!verdict.needsOverCapRequest)
     throw invalidInput('This slot can be claimed without a request.');

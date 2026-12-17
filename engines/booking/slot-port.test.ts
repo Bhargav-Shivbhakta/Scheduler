@@ -53,6 +53,7 @@ describe('SlotPort.createSlots (1/4)', () => {
       eventId: 'e1',
       creditMinutes: 90,
       holdUntil: null,
+      closeOutBlocked: false,
       version: 1,
       locationIds: ['r1'],
       createdAt: iso(NOW),

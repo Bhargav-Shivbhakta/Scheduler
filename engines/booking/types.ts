@@ -24,11 +24,8 @@ export interface SlotDoc {
   readonly locationIds: readonly string[];
   /** When a survey hold ends (UTC ISO), or null; an expired hold reads as open. */
   readonly holdUntil: string | null;
-  /**
-   * Set while an over-limit request holds the slot: only an opaque request ID, never a person or a
-   * reason (R-PRV-031). The hold ends at `holdUntil`; a marker past it reads as open.
-   */
-  readonly heldRequestId?: string;
+  /** True while a close-out problem blocks this slot (Attendance, T-50); false when the slot is created. */
+  readonly closeOutBlocked: boolean;
   readonly creditMinutes: number;
   /** Grows by one on every write Booking makes to this slot. */
   readonly version: number;

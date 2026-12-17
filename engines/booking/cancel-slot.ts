@@ -1,3 +1,4 @@
+import { keptWaiting } from './overcap/booking-doc';
 import { requireTransition } from './lifecycle';
 import { loadBooking } from './load';
 import type { Env } from './load';
@@ -17,8 +18,8 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
   if (env.slot.state === 'cancelled') return 'skipped';
   const now = nowMs(scope.now);
   if (isTaken(env)) {
-    const p = await loadBooking(scope.tx, env, assigneeOf(env));
-    const waiting = p.booking.pending.find((r) => r.slotPath === env.slotPath);
+    const p = await loadBooking(scope.tx, env, assigneeOf(env), now);
+    const waiting = keptWaiting(p.booking, env.slotPath);
     if (waiting !== undefined)
       return (await voidRequest(scope, waiting.requestPath, 'event_cancelled'))
         ? 'released'

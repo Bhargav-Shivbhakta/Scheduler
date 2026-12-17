@@ -4,12 +4,13 @@ import {
   getOverCapRequest,
   listOverCapRequests,
   requestOverCap,
+  setOverCapSwitch,
   sweepOverCapRequests,
   unwrapRead,
   withdrawOverCap,
 } from '@scheduler/engine-booking';
 import type { SweepCursor } from '@scheduler/engine-booking';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
+import { resolvePlatformOwner, resolveSessionChecked } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import type { BookingRuntimes } from './booking-handlers';
 
@@ -23,6 +24,13 @@ function split(data: unknown, key: string): { path: string; rest: Record<string,
 
 const session = (rawToken: unknown, rt: BookingRuntimes): Promise<Ctx> =>
   rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+
+/** `overcap.switch`: platform owner only, on the university's written instruction (R-HRS-055). */
+export async function overCapSwitch(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
+  const { path: orgId, rest } = split(data, 'orgId');
+  const owner = await rt.identity.transact((deps) => resolvePlatformOwner(rawToken, deps));
+  return setOverCapSwitch(owner, orgId, rest, rt.booking);
+}
 
 /** `overcap.request`: step one answers NEEDS_HOUR_REASON with the numbers, step two holds the slot. */
 export async function overCapRequest(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
@@ -70,23 +78,59 @@ export async function overCapList(rawToken: unknown, data: unknown, rt: BookingR
   );
 }
 
-/** The units that have open requests; the real one is a collection-group query. */
+/** The units that have open requests, in a stable order, however many there are. */
 export interface OverCapSource {
-  unitsWithOpenRequests(): Promise<readonly string[]>;
+  unitsWithOpenRequests(): AsyncIterable<string>;
 }
 
-/** Runs every 5 minutes: expires requests at their time and sends the halfway reminder (R-HRS-052). */
-export async function sweepOverCap(source: OverCapSource, rt: BookingRuntimes['booking']) {
-  let expired = 0;
-  let reminded = 0;
-  for (const unitPath of await source.unitsWithOpenRequests()) {
-    let after: SweepCursor | undefined;
-    do {
-      const out = await sweepOverCapRequests(unitPath, rt, after === undefined ? {} : { after });
-      expired += out.expired;
-      reminded += out.reminded;
-      after = out.next ?? undefined;
-    } while (after !== undefined);
+export type SweepLog = (message: string, detail: Record<string, string>) => void;
+const defaultLog: SweepLog = (message, detail) => console.error(message, detail);
+
+export interface SweepSummary {
+  readonly expired: number;
+  readonly reminded: number;
+  readonly failedRequests: number;
+  readonly failedUnits: number;
+}
+
+/** One unit, every page of it; the failures of single requests are logged, never fatal. */
+async function sweepUnit(unitPath: string, rt: BookingRuntimes['booking'], log: SweepLog) {
+  const sum = { expired: 0, reminded: 0, failed: 0 };
+  let after: SweepCursor | undefined;
+  do {
+    const out = await sweepOverCapRequests(unitPath, rt, after === undefined ? {} : { after });
+    sum.expired += out.expired;
+    sum.reminded += out.reminded;
+    for (const f of out.failed)
+      log('over-20 sweep: request failed', { path: f.path, error: f.code });
+    sum.failed += out.failed.length;
+    after = out.next ?? undefined;
+  } while (after !== undefined);
+  return sum;
+}
+
+/**
+ * Runs every 5 minutes: expires requests at their time and sends the halfway reminder (R-HRS-060).
+ * A request or a unit that fails is logged and skipped; the rest are still handled.
+ */
+// @rule R-HRS-060
+export async function sweepOverCap(
+  source: OverCapSource,
+  rt: BookingRuntimes['booking'],
+  log: SweepLog = defaultLog,
+): Promise<SweepSummary> {
+  const total = { expired: 0, reminded: 0, failedRequests: 0, failedUnits: 0 };
+  for await (const unitPath of source.unitsWithOpenRequests()) {
+    try {
+      const one = await sweepUnit(unitPath, rt, log);
+      total.expired += one.expired;
+      total.reminded += one.reminded;
+      total.failedRequests += one.failed;
+    } catch (error) {
+      total.failedUnits += 1;
+      const code = String((error as { code?: unknown }).code ?? 'ERROR');
+      log('over-20 sweep: unit failed', { path: unitPath, error: code });
+    }
   }
-  return { expired, reminded };
+  return total;
 }

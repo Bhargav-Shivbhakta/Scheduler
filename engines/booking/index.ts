@@ -47,8 +47,10 @@ export { decideOverCap } from './overcap/decide';
 export type { DecisionResult } from './overcap/decide';
 export { getOverCapRequest, listOverCapRequests } from './overcap/reads';
 export type { RequestPage, RequestQuery, RequestView } from './overcap/reads';
+export { setOverCapSwitch } from './overcap/switch';
+export type { SwitchResult } from './overcap/switch';
 export { sweepOverCapRequests } from './overcap/sweep';
-export type { SweepCursor, SweepOutcome } from './overcap/sweep';
+export type { SweepCursor, SweepFailure, SweepOutcome } from './overcap/sweep';
 export { DECLINE_REASONS, REQUEST_REASONS, REQUEST_STATES, VOID_REASONS } from './overcap/types';
 export type {
   DeclineReason,
@@ -59,8 +61,14 @@ export type {
   VoidReason,
 } from './overcap/types';
 export {
+  APPROVED_WORKER_TEXT,
   COORDINATOR_CONFIRMATION_TEXT,
   COORDINATOR_TEXT_VERSION,
+  NOT_APPROVABLE_TEXT,
+  OTHER_JOB_NOTE,
+  TOO_LATE_TEXT,
+  TOO_LOW_COORDINATOR_TEXT,
+  TOO_LOW_WORKER_TEXT,
   WORKER_CONFIRMATION_TEXT,
   WORKER_TEXT_VERSION,
 } from './overcap/text';

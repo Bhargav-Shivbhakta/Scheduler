@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ctxOf, DAY, errorOf, ledgerOf, NOW, trailDocs, UNIT_PATH } from '../testing.fakes';
+import { ctxOf, DAY, errorOf, ledgerOf, NOW, START, trailDocs, UNIT_PATH } from '../testing.fakes';
 import { confirmOverCap } from './confirm';
 import { decideOverCap } from './decide';
 import { sweepOverCapRequests } from './sweep';
@@ -10,13 +10,13 @@ const w1 = ctxOf('w1');
 const types = (w: ReturnType<typeof overWorld>) => trailDocs(w.store).events.map((e) => e['type']);
 
 // withdrawing a request
-it('[R-HRS-058] the worker takes back an open request: the slot reopens, nothing else is touched', async () => {
+it('[R-HRS-020] the worker takes back an open request: the slot reopens, nothing else is touched', async () => {
   const w = overWorld();
   const r = await ask(w);
   const done = await withdrawOverCap(w1, r.requestPath, w.runtime);
   expect(done).toMatchObject({ state: 'withdrawn', version: 2 });
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
-  expect(w.store.at(r.slotPath)?.['heldRequestId']).toBeUndefined();
+  expect(w.store.at(`${r.slotPath}/private/requestHold`)).toBeUndefined();
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [], assignments: [] });
   expect(types(w)).toEqual(expect.arrayContaining(['overcap.withdrawn', 'slot.reopened']));
   expect(w.store.paths(`${UNIT_PATH}/drops/`)).toEqual([]);
@@ -69,7 +69,7 @@ it('[R-HRS-056] the worker reconfirms the new maximum and the coordinator can th
     code: 'NEEDS_HOUR_REASON',
     details: { maxGradingMinutes: 1080 },
   });
-  const input = { ...reason, textVersion: 'worker-v1', maxGradingMinutes: 1080 };
+  const input = { ...reason, textVersion: 'worker-v2', maxGradingMinutes: 1080 };
   expect(await confirmOverCap(w1, r.requestPath, input, w.runtime)).toMatchObject({
     state: 'pending',
     version: 2,
@@ -89,7 +89,7 @@ it('refuses a closed or expired request, and a switch that is off', async () => 
   const input = {
     reasonCode: 'other',
     otherCampusJob: 'no',
-    textVersion: 'worker-v1',
+    textVersion: 'worker-v2',
     maxGradingMinutes: 1110,
   };
   w.store.seed('orgs/o1/flags/current', { overCapRequestsEnabled: false });
@@ -107,14 +107,14 @@ it('refuses a closed or expired request, and a switch that is off', async () => 
 });
 
 // the expiry job
-it('[R-HRS-058] ends a request at its expiry, reopens its slot and tells both sides; a repeat does nothing', async () => {
+it('[R-HRS-060] ends a request at its expiry, reopens its slot and tells both sides; a repeat does nothing', async () => {
   const w = overWorld();
   const r = await ask(w);
   w.clock = NOW + DAY - 1;
   expect(await sweepOverCapRequests(UNIT_PATH, w.runtime)).toMatchObject({ expired: 0 });
   w.clock = NOW + DAY;
   const out = await sweepOverCapRequests(UNIT_PATH, w.runtime);
-  expect(out).toEqual({ expired: 1, reminded: 0, next: null });
+  expect(out).toEqual({ expired: 1, reminded: 0, failed: [], next: null });
   expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired' });
   expect(w.store.at(r.slotPath)).toMatchObject({ state: 'open', holdUntil: null });
   expect(bookingDoc(w, 'w1')).toMatchObject({ pending: [] });
@@ -134,6 +134,16 @@ it('sends the coordinator one reminder at the halfway point and not again', asyn
   expect(doc(w, r.requestPath)).toMatchObject({ reminderSent: true, state: 'pending' });
   expect(await sweepOverCapRequests(UNIT_PATH, w.runtime)).toMatchObject({ reminded: 0 });
   expect(types(w).filter((t) => t === 'overcap.reminder')).toHaveLength(1);
+});
+
+it('sends the reminder at exactly half of a short window, not a millisecond earlier', async () => {
+  const w = overWorld();
+  w.clock = START - 25 * 3_600_000; // the window is exactly 60 minutes: asked 25 h ahead, ends 24 h ahead
+  await ask(w);
+  w.clock += 30 * 60_000 - 1;
+  expect(await sweepOverCapRequests(UNIT_PATH, w.runtime)).toMatchObject({ reminded: 0 });
+  w.clock += 1;
+  expect(await sweepOverCapRequests(UNIT_PATH, w.runtime)).toMatchObject({ reminded: 1 });
 });
 
 it('works through pages: a full page returns where to continue, and bad pages are refused', async () => {
@@ -157,4 +167,33 @@ it('works through pages: a full page returns where to continue, and bad pages ar
       'INVALID_INPUT',
     );
   expect((await errorOf(sweepOverCapRequests('orgs/o1', w.runtime))).code).toBe('INVALID_INPUT');
+});
+
+it('[R-HRS-060] a request the job cannot handle is reported and the rest are still expired', async () => {
+  const w = overWorld();
+  const r = await ask(w);
+  w.store.seed(`${UNIT_PATH}/overcapRequests/aaa`, { state: 'pending' }); // sorts first and cannot be read
+  w.clock = NOW + DAY;
+  const out = await sweepOverCapRequests(UNIT_PATH, w.runtime);
+  expect(out).toMatchObject({
+    expired: 1,
+    failed: [{ path: `${UNIT_PATH}/overcapRequests/aaa`, code: 'RECORD_INVALID' }],
+  });
+  expect(doc(w, r.requestPath)).toMatchObject({ state: 'expired' });
+});
+
+it('[R-HRS-060] an error without a code is reported as a plain error and does not stop the job', async () => {
+  const w = overWorld();
+  await ask(w);
+  let calls = 0;
+  const runtime = {
+    ...w.runtime,
+    transact: <T>(fn: Parameters<typeof w.runtime.transact<T>>[0]) => {
+      calls += 1;
+      if (calls === 2) throw new Error('boom'); // the first request's own transaction
+      return w.runtime.transact(fn);
+    },
+  };
+  const out = await sweepOverCapRequests(UNIT_PATH, runtime);
+  expect(out.failed).toMatchObject([{ code: 'ERROR' }]);
 });

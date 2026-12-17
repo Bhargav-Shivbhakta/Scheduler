@@ -1510,7 +1510,7 @@
   design: ["engines/booking overcap"]
   verify_by: [unit]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-060
   rule: "Every over-20 request that reaches its expiry time is ended as expired and its slot reopens, even if the sweep runs late; nothing expires silently."
   source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
@@ -1518,7 +1518,7 @@
   design: ["engines/booking overcap"]
   verify_by: [unit, integration]
   severity: critical
-  status: designed
+  status: implemented
 - id: R-HRS-061
   rule: "When an over-20 request is made, the unit's coordinators are sent a required notice with no names or hours in its preview."
   source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
@@ -1534,7 +1534,7 @@
   design: ["engines/booking overcap"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-HRS-063
   rule: "A worker may make one over-20 request per event; after it is withdrawn, declined, voided or expired, a new request for the same event is refused."
   source: "docs/legal/reviews/2026-12-16-T2-008-overcap.md"
@@ -1542,7 +1542,7 @@
   design: ["engines/booking overcap"]
   verify_by: [unit]
   severity: major
-  status: designed
+  status: implemented
 - id: R-HRS-001
   rule: "Each ISA has a weekly ledger across all departments with allocated grading minutes plus claimed proctoring minutes against a 20-hour (1200-minute) soft cap."
   source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"

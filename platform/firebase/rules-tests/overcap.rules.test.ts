@@ -9,11 +9,17 @@ import { claims, startEnv } from './rules-env';
 
 let env: RulesTestEnvironment;
 const request = 'orgs/o1/units/u1/overcapRequests/r1';
+const hold = 'orgs/o1/units/u1/events/e1/slots/s1/private/requestHold';
 
 beforeAll(async () => {
   env = await startEnv('demo-overcap');
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), request), { personId: 'p1', state: 'pending' });
+    await setDoc(doc(ctx.firestore(), hold), { requestId: 'r1', until: 1 });
+    await setDoc(doc(ctx.firestore(), 'orgs/o1/units/u1/memberships/p4'), {
+      roles: ['host'],
+      active: true,
+    });
   });
 });
 afterAll(async () => {
@@ -51,4 +57,12 @@ describe('over-the-limit requests', () => {
       await assertSucceeds(getDoc(doc(ctx.firestore(), request)));
     });
   });
+});
+
+it('[R-PRV-031] nobody reads or writes the record that links a slot to its request, hosts included', async () => {
+  for (const db of [as('p1', { u1: 1 }), as('p4', { u1: 3 }), as('p2', { u1: 4 }, true)]) {
+    await assertFails(getDoc(doc(db, hold)));
+    await assertFails(setDoc(doc(db, hold), { requestId: 'x', until: 2 }));
+    await assertFails(deleteDoc(doc(db, hold)));
+  }
 });
