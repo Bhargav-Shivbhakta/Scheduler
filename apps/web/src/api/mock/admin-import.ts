@@ -44,7 +44,7 @@ export function uploadUrl(s: MockState, i: Input<'imports.uploadUrl'>) {
   return {
     fileRef: `f${s.admin.uploads}`,
     url: `https://uploads.example.invalid/f${s.admin.uploads}`,
-    maxBytes: 5_000_000,
+    maxBytes: 5 * 1024 * 1024,
     contentType: i.format === 'csv' ? 'text/csv' : 'application/vnd.ms-excel',
   };
 }

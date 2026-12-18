@@ -5152,3 +5152,11 @@
   verify_by: [unit, e2e]
   severity: major
   status: implemented
+- id: R-UX-100
+  rule: "On the organization admin's totals, a department with fewer than 3 ISAs in the period shows 'Fewer than 3' in place of its head count and its minutes."
+  source: "docs/legal/reviews/2026-12-17-T3-003-admin-screens.md"
+  decision: T-89
+  design: ["UnitTotals", "unit-totals-model"]
+  verify_by: [unit]
+  severity: major
+  status: implemented

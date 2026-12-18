@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { tooLarge } from '../../screens/admin/import-model';
 import { as, code, U1 } from './admin-test-kit';
 
 type Server = ReturnType<typeof as>;
@@ -70,4 +71,30 @@ it('[R-UX-089] a fix is an object with a type, and the map and instructor fixes 
   expect(await call({ type: 'map_column', column: 'D' })).toBe('INVALID_INPUT');
   expect(await call({ type: 'map_column', column: 'd', field: 'section' })).toBe('INVALID_INPUT');
   expect(await call({ type: 'map_column', column: 'D', field: 'section' })).toBe('OK');
+});
+
+it("[R-UX-089] the upload address allows 5 MB (5 x 1024 x 1024 bytes), the server's limit", async () => {
+  const s = as('coordinator');
+  const out = (await s.call('imports.uploadUrl', { unitPath: U1, format: 'csv' })) as {
+    maxBytes: number;
+  };
+  expect(out.maxBytes).toBe(5_242_880);
+  expect(tooLarge(5_242_880, out.maxBytes)).toBe(false);
+  expect(tooLarge(5_242_881, out.maxBytes)).toBe(true);
+});
+
+it('[R-UX-089] a file over the limits is FILE_TOO_LARGE or TOO_MANY_ROWS, each with its own fixed sentence naming the limit', async () => {
+  const s = as('coordinator');
+  s.failNext('imports.start', 'FILE_TOO_LARGE');
+  const big = await begin(s, { kind: 'schedule', termId: TERM }).catch((e: unknown) => e);
+  expect(big).toMatchObject({
+    code: 'FILE_TOO_LARGE',
+    message: 'That file is too large. Files can be up to 5 MB.',
+  });
+  s.failNext('imports.start', 'TOO_MANY_ROWS');
+  const rows = await begin(s, { kind: 'schedule', termId: TERM }).catch((e: unknown) => e);
+  expect(rows).toMatchObject({
+    code: 'TOO_MANY_ROWS',
+    message: 'That file has too many rows. Files can have up to 20,000 rows.',
+  });
 });

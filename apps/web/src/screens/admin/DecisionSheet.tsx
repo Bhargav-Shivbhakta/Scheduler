@@ -53,12 +53,8 @@ function Problems(props: {
   );
 }
 
-/** A2: the numbers in a sentence; Approve needs the confirmation, Decline a fixed reason; never the coordinator's own request. */
-export function DecisionSheet(props: {
-  readonly row: OverCapRow;
-  readonly onClose: () => void;
-  readonly onDone: () => void;
-}) {
+/** The sheet's one state: the request as read now, what blocks a decision, and why. */
+function useSheet(props: { readonly row: OverCapRow; readonly onDone: () => void }) {
   const { api, now } = useApp();
   const online = useOnline();
   useTick(5_000);
@@ -76,6 +72,16 @@ export function DecisionSheet(props: {
     online,
     busy: act.busy,
   });
+  return { item, row, act, decide, blocker };
+}
+
+/** A2: the numbers in a sentence; Approve needs the confirmation, Decline a fixed reason; never the coordinator's own request. */
+export function DecisionSheet(props: {
+  readonly row: OverCapRow;
+  readonly onClose: () => void;
+  readonly onDone: () => void;
+}) {
+  const { item, row, act, decide, blocker } = useSheet(props);
   const expired = blocker === 'expired';
   const block = { row, decide, disabled: blocker !== null, busy: act.busy };
   const why = blockerText(blocker);
