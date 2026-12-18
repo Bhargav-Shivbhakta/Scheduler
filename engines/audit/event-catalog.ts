@@ -44,7 +44,8 @@ export const EVENT_PAYLOAD_FIELDS = {
 /** Fields an emitter may add on some paths (a membership change may name its `termId`; a drop says if it was `late`). */
 export const EVENT_OPTIONAL_FIELDS: Readonly<Partial<Record<CatalogEventType, readonly string[]>>> =
   {
-    'membership.changed': ['termId'],
+    'membership.changed': ['termId', 'reason'],
+    'person.shiftsReleased': ['reason'],
     'slot.released': ['late', 'noticeMinutes'],
     'attendance.checkedIn': ['confirmationId', 'confirmedAt'],
     'slot.unassigned': ['late', 'noticeMinutes'],

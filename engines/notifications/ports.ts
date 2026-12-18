@@ -67,6 +67,8 @@ export interface FactsPort {
     data: Readonly<Record<string, string | number>>,
     pid: string,
   ): Promise<boolean>;
+  /** True when the notice needs a deployment setting that is unset or a placeholder: it is held, never sent. */
+  held(orgId: string, kind: string): Promise<boolean>;
   /** The values for the `{slots}` of a notice's fixed sentence (see `DEFAULT_COPY`). */
   slots(
     orgId: string,

@@ -11,7 +11,7 @@ import {
   walkInCandidates,
 } from '@scheduler/engine-attendance';
 import type { WalkInDirectory } from '@scheduler/engine-attendance';
-import { deps, fields, session, text } from './attendance-request';
+import { deps, fields, ownRecordSession, session, text } from './attendance-request';
 import type { AttendanceRuntimes } from './attendance-request';
 
 const one = (data: unknown, key: string) => text(fields(data, [key])[key]);
@@ -42,7 +42,12 @@ export async function attendanceConfirmNotRun(raw: unknown, data: unknown, rt: A
 /** Callable `attendance.contestLate`: a worker asks once for a correction of a late mark. */
 export async function attendanceContestLate(raw: unknown, data: unknown, rt: AttendanceRuntimes) {
   const r = fields(data, ['checkinPath', 'reasonCode']);
-  return contestLate(await session(raw, rt), text(r['checkinPath']), r['reasonCode'], deps(rt));
+  return contestLate(
+    await ownRecordSession(raw, rt),
+    text(r['checkinPath']),
+    r['reasonCode'],
+    deps(rt),
+  );
 }
 
 /** Callable `attendance.decideLate`: a unit admin decides a late-mark request. */

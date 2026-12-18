@@ -103,5 +103,42 @@ it('[R-CHK-049] a reversed "absent" outcome tells the original that they are sho
   const w = new World();
   emit(w, 'a', 'attendance.walkInAmended', payloadOf('attendance.walkInAmended'));
   expect(await consume(w, 'a')).toBe('applied');
-  expect(sent(w)).toEqual(['walkin_covered_original>pw1']);
+  expect(sent(w)).toEqual(['walkin_amended_original>pw1']);
+});
+
+it('[R-CHK-047] a coordinator confirmation (no confirmation id) is sent once, keyed by its event, and withheld when it no longer stands', async () => {
+  const w = new World();
+  w.people.set('pw1', member());
+  emit(
+    w,
+    'a',
+    'attendance.checkedIn',
+    payloadOf('attendance.checkedIn', { method: 'admin_confirm' }),
+  );
+  await consume(w, 'a');
+  const doc = w.outbox()[0] as OutboxDoc;
+  expect(doc.kind).toBe('checkin_by_host');
+  expect(doc.data['confirmationId']).toBe(doc.eventId);
+  w.stands = false;
+  w.clock += 60_000;
+  expect(await sendOnce(w)).toMatchObject({ sent: 0, suppressed: 1 });
+});
+
+it('[R-CHK-041] a rejection notice is held while the privacy contact is unset: queued, an ops alert, nothing sent', async () => {
+  const w = new World();
+  w.people.set('pw1', member());
+  emit(w, 'a', 'attendance.lateRejected', payloadOf('attendance.lateRejected'));
+  await consume(w, 'a');
+  w.held = true;
+  w.clock += 60_000;
+  expect(await sendOnce(w)).toMatchObject({ sent: 0 });
+  expect(w.emails).toHaveLength(0);
+  expect(w.pushes).toHaveLength(0);
+  expect(w.outbox().find((m) => m.kind === 'late_rejected')?.status).toBe('queued');
+  expect(w.logs.map(([m]) => m)).toContain(
+    'ops alert: notice held, a deployment setting is missing',
+  );
+  w.held = false;
+  w.clock += 2 * 60 * 60_000;
+  expect(await sendOnce(w)).toMatchObject({ sent: 1 });
 });

@@ -1,3 +1,4 @@
+import { ACCESS_COPY } from './access-copy';
 /**
  * Fixed sentences with `{slots}`, word for word from Legal (T2-011 A-1, T2-009 I9-2). A use case
  * may replace one through `MailConfig.copy` (the use-case pack names its own kind of access).
@@ -16,6 +17,7 @@ export const DEFAULT_COPY: Readonly<Record<string, string>> = {
   // Sent when the decide-by time passes; nothing is ever decided automatically (Legal round 4).
   contest_overdue:
     "Your correction request was not decided by its due date. Your record is unchanged, and nothing is decided automatically. Your organization's administrators have been told. If you have questions, contact your coordinator. This is not a timesheet and does not replace any university process.",
+  ...ACCESS_COPY,
   // A released shift named for a former member, who can no longer open the app (Legal L10-15).
   'shift_released.former':
     'Shift released: {course}, {day}, {time}. If this is a mistake, contact your coordinator.',

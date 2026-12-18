@@ -14,12 +14,14 @@ import {
   icsRequest,
   notificationsCallableCode,
   notificationsConsumer,
-  prefsUpdate,
   quietHoursUpdate,
   senderJob,
   weeklyJob,
 } from './notifications-handlers';
 import { EMAIL_API_KEY, realNotificationsRuntime } from './notifications-wiring';
+import { apiCallableCode } from './api-errors';
+import { guardWith } from './guard-with';
+import { calendarRevoke, prefsGet, prefsUpdateAny } from './api-prefs';
 
 /** Maps an engine error to an HttpsError; the message is a plain sentence, never an address. */
 async function notify<T>(work: () => Promise<T>): Promise<T> {
@@ -36,8 +38,15 @@ const options = { enforceAppCheck: true } as const;
 const sends = { secrets: [EMAIL_API_KEY] };
 
 export const prefs = {
+  get: onCall(options, (req) =>
+    guardWith(
+      apiCallableCode,
+      () => prefsGet(req.auth?.rawToken, req.data, realNotificationsRuntime()),
+      'prefs-get',
+    ),
+  ),
   update: onCall(options, (req) =>
-    notify(() => prefsUpdate(req.auth?.rawToken, req.data, realNotificationsRuntime())),
+    notify(() => prefsUpdateAny(req.auth?.rawToken, req.data, realNotificationsRuntime())),
   ),
 };
 
@@ -53,6 +62,9 @@ export const devices = {
 export const calendarFeedToken = {
   rotate: onCall(options, (req) =>
     notify(() => calendarRotateToken(req.auth?.rawToken, realNotificationsRuntime())),
+  ),
+  revoke: onCall(options, (req) =>
+    notify(() => calendarRevoke(req.auth?.rawToken, req.data, realNotificationsRuntime())),
   ),
 };
 

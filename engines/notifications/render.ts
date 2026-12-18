@@ -1,4 +1,5 @@
 import { DEFAULT_COPY } from './copy-default';
+import { ACCESS_SLOTTED, endedEarlyKey } from './access-copy';
 import { recordInvalid } from './errors';
 import type { MailConfig, StaffingFacts } from './ports';
 import {
@@ -35,7 +36,8 @@ type CoordinatorKind =
   | 'review_kept_checked_in'
   | 'contest_decide_by'
   | 'contest_opened'
-  | 'contest_escalated';
+  | 'contest_escalated'
+  | 'access_ending_admin';
 
 const STAFFING_TITLE: Readonly<Record<StaffingKind, string>> = {
   slots_open: 'Slots are open',
@@ -64,6 +66,7 @@ const FIXED_BASE: Readonly<Record<CoordinatorKind, readonly [string, string]>> =
     'A correction request is overdue',
     'A correction request passed its decide-by time. Open Scheduler to follow up; nothing is decided automatically.',
   ],
+  access_ending_admin: ['Access ends soon', 'Open Scheduler to review it.'],
   contest_decide_by: [
     'A contest needs a decision',
     'A contest is waiting for a decision. Open Scheduler to decide by the due date.',
@@ -91,6 +94,7 @@ export const SLOTTED: ReadonlySet<string> = new Set([
   'no_checkin_recorded',
   'removal_notice',
   ...ATTENDANCE_SLOTTED,
+  ...ACCESS_SLOTTED,
 ]);
 
 /**
@@ -101,6 +105,9 @@ export const SLOTTED: ReadonlySet<string> = new Set([
 // @rule R-NOT-044
 export function copyKey(doc: OutboxDoc, former = false): string {
   if (doc.kind === 'contest_decided') return `contest_decided.${String(doc.data['outcome'])}`;
+  if (doc.kind === 'access_ending_admin' && doc.data['count'] === 1)
+    return 'access_ending_admin.one';
+  if (doc.kind === 'access_endedEarly') return endedEarlyKey(doc.data['count']);
   if (doc.kind === 'shift_released' && former && doc.data['item'] !== 'roster_removal')
     return 'shift_released.former';
   return doc.kind;
@@ -181,9 +188,11 @@ export function render(i: RenderInput): Rendered {
     details = lines.map((l) => `\n${l}`).join('');
   } else {
     [title, body] = FIXED[i.doc.kind] as readonly [string, string];
-    details = copyLine(i)
-      .map((l) => `\n${l}`)
-      .join('');
+    // A coordinator notice with a number and a unit name carries its sentence below the fixed lines.
+    if (SLOTTED.has(i.doc.kind))
+      details = copyLine(i)
+        .map((l) => `\n${l}`)
+        .join('');
   }
   if (PUSH_COPY_KEYS.has(i.doc.kind)) title = pushLine(i, title);
   const text = `${body}\nOpen: ${link}${details}${footer(i.config)}`;

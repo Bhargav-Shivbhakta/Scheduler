@@ -5,6 +5,7 @@ import type { Env } from './load';
 import type { TxScope } from './ports';
 import { voidRequest } from './overcap/void';
 import { releaseAssignment } from './release-assignment';
+import { noteReleasedByChange } from './released-by-change';
 import { assigneeOf, bookedOf, isTaken, noticeOf } from './held';
 import type { SlotOutcome } from './held';
 import type { SlotDoc } from './types';
@@ -36,6 +37,7 @@ export async function cancelSlot(scope: TxScope, env: Env): Promise<SlotOutcome>
       late: null,
       noticeMinutes,
     });
+    noteReleasedByChange(scope, env, p.pid, 'event_cancelled', now);
     return 'released';
   }
   requireTransition(env.slot.state, 'cancelled');

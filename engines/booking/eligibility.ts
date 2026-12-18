@@ -38,6 +38,7 @@ export function eligibilityInput(
   return {
     workerId: p.pid,
     isActiveMember: p.isMember,
+    access: p.access,
     booking: {
       // A live request counts like a claim for caps and time conflicts (R-HRS-057).
       assignments: [...p.booking.assignments, ...countedPending(p.booking, o.now)],
@@ -69,10 +70,26 @@ export function eligibilityInput(
   };
 }
 
+/** The date the app shows with an access refusal: when access starts or ends (the worker's own dates). */
+function accessDetails(
+  reason: string,
+  input: EligibilityInput,
+): Record<string, string> | undefined {
+  if (reason === 'ACCESS_ENDS') return { endsAt: new Date(input.access.endsAt).toISOString() };
+  if (reason === 'ACCESS_NOT_STARTED')
+    return { startsAt: new Date(input.access.startsAt).toISOString() };
+  return undefined;
+}
+
 /** Runs Rules and throws the API error for a refusal (every reason goes through the T-17 map). */
 export function requireEligible(input: EligibilityInput): Extract<Eligibility, { ok: true }> {
   const result = checkEligibility(input);
   if (result.ok) return result;
   const api = API_CODE_FOR_REASON[result.reason];
-  throw new BookingError(api.code, 'This slot cannot be claimed.', api.reason);
+  throw new BookingError(
+    api.code,
+    'This slot cannot be claimed.',
+    api.reason,
+    accessDetails(result.reason, input),
+  );
 }

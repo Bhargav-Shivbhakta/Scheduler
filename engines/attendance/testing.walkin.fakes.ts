@@ -3,6 +3,7 @@ import { requestSubstitute } from './walk-in-request';
 import {
   EVENT_PATH,
   MIN,
+  OPEN_ACCESS,
   START,
   UNIT_PATH,
   bookingOf,
@@ -22,6 +23,7 @@ export function world(): World {
   const w = makeWorld();
   w.store.seedMember(`${UNIT_PATH}/memberships/w3`, {
     roles: ['worker'],
+    workerAccess: OPEN_ACCESS,
     active: true,
     defaultGradingMinutesPerWeek: 600,
   });

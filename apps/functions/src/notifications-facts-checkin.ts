@@ -33,8 +33,18 @@ const dayOf = (iso: string, zone: string): string =>
     day: 'numeric',
   }).format(new Date(iso));
 
-/** Until the org's privacy contact is set in the deployment, the notice points to the privacy notice (Legal to confirm). */
-const PRIVACY_CONTACT = 'the privacy contact named in the privacy notice';
+/** The deployment's privacy contact, and the stand-in texts that mean "not set yet" (the web gate's `legal.placeholders`). */
+export interface LegalSetting {
+  readonly privacyContact: string;
+  readonly placeholders: readonly string[];
+}
+export const NO_LEGAL: LegalSetting = { privacyContact: '', placeholders: [] };
+
+/** The real privacy contact, or undefined while it is unset or a placeholder (fail closed). */
+export function privacyContactOf(legal: LegalSetting): string | undefined {
+  const value = legal.privacyContact.trim();
+  return value === '' || legal.placeholders.includes(value) ? undefined : value;
+}
 
 /** The Monday of an ISO week such as `2027-W10`, as `Mon, Mar 8`; an unreadable key is empty (Legal L1). */
 export function weekStart(weekKey: string, zone: string): string {
@@ -61,7 +71,11 @@ export async function checkinSlots(
   orgId: string,
   kind: string,
   data: Record<string, unknown>,
+  legal: LegalSetting = NO_LEGAL,
 ): Promise<Record<string, string>> {
+  const privacyContact = privacyContactOf(legal);
+  if (kind === 'late_rejected' && privacyContact === undefined)
+    throw new Error('CONFIG_MISSING: privacy contact');
   const zone = str((await read(db, `orgs/${orgId}/public/profile`))?.['timezone'], '');
   if (zone === '') throw new Error('RECORD_INVALID: organization time zone');
   if (kind === 'review_correction_over_limit') return unitOnly(db, orgId, data);
@@ -86,7 +100,7 @@ export async function checkinSlots(
     confirmBy: stamp(new Date(end + 24 * HOUR).toISOString(), zone),
     decideBy: kind === 'walkin_to_decide' ? stamp(data['expiresAt'], zone) : '',
     week: weekStart(String(data['weekKey'] ?? ''), zone),
-    privacyContact: PRIVACY_CONTACT,
+    privacyContact: privacyContact ?? '',
     product,
     productCap: `${product.charAt(0).toUpperCase()}${product.slice(1)}`,
   };
@@ -102,6 +116,7 @@ export const CHECKIN_KINDS: ReadonlySet<string> = new Set([
   'walkin_original_absent',
   'walkin_pending_original',
   'walkin_covered_original',
+  'walkin_amended_original',
   'walkin_unresolved_original',
   'walkin_approved',
   'walkin_declined',

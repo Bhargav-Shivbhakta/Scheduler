@@ -1,9 +1,11 @@
 import { Busy } from '../screens/Busy';
 import { Calendar } from '../screens/Calendar';
+import { ChangeNotice } from '../screens/ChangeNotice';
 import { CheckIn } from '../screens/CheckIn';
 import { Hours } from '../screens/Hours';
 import { isLegalPath, LegalPage } from '../screens/Legal';
 import { More } from '../screens/More';
+import { MyRecords } from '../screens/MyRecords';
 import { MySlots } from '../screens/MySlots';
 import { OpenExams } from '../screens/OpenExams';
 import { Prefs } from '../screens/Prefs';
@@ -13,6 +15,9 @@ import { Prefs } from '../screens/Prefs';
 export function Screen({ path }: { readonly path: string }) {
   const exam = /^\/exams\/([\w-]+)$/.exec(path);
   if (exam?.[1] !== undefined) return <OpenExams key={path} eventId={exam[1]} />;
+  const notice = /^\/notices\/([\w-]+)\/([\w-]+)$/.exec(path);
+  if (notice?.[1] !== undefined && notice[2] !== undefined)
+    return <ChangeNotice key={path} unitId={notice[1]} eventId={notice[2]} />;
   if (isLegalPath(path)) return <LegalPage path={path} />;
   switch (path) {
     case '/slots':
@@ -29,6 +34,8 @@ export function Screen({ path }: { readonly path: string }) {
       return <Prefs />;
     case '/calendar':
       return <Calendar />;
+    case '/records':
+      return <MyRecords />;
     default:
       return <OpenExams key="all" />;
   }

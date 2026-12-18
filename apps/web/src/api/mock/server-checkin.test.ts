@@ -18,7 +18,7 @@ it('checks in with the right code, refuses a wrong or malformed code', async () 
   ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
   expect(
     await server.call('attendance.checkIn', { eventPath: m3, code: MOCK_CODE }),
-  ).toHaveProperty('checkedInAt');
+  ).toHaveProperty('at');
 });
 
 it('allows 5 attempts a minute, then RATE_LIMITED, and frees an attempt after a minute', async () => {

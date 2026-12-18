@@ -117,10 +117,21 @@ async function deliver(
 const standsNow = async (d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<boolean> =>
   doc.kind !== 'checkin_by_host' || d.facts.stands(ref.orgId, doc.kind, doc.data, doc.recipientId);
 
+/** A notice that needs a setting nobody has made yet is waited on, never sent (Legal: `late_rejected`). */
+const HELD_RECHECK_MS = 60 * 60_000;
+// @rule R-CHK-041
+async function heldUntil(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Date | null> {
+  if (!(await d.facts.held(ref.orgId, doc.kind))) return null;
+  d.log('ops alert: notice held, a deployment setting is missing', { kind: doc.kind });
+  return new Date(d.now().getTime() + HELD_RECHECK_MS);
+}
+
 /** One attempt on a leased message. Any throw becomes a retry; nothing is logged but the kind. */
 async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<Outcome> {
   const gate = await gateWait(d, ref.orgId, doc);
   if (gate !== null) return { kind: 'wait', delivered: [], skipped: [], until: gate };
+  const held = await heldUntil(d, ref, doc);
+  if (held !== null) return { kind: 'wait', delivered: [], skipped: [], until: held };
   const { recipient, plan } = await contextFor(d, ref, doc);
   const suppress: Outcome = { kind: 'done', delivered: [], skipped: pending(doc) };
   if (!recipient.member && !TEMPLATES[doc.kind].allowInactive) return suppress;

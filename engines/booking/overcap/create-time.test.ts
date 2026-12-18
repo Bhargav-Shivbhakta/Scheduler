@@ -120,6 +120,14 @@ it('[R-HRS-057] no hold is placed for a request that could never be approved', a
   const w = overWorld({ grading: 30 });
   w.store.seedMember('orgs/o1/units/u2/memberships/w1', {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     defaultGradingMinutesPerWeek: 1150,
   });

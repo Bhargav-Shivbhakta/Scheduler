@@ -89,24 +89,6 @@
       ]
     },
     {
-      "collectionGroup": "slots",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        {
-          "fieldPath": "state",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "closeOutBlocked",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "checkInClosesAt",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "notificationJobs",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
@@ -145,6 +127,20 @@
     {
       "collectionGroup": "events",
       "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "startsAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION",
       "fields": [
         {
           "fieldPath": "status",
@@ -225,15 +221,55 @@
       ]
     },
     {
-      "collectionGroup": "events",
+      "collectionGroup": "memberships",
       "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
-          "fieldPath": "status",
+          "fieldPath": "active",
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "startsAt",
+          "fieldPath": "roles",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "workerAccess.endsAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "memberships",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "roles",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "workerAccess.startsAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "slots",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "closeOutBlocked",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "checkInClosesAt",
           "order": "ASCENDING"
         }
       ]

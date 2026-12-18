@@ -147,3 +147,26 @@ it('[R-CHK-033] a confirmation with no host time, such as a coordinator\'s, neve
   await undo(w);
   expect(w.store.at(windowPath)).toMatchObject({ firstHostConfirmAt: null });
 });
+
+it('[R-CHK-036] the close-out may settle others during the 12 seconds: the undo does not reopen them, and the undone worker follows the close-out', async () => {
+  const w = makeWorld(['w1', 'w2']);
+  w.clock = CLOSES - 5_000;
+  await mark(w);
+  w.clock = CLOSES + 2_000;
+  await recordNoCheckIn(w.runtime, EVENT_PATH, 'w2');
+  expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
+  await undo(w);
+  expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
+  expect(w.store.at(slotPath(1))?.['state']).toBe('no_show');
+  expect(w.store.at(ledgerOf('w2'))).toMatchObject({ workMinutes: 0 });
+});
+
+it('[R-CHK-033] a Mark present after the close and before the close-out does not make check-in "ran": the record is "unconfirmed"', async () => {
+  const w = makeWorld(['w1', 'w2']);
+  w.clock = CLOSES + 60_000;
+  await mark(w);
+  await recordNoCheckIn(w.runtime, EVENT_PATH, 'w2');
+  expect(w.store.at(slotPath(2))?.['state']).toBe('unconfirmed');
+  expect(w.store.at(checkinOf('w2'))).toMatchObject({ status: 'not_run' });
+  expect(w.store.at(ledgerOf('w2'))).toMatchObject({ workMinutes: 60 });
+});

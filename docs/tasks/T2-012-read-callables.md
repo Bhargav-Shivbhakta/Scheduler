@@ -149,6 +149,6 @@ From `docs/legal/reviews/2026-12-17-T2-012-017-spec-prereview.md` (no High): TR-
 ## Done when
 
 - Every callable in the contract runs on the emulator, wired to the real engines, with all tests green, engine coverage at or above 90%, and the Rule Inspector green.
-- The web app built with `VITE_API_MODE=http` signs in (T2-017) and completes a claim, a drop, a check-in, a contest and `hours.mine` on staging.
+- The web app built with `VITE_API_MODE=http` signs in and completes a claim, a drop, a check-in, a contest and `hours.mine` on staging: **T2-017 completes this line** (decision T-80). T2-012 ends at one injectable auth and App Check seam (`apps/web/src/auth/seam.ts`), and the release gate fails any build that still uses the unconfigured sign-in.
 - The verifier's report is in `docs/verification/`, and the Legal review is in `docs/legal/reviews/` with no open High.
 - The contract file is marked "settled by T2-012". HANDOFF.md and CHANGELOG are updated.

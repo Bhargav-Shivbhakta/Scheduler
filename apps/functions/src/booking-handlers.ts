@@ -1,7 +1,6 @@
 import {
   applyEventChange,
   isBookingError,
-  claimAny,
   claimSlot,
   holdSlot,
   readEventAssignments,
@@ -44,6 +43,9 @@ const CODES = {
   SLOT_STATE: 'failed-precondition',
   BUSY_RETRY: 'aborted',
   RATE_LIMITED: 'resource-exhausted',
+  ENROLLMENT_UNANSWERED: 'failed-precondition',
+  EXPORT_TOO_LARGE: 'failed-precondition',
+  NOT_ENROLLED_CONFIRMATION_REQUIRED: 'failed-precondition',
 } as const;
 
 /** Maps an engine error to a callable error; `appCode` and `reason` let the app show the screen. */
@@ -85,11 +87,6 @@ const slotOf = (data: unknown): string => onlyField(data, 'slotPath');
 /** Callable `slots.claim`: one slot, only for the caller's own live hold (R-CLM-037). */
 export async function slotsClaim(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
   return claimSlot(await session(rawToken, rt), slotOf(data), rt.booking, { ownHoldOnly: true });
-}
-
-/** Callable `slots.claimAny`: the server picks a free slot of the event (R-CLM-036). */
-export async function slotsClaimAny(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
-  return claimAny(await session(rawToken, rt), onlyField(data, 'eventPath'), rt.booking);
 }
 
 /** Callable `events.assignments`: a unit admin's audited read (R-SEC-053). */
@@ -179,7 +176,12 @@ export async function consumeDomainEvent(
       `orgs/${orgId}/people/${String(p['personId'])}`,
       `orgs/${orgId}/units/${String(p['unitId'])}`,
       runtime,
-      { eventKey: id, closedTermId: typeof p['termId'] === 'string' ? p['termId'] : 'current' },
+      {
+        eventKey: id,
+        closedTermId: typeof p['termId'] === 'string' ? p['termId'] : 'current',
+        // The access window ran out: the notice says so rather than "removed" (R-NOT-051).
+        ...(p['reason'] === 'access_ended' ? { reason: 'access_ended' as const } : {}),
+      },
     );
     return 'applied';
   }

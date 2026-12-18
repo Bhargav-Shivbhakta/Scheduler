@@ -82,7 +82,7 @@ export async function reinstateWorker(
     await identityTrail(
       s,
       orgId,
-      await deps.identity.upsertRoster(ctx, input.unitPath, rows, s.identity),
+      await deps.identity.upsertRoster(ctx, input.unitPath, rows, at.termId, s.identity),
     );
     await writeReinstated(s, ctx, input, at, { pid, email: person.emailLower });
     return { slotsRestored: false as const };

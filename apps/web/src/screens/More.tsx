@@ -71,6 +71,7 @@ const LINKS: readonly (readonly [string, string, IconName])[] = [
   ['#/busy', S.more.busy, 'busy'],
   ['#/prefs', S.more.prefs, 'bell'],
   ['#/calendar', S.more.calendar, 'calendar'],
+  ['#/records', S.more.records, 'more'],
 ];
 
 export function More() {

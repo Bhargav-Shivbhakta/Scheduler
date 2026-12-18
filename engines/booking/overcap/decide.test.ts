@@ -87,6 +87,14 @@ it('[R-HRS-027] runs the claim checks again: a worker who has since left the uni
   const r = await ask(left);
   left.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: false,
     defaultGradingMinutesPerWeek: 1150,
   });

@@ -36,6 +36,14 @@ const FIELDS: ReadonlySet<string> = new Set([
   'orgId',
   'personId',
   'unitId',
+  // Access windows (T2-014): dates and codes only, never an email or an HR detail.
+  'reason',
+  'startsAt',
+  'endsAt',
+  'kind',
+  'hrAttested',
+  'termId',
+  'endsOn',
 ]);
 export const allowIdentityField = (path: string): boolean => FIELDS.has(path);
 

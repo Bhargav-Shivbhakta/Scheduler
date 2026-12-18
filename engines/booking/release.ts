@@ -37,13 +37,14 @@ async function dropOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Slo
   );
   if (!decision.ok) {
     const { reason } = decision;
-    if (reason === 'NOT_ASSIGNEE') return current(slotPath, env);
+    if (reason === 'NOT_ASSIGNEE') return { ...current(slotPath, env), late: false };
     throw new BookingError(reason, 'This slot cannot be dropped now.');
   }
   const person = await loadBooking(scope.tx, env, ctx.pid, now);
   const waiting = keptWaiting(person.booking, slotPath);
-  if (waiting !== undefined) return releaseKept(scope, ctx, waiting.requestPath, env);
-  return releaseAssignment(scope, {
+  if (waiting !== undefined)
+    return { ...(await releaseKept(scope, ctx, waiting.requestPath, env)), late: false };
+  const released = await releaseAssignment(scope, {
     env,
     person,
     now,
@@ -54,6 +55,7 @@ async function dropOnce(ctx: Ctx, slotPath: string, scope: TxScope): Promise<Slo
     late: decision.late,
     noticeMinutes: null,
   });
+  return { ...released, late: decision.late };
 }
 
 /**

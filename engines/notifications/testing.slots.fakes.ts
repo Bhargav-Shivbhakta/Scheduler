@@ -16,8 +16,14 @@ export const SLOTS: Readonly<Record<string, string>> = {
   decideBy: 'Thu, Mar 11, 10:00 AM PST',
   week: 'Mon, Mar 8',
   privacyContact: 'the privacy contact',
-  product: 'the app',
-  productCap: 'The app',
+  product: 'the scheduling app',
+  productCap: 'The scheduling app',
+  startDate: 'Mon, Jan 5',
+  endDate: 'Fri, May 21',
+  TZ: 'PST',
+  privacyLink: 'https://app.test/privacy',
+  PRIVACY_CONTACT: 'the campus privacy office',
+  n: '3',
 };
 
 /** Generic stand-ins for the use case's sentences of the T2-016 notices (the real ones are in the pack). */
@@ -49,6 +55,13 @@ const SLOT_KEYS: Readonly<Record<string, readonly string[]>> = {
   removal_notice: ['unit', 'term', 'date', 'shifts'],
   shift_released: ['course', 'day', 'time'],
   ...Object.fromEntries([...ATTENDANCE_SLOTTED].map((k) => [k, ATTENDANCE_KEYS])),
+  access_welcome: ['unit', 'product', 'startDate', 'TZ', 'endDate', 'privacyLink'],
+  access_ending: ['unit', 'TZ', 'date'],
+  access_extended: ['unit', 'TZ', 'date'],
+  access_reopened: ['unit', 'TZ', 'date'],
+  access_endedEarly: ['unit', 'TZ', 'date', 'shifts'],
+  access_ended: ['unit', 'product', 'TZ', 'date', 'PRIVACY_CONTACT'],
+  access_ending_admin: ['n', 'unit'],
 };
 
 /** What the real facts adapter returns for a kind; a kind it does not know is refused. */

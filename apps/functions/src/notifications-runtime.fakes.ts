@@ -38,6 +38,7 @@ const FACTS = {
   personal: never('facts'),
   slots: never('facts'),
   stands: never('facts'),
+  held: never('facts'),
 };
 
 export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {

@@ -69,7 +69,8 @@ it('checks block limits: end after start, ends in the future, at most 14 days, v
     { kind: 'once', startsAt: '2026-12-15T17:00:00Z', endsAt: '2026-12-15T18:00:00Z' },
     { kind: 'once', startsAt: '2026-12-17T17:00:00Z', endsAt: '2026-12-31T17:00:01Z' },
     { kind: 'once', startsAt: 'nope', endsAt: 'nope' },
-    { kind: 'weekly', weekday: 7, startMinute: 0, endMinute: 60 },
+    { kind: 'weekly', weekday: 8, startMinute: 0, endMinute: 60 },
+    { kind: 'weekly', weekday: 0, startMinute: 0, endMinute: 60 },
     { kind: 'weekly', weekday: 1, startMinute: 60, endMinute: 60 },
     { kind: 'weekly', weekday: 1, startMinute: 0, endMinute: 1441 },
   ];

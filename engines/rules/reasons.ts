@@ -19,6 +19,8 @@ export const API_CODE_FOR_REASON: Readonly<Record<EligibilityReason, ApiError>> 
   SLOT_NOT_OPEN: { code: 'SLOT_TAKEN' },
   EVENT_NOT_LOCKED: { code: 'EVENT_NOT_LOCKED' },
   NOT_MEMBER: notEligible('NOT_MEMBER'),
+  ACCESS_NOT_STARTED: notEligible('ACCESS_NOT_STARTED'),
+  ACCESS_ENDS: notEligible('ACCESS_ENDS'),
   EVENT_STARTED: { code: 'EVENT_STARTED' },
   EVENT_CHANGING: { code: 'EVENT_CHANGING' },
   TIME_CONFLICT: notEligible('TIME_CONFLICT'),

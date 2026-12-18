@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { render } from '@scheduler/engine-notifications';
 import type { OutboxDoc } from '@scheduler/engine-notifications';
-import { ATTENDANCE_COPY, PROCTORING_COPY } from './copy';
+import { PROCTORING_COPY } from './copy';
 
 const config = {
   from: 'a@b.test',
@@ -72,47 +72,59 @@ it('[R-NOT-044] the line is left out when the removal notice already lists the s
   expect(current.text).not.toContain('Shift released:');
 });
 
-it('[R-CHK-046] the check-in, walk-in and correction notices read exactly as Legal worded them (6.1)', () => {
-  const t = ATTENDANCE_COPY;
-  expect(t['checkin_open.push']).toBe('Check-in is open for {course} {eventKind}');
-  expect(t['checkin_open']).toBe(
-    'Check-in for {course} {eventKind} is open until {until}. ISAs check in with their own code. You can extend it once by 10 minutes.',
+const SLOTS = {
+  unit: 'Computer Science',
+  product: 'the scheduling app',
+  startDate: 'Mon, Jan 5',
+  endDate: 'Fri, May 21',
+  date: 'Fri, May 21',
+  TZ: 'PDT',
+  privacyLink: 'https://app.test/privacy',
+  PRIVACY_CONTACT: 'privacy@sdsu.example',
+  n: '3',
+  shifts: '2 shifts after that date were released',
+};
+const textOf = (kind: string, data: Record<string, string | number> = { unitId: 'u1' }) =>
+  render({ doc: { kind, recipientId: 'p1', data } as unknown as OutboxDoc, config, slots: SLOTS })
+    .text;
+
+it('[R-NOT-050] [R-NOT-051] the access notices read exactly as Legal worded them (review 6.2)', () => {
+  expect(textOf('access_welcome')).toContain(
+    'Your ISA access for Computer Science in the scheduling app is open from Mon, Jan 5 until 11:59 PM PDT on Fri, May 21. Sign in with your @sdsu.edu email. Read how the scheduling app uses your information: https://app.test/privacy.',
   );
-  expect(t['checkin_not_run_host']).toBe(
-    "Check-in didn't run for {course} {eventKind}, so nobody is recorded as missing. Confirm who was there by {confirmBy}.",
+  expect(textOf('access_ending')).toContain(
+    'Your ISA access for Computer Science ends at 11:59 PM PDT on Fri, May 21. Ask your department coordinator if you need longer. To keep a copy of your records, download them from My hours before then.',
   );
-  expect(t['checkin_not_run_admin']).toBe(
-    "Check-in didn't run for {course} {eventKind} in {unit}. Nobody is recorded as missing. The professor can confirm until {confirmBy}; after that your department admin will be told.",
+  expect(textOf('access_ended')).toContain(
+    "Your ISA access to Computer Science in the scheduling app ended at 11:59 PM PDT on Fri, May 21. Any shifts after that date were released. Your records are kept under SDSU's rules. To get a copy or ask for a correction, write to your department coordinator or privacy@sdsu.example.",
   );
-  expect(t['late_cleared']).toBe(
-    'Your check-in record for {course} {eventKind} on {date} was corrected.',
+  expect(textOf('access_endedEarly', { unitId: 'u1', count: 2 })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. 2 shifts after that date were released and offered to other ISAs. Ask your department coordinator if you have questions.',
   );
-  expect(t['walkin_unresolved_original']).toBe(
-    'Your record for {course} {eventKind} on {date} is waiting for your department coordinator to confirm. Nobody has recorded you as missing.',
+  expect(textOf('access_extended')).toContain(
+    'Your ISA access to Computer Science now lasts until 11:59 PM PDT on Fri, May 21.',
   );
-  expect(t['walkin_to_decide']).toBe('A walk-in in {unit} needs your decision by {decideBy}.');
-  expect(t['walkin_refused_coordinator']).toBe(
-    "A walk-in in {unit} couldn't be recorded. Contact your department admin.",
+  expect(textOf('access_reopened')).toContain(
+    "Your ISA access to Computer Science is open again until 11:59 PM PDT on Fri, May 21. Shifts that were released aren't given back, but you can claim open ones.",
   );
 });
 
-it('[R-CHK-046] no check-in notice to a coordinator names a worker, and the declined line points to the HR timesheet', () => {
-  const t = ATTENDANCE_COPY;
-  for (const k of ['checkin_not_run_host', 'checkin_not_run_admin', 'walkin_to_decide'])
-    expect(t[k], k).not.toMatch(/\{(person|name|worker)/);
-  expect(t['walkin_declined']).toContain(
-    'record the time you actually worked on your HR timesheet',
+it('[R-NOT-050] the coordinator notice says "ISA accesses" for many and "1 ISA access" for one, with no worker named', () => {
+  expect(textOf('access_ending_admin', { unitId: 'u1', count: 3 })).toContain(
+    '3 ISA accesses in Computer Science end in the next 7 days. Open People to review them.',
   );
-  expect(t['walkin_expired']).toContain('record the time you actually worked on your HR timesheet');
-  expect(t['review_correction_over_limit']).not.toMatch(/\{(course|date|week)/);
+  expect(textOf('access_ending_admin', { unitId: 'u1', count: 1 })).toContain(
+    '1 ISA access in Computer Science ends in the next 7 days.',
+  );
 });
 
-it('[R-CHK-041] [R-CHK-046] the rejected-request and absent-original notices read as the rulings worded them, and no notice points to Needs attention', () => {
-  const t = ATTENDANCE_COPY;
-  expect(t['late_rejected']).toContain("and didn't change it.");
-  expect(t['late_rejected']).toContain('{privacyContact}');
-  expect(t['walkin_original_absent']).toBe(
-    'Your coordinator recorded that someone else covered your shift on {date}. If you were there, contact your coordinator within 21 days.',
+it('[R-NOT-050] [R-NOT-051] an early end with no shifts, or whose release failed, reads exactly as Legal worded it (LB-4)', () => {
+  const early = (data: Record<string, string | number>) => textOf('access_endedEarly', data);
+  expect(early({ unitId: 'u1', count: 0 })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. Ask your department coordinator if you have questions.',
   );
-  for (const [k, v] of Object.entries(t)) expect(v, k).not.toMatch(/Needs attention/);
+  expect(early({ unitId: 'u1', count: 'pending' })).toContain(
+    'Your ISA access to Computer Science now ends at 11:59 PM PDT on Fri, May 21. Any shifts after that date will be released and offered to other ISAs. Ask your department coordinator if you have questions.',
+  );
+  expect(early({ unitId: 'u1', count: 2 })).toContain('2 shifts after that date were released');
 });

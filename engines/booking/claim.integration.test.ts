@@ -20,6 +20,7 @@ import {
   seedHold,
 } from './testing.fakes';
 import type { World } from './testing.fakes';
+import { OPEN_ACCESS } from './testing.seed.fakes';
 
 const [w1, w2] = [ctxOf('w1'), ctxOf('w2')];
 const ledger = (w: World, pid: string, week = '2027-W10') =>
@@ -136,6 +137,7 @@ describe('claim hours and records (1/3)', () => {
     });
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
+      workerAccess: OPEN_ACCESS,
       active: true,
       defaultGradingMinutesPerWeek: 0,
     });

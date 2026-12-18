@@ -71,6 +71,8 @@ export const TEMPLATES = {
   host_event_changed: coordinator('host', { required: true, channels: EMAIL }),
   host_event_cancelled: coordinator('host', { required: true, channels: EMAIL }),
   slot_claimed: personal({ mutable: true }),
+  // The reminder before an event; its switch is real, the sender is a later task (T-80).
+  event_reminder: personal({ mutable: true }),
   shift_released: personal({ required: true, allowInactive: true, fields: ['path', 'item'] }),
   shift_changed: personal({ required: true }),
   allocation_changed: personal({ required: true, fields: ['unitId', 'weekKey'] }),
@@ -80,6 +82,14 @@ export const TEMPLATES = {
     allowInactive: true,
     fields: ['unitId', 'endedOn', 'termId', 'source'],
   }),
+  // Access window notices (P-49, T2-014). All required; the dates are read from the membership at send time.
+  access_welcome: personal({ required: true, fields: ['unitId'] }),
+  access_ending: personal({ required: true, fields: ['unitId'] }),
+  access_extended: personal({ required: true, fields: ['unitId'] }),
+  access_reopened: personal({ required: true, fields: ['unitId'] }),
+  access_endedEarly: personal({ required: true, fields: ['unitId', 'count'] }),
+  access_ended: personal({ required: true, allowInactive: true, fields: ['unitId'] }),
+  access_ending_admin: coordinator('unit_admin', { required: true, fields: ['unitId', 'count'] }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
   checkin_by_host: personal({ required: true, fields: ['path', 'confirmationId'] }),
   no_checkin_recorded: personal({
@@ -109,6 +119,7 @@ export const TEMPLATES = {
   walkin_original_absent: personal({ required: true }),
   walkin_pending_original: personal({ required: true }),
   walkin_covered_original: personal({ required: true }),
+  walkin_amended_original: personal({ required: true }),
   walkin_unresolved_original: personal({ required: true }),
   walkin_approved: personal({ required: true }),
   walkin_declined: personal({ required: true }),

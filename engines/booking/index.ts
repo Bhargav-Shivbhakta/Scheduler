@@ -10,7 +10,7 @@ export type { HoldResult } from './hold';
 export { applyEventChange, CHANGE_CONSUMER } from './change';
 export type { ChangeDeps, ChangeOutcome } from './change';
 export { releaseAllForPerson } from './remove-person';
-export type { RemovalOutcome } from './remove-person';
+export type { ReleaseFrom, RemovalOutcome } from './remove-person';
 export { createSlotPort } from './slot-port';
 export { createBookingPort } from './busy-port';
 export { createBookingRecord } from './record';
@@ -83,8 +83,10 @@ export {
   WORKER_CONFIRMATION_TEXT,
   WORKER_TEXT_VERSION,
 } from './overcap/text';
-export { eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
-export type { EligibilityReader } from './eligible';
+export { eligibilityFor, eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
+export type { EligibilityAnswer, EligibilityReader } from './eligible';
+export { confirmEnrolment, ENROL_CATEGORY, ENROL_TEXT_VERSION } from './enrol-confirm';
+export type { ConfirmResult } from './enrol-confirm';
 export {
   findWorkerSlot,
   moveWorkerSlot,
@@ -97,3 +99,5 @@ export type { CloseOutNote } from './close-out-block';
 export type { AttendanceState, WorkerSlot } from './set-attendance';
 export { checkWalkIn, reassignSlot } from './substitute';
 export type { WalkInVerdict } from './substitute';
+export { releasedByChange } from './released-by-change';
+export type { ReleasedNote } from './released-by-change';

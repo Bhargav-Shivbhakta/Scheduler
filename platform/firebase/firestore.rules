@@ -107,6 +107,29 @@ service cloud.firestore {
       match /feed/{id} {
         allow read, write: if false;
       }
+
+      // The "I am not enrolled" yes (P-42), the read-call counter and the export counter: written
+      // and read only by functions. The coordinator never sees the confirmation (T-71).
+      // @rule R-API-001
+      match /enrolmentConfirmations/{id} {
+        allow read, write: if false;
+      }
+
+      // @rule R-API-011
+      match /readRate/{id} {
+        allow read, write: if false;
+      }
+
+      // @rule R-API-008
+      match /exportRate/{id} {
+        allow read, write: if false;
+      }
+
+      // A note that a change released the person's spot: read only by the notice function.
+      // @rule R-API-016
+      match /releasedByChange/{id} {
+        allow read, write: if false;
+      }
     }
 
     // Notifications are server-only: the outbox, its fan-out jobs and alert markers,

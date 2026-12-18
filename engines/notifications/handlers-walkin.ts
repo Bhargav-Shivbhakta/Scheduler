@@ -59,7 +59,7 @@ const decided: Handler = async (s) => {
 /** The coordinator reversed "absent": the original is told they are shown as covered (R-CHK-049). */
 // @rule R-CHK-049
 const amended: Handler = (s) =>
-  toPerson(s, 'walkin_covered_original', { path: eventOf(s) }, eventOf(s));
+  toPerson(s, 'walkin_amended_original', { path: eventOf(s) }, eventOf(s));
 
 export const WALKIN_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.walkInRequested': requested,

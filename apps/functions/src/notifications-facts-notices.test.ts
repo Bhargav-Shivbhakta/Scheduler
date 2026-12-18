@@ -96,3 +96,46 @@ it('[R-CHK-047] a Mark present notice stands only while the record still holds t
   expect(await facts.stands(ORG, 'checkin_by_host', { path: EVENT_PATH }, 'w1')).toBe(true);
   expect(await facts.stands('orgB', 'checkin_by_host', data, 'w1')).toBe(false);
 });
+
+it('[R-CHK-047] a coordinator confirmation (admin_confirm, no confirmation id) stands while the record is present by that method', async () => {
+  const { db, facts } = world();
+  const data = { path: EVENT_PATH, confirmationId: 'e1' };
+  const checkin = 'orgs/' + ORG + '/units/u1/checkins/e1_w1';
+  const stands = () => facts.stands(ORG, 'checkin_by_host', data, 'w1');
+  expect(await stands()).toBe(false);
+  db.seed(checkin, { status: 'present', method: 'admin_confirm' });
+  expect(await stands()).toBe(true);
+  db.seed(checkin, { status: 'no_check_in', method: 'admin_confirm' });
+  expect(await stands()).toBe(false);
+  db.seed(checkin, { status: 'present', method: 'code' });
+  expect(await stands()).toBe(false);
+});
+
+const LEGAL = {
+  privacyContact: 'privacy@sdsu.example',
+  placeholders: ['your department coordinator'],
+};
+const rejected = { path: EVENT_PATH };
+
+it('[R-CHK-041] the rejection notice is held while the privacy contact is unset, empty or a placeholder, and is released by a real one', async () => {
+  const db = new MemoryFirestore();
+  seedWorld(db);
+  const held = (legal?: typeof LEGAL) =>
+    createFactsPort(db.asFirestore(), legal).held(ORG, 'late_rejected');
+  expect(await held()).toBe(true);
+  expect(await held({ ...LEGAL, privacyContact: '  ' })).toBe(true);
+  expect(await held({ ...LEGAL, privacyContact: 'your department coordinator' })).toBe(true);
+  expect(await held(LEGAL)).toBe(false);
+  expect(await createFactsPort(db.asFirestore()).held(ORG, 'late_cleared')).toBe(false);
+});
+
+it('[R-CHK-041] the rejection notice carries the real privacy contact, and cannot be built without one', async () => {
+  const db = new MemoryFirestore();
+  seedWorld(db);
+  const open = createFactsPort(db.asFirestore());
+  await expect(open.slots(ORG, 'late_rejected', rejected, 'w1')).rejects.toThrow('CONFIG_MISSING');
+  const set = createFactsPort(db.asFirestore(), LEGAL);
+  expect(await set.slots(ORG, 'late_rejected', rejected, 'w1')).toMatchObject({
+    privacyContact: 'privacy@sdsu.example',
+  });
+});

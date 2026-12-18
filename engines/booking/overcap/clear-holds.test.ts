@@ -60,6 +60,14 @@ it('[R-SRV-014] correctness never depends on the sweeper: a claim over a lapsed 
   w.store.seed(bookingOf('w1'), emptyBooking());
   w.store.seed('orgs/o1/units/u1/memberships/w1', {
     roles: ['worker'],
+    workerAccess: {
+      startsAt: '2020-01-01T00:00:00.000Z',
+      endsAt: '2099-01-01T00:00:00.000Z',
+      kind: 'term',
+      termIds: [],
+      setBy: 'import',
+      noticeSentFor: null,
+    },
     active: true,
     defaultGradingMinutesPerWeek: 0,
   });

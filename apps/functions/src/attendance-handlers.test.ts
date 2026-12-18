@@ -107,7 +107,7 @@ describe('attendance callables: request shape', () => {
       { code: 'INVALID_INPUT' },
     );
     await expect(
-      attendanceContest('t', { checkinPath: 5, reasonCode: 'other' }, rt()),
+      attendanceContest('t', { checkinPath: 5, reason: 'other' }, rt()),
     ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   });
 });
@@ -125,7 +125,7 @@ describe('attendance callables: routing', () => {
         rt(reads),
       ),
     );
-    await go(attendanceContest('t', { checkinPath: CHECKIN, reasonCode: 'other' }, rt(reads)));
+    await go(attendanceContest('t', { checkinPath: CHECKIN, reason: 'other' }, rt(reads)));
     await go(
       attendanceCorrect(
         't',

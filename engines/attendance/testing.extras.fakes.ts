@@ -1,5 +1,16 @@
 import type { Ctx } from '../identity';
-import { CLOSES, MIN, ORG, START, UNIT, UNIT_PATH, iso, ledgerOf, slotPath } from './testing.fakes';
+import {
+  CLOSES,
+  MIN,
+  OPEN_ACCESS,
+  ORG,
+  START,
+  UNIT,
+  UNIT_PATH,
+  iso,
+  ledgerOf,
+  slotPath,
+} from './testing.fakes';
 import { windowPath } from './testing.fakes';
 import type { World } from './testing.fakes';
 import type { FakeStore } from './testing.store.fakes';
@@ -50,6 +61,7 @@ export function markRan(w: World, over: Record<string, unknown> = {}): void {
 export function seedHours(store: FakeStore, w: string, n: number): void {
   store.seedMember(`${UNIT_PATH}/memberships/${w}`, {
     roles: ['worker'],
+    workerAccess: OPEN_ACCESS,
     active: true,
     defaultGradingMinutesPerWeek: 600,
   });

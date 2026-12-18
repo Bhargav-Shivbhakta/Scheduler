@@ -26,6 +26,7 @@ import { ATTENDANCE_COPY, PROCTORING_COPY } from '@scheduler/pack-proctoring';
 import { createAlertSource } from './notifications-alert-source';
 import { createAudiencePort } from './notifications-audience';
 import { createFactsPort } from './notifications-facts';
+import type { LegalSetting } from './notifications-facts-checkin';
 import { createFeedPort } from './notifications-feed';
 import { realRuntime } from './wiring';
 
@@ -52,6 +53,19 @@ export function mailConfig(): MailConfig {
     copy: { ...PROCTORING_COPY, ...ATTENDANCE_COPY },
   };
 }
+
+/** Stand-in contacts that mean "not set yet": the same list as `apps/web/src/legal-config.json`. */
+export const PRIVACY_PLACEHOLDERS: readonly string[] = [
+  'the Scheduler project team',
+  'your department coordinator',
+  'the privacy contact named in the privacy notice',
+];
+
+/** The privacy contact from the deployment environment (`PRIVACY_CONTACT`); unset is allowed, and fails closed. */
+export const legalSetting = (): LegalSetting => ({
+  privacyContact: process.env['PRIVACY_CONTACT'] ?? '',
+  placeholders: PRIVACY_PLACEHOLDERS,
+});
 
 /** Structured line for Cloud Logging: fixed words and IDs only. */
 const log = (message: string, detail: Readonly<Record<string, string | number>>): void =>
@@ -86,7 +100,7 @@ export function realNotificationsRuntime(): NotificationsRuntime {
     limiter: createRateLimiter(() => Date.now()),
     push: createFcmPush(getMessaging()),
     email,
-    facts: createFactsPort(db),
+    facts: createFactsPort(db, legalSetting()),
     audience: createAudiencePort(db),
     alerts: createAlertSource(db),
     feed: createFeedPort(db, () => Date.now()),

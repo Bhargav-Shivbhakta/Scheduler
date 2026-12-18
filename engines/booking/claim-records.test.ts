@@ -56,7 +56,7 @@ describe('claimSlot (4/5)', () => {
   });
 });
 
-describe('claimSlot (5/5)', () => {
+describe('claimSlot (5/5) (1/2)', () => {
   it('refuses an invalid clock and a slot whose copy differs from its event', async () => {
     const w = makeWorld();
     w.runtime.transact = (fn) =>
@@ -76,6 +76,14 @@ describe('claimSlot (5/5)', () => {
     const w = makeWorld();
     w.store.seedMember(`${UNIT_PATH}/memberships/w1`, {
       roles: ['worker'],
+      workerAccess: {
+        startsAt: '2020-01-01T00:00:00.000Z',
+        endsAt: '2099-01-01T00:00:00.000Z',
+        kind: 'term',
+        termIds: [],
+        setBy: 'import',
+        noticeSentFor: null,
+      },
       active: true,
       defaultGradingMinutesPerWeek: 1150,
     });
@@ -84,7 +92,9 @@ describe('claimSlot (5/5)', () => {
     expect(w.store.at(ledgerOf('w1'))).toBeUndefined();
     expect(w.store.at(bookingOf('w1'))).toMatchObject({ assignments: [] });
   });
+});
 
+describe('claimSlot (5/5) (2/2)', () => {
   it('does not touch the event document', async () => {
     const w = makeWorld();
     const before = JSON.stringify(w.store.at('orgs/o1/units/u1/events/e1'));

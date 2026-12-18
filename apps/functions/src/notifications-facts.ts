@@ -3,9 +3,16 @@ import { ledgerView } from '@scheduler/engine-hours';
 import { readOnlyHours } from '@scheduler/engine-booking';
 import { parseEventPath } from '@scheduler/engine-notifications';
 import type { FactsPort, StaffingFacts } from '@scheduler/engine-notifications';
-import { CHECKIN_KINDS, checkinSlots } from './notifications-facts-checkin';
+import {
+  CHECKIN_KINDS,
+  NO_LEGAL,
+  checkinSlots,
+  privacyContactOf,
+} from './notifications-facts-checkin';
+import type { LegalSetting } from './notifications-facts-checkin';
 import { confirmationStands } from './attendance-confirmation-stands';
 import { runReadView } from '@scheduler/platform-firebase';
+import { ACCESS_KINDS, accessSlots } from './notifications-access-facts';
 
 type Data = Record<string, unknown> | undefined;
 const read = async (db: Firestore, path: string): Promise<Data> =>
@@ -158,19 +165,22 @@ async function removalSlots(db: Firestore, orgId: string, data: Record<string, u
  * A staffing message about an event that is gone, not locked, full, or not in the recipient's unit
  * has no facts, so the sender suppresses it.
  */
-export function createFactsPort(db: Firestore): FactsPort {
+export function createFactsPort(db: Firestore, legal: LegalSetting = NO_LEGAL): FactsPort {
   return {
     staffing: (orgId, path, pid) => staffing(db, orgId, path, pid),
     stands: (orgId, _kind, data, pid) => confirmationStands(db, orgId, data, pid),
+    held: (_orgId, kind) =>
+      Promise.resolve(kind === 'late_rejected' && privacyContactOf(legal) === undefined),
     personal: async (orgId, kind, data, pid) => {
       if (WITH_WEEK.includes(kind)) return weekLines(db, orgId, pid, data['weekKey']);
       return [];
     },
-    slots: async (orgId, kind, data) => {
+    slots: async (orgId, kind, data, pid) => {
+      if (ACCESS_KINDS.includes(kind)) return accessSlots(db, orgId, kind, data, pid);
       if (kind === 'no_checkin_recorded') return noCheckinSlots(db, orgId, data);
       if (kind === 'removal_notice') return removalSlots(db, orgId, data);
       if (kind === 'shift_released') return releasedShift(db, orgId, data);
-      if (CHECKIN_KINDS.has(kind)) return checkinSlots(db, orgId, kind, data);
+      if (CHECKIN_KINDS.has(kind)) return checkinSlots(db, orgId, kind, data, legal);
       throw new Error('RECORD_INVALID: notice kind');
     },
   };

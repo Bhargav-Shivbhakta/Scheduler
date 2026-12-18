@@ -182,3 +182,13 @@ export async function codeOf(p: Promise<unknown>): Promise<string> {
 
 export * from './testing.extras.fakes';
 import { seedHours, seedPolicies } from './testing.extras.fakes';
+
+/** A worker window that is open for every test date (T2-014: a worker membership needs one). */
+export const OPEN_ACCESS = {
+  startsAt: '2020-01-01T00:00:00.000Z',
+  endsAt: '2099-01-01T00:00:00.000Z',
+  kind: 'term',
+  termIds: [],
+  setBy: 'import',
+  noticeSentFor: null,
+} as const;

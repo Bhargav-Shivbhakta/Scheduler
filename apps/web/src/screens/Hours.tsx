@@ -1,8 +1,10 @@
-import type { UnitHours } from '../api/types';
+import { useState } from 'react';
+import type { UnitHours, WeekChoice } from '../api/types';
 import { Notice } from '../app/Notice';
 import { useApp } from '../app/ctx';
 import { useLoad } from '../app/hooks';
 import { fmt, S } from '../copy';
+import { Button } from '../ds';
 import { formatDate, formatHours } from '../time';
 import { PunchNotes } from './PunchNotes';
 import { hoursNotice, totalMinutes } from './hours-model';
@@ -10,7 +12,8 @@ import { hoursNotice, totalMinutes } from './hours-model';
 /** This week's hours credit. It is labelled as credit, never as a timesheet. */
 export function Hours() {
   const { api, session } = useApp();
-  const list = useLoad(api.hours);
+  const [week, setWeek] = useState<string | undefined>(undefined);
+  const list = useLoad(() => api.hours(week), week ?? '');
   const h = list.data;
   if (h === undefined && list.error === undefined)
     return <p className="app-text">{S.app.loading}</p>;
@@ -22,6 +25,7 @@ export function Hours() {
       <h2 className="sc-heading" id="hours-h">
         {S.hours.label}
       </h2>
+      <WeekSwitcher weeks={h.weeks} selected={h.weekKey} onPick={setWeek} />
       <p className="app-muted">
         {fmt(S.hours.weekOf, { date: formatDate(h.weekStart, session.timeZone) })}
       </p>
@@ -38,7 +42,7 @@ export function Hours() {
         />
       </dl>
       {h.units.length > 1 ? <UnitBreakdown units={h.units} /> : null}
-      <PunchNotes weekStart={h.weekStart} tz={session.timeZone} />
+      <PunchNotes weekStart={h.weekStart} weekEnd={h.weekEnd} tz={session.timeZone} />
       {notice === null ? null : <Notice kind="error">{notice}</Notice>}
       <p className="app-muted">{S.hours.note}</p>
     </section>
@@ -75,6 +79,33 @@ function Row({ term, value }: { readonly term: string; readonly value: string })
       <dd className="app-text app-dd">
         <strong>{value}</strong>
       </dd>
+    </div>
+  );
+}
+
+/** Last week, this week and the next two (P-53); each is a button and says which is chosen. */
+// @rule R-UX-059
+function WeekSwitcher({
+  weeks,
+  selected,
+  onPick,
+}: {
+  readonly weeks: readonly WeekChoice[];
+  readonly selected: string;
+  readonly onPick: (weekKey: string) => void;
+}) {
+  return (
+    <div role="group" aria-label={S.hours.chooseWeek} className="app-row">
+      {weeks.map((w, i) => (
+        <Button
+          key={w.weekKey}
+          variant={w.weekKey === selected ? 'primary' : 'secondary'}
+          aria-pressed={w.weekKey === selected}
+          onClick={() => onPick(w.weekKey)}
+        >
+          {S.hours.weeks[i] ?? w.weekKey}
+        </Button>
+      ))}
     </div>
   );
 }

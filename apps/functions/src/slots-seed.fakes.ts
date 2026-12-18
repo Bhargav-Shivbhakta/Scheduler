@@ -99,6 +99,14 @@ export function eventDocs(slots: number): Doc[] {
   return [[EVENT_PATH, event], ...slotDocs];
 }
 
+const confirmation = () => ({
+  offeringId: 'off1',
+  termId: 't1',
+  confirmedAt: stamp().updatedAt,
+  textVersion: 'enrol-v1',
+  category: 'enrolmentConfirmation',
+});
+
 export function workerDocs(w: string): Doc[] {
   return [
     [
@@ -107,6 +115,14 @@ export function workerDocs(w: string): Doc[] {
         orgId: 'o1',
         personId: w,
         roles: ['worker'],
+        workerAccess: {
+          startsAt: '2020-01-01T00:00:00.000Z',
+          endsAt: '2099-01-01T00:00:00.000Z',
+          kind: 'term',
+          termIds: [],
+          setBy: 'import',
+          noticeSentFor: null,
+        },
         active: true,
         defaultGradingMinutesPerWeek: 600,
         ...stamp(),
@@ -128,5 +144,6 @@ export function workerDocs(w: string): Doc[] {
         updatedBy: 'import',
       },
     ],
+    [`orgs/o1/people/${w}/enrolmentConfirmations/off1__t1`, confirmation()],
   ];
 }

@@ -64,6 +64,7 @@ export class World {
   readonly logs: [string, object][] = [];
   failEmail: Error | null = null;
   stands = true;
+  held = false;
   failPush: Error | null = null;
   readonly deadTokens = new Set<string>();
   staffing: StaffingFacts | undefined = FACTS;
@@ -97,6 +98,7 @@ export class World {
     staffing: () => Promise.resolve(this.staffing),
     personal: () => Promise.resolve(this.lines),
     stands: () => Promise.resolve(this.stands),
+    held: () => Promise.resolve(this.held),
     slots: (_o, kind) => {
       return slotValues(this.slots, kind);
     },

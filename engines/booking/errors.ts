@@ -5,6 +5,7 @@ export type BookingErrorCode =
   | 'INVALID_INPUT'
   | 'RECORD_INVALID'
   | 'BOOKING_RECORD_MISSING'
+  | 'ENROLLMENT_UNANSWERED'
   | 'SLOT_TAKEN'
   | 'NOT_ELIGIBLE'
   | 'EVENT_NOT_LOCKED'
@@ -27,7 +28,9 @@ export type BookingErrorCode =
   | 'HOLD_NOT_ALLOWED'
   | 'SLOT_STATE'
   | 'BUSY_RETRY'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'EXPORT_TOO_LARGE'
+  | 'NOT_ENROLLED_CONFIRMATION_REQUIRED';
 
 /** A refusal reason from Rules (`NOT_ELIGIBLE`) or from `checkHold` (`HOLD_NOT_ALLOWED`). */
 export type BookingReason = EligibilityReason | 'NO_PENDING_SURVEY' | 'OUTSIDE_WINDOW' | string;

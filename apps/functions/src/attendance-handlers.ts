@@ -1,4 +1,5 @@
 import {
+  AttendanceError,
   checkIn,
   closeOutAttendance,
   contest,
@@ -11,7 +12,7 @@ import {
 } from '@scheduler/engine-attendance';
 import type { AttendanceErrorCode, CloseOutSource } from '@scheduler/engine-attendance';
 import type { BookingRuntime } from '@scheduler/engine-booking';
-import { deps, fields, session, text } from './attendance-request';
+import { deps, fields, ownRecordSession, session, text } from './attendance-request';
 import type { AttendanceRuntimes } from './attendance-request';
 import { bookingCallableCode } from './booking-handlers';
 
@@ -74,11 +75,20 @@ export async function attendanceConfirm(rawToken: unknown, data: unknown, rt: At
   return hostConfirm(ctx, text(r['eventPath']), r['personIds'], r['reasonCode'], deps(rt));
 }
 
-/** Callable `attendance.contest`: a worker asks for a correction. */
+/**
+ * Callable `attendance.contest` (C2): a worker asks for a correction with `{checkinPath, reason}`,
+ * a fixed reason code. The answer is the record's path and the date an admin should decide by.
+ */
+// @rule R-API-018
 export async function attendanceContest(rawToken: unknown, data: unknown, rt: AttendanceRuntimes) {
-  const ctx = await session(rawToken, rt);
-  const r = fields(data, ['checkinPath', 'reasonCode']);
-  return contest(ctx, text(r['checkinPath']), r['reasonCode'], deps(rt));
+  const ctx = await ownRecordSession(rawToken, rt);
+  const r = fields(data, ['checkinPath', 'reason']);
+  const path = text(r['checkinPath']);
+  const doc = await contest(ctx, path, r['reason'], deps(rt));
+  const decideBy = doc.contest?.decideBy;
+  if (decideBy === undefined)
+    throw new AttendanceError('RECORD_INVALID', 'The record is not valid.');
+  return { checkinPath: path, decideBy };
 }
 
 /** Callable `attendance.correct`: a unit admin decides a request. */
