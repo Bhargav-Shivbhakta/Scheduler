@@ -17,9 +17,7 @@ interface Props {
 }
 
 /** What the person sees for a failed send: one fixed sentence per code, never the raw error. */
-const sendFailureText = (f: SignInFailure): string =>
-  fmt(S.signin[f], { minutes: 15 });
-
+const sendFailureText = (f: SignInFailure): string => fmt(S.signin[f], { minutes: 15 });
 
 /**
  * Email-link sign-in, step one (T2-017 §1 (a)): type the @sdsu.edu address, get a link. An address
@@ -39,9 +37,13 @@ export function EmailLinkSignIn({ auth, scope, now, notice }: Props) {
     setBusy(true);
     setFailure(undefined);
     const link = auth.emailLink;
-    const done = link === undefined ? Promise.reject(new SignInError('FAILED')) : link.send(address, scope);
+    const done =
+      link === undefined ? Promise.reject(new SignInError('FAILED')) : link.send(address, scope);
     done
-      .then(() => 'sent' as const, (e: unknown) => sendOutcome(e instanceof SignInError ? e.failure : undefined))
+      .then(
+        () => 'sent' as const,
+        (e: unknown) => sendOutcome(e instanceof SignInError ? e.failure : undefined),
+      )
       .then((outcome) => {
         if (outcome === 'sent') {
           setSentTo(address);
@@ -76,7 +78,9 @@ export function EmailLinkSignIn({ auth, scope, now, notice }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              {failure === undefined ? null : <Notice kind="error">{sendFailureText(failure)}</Notice>}
+              {failure === undefined ? null : (
+                <Notice kind="error">{sendFailureText(failure)}</Notice>
+              )}
               <Button block type="submit" disabled={busy}>
                 {busy ? S.signin.sending : S.signin.sendLink}
               </Button>
@@ -89,11 +93,20 @@ export function EmailLinkSignIn({ auth, scope, now, notice }: Props) {
               <p className="app-text" role="status">
                 {fmt(S.signin.sent, { email: sentTo })}
               </p>
-              {failure === undefined ? null : <Notice kind="error">{sendFailureText(failure)}</Notice>}
-              <Button block variant="secondary" disabled={busy || left > 0} onClick={() => send(sentTo)}>
+              {failure === undefined ? null : (
+                <Notice kind="error">{sendFailureText(failure)}</Notice>
+              )}
+              <Button
+                block
+                variant="secondary"
+                disabled={busy || left > 0}
+                onClick={() => send(sentTo)}
+              >
                 {S.signin.resend}
               </Button>
-              {left > 0 ? <p className="app-muted">{fmt(S.signin.resendIn, { seconds: left })}</p> : null}
+              {left > 0 ? (
+                <p className="app-muted">{fmt(S.signin.resendIn, { seconds: left })}</p>
+              ) : null}
               <Button block variant="secondary" onClick={() => setSentTo(undefined)}>
                 {S.signin.useDifferent}
               </Button>

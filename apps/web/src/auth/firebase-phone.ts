@@ -24,11 +24,7 @@ function verifierOf(auth: Auth): RecaptchaVerifier {
 }
 
 /** The second step of a sign-in whose account has a phone code (`auth/multi-factor-auth-required`). */
-export function phoneStep(
-  auth: Auth,
-  error: MultiFactorError,
-  done: () => Session,
-): PhoneStep {
+export function phoneStep(auth: Auth, error: MultiFactorError, done: () => Session): PhoneStep {
   const resolver: MultiFactorResolver = getMultiFactorResolver(auth, error);
   const hint = resolver.hints.find((h) => h.factorId === PhoneMultiFactorGenerator.FACTOR_ID);
   if (hint === undefined) throw new SignInError('FAILED');

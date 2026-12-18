@@ -28,7 +28,9 @@ export function PhoneCode({ step, onSession }: Props) {
       <h2 className="sc-heading" id="phone-h">
         {S.signin.phoneTitle}
       </h2>
-      {failure === undefined ? null : <Notice kind="error">{fmt(S.signin[failure], { minutes: 15 })}</Notice>}
+      {failure === undefined ? null : (
+        <Notice kind="error">{fmt(S.signin[failure], { minutes: 15 })}</Notice>
+      )}
       {sent ? (
         <form
           className="app-stack"

@@ -30,7 +30,13 @@ describe('failures of the sign-in steps', () => {
       code: 'auth/internal-error',
       message: `Firebase: Error (auth/internal-error). BLOCKING_FUNCTION_ERROR_RESPONSE ${c}`,
     });
-    for (const c of ['NOT_ON_ROSTER', 'WRONG_ACCOUNT', 'ORG_INACTIVE', 'LINK_EXPIRED', 'RATE_LIMITED'])
+    for (const c of [
+      'NOT_ON_ROSTER',
+      'WRONG_ACCOUNT',
+      'ORG_INACTIVE',
+      'LINK_EXPIRED',
+      'RATE_LIMITED',
+    ])
       expect(failureOf(wrap(c))).toBe(c);
     expect(failureOf({ code: 'auth/internal-error', customData: { m: 'RATE_LIMITED' } })).toBe(
       'RATE_LIMITED',

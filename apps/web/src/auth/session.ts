@@ -34,7 +34,13 @@ export function sessionStatus(session: Session, now: number): SessionStatus {
  * says anything about who else is or is not on a roster.
  */
 export type SignInFailure =
-  'NOT_ON_ROSTER' | 'WRONG_ACCOUNT' | 'ORG_INACTIVE' | 'LINK_EXPIRED' | 'ADDRESS_MISMATCH' | 'RATE_LIMITED' | 'FAILED';
+  | 'NOT_ON_ROSTER'
+  | 'WRONG_ACCOUNT'
+  | 'ORG_INACTIVE'
+  | 'LINK_EXPIRED'
+  | 'ADDRESS_MISMATCH'
+  | 'RATE_LIMITED'
+  | 'FAILED';
 
 export class SignInError extends Error {
   readonly failure: SignInFailure;

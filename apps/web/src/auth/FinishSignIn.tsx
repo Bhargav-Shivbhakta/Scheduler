@@ -19,7 +19,8 @@ interface Props {
 }
 
 /** Where a failed finish lets the person go: a new link for a dead one, the same form for a typo. */
-const needsNewLink = (f: SignInFailure): boolean => f !== 'ADDRESS_MISMATCH' && f !== 'WRONG_ACCOUNT';
+const needsNewLink = (f: SignInFailure): boolean =>
+  f !== 'ADDRESS_MISMATCH' && f !== 'WRONG_ACCOUNT';
 
 /**
  * Email-link sign-in, step two (T2-017 §1 (a) 5-8). The address is never stored, so the person

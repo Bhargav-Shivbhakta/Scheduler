@@ -21,7 +21,9 @@ import { SignInError, type AuthPort, type Session } from './session';
 import type { AppCheckProvider } from './seam';
 
 const isSecondFactor = (e: unknown): e is MultiFactorError =>
-  typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'auth/multi-factor-auth-required';
+  typeof e === 'object' &&
+  e !== null &&
+  (e as { code?: unknown }).code === 'auth/multi-factor-auth-required';
 
 /** The continue address of a link: this page, at the finish route (or the owner page). */
 export function linkUrl(scope: LinkScope, here: Pick<Location, 'origin' | 'pathname'>): string {
