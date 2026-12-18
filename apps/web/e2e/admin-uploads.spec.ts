@@ -16,6 +16,7 @@ async function startRoster(page: Page, extra = '') {
 }
 
 async function fixBlocking(page: Page) {
+  await page.getByLabel('Field for column D').selectOption({ label: 'Name' });
   await page.getByRole('button', { name: /Map the column: Row 1, column D/ }).click();
   await expect(page.getByRole('button', { name: /Map the column: Row 1, column D/ })).toHaveCount(
     0,

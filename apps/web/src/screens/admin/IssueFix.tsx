@@ -34,7 +34,7 @@ function MapColumn(props: FixProps) {
       <Button
         variant="secondary"
         disabled={props.busy || field === '' || column === ''}
-        aria-label={`${FIXES['map_column'] ?? ''}: ${props.line}`}
+        aria-label={`${S.admin.import.fixApply}: ${FIXES['map_column'] ?? ''}: ${props.line}`}
         onClick={() => props.onFix(props.issue, { type: 'map_column', column, field })}
       >
         {S.admin.import.fixApply}
@@ -57,7 +57,7 @@ function AssignInstructor(props: FixProps) {
       <Button
         variant="secondary"
         disabled={props.busy || email.trim() === ''}
-        aria-label={`${FIXES['assign_instructor'] ?? ''}: ${props.line}`}
+        aria-label={`${S.admin.import.fixApply}: ${FIXES['assign_instructor'] ?? ''}: ${props.line}`}
         onClick={() => props.onFix(props.issue, { type: 'assign_instructor', email: email.trim() })}
       >
         {S.admin.import.fixApply}

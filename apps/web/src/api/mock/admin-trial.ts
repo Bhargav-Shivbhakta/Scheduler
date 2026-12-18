@@ -1,4 +1,5 @@
 import { ApiError } from '../errors';
+import { zonedToUtc } from '../../time';
 import { OWNER_GATE_ITEMS, type Grant, type Input, type TesterRole } from '../types';
 import { fail, record, requireRole } from './admin-guard';
 import { MOCK_DOMAIN, OWNER_TESTER } from './admin-state';
@@ -31,8 +32,8 @@ const grouped = (grants: readonly Grant[]) =>
 export function list(s: MockState) {
   gate(s, 'trialAdmin.list');
   return {
-    endsOn: s.admin.trialEndsOn,
-    zone: 'America/Los_Angeles',
+    trialEndsAt: zonedToUtc(s.admin.trialEndsOn, '23:59', 'America/Los_Angeles'),
+    timeZone: 'America/Los_Angeles',
     units: UNITS.map((u) => ({ ...u })),
     gate: s.admin.gate.map((g) => ({ ...g })),
     testers: s.admin.testers.map((t) => ({ ...t })),

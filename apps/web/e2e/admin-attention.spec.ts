@@ -1,28 +1,54 @@
 import { expect, test } from '@playwright/test';
-import { A, openAs } from './admin-helpers';
+import { A, mockState, openAs } from './admin-helpers';
 
-test('[R-UX-086] Needs attention lists every kind with its own action, overdue first, and changes nothing by itself', async ({
+test('[R-UX-086] Needs attention lists each kind with its exam, its ISA and an action that opens the record, and changes nothing by itself', async ({
   page,
 }) => {
   await openAs(page, 'coordinator', '/admin/home');
   await expect(page.getByText(A.attention.intro)).toBeVisible();
-  const kinds = Object.values(A.attention.kinds);
-  for (const k of kinds) await expect(page.getByRole('heading', { name: k })).toBeVisible();
-  await expect(page.getByText(/Past due since/).first()).toBeVisible();
-  const first = page.getByRole('heading', { level: 3 }).first();
-  await expect(first).toHaveText(A.attention.kinds.not_run);
+  const shown = [
+    A.attention.kinds.not_run,
+    A.attention.kinds.unconfirmed,
+    A.attention.kinds.contest,
+    A.attention.kinds.over_limit,
+    A.attention.kinds.over_cap,
+    A.attention.kinds.hosts_pending,
+  ];
+  for (const k of shown) await expect(page.getByRole('heading', { name: k })).toBeVisible();
+  const first = page.getByRole('listitem').filter({ hasText: A.attention.kinds.not_run });
+  await expect(first).toContainText('Final, CS 096');
+  await expect(first).toContainText('Casey Lark');
+  // Every action is a link to the record, never a button that clears the item.
+  await expect(page.getByRole('button', { name: /Confirm who was there|Review the/ })).toHaveCount(
+    0,
+  );
+  await expect(first.getByRole('link', { name: A.attention.actions.not_run })).toHaveAttribute(
+    'href',
+    '#/admin/summary',
+  );
+  // Only an item older than 30 days says since when.
+  await expect(page.getByText(/Open since /)).toHaveCount(1);
 });
 
-test('[R-UX-086] Mark reviewed removes the item, and the empty state appears when none are left', async ({
+test("[R-UX-086] an item about the coordinator's own record is never listed, and the empty state appears when the server lists none", async ({
   page,
 }) => {
   await openAs(page, 'coordinator', '/admin/home');
-  await page.getByRole('button', { name: A.attention.actions.not_run }).click();
-  await expect(page.getByRole('heading', { name: A.attention.kinds.not_run })).toHaveCount(0);
-  await page.getByRole('button', { name: A.attention.actions.checkin_review }).first().click();
-  await expect(page.getByRole('heading', { name: A.attention.kinds.checkin_review })).toHaveCount(
-    0,
-  );
+  await expect(page.getByText('The coordinator')).toHaveCount(0);
+  await page.evaluate(() => {
+    const m = (window as unknown as { __schedulerMock: { state: { admin: { attention: [] } } } })
+      .__schedulerMock;
+    m.state.admin.attention = [];
+  });
+  await page.goto('about:blank');
+  await openAs(page, 'coordinator', '/admin/requests');
+  await page.evaluate(() => {
+    const m = (window as unknown as { __schedulerMock: { state: { admin: { attention: [] } } } })
+      .__schedulerMock;
+    m.state.admin.attention = [];
+    window.location.hash = '#/admin/home';
+  });
+  await expect(page.getByText(A.attention.empty)).toBeVisible();
 });
 
 test('[R-UX-091] a walk-in has neither choice preselected, and Approve waits for one', async ({
@@ -80,3 +106,22 @@ test("[R-UX-091] a walk-in waiting for the ISA's course answer shows a wait, not
   await expect(page.getByRole('button', { name: A.walkin.approve }).first()).toBeDisabled();
   await expect(group).toBeVisible();
 });
+
+for (const [name, label, expected] of [
+  ['the original ISA is recorded as having no check-in', A.walkin.recordAs, true],
+  ['the original ISA is left alone', A.walkin.leave, false],
+] as const) {
+  test(`[R-UX-091] approving a walk-in where ${name} sends originalAbsent ${expected}, and nothing else changes`, async ({
+    page,
+  }) => {
+    await openAs(page, 'coordinator', '/admin/requests');
+    const group = page.getByRole('group', { name: 'For Casey Lark:' });
+    await group.getByRole('radio', { name: label }).check();
+    await page.getByRole('button', { name: A.walkin.approve }).first().click();
+    await expect(page.getByRole('group', { name: 'For Casey Lark:' })).toHaveCount(0);
+    const audit = await mockState(page, (a) => a['audit'] as string[]);
+    expect(audit.filter((x) => x.startsWith('walkin.originalAbsent='))).toEqual([
+      expect.stringMatching(new RegExp(`^walkin\\.originalAbsent=${expected}:`)),
+    ]);
+  });
+}

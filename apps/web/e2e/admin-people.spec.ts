@@ -25,16 +25,18 @@ test('[R-UX-088] adding a temporary proctor needs the HR confirmation, then a se
   await expect(
     sheet.getByText(/Give new\.proctor@example\.edu proctoring access in Computer Science/),
   ).toBeVisible();
-  await expect(sheet.getByText(/Access ends at 11:59 PM America\/Los_Angeles/)).toBeVisible();
+  await expect(sheet.getByText(/Access ends at 11:59 PM P[SD]T on /)).toBeVisible();
   await sheet.getByRole('button', { name: A.temp.confirmButton }).click();
-  await expect(page.getByRole('row', { name: /new\.proctor/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /ISA \d{4}/ })).toBeVisible();
 });
 
 test("[R-UX-088] the form says access ends no later than the term's last day, and refuses a later date with the latest date", async ({
   page,
 }) => {
   const sheet = await openAdd(page);
-  await expect(sheet.getByText(A.temp.endsLimit)).toBeVisible();
+  await expect(
+    sheet.getByText(/Access can end no later than .+, the last day of the term\./),
+  ).toBeVisible();
   await sheet.getByLabel(A.temp.email).fill('late.end@example.edu');
   await sheet.getByLabel(A.temp.endsOn).fill(days(10));
   await sheet.getByRole('checkbox').check();

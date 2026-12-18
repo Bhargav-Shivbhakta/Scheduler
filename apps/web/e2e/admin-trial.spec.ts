@@ -39,8 +39,8 @@ test('[R-UX-093] the owner may not give a tester the department admin role: the 
   page,
 }) => {
   await openAs(page, 'owner', '/owner/trial', '', 'trial');
-  await page.getByRole('button', { name: `${A.testers.grant}: Tester One` }).click();
-  const sheet = page.getByRole('dialog', { name: 'Tester One' });
+  await page.getByRole('button', { name: `${A.testers.grant}: tester.one@example.edu` }).click();
+  const sheet = page.getByRole('dialog', { name: 'tester.one@example.edu' });
   await failNext(page, 'trialAdmin.setRoles', 'OWNER_ONLY_WORKER');
   await sheet.getByRole('button', { name: A.testers.grant, exact: true }).click();
   await expect(sheet.getByText(S.errors.OWNER_ONLY_WORKER)).toBeVisible();
@@ -50,12 +50,12 @@ test('[R-UX-093] removing a tester asks first and says what is deleted and when'
   page,
 }) => {
   await openAs(page, 'owner', '/owner/trial', '', 'trial');
-  await page.getByRole('button', { name: `${A.testers.grant}: Tester Two` }).click();
-  const sheet = page.getByRole('dialog', { name: 'Tester Two' });
+  await page.getByRole('button', { name: `${A.testers.grant}: tester.two@example.edu` }).click();
+  const sheet = page.getByRole('dialog', { name: 'tester.two@example.edu' });
   await sheet.getByRole('button', { name: A.testers.remove }).click();
   await expect(sheet.getByText(/deleted within 7 days/)).toBeVisible();
   await sheet.getByRole('button', { name: A.testers.removeYes }).click();
-  await expect(page.getByRole('row', { name: /Tester Two/ })).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /tester.two@example.edu/ })).toHaveCount(0);
 });
 
 test('[R-UX-096] an organization admin sees totals by department only, with no person and no drill-down', async ({

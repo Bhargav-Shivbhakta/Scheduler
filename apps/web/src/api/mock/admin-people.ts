@@ -75,6 +75,7 @@ export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstituti
   if (state === 'approved') s.admin.walkIns.splice(s.admin.walkIns.indexOf(w), 1);
   else w.state = 'declined';
   record(s, `walkin.${state}`, i.subPath);
+  if (state === 'approved') record(s, `walkin.originalAbsent=${i.originalAbsent}`, i.subPath);
   return {};
 }
 

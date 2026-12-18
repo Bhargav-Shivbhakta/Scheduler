@@ -9,7 +9,11 @@ test('[R-UX-090] a coordinator reads the numbers, ticks the confirmation and app
   await expect(page.getByRole('heading', { name: A.overcap.section })).toBeVisible();
   await page.getByRole('button', { name: `${A.overcap.open}: Avery Quinn` }).click();
   const sheet = page.getByRole('dialog', { name: A.overcap.sheetTitle });
-  await expect(sheet.getByText(/would be at 22 h/)).toBeVisible();
+  await expect(
+    sheet.getByText(
+      /has 15 hours of grading allocated and 7 hours of proctoring scheduled, including this shift/,
+    ),
+  ).toBeVisible();
   const approve = sheet.getByRole('button', { name: A.overcap.approve, exact: true });
   await expect(approve).toBeDisabled();
   await expect(sheet.getByText(A.overcap.approveDisabled)).toBeVisible();

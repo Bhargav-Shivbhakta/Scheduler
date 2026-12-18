@@ -131,8 +131,10 @@ export const GROUPS: readonly AdminGroup[] = [
         name: 'tester roles',
         hash: '/owner/trial',
         prepare: async (page) => {
-          await page.getByRole('button', { name: `${A.testers.grant}: Tester One` }).click();
-          await dialog('Tester One')(page);
+          await page
+            .getByRole('button', { name: `${A.testers.grant}: tester.one@example.edu` })
+            .click();
+          await dialog('tester.one@example.edu')(page);
         },
       },
     ],

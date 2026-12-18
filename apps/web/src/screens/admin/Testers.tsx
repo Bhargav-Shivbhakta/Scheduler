@@ -4,6 +4,7 @@ import { useApp } from '../../app/ctx';
 import { useLoad } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
+import { todayIn } from '../../api/week';
 import { formatDate } from '../../time';
 import { calendarDate } from './admin-model';
 import { LoadState, Table, useAdmin } from './parts';
@@ -56,14 +57,19 @@ function TesterTable(props: { readonly d: TesterList; readonly onOpen: (t: Teste
 
 function Header({ d }: { readonly d: TesterList }) {
   const { zone, trialEndsOn } = useAdmin();
-  const ends = d.endsOn ?? trialEndsOn;
+  const tz = d.timeZone ?? zone;
+  // The server sends the trial's last instant; the screen names its date in the organization's zone.
+  const ends =
+    d.trialEndsAt === undefined || d.trialEndsAt === null
+      ? trialEndsOn
+      : todayIn(Date.parse(d.trialEndsAt), tz);
   return (
     <>
       {ends === undefined ? null : (
         <p className="app-text">
           {fmt(S.admin.testers.header, {
             date: calendarDate(ends),
-            zone: zoneName(ends, d.zone ?? zone),
+            zone: zoneName(ends, tz),
           })}
         </p>
       )}

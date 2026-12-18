@@ -13,6 +13,7 @@ export interface Tester {
   readonly email: string;
   readonly roles: readonly { readonly unitId: string; readonly roles: readonly TesterRole[] }[];
   readonly agreed: boolean;
+  readonly agreedAt?: string | null;
   readonly consentRecordedAt: string | null;
   readonly invitedAt: string;
 }
@@ -39,9 +40,10 @@ export interface TrialContracts {
   'trialAdmin.list': {
     in: Record<string, never>;
     out: {
-      /** Not in the server's list yet (flagged for T2-017): the web falls back to the session. */
-      endsOn?: string;
-      zone?: string;
+      /** The trial's last instant and the zone to show it in: what the server sends (T2-017). */
+      trialEndsAt?: string | null;
+      timeZone?: string | null;
+      /** Not in the server's list (flagged for T2-017, no ruling yet): the web falls back to the session. */
       units?: readonly Unit[];
       gate?: readonly GateItem[];
       testers: readonly Tester[];
