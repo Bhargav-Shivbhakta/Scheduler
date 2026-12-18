@@ -23,4 +23,6 @@ export const ATTENDANCE_FILES = [
   'reports-my-records.ts',
   // The walk-in's own not-approved rows (R-CHK-039): Attendance's own-record read only
   'reports-my-records-walkin.ts',
+  // T2-015 H-12: Attendance's own expiry function for pending substitutions, filtered to one organization
+  'health-checks-attendance.ts',
 ];

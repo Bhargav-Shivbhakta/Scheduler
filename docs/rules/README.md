@@ -17,7 +17,7 @@ Sources (in priority order): `docs/product/plan-and-spec.md`, `docs/architecture
   status: designed                   # specified > designed > implemented > tested > verified (or retired)
 ```
 
-Area codes: ACC access and roles, IMP import, EXM exam posting and lock, STF staffing, CLM claiming and caps, ALR alerts, DRP drops, HRS hours ledger, CHK check-in, SRV surveys and Proctor Score, NOT notifications, SEC security and tenancy, PRV privacy and FERPA, A11Y accessibility, UX design rules, CODE code structure, DOC documentation and process, PERF scale and speed.
+Area codes: ACC access and roles, IMP import, EXM exam posting and lock, STF staffing, CLM claiming and caps, ALR alerts, DRP drops, HRS hours ledger, CHK check-in, SRV surveys and Proctor Score, NOT notifications, SEC security and tenancy, PRV privacy and FERPA, A11Y accessibility, UX design rules, CODE code structure, DOC documentation and process, PERF scale and speed, HLT health check (R-HLT-001 to R-HLT-013, T2-015).
 
 Status lifecycle: `specified` (in the spec only), `designed` (the design pack clearly implements it), `implemented` (code exists with a `// @rule` tag), `tested` (a tagged test passes), `verified` (an independent verifier confirmed the test really proves the rule).
 

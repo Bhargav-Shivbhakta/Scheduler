@@ -70,6 +70,9 @@ importers:
       '@scheduler/engine-calendar':
         specifier: workspace:*
         version: link:../../engines/calendar
+      '@scheduler/engine-health':
+        specifier: workspace:*
+        version: link:../../engines/health
       '@scheduler/engine-hours':
         specifier: workspace:*
         version: link:../../engines/hours
@@ -157,6 +160,8 @@ importers:
   engines/booking: {}
 
   engines/calendar: {}
+
+  engines/health: {}
 
   engines/hours: {}
 

@@ -1,0 +1,839 @@
+{
+  "contract": "health.attention",
+  "version": 1,
+  "notes": "Run by the server tests (engines/health/contract.integration.test.ts, apps/functions/src/health-handlers.test.ts) and by the coordinator screens' mock (T3-003). Organization o1, unit u1, now = case.now. People: p1 Test Person One, p2 Test Person Two, p3.. Test Person N, c1 the coordinator (Test Coordinator). A case's `items` are stored attention items; `generate` adds N open items of one kind (oldest first, one hour apart, about p3). `expect` lists only what the case checks; `count` is the number of items on the page.",
+  "unit": "orgs/o1/units/u1",
+  "people": {
+    "p1": "Test Person One",
+    "p2": "Test Person Two",
+    "p3": "Test Person Three",
+    "c1": "Test Coordinator"
+  },
+  "cases": [
+    {
+      "id": "A01",
+      "title": "An empty list reads as one empty page",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 0,
+        "kinds": [],
+        "hasMore": false,
+        "capped": false
+      }
+    },
+    {
+      "id": "A02",
+      "title": "One item shows its check ID, target, labels and the display names of the people it is about",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-02-01T10:00:00.000Z",
+          "lastSeenAt": "2027-02-01T10:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1",
+            "p2"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 1,
+        "kinds": [
+          "H-13"
+        ],
+        "targets": [
+          "orgs/o1/units/u1/events/e1"
+        ],
+        "people": [
+          [
+            "Test Person One",
+            "Test Person Two"
+          ]
+        ],
+        "labels": [
+          {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        ],
+        "openSince": [
+          null
+        ],
+        "info": [
+          false
+        ]
+      }
+    },
+    {
+      "id": "A03",
+      "title": "Items are listed oldest first",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-14",
+          "targetPath": "orgs/o1/units/u1/events/e3",
+          "createdAt": "2027-02-01T12:00:00.000Z",
+          "lastSeenAt": "2027-02-01T12:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-01-30T12:00:00.000Z",
+          "lastSeenAt": "2027-01-30T12:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-15",
+          "targetPath": "orgs/o1/units/u1/events/e2",
+          "createdAt": "2027-01-31T12:00:00.000Z",
+          "lastSeenAt": "2027-01-31T12:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 3,
+        "kinds": [
+          "H-13",
+          "H-15",
+          "H-14"
+        ]
+      }
+    },
+    {
+      "id": "A04",
+      "title": "A page holds 50 items; page 2 of 120 holds the next 50",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 2
+      },
+      "expect": {
+        "ok": true,
+        "total": 120,
+        "hasMore": true,
+        "count": 50
+      },
+      "generate": {
+        "count": 120,
+        "kind": "H-18"
+      }
+    },
+    {
+      "id": "A05",
+      "title": "The last page holds the rest and says there is no more",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 3
+      },
+      "expect": {
+        "ok": true,
+        "total": 120,
+        "hasMore": false,
+        "count": 20
+      },
+      "generate": {
+        "count": 120,
+        "kind": "H-18"
+      }
+    },
+    {
+      "id": "A06",
+      "title": "A page past the end is empty, not an error",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 4
+      },
+      "expect": {
+        "ok": true,
+        "total": 120,
+        "hasMore": false,
+        "count": 0
+      },
+      "generate": {
+        "count": 120,
+        "kind": "H-18"
+      }
+    },
+    {
+      "id": "A07",
+      "title": "An item open for more than 30 days says since which day",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-01-01T20:00:00.000Z",
+          "lastSeenAt": "2027-01-01T20:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-14",
+          "targetPath": "orgs/o1/units/u1/events/e2",
+          "createdAt": "2027-01-20T20:00:00.000Z",
+          "lastSeenAt": "2027-01-20T20:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 2,
+        "kinds": [
+          "H-13",
+          "H-14"
+        ],
+        "openSince": [
+          "2027-01-01",
+          null
+        ]
+      }
+    },
+    {
+      "id": "A08",
+      "title": "An information item is marked as information",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-16",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-02-01T10:00:00.000Z",
+          "lastSeenAt": "2027-02-01T10:00:00.000Z",
+          "status": "open",
+          "audience": "info",
+          "category": "hours",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {}
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "kinds": [
+          "H-16"
+        ],
+        "info": [
+          true
+        ],
+        "labels": [
+          {}
+        ]
+      }
+    },
+    {
+      "id": "A09",
+      "title": "A resolved item is not listed",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-02-01T10:00:00.000Z",
+          "lastSeenAt": "2027-02-01T10:00:00.000Z",
+          "status": "resolved",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-14",
+          "targetPath": "orgs/o1/units/u1/events/e2",
+          "createdAt": "2027-02-01T11:00:00.000Z",
+          "lastSeenAt": "2027-02-01T11:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 1,
+        "kinds": [
+          "H-14"
+        ]
+      }
+    },
+    {
+      "id": "A10",
+      "title": "A unit with 500 open items says the list is full",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "capped": true
+      },
+      "meta": {
+        "count": 500,
+        "capped": true
+      }
+    },
+    {
+      "id": "A11",
+      "title": "A coordinator never sees an item about her own record",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-02-01T10:00:00.000Z",
+          "lastSeenAt": "2027-02-01T10:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "c1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e2",
+          "createdAt": "2027-02-01T11:00:00.000Z",
+          "lastSeenAt": "2027-02-01T11:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "c1",
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        },
+        {
+          "kind": "H-14",
+          "targetPath": "orgs/o1/units/u1/events/e3",
+          "createdAt": "2027-02-01T12:00:00.000Z",
+          "lastSeenAt": "2027-02-01T12:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p2"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": true,
+        "total": 1,
+        "kinds": [
+          "H-14"
+        ],
+        "people": [
+          [
+            "Test Person Two"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "R01",
+      "title": "Another unit's admin is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u2": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [
+        {
+          "kind": "H-13",
+          "targetPath": "orgs/o1/units/u1/events/e1",
+          "createdAt": "2027-02-01T10:00:00.000Z",
+          "lastSeenAt": "2027-02-01T10:00:00.000Z",
+          "status": "open",
+          "audience": "coordinator",
+          "category": "attendance",
+          "subjectIds": [
+            "p1"
+          ],
+          "labels": {
+            "course": "CS 160",
+            "exam": "Midterm 1"
+          }
+        }
+      ],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "permission-denied",
+        "appCode": "NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "R02",
+      "title": "An organization admin with no unit role is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": true,
+        "units": {}
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "permission-denied",
+        "appCode": "NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "R03",
+      "title": "A records-only session is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {},
+        "recordsOnly": true
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "permission-denied",
+        "appCode": "NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "R04",
+      "title": "A worker or host of the unit is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "worker",
+            "host"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "permission-denied",
+        "appCode": "NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "R05",
+      "title": "A unit admin whose second factor is missing is told to sign in with one",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {},
+        "mfaRequired": true
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "failed-precondition",
+        "appCode": "MFA_REQUIRED"
+      }
+    },
+    {
+      "id": "R06",
+      "title": "A unit of another organization is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o2/units/u1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "permission-denied",
+        "appCode": "NOT_AUTHORIZED"
+      }
+    },
+    {
+      "id": "V01",
+      "title": "Page 0 is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 0
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-argument",
+        "appCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "V02",
+      "title": "A page that is not a whole number is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1.5
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-argument",
+        "appCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "V03",
+      "title": "A missing page is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1"
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-argument",
+        "appCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "V04",
+      "title": "An extra key is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1/units/u1",
+        "page": 1,
+        "limit": 10
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-argument",
+        "appCode": "INVALID_INPUT"
+      }
+    },
+    {
+      "id": "V05",
+      "title": "A path that is not a unit path is refused",
+      "session": {
+        "orgId": "o1",
+        "pid": "c1",
+        "oa": false,
+        "units": {
+          "u1": [
+            "unit_admin"
+          ]
+        }
+      },
+      "now": "2027-02-02T12:00:00.000Z",
+      "items": [],
+      "request": {
+        "unitPath": "orgs/o1",
+        "page": 1
+      },
+      "expect": {
+        "ok": false,
+        "code": "invalid-argument",
+        "appCode": "INVALID_INPUT"
+      }
+    }
+  ]
+}

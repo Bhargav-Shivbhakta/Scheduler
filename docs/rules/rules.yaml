@@ -5253,3 +5253,107 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-HLT-001
+  rule: "One run per organization per local date, starting at the first instant at or after 02:00 org time (03:00 on the spring-forward day), once only on the fall-back day, with catch-up until 06:00 and then the alert health.missed; a pending organization is recorded as skipped_inactive."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, P-56
+  design: ["Health.decideStart", "Health.claimRun", "healthRuns marker (create-only)"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-HLT-002
+  rule: "An automatic fix only calls an existing idempotent engine function and is recorded in the same transaction with an audit entry (actor system, cause health.{checkId}, before and after); it counts once in the run report and decides nothing about a person."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63
+  design: ["Health.recordFix", "Health.recordSweep"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-HLT-003
+  rule: "H-02 applies the close-out rule only to mechanical rows (check-in ran, no substitution pending, not closeOutBlocked, booking record matches); every other row is listed for a person and never closed, and the check never chooses between present and no-show."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, P-57
+  design: ["Health.decideCloseOut"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HLT-004
+  rule: "A ledger rebuild (H-04) changes only work entries and only when the slot assignments and the booking records agree; when they disagree it goes to ops and the ledger is untouched; allocations and approval reductions are never changed."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63
+  design: ["Health.decideRebuild"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HLT-005
+  rule: "H-05 re-queues a required notice under its own deterministic ID only; competitive alerts and fan-outs are never re-queued, and a notice whose own send-by time has passed is not re-queued and is reported as expired."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, R-NOT-026, L15-5
+  design: ["Health.decideRequeue"]
+  verify_by: [unit, integration]
+  severity: major
+  status: designed
+- id: R-HLT-006
+  rule: "Nothing under a legal hold is deleted by the health check; a hold that cannot be read counts as held, every deleting check is skipped for that organization and ops gets one alert; a destruction record is written before each delete."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, T-61
+  design: ["Health.mayDelete", "Health.executeRun holdsReadable"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HLT-007
+  rule: "Attention items are per unit with a deterministic ID so the same fault only updates lastSeenAt, resolve themselves on the next run once the condition has cleared, are capped at 500 open per unit with an alert, and are read only through health.attention by a unit_admin of that unit; each read is audited with a disclosure naming the people listed, and the daily notice names no one."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63
+  design: ["Health.upsertItem", "Health.attentionList", "reconcileItems"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-HLT-008
+  rule: "The run report and every ops alert carry counts and codes only: no person, email, minutes or payload."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, R-PRV-014
+  design: ["healthRuns", "HealthLog"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-HLT-009
+  rule: "A second fix of the same target within a rolling 7 days raises the ops alert health.repeatFix, and the same check fixing anything on 3 or more of the last 7 nights raises health.repeatCheck; a fix on day 8 is not a repeat and one run counts one fix per target."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63
+  design: ["Health.recordFix healthFixes", "healthNights"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-HLT-010
+  rule: "A worker sees each automatic change to their own hours or attendance: a correction record with before and after, and one required notice per worker per run however many records changed; a fix that changes no value sends nothing."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, L15-1
+  design: ["Health.recordFix correction record", "health.recordCorrected"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HLT-011
+  rule: "One failing check, item or organization never stops the others: each is tried on its own and recorded as failed with an alert naming no one; a run is limited to 50 pages per check and 50 minutes and reports truncated, and a crashed run resumes and reports its whole outcome."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, checklist 25, checklist 31
+  design: ["Health.executeRun", "Health.runDueOrgs"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-HLT-012
+  rule: "H-02 closes only rows whose check-in closed within the last 24 h; older rows go to the coordinator and are never closed automatically, and a close after the host window (endsAt + 24 h) uses the late no-show copy."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-63, L15-2
+  design: ["Health.decideCloseOut"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
+- id: R-HLT-013
+  rule: "A rebuild that adds minutes and leaves the week over the soft or hard limit follows P-52 (overSoftLimit, ledger.overLimitAfterCorrection, the coordinator and worker notices), and a rebuild of an ended week shows the Updated label and creates one information item."
+  source: "docs/tasks/T2-015-health-check.md"
+  decision: P-52, L15-3
+  design: ["Hours.rebuildWork (not built)"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: designed
