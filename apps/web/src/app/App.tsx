@@ -12,6 +12,8 @@ import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/L
 import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
 import { Screen } from './routes';
+import { homeFor, lastRole } from './role';
+import type { Role } from '../api/types';
 import { rememberReturn, takeReturn } from './return-to';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
@@ -69,6 +71,14 @@ function useReturnTo(signedIn: boolean): void {
   }, [signedIn]);
 }
 
+/** A person with both roles starts where they were last (blank address only; T-69). */
+function useStartRole(signedIn: boolean, roles: readonly Role[] | undefined): void {
+  useEffect(() => {
+    const blank = ['', '#', '#/'].includes(window.location.hash);
+    if (signedIn && roles !== undefined && blank) window.location.hash = homeFor(roles, lastRole());
+  }, [signedIn]);
+}
+
 function PublicLegal({ path }: { readonly path: LegalPath }) {
   return (
     <>
@@ -110,6 +120,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
     document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
   }, [session, mode]);
   useReturnTo(session !== null);
+  useStartRole(session !== null, session?.roles);
   if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
   if (session === null) {
     return (
@@ -132,7 +143,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
   return (
     <AppContext.Provider value={value}>
       <DeviceRegistration />
-      <Shell path={path} org={session.orgName}>
+      <Shell path={path} org={session.orgName} roles={session.roles} trial={session.trial}>
         <Screen path={path} />
       </Shell>
     </AppContext.Provider>

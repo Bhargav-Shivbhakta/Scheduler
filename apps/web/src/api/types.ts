@@ -8,42 +8,12 @@ import type {
   OverCapNumbers,
   Unit,
 } from './types-hours';
+import type { HostContracts } from './types-host';
 
 export * from './types-hours';
+export * from './types-host';
 
-export const ERROR_CODES = [
-  'NOT_AUTHORIZED',
-  'INVALID_INPUT',
-  'VERSION_CONFLICT',
-  'EVENT_LOCKED',
-  'EVENT_NOT_LOCKED',
-  'EVENT_STARTED',
-  'EVENT_CHANGING',
-  'SLOT_TAKEN',
-  'NOT_ELIGIBLE',
-  'NEEDS_HOUR_REASON',
-  'NEEDS_OVER_CAP_REQUEST',
-  'HOUR_CAP_HARD',
-  'HOUR_CAP_SOFT',
-  'OVER_CAP_TOO_LATE',
-  'OVER_CAP_NOT_APPROVABLE',
-  'REQUEST_ALREADY_PENDING',
-  'REQUEST_EXPIRED',
-  'REQUEST_NOT_PENDING',
-  'NEEDS_WORKER_RECONFIRM',
-  'HOLD_NOT_ALLOWED',
-  'CODE_INVALID',
-  'RATE_LIMITED',
-  'EXPORT_TOO_LARGE',
-  'BUSY_RETRY',
-  'SESSION_EXPIRED',
-  'BOOKING_RECORD_MISSING',
-  'SLOT_STATE',
-  'NOT_ENROLLED_CONFIRMATION_REQUIRED',
-  'NOT_CONTESTABLE',
-  'WINDOW_CLOSED',
-] as const;
-export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
+export { ERROR_CODES, type ErrorCode } from './types-errors';
 
 /** From the organization's locations data, resolved by the server for each exam. */
 export interface ExamLocation {
@@ -140,7 +110,7 @@ export interface Prefs {
   readonly calendarFeedActive: boolean;
 }
 
-export interface Contracts {
+export interface Contracts extends HostContracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
     in: Record<string, never>;
@@ -196,5 +166,6 @@ export interface Contracts {
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
 }
 export type CallableName = keyof Contracts;
+export type { HostCallableName, WorkerCallableName } from './types-host';
 export type Input<K extends CallableName> = Contracts[K]['in'];
 export type Output<K extends CallableName> = Contracts[K]['out'];

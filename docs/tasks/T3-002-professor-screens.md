@@ -4,7 +4,7 @@
 - **Builder:** Development team (Claude Sonnet)
 - **Verifier:** fresh **Opus** session for the check-in parts (code screen, Mark present, undo, walk-in, host view: check-in codes are security-critical, CLAUDE.md); fresh Sonnet session for the rest; plus an accessibility pass.
 - **Legal:** pre-review done (`docs/legal/reviews/2026-12-17-T3-002-003-spec-prereview.md`, L3-n), folded in by T-71; copy below is Legal's ruling, word for word. A copy review follows the build.
-- **Status:** specified 2026-12-17; Legal changes folded (T-71). Not started. Items Legal marks *trial* must be built and verified before any tester is invited.
+- **Status:** built 2026-12-17 on the mock server (T-84), draft PR awaiting verification and the Legal copy review. Specified 2026-12-17; Legal changes folded (T-71). Items Legal marks *trial* must be built and verified before any tester is invited.
 - **Visual polish:** follows the design canvas, which still waits for CEO sign-off. Until then the build uses the approved design system as it stands (tokens, `GlassSurface`, `SlotCard`, `CheckInCode`, `StatusBadge`, `Button`, `TextField`, `WarningBanner`) and nothing else. No new look is invented here.
 
 ## Goal

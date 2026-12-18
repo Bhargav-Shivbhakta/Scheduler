@@ -1,3 +1,5 @@
+import type { Role } from '../api/types-host';
+
 export type ThemeId = 'default' | 'sdsu';
 export type Mode = 'light' | 'dark';
 
@@ -5,6 +7,10 @@ export interface Session {
   readonly orgName: string;
   readonly themeId: ThemeId;
   readonly timeZone: string;
+  /** What this person may open. Never empty. A person with both sees a role switcher (T-69). */
+  readonly roles: readonly Role[];
+  /** A trial organization: every screen shows the trial banner (L3-15). */
+  readonly trial: boolean;
   readonly startedAt: number;
   readonly lastActiveAt: number;
   /** Inactivity and total limits come from the organization (default 12 hours and 7 days). */

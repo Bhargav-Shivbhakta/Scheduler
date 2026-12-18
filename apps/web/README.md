@@ -81,3 +81,9 @@ What the design system's snapshot lacks, and what the app does until it has it (
 - **Scanner:** the QR holds `checkin:v1:<eventId>:<code>`; the event id is the last part of the event path.
 - **Correction:** `attendance.contest` takes `{ checkinPath, reason }`; `CONTEST_REASONS` mirrors the engine's list and a test compares the two files.
 - **Callable conflicts for T2-012:** `docs/tasks/T2-012-read-callables-contract.md`.
+
+## Professor (host) screens (T3-002)
+
+Mock switches in the address: `?mockRole=host` (host only) or `?mockRole=both` (host and ISA, shows the role switcher), `mockTrial=1` (trial banner). Host scenarios: `hostEmpty`, `hostNotRun`, `hostSoon`, `hostCancelled`, `hostCoHost`, `hostNoOfferings`.
+
+API assumptions (the host callables are not merged; ids are in `src/api/http/function-ids-host.ts`): `attendance.window/code/confirm/walkIn/walkInSearch/undo/extend`, `offerings.listHosted/…`, `events.*` as in T2-016. The mock serves every error code of those contracts. Decision T-84 lists the rulings.

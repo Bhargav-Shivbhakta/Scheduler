@@ -30,7 +30,7 @@ it('never uses "submit" or "OK" as a button label', () => {
 
 it('uses only known placeholders', () => {
   const known = new Set(
-    'title when n time reason total allocated proctoring limit max unit week date day start end operator university privacyContact building exam what place course grading confirmBy contestBy was wasRoom now nowRoom seconds file'.split(
+    'title when n time reason total allocated proctoring limit max unit week date day start end operator university privacyContact building exam what place course grading confirmBy contestBy was wasRoom now nowRoom seconds file name walkIn absent product zone digits status filled needed'.split(
       ' ',
     ),
   );

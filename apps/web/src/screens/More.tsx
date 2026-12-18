@@ -3,6 +3,7 @@ import { useApp } from '../app/ctx';
 import { S } from '../copy';
 import { Button } from '../ds';
 import { IconLabel } from '../app/IconLabel';
+import { RoleSwitcher } from '../app/RoleSwitcher';
 import type { IconName } from '../app/Icon';
 import { LegalLinks, useLegalText } from './Legal';
 
@@ -26,7 +27,7 @@ function useInstall(): (() => void) | undefined {
     : () => void event.prompt().then(() => setEvent(undefined));
 }
 
-function Appearance() {
+export function Appearance() {
   const { mode, setMode } = useApp();
   return (
     <section className="app-stack" aria-labelledby="look-h">
@@ -49,7 +50,7 @@ function Appearance() {
   );
 }
 
-function Install() {
+export function Install() {
   const install = useInstall();
   return (
     <section className="app-stack" aria-labelledby="install-h">
@@ -75,7 +76,7 @@ const LINKS: readonly (readonly [string, string, IconName])[] = [
 ];
 
 export function More() {
-  const { signOut } = useApp();
+  const { signOut, session } = useApp();
   const legalText = useLegalText();
   return (
     <>
@@ -88,6 +89,7 @@ export function More() {
           </li>
         ))}
       </ul>
+      <RoleSwitcher roles={session.roles} current="worker" />
       <section className="app-stack" aria-labelledby="about-h">
         <h2 className="sc-heading" id="about-h">
           {S.more.group}

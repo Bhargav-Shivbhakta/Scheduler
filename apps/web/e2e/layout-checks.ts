@@ -86,10 +86,11 @@ export async function smallTargets(page: Page, min: number): Promise<string[]> {
   }, min);
 }
 
-/** Tab, sidebar and button labels that break onto more than one line (they must stay on one). */
+/** Tab, sidebar and button labels that break onto more than one line (they must stay on one). A button whose label holds two people's names may wrap: it carries `app-btn--wrap`. */
 export async function wrappedLabels(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const sel = '.sc-tabbar .app-link__text, .app-sidebar .app-link__text, button.sc-btn';
+    const sel =
+      '.sc-tabbar .app-link__text, .app-sidebar .app-link__text, button.sc-btn:not(.app-btn--wrap)';
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
       if (el.getBoundingClientRect().width === 0) continue;

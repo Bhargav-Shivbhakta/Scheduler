@@ -8,6 +8,9 @@ CheckInCode shows one ISA's personal 6-digit check-in code, large and in mono, w
 - `secondsLeft`: seconds remaining, 0 to `totalSeconds`. The parent owns the timer and issues a new code at 0.
 - `totalSeconds`: defaults to 60.
 - `label`: replaces the default label.
+- `digitsLabel`: what a screen reader says for the digits (default: each digit); the app passes the PIN read in two groups.
+- `timeText`: replaces the default time sentence, so the app's own copy (and language) is used.
+- `children`: drawn under the digits, for the QR code. The app puts it inside an `aria-hidden` wrapper.
 
 ## When to use
 On the professor's phone only. The professor taps an ISA's name and the screen shows that ISA's code, one ISA at a time. Never show it on the ISA's or a student's phone, and never show two codes at once.

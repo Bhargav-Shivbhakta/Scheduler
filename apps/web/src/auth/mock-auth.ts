@@ -1,3 +1,4 @@
+import type { Role } from '../api/types-host';
 import {
   DEFAULT_INACTIVITY_MS,
   DEFAULT_MAX_MS,
@@ -25,6 +26,8 @@ export interface MockAuthConfig {
   /** The account that signs in through the university. Default: the rostered one. */
   readonly account?: string;
   readonly themeId?: ThemeId;
+  readonly roles?: readonly Role[];
+  readonly trial?: boolean;
   readonly signInFails?: SignInFailure;
   readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   readonly now?: () => number;
@@ -60,6 +63,8 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
         orgName: themeId === 'sdsu' ? 'San Diego State University' : 'Example University',
         themeId,
         timeZone: 'America/Los_Angeles',
+        roles: config.roles ?? ['worker'],
+        trial: config.trial === true,
         startedAt: now(),
         lastActiveAt: now(),
         inactivityMs: DEFAULT_INACTIVITY_MS,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import type { Role } from '../api/types';
 import { S } from '../copy';
 import { NavBar } from '../ds';
 import { DraftBanner } from './DraftBanner';
@@ -9,11 +10,14 @@ import { useOnline } from './online';
 interface ShellProps {
   readonly path: string;
   readonly org: string;
+  readonly roles: readonly Role[];
+  /** A trial organization shows the trial banner on every screen (L3-15). */
+  readonly trial: boolean;
   readonly children: ReactNode;
 }
 
 /** App frame: sidebar on wide screens, glass tab bar on phones, one h1 per screen. */
-export function Shell({ path, org, children }: ShellProps) {
+export function Shell({ path, org, roles, trial, children }: ShellProps) {
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const online = useOnline();
@@ -33,11 +37,12 @@ export function Shell({ path, org, children }: ShellProps) {
       >
         {S.app.skip}
       </a>
-      <Sidebar path={path} org={org} />
+      <Sidebar path={path} org={org} roles={roles} />
       <div className="app-main">
         <NavBar title={titleFor(path)} />
         <main id="main" ref={main} tabIndex={-1} className="sc-page">
           <div className="app-content">
+            {trial ? <Notice kind="info">{S.trial.banner}</Notice> : null}
             {online ? null : <Notice kind="error">{S.app.offline}</Notice>}
             {children}
           </div>

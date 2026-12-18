@@ -307,7 +307,15 @@
       "ALREADY_HOLDING": "You already hold one spot. Finish that claim first.",
       "DAILY_LIMIT": "You have used all 3 holds for today."
     },
-    "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot."
+    "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot.",
+    "CHECKIN_NOT_OPEN": "Check-in isn't open yet. It opens at {time}.",
+    "CHECKIN_CLOSED": "Check-in has closed. You can still mark people present until {when}.",
+    "ALREADY_EXTENDED": "Check-in has already been extended once.",
+    "EXTENSION_NOT_POSSIBLE": "Check-in can't be extended past the end of the exam.",
+    "UNDO_EXPIRED": "It's too late to undo. Ask your department coordinator to correct it.",
+    "WALKIN_NOT_ELIGIBLE": "The app can't record {walkIn} for this shift. Nothing has changed for {absent}. Your department coordinator has been told.",
+    "SUBSTITUTION_EXISTS": "A walk-in has already been recorded for this shift.",
+    "RECORD_INVALID": "That record can't be saved. Check what you entered and try again."
   },
   "legal": {
     "draftBanner": "Draft — not for use with real data",
@@ -318,7 +326,8 @@
     "contact": "Questions about your data: contact {privacyContact}",
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
-    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details."
+    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
+    "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {privacyContact} and we will help you another way."
   },
   "contest": {
     "title": "Ask for a correction: {title}",
@@ -372,5 +381,245 @@
     "link": "Download {file}",
     "wait": "You can download your records again in {seconds} seconds.",
     "tooLarge": "Your records are too large to download here. Contact {privacyContact} and we will send them."
+  },
+  "trial": {
+    "banner": "Trial — not official. Departments still assign proctors the usual way. Hours here are not used for pay.",
+    "editorNote": "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app."
+  },
+  "host": {
+    "nav": {
+      "home": "Home",
+      "exams": "My exams",
+      "more": "More"
+    },
+    "titles": {
+      "home": "Home",
+      "exams": "My exams",
+      "detail": "Exam",
+      "codes": "Check-in codes",
+      "prefs": "Notifications",
+      "denied": "Not available"
+    },
+    "role": {
+      "label": "View as",
+      "isa": "ISA",
+      "host": "Professor",
+      "group": "Switch view"
+    },
+    "state": {
+      "loading": "Loading your exams",
+      "offline": "You're offline. Exam times and check-in need a connection.",
+      "retry": "Try again",
+      "home": "Go to Home",
+      "empty": "Nothing to show.",
+      "notYours": "This exam isn't one of yours.",
+      "noAccess": "This area is for professors. Your account doesn't have a professor view."
+    },
+    "home": {
+      "today": "Today",
+      "next7": "Next 7 days",
+      "empty": "No exams in the next 7 days.",
+      "room": "Room",
+      "map": "Map",
+      "post": "My exams"
+    },
+    "checkin": {
+      "openPopup": "Check-in is open for {course} {exam}.",
+      "closes": "Check-in closes at {time}.",
+      "left": "{n} min left",
+      "extend": "+10 min",
+      "extendName": "Keep check-in open 10 more minutes",
+      "extended": "Extended once. Check-in now closes at {time}.",
+      "cantExtend": "Check-in can't be extended past the exam's end.",
+      "closed": "Check-in closed. You can still mark people present until {when}.",
+      "afterStart": "Checked in at {time}, after the exam started",
+      "opensAt": "Check-in opens at {time}.",
+      "heading": "Check-in",
+      "showCodes": "Show codes",
+      "markPresent": "Mark present",
+      "noIsas": "No ISAs are assigned to this exam.",
+      "isaList": "ISAs for {exam}",
+      "popupOpen": "Open check-in",
+      "popupClose": "Dismiss",
+      "checkedAt": "Checked in at {time}",
+      "rowLabel": "{name}: {status}",
+      "offlineLine": "You're offline. Mark present, walk-ins and +10 min need a connection."
+    },
+    "status": {
+      "assigned": "Waiting",
+      "checked_in": "Checked in",
+      "no_check_in": "No check-in recorded",
+      "not_run": "Check-in not run",
+      "substitute_pending": "Walk-in waiting for approval"
+    },
+    "code": {
+      "title": "Code for {name}",
+      "hint": "Scan with the {product} app: Check-in → Scan code.",
+      "next": "New code in {n} s",
+      "changing": "Code changing…",
+      "expired": "Code expired — Refresh",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "wakeLock": "Keep your screen on while ISAs check in.",
+      "offline": "You're offline, so codes can't refresh. Mark present also needs a connection. You can mark people present until {when}.",
+      "checkedIn": "Checked in at {time} ✓",
+      "cancelled": "This exam was cancelled.",
+      "allIn": "Everyone has checked in.",
+      "prev": "Previous ISA",
+      "nextIsa": "Next ISA",
+      "position": "{n} of {total}",
+      "back": "Back to check-in",
+      "liveNew": "New code",
+      "liveExpired": "Code expired",
+      "pin": "PIN",
+      "digits": "Code for {name}: {digits}",
+      "blank": "Code hidden",
+      "closedNow": "Check-in has closed. You can still mark people present."
+    },
+    "mark": {
+      "title": "Mark {name} present?",
+      "body": "This records that {name} was here for {exam}. Only mark people you saw here.",
+      "legend": "Why are you marking them present?",
+      "reasons": {
+        "device_problem": "Phone or device problem",
+        "code_not_working": "Code didn't work",
+        "no_device": "No phone with them",
+        "other": "Other"
+      },
+      "confirm": "Mark present",
+      "cancel": "Cancel",
+      "undo": "{name} marked present. Undo",
+      "undone": "Undone. {name} is not marked present.",
+      "undoExpired": "It's too late to undo. Ask your department coordinator to correct it.",
+      "undoFor": "Undo available for 10 seconds",
+      "undoName": "Undo marking {name} present",
+      "justIn": "{name} just checked in",
+      "offline": "Marking present needs a connection."
+    },
+    "walkin": {
+      "button": "Someone else is here",
+      "step1": "Which assigned ISA isn't here?",
+      "step2": "Who came instead? Search the ISAs in {unit}.",
+      "idCheck": "Ask to see their SDSU ID card, or another photo ID if they don't have it. Check only that the photo matches the person and the name matches the name shown here. Ask everyone who comes instead in the same way. Don't type, copy or photograph the card or any number on it, and don't look at other details on it.",
+      "attest": "I saw their photo ID in person. The photo matches this person and the name matches {walkIn}.",
+      "noId": "If they can't show a photo ID, don't confirm. Tell your department coordinator instead. Nothing changes for {absent} until the coordinator decides.",
+      "confirm": "{walkIn} is here instead of {absent}",
+      "sent": "Sent to your department coordinator. The hours move to {walkIn} only after they approve.",
+      "refused": "The app can't record {walkIn} for this shift. Nothing has changed for {absent}. Your department coordinator has been told.",
+      "noMatch": "No active ISA in {unit} matches that name.",
+      "title": "Someone else is here",
+      "search": "Search by name",
+      "searchButton": "Search",
+      "stepOf": "Step {n} of 3",
+      "next": "Next",
+      "back": "Back",
+      "cancel": "Cancel",
+      "shortQuery": "Type at least 2 letters.",
+      "pick": "Choose {name}",
+      "offline": "Recording a walk-in needs a connection.",
+      "done": "Done",
+      "tickFirst": "Tick the box above to continue."
+    },
+    "notRun": {
+      "card": "Check-in not run. Confirm who was here by {when}.",
+      "was": "Was here",
+      "wasnt": "Wasn't here",
+      "note": "Nobody is recorded as missing, because check-in didn't run. If you choose \"Wasn't here\", your department coordinator decides what is recorded.",
+      "open": "Confirm attendance",
+      "title": "Confirm attendance",
+      "save": "Save answers",
+      "saved": "Saved.",
+      "choose": "Answer for each ISA.",
+      "offline": "Confirming needs a connection.",
+      "legend": "{name}"
+    },
+    "exams": {
+      "empty": "No exams posted for {course} yet. Post one.",
+      "noOfferings": "You're not listed as the instructor of any class in {unit}. Contact your department coordinator.",
+      "post": "Post an exam",
+      "change": "Change",
+      "cancel": "Cancel exam",
+      "detail": "See who is assigned",
+      "state": {
+        "posted": "Posted",
+        "locked": "Locked",
+        "checkin_open": "Check-in open",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      },
+      "slots": "{filled} of {needed} ISAs",
+      "shortNotice": "Short notice: there may not be enough ISAs for this exam.",
+      "locked": "Locked. Ask your department coordinator to change it.",
+      "frozen": "This exam can't be changed once check-in opens.",
+      "cancelBody": "Cancel {exam}? Assigned ISAs are told and their shifts are released. This is not a drop for them.",
+      "cancelLegend": "Why are you cancelling?",
+      "cancelConfirm": "Cancel this exam",
+      "keep": "Keep exam",
+      "cancelled": "Cancelled.",
+      "cancelReasons": {
+        "schedule_change": "The schedule changed",
+        "course_cancelled": "The class was cancelled",
+        "room_unavailable": "The room isn't available",
+        "host_unavailable": "I can't be there",
+        "posted_in_error": "I posted it by mistake",
+        "other": "Other"
+      },
+      "title": "My exams",
+      "courseHeading": "{course}"
+    },
+    "editor": {
+      "titlePost": "Post an exam",
+      "titleChange": "Change exam",
+      "kind": "Kind",
+      "kinds": {
+        "midterm": "Midterm",
+        "final": "Final exam",
+        "quiz": "Quiz",
+        "other": "Other"
+      },
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "room": "Room",
+      "inPerson": "In person",
+      "extra": "Extra ISAs",
+      "zone": "Times are in {zone}.",
+      "prefilled": "Filled in from the class meeting.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "conflict": "This exam was changed by someone else. Your entries are kept below. Review them and save again.",
+      "reload": "Reload the exam",
+      "saved": "Saved.",
+      "noRooms": "No rooms are listed for {unit}.",
+      "badTimes": "The end must be after the start."
+    },
+    "detail": {
+      "empty": "No ISAs have claimed a spot yet.",
+      "list": "Assigned ISAs",
+      "back": "Back to My exams"
+    },
+    "prefs": {
+      "intro": "Notices about your exams. Required notices can't be switched off.",
+      "optional": "You can switch these off",
+      "required": "Required notices",
+      "note": "Always on",
+      "types": {
+        "examReminder": "Reminders before my exams",
+        "checkinOpen": "Check-in is open for my exams",
+        "notRun": "Check-in didn't run",
+        "examChanged": "My exam was moved or cancelled"
+      },
+      "quiet": "Alerts about open spots wait until 7:00 AM, unless the exam is within 24 hours. Everyone gets them at the same time.",
+      "saved": "Saved."
+    },
+    "errors": {
+      "WINDOW_CLOSED": "It's too late to mark people present here. Ask your department coordinator to correct the record.",
+      "RATE_LIMITED_SEARCH": "Too many searches for this exam. Tell your department coordinator who came instead.",
+      "EVENT_CHANGING": "Your department is changing this exam. Try again in a moment.",
+      "NOT_AUTHORIZED": "This exam isn't one of yours."
+    },
+    "more": {
+      "group": "About and privacy"
+    }
   }
 }

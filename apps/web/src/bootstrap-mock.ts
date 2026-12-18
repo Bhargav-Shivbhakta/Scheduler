@@ -3,6 +3,7 @@ import type { SignInFailure, ThemeId } from './auth/session';
 import { createClock } from './api/clock';
 import { createMockServer } from './api/mock/server';
 import { mockPush } from './app/device-mock';
+import type { Role } from './api/types-host';
 import type { Deps } from './bootstrap';
 
 const mockUniversity = (params: URLSearchParams): string =>
@@ -16,10 +17,20 @@ const mockUniversity = (params: URLSearchParams): string =>
  * never contains it (T-57). It reads test switches from the page address: `mockFail`
  * (`slots.claim:SLOT_TAKEN:1`), `mockOrg=default`, `mockSurveys=1`, `mockSignIn=ORG_INACTIVE`, `mockAccount=sam@example.edu` (not on a roster) or `mockAccount=sam@gmail.example` (not a university account).
  */
+/** `mockRole=host` (professor only), `both` (professor and ISA); default ISA only. */
+function rolesOf(value: string | null): readonly Role[] {
+  if (value === 'host') return ['host'];
+  return value === 'both' ? ['worker', 'host'] : ['worker'];
+}
+
 export function createMockDeps(search: string = window.location.search): Deps {
   const params = new URLSearchParams(search);
   const account = params.get('mockAccount');
+  const roles = rolesOf(params.get('mockRole'));
+  const trial = params.get('mockTrial') === '1';
   const auth = createMockAuth({
+    roles,
+    trial,
     ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
     ...(params.get('mockSignIn') === null
@@ -34,6 +45,8 @@ export function createMockDeps(search: string = window.location.search): Deps {
     surveys: params.get('mockSurveys') === '1',
     scenarios: params.getAll('mockScenario'),
     failures: params.getAll('mockFail'),
+    roles,
+    trial,
   });
   const transport = {
     async call(name: Parameters<typeof server.call>[0], input: unknown) {

@@ -1,4 +1,4 @@
-import type { CallableName } from '../types';
+import type { WorkerCallableName } from '../types';
 import { hoursMine } from './hours';
 import * as other from './other';
 import * as slots from './slots';
@@ -8,7 +8,7 @@ import type { MockState } from './state';
 export function makeHandlers(
   state: MockState,
   clock: () => number,
-): Record<CallableName, (input: never) => unknown> {
+): Record<WorkerCallableName, (input: never) => unknown> {
   return {
     'slots.listOpen': () => slots.listOpen(state),
     'slots.listMine': () => ({ slots: state.mine, outcomes: state.outcomes }),
