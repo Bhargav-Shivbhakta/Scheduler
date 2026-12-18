@@ -70,6 +70,22 @@ function hasSessionMfa(org: OrgDoc, token: VerifiedToken): boolean {
   return org.kind === 'trial' ? token.secondFactor === 'phone' : hasMfa(org, mfaEvidenceOf(token));
 }
 
+/** The session of someone with no second factor: admin roles (and, in a trial, host) withheld. */
+function withheldCtx(
+  org: OrgDoc,
+  who: { orgId: string; pid: string },
+  orgAdmin: boolean,
+  units: Record<string, readonly UnitRole[]>,
+): Ctx {
+  if (org.kind === 'trial') {
+    const t = withoutTrialPrivileged(units);
+    const base = { ...who, oa: false, units: t.units, mfaRequired: t.removed || orgAdmin };
+    return t.removed ? { ...base, withheldRoles: t.withheld } : base;
+  }
+  const stripped = withoutAdminRoles(units);
+  return { ...who, oa: false, units: stripped.units, mfaRequired: stripped.removed || orgAdmin };
+}
+
 async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOptions): Promise<Ctx> {
   const { orgId, pid } = token;
   if (typeof orgId !== 'string' || typeof pid !== 'string')
@@ -92,25 +108,7 @@ async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOpti
   }
   if (recordsOnly) return { orgId, pid, oa: false, units: {}, recordsOnly: true };
   if (hasSessionMfa(org, token)) return { orgId, pid, oa: person.orgAdmin, units };
-  if (org.kind === 'trial') {
-    const t = withoutTrialPrivileged(units);
-    const base = {
-      orgId,
-      pid,
-      oa: false,
-      units: t.units,
-      mfaRequired: t.removed || person.orgAdmin,
-    };
-    return t.removed ? { ...base, withheldRoles: t.withheld } : base;
-  }
-  const stripped = withoutAdminRoles(units);
-  return {
-    orgId,
-    pid,
-    oa: false,
-    units: stripped.units,
-    mfaRequired: stripped.removed || person.orgAdmin,
-  };
+  return withheldCtx(org, { orgId, pid }, person.orgAdmin, units);
 }
 
 /**
