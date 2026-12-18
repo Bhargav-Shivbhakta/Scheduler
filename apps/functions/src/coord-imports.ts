@@ -29,8 +29,8 @@ function issueView(raw: unknown) {
  */
 // @rule R-API-034
 export async function importsGet(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const input = readInput(data, ['jobPath']);
   const ctx = await startRead(rawToken, rt);
+  const input = readInput(data, ['jobPath']);
   const m = typeof input['jobPath'] === 'string' ? JOB.exec(input['jobPath']) : null;
   if (m === null) throw invalid();
   const [jobPath, unitPath, importId] = [m[0], m[1] as string, m[2] as string];

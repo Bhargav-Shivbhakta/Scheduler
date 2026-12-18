@@ -2,6 +2,7 @@ import { localDateKey } from '@scheduler/engine-rules';
 import { rec, str } from './api-docs';
 import { readInput, startRead } from './api-common';
 import type { ApiRuntimes } from './api-common';
+import { secondFactor } from './api-prefs';
 import { auditRead, orgInfo } from './coord-common';
 import type { OrgInfo } from './coord-common';
 
@@ -45,8 +46,8 @@ function trialEndsOn(org: OrgInfo, zone: string): string | undefined {
  */
 // @rule R-API-030
 export async function sessionMe(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  readInput(data, []);
   const ctx = await startRead(rawToken, rt);
+  readInput(data, []);
   const org = await orgInfo(rt, ctx.orgId);
   await auditRead(rt, ctx, `orgs/${ctx.orgId}/people/${ctx.pid}`, 'identity', 'session.read');
   const base = { orgId: ctx.orgId, orgKind: org.kind };
@@ -73,7 +74,7 @@ export async function sessionMe(rawToken: unknown, data: unknown, rt: ApiRuntime
       recordsOnly: false as const,
       roles: ORDER.filter((x) => held.has(x)),
       units,
-      needsSecondFactor: ctx.mfaRequired === true,
+      ...secondFactor(ctx),
       ...term,
       ...(trial === undefined ? {} : { trialEndsOn: trial }),
     };

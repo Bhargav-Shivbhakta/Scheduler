@@ -14,11 +14,11 @@ it('[R-API-030] session.me: answers from the verified session alone: org, roles,
     recordsOnly: false,
     roles: ['unit_admin'],
     units: [{ id: 'u1', name: 'Computer Science' }],
-    needsSecondFactor: false,
     termId: 't1',
     termEndsOn: '2027-05-14',
   });
   expect(Object.keys(out)).not.toContain('trialEndsOn');
+  expect(Object.keys(out)).not.toContain('needsSecondFactor');
   expect((await failure(me(w, { orgId: 'o2' }))).message).toBe('The request is not valid.');
 });
 
@@ -32,9 +32,15 @@ it('[R-API-030] session.me: a host or worker lists no units, an org admin has th
 
 it('[R-API-030] session.me: with admin roles withheld for a missing second factor, no unit_admin and needsSecondFactor', async () => {
   const w = coordWorld();
-  w.ctx = { orgId: ORG, pid: 'a1', oa: false, units: {}, mfaRequired: true };
+  w.ctx = { orgId: ORG, pid: 'a1', oa: false, units: {}, withheldRoles: ['unit_admin', 'host'] };
   const out = await me(w);
-  expect(out).toMatchObject({ roles: [], units: [], needsSecondFactor: true });
+  // The same flag and list as prefs.get (api-prefs secondFactor).
+  expect(out).toMatchObject({
+    roles: [],
+    units: [],
+    needsSecondFactor: true,
+    unlocks: ['unit_admin', 'host'],
+  });
 });
 
 it('[R-API-039] session.me: a records-only session is answered with recordsOnly and nothing else about the org', async () => {

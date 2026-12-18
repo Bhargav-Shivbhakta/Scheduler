@@ -64,9 +64,9 @@ Accepted in full from `docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md`. 
 - **L18-7:** the display-name fallback uses the internal random person ID only. If two rows in one response would show the same value, both show 6 characters. A removed trial tester shows "Removed tester". A test asserts no `@` appears in any `displayName`.
 - **L18-8:** `session.me` answers a records-only session with `recordsOnly: true`, `roles: []` and `units: []`. It is the one read here that a records-only session may use.
 - **L18-9:** an org_admin without unit_admin, a host and the platform owner get `NOT_AUTHORIZED` from the over-20 reads and from `members.list`. Each refusal is audited.
-- **L18-10:** the add-temporary audit entry records `gradingMinutesPerWeek`. Values outside 0 to 1200 return `INVALID_ARGUMENT`. Refused in a trial org.
+- **L18-10:** the add-temporary audit entry records `gradingMinutesPerWeek`. Values outside 0 to 1200 return `INVALID_INPUT (invalid-argument)`. Refused in a trial org.
 - **L18-11:** `setBy` is a role and a display name, never an email or an ID. `members.list` never includes drops, lateness, check-ins, claim history or busy times.
-- **L18-12:** `events.listUnit` pages hold at most 50. `from` after `to`, or a cursor issued for another unit or org, returns `INVALID_ARGUMENT`, audited as refused.
+- **L18-12:** `events.listUnit` pages hold at most 50. `from` after `to`, or a cursor issued for another unit or org, returns `INVALID_INPUT (invalid-argument)`, audited as refused.
 - **L18-13:** a coordinator can never decide their own over-20 request. Reading it is logged as a self read.
 
 For the Documentation team: in the privacy notice §5 "Hours ledger" row, add that a coordinator also sees "the grading hours the department would need to lower to". The two lawyer questions in the review go to the CEO's lawyer list.

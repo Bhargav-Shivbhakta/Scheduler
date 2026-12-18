@@ -105,21 +105,31 @@ export function fallbackName(pid: string, length = 4): string {
   return `ISA ${pid.slice(-length)}`;
 }
 
-/** Display names for a set of people; two that would collide both show 6 characters. */
+const LENGTHS = [4, 6, 10, Number.MAX_SAFE_INTEGER];
+
+/**
+ * Display names for a set of people. A name with an `@` counts as missing. A person with no name
+ * shows 4 characters of their id; if that would equal another row's fallback, or a real name in
+ * the response, the longer form is used (L18-7).
+ */
 export function displayNames(
   people: readonly { pid: string; name: string | undefined; removed?: boolean }[],
 ): Map<string, string> {
+  const real = (p: { name: string | undefined }) =>
+    p.name !== undefined && !p.name.includes('@') ? p.name : undefined;
+  const taken = new Set(people.map((p) => real(p)).filter((n) => n !== undefined));
+  const bare = people.filter((p) => real(p) === undefined && p.removed !== true);
   const out = new Map<string, string>();
-  const short = new Map<string, number>();
   for (const p of people) {
-    if (p.name === undefined)
-      short.set(fallbackName(p.pid), (short.get(fallbackName(p.pid)) ?? 0) + 1);
+    if (p.removed === true) out.set(p.pid, 'Removed tester');
+    else if (real(p) !== undefined) out.set(p.pid, real(p) as string);
   }
-  for (const p of people) {
-    const base = fallbackName(p.pid);
-    const clash = (short.get(base) ?? 0) > 1;
-    const shown = p.removed ? 'Removed tester' : (p.name ?? fallbackName(p.pid, clash ? 6 : 4));
-    out.set(p.pid, shown.includes('@') ? fallbackName(p.pid, clash ? 6 : 4) : shown);
+  for (const p of bare) {
+    const free = LENGTHS.find((n) => {
+      const cand = fallbackName(p.pid, n);
+      return !taken.has(cand) && bare.every((q) => q === p || fallbackName(q.pid, n) !== cand);
+    });
+    out.set(p.pid, fallbackName(p.pid, free ?? Number.MAX_SAFE_INTEGER));
   }
   return out;
 }

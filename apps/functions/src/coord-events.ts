@@ -99,8 +99,8 @@ function range(input: Record<string, unknown>): [string, string] {
  */
 // @rule R-API-033
 export async function eventsListUnit(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const input = readInput(data, ['unitPath', 'from', 'to'], ['cursor']);
   const ctx = await startRead(rawToken, rt);
+  const input = readInput(data, ['unitPath', 'from', 'to'], ['cursor']);
   const unitPath = String(input['unitPath']);
   parseUnit(unitPath);
   await requireUnitAdmin(rt, ctx, unitPath, CATEGORY);

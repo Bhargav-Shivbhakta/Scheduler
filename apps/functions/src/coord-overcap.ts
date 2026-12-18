@@ -84,15 +84,20 @@ async function decorate(scope: TxScope, ctx: Ctx, unitPath: string, rows: readon
     const eventPath = `${unitPath}/events/${v.eventId}`;
     const event = rec(await scope.tx.get<unknown>(eventPath), 'event');
     const facts = await examFacts(scope.tx, unitPath, eventPath, event);
-    const numbers = await numbersOf(scope, ctx, unitPath, v);
-    out.push({
+    const shown = {
       ...v,
       requestPath: `${unitPath}/overcapRequests/${v.id}`,
       displayName: names.get(v.personId) as string,
       examTitle: facts.title,
       courseCode: facts.courseCode,
-      numbers,
-    });
+    };
+    // One row whose numbers cannot be built (an inactive worker) never breaks the page: it shows
+    // no numbers and is not approvable (T-88).
+    try {
+      out.push({ ...shown, numbers: await numbersOf(scope, ctx, unitPath, v) });
+    } catch {
+      out.push({ ...shown, approvable: false });
+    }
   }
   return out;
 }
@@ -117,13 +122,16 @@ const isAdmin = (ctx: Ctx, unitPath: string): boolean =>
  */
 // @rule R-API-032
 export async function coordOvercapList(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const input = readInput(data, ['unitPath', 'state'], ['afterId', 'limit']);
   const ctx = await startRead(rawToken, rt);
+  const input = readInput(data, ['unitPath', 'state'], ['afterId', 'limit']);
   const unitPath = String(input['unitPath']);
   parseUnit(unitPath);
   await requireUnitAdmin(rt, ctx, unitPath, HOURS_CATEGORY);
   const trial = (await orgInfo(rt, ctx.orgId)).kind === 'trial';
-  if (trial) return { rows: [], nextAfter: null };
+  if (trial) {
+    await rt.booking.transact((scope) => recordEmpty(scope, ctx, unitPath));
+    return { rows: [], nextAfter: null };
+  }
   const asked = input['limit'];
   if (asked !== undefined && (!Number.isSafeInteger(asked) || (asked as number) < 1))
     throw invalid();
@@ -150,24 +158,37 @@ export async function coordOvercapList(rawToken: unknown, data: unknown, rt: Api
  */
 // @rule R-API-032
 export async function coordOvercapGet(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const input = readInput(data, ['requestPath']);
   const ctx = await startRead(rawToken, rt);
+  const input = readInput(data, ['requestPath']);
   const path = String(input['requestPath']);
-  const m = /^(orgs\/[A-Za-z0-9_-]+\/units\/[A-Za-z0-9_-]+)\/overcapRequests\/[A-Za-z0-9_-]+$/.exec(
-    path,
-  );
+  const m =
+    /^orgs\/([A-Za-z0-9_-]+)\/units\/([A-Za-z0-9_-]+)\/overcapRequests\/[A-Za-z0-9_-]+$/.exec(path);
   if (m === null) throw invalid();
-  const unitPath = m[1] as string;
+  const unitPath = path.split('/overcapRequests/')[0] as string;
+  // Before any read: the caller's own organization, and a unit admin or worker of that unit. A
+  // request in another unit or organization answers like one that does not exist (P-44, L18-9).
+  const held =
+    ctx.recordsOnly !== true && m[1] === ctx.orgId ? (ctx.units[m[2] as string] ?? []) : [];
+  if (!held.includes('unit_admin') && !held.includes('worker')) {
+    await auditRefused(rt, ctx, path, HOURS_CATEGORY, 'NOT_AUTHORIZED');
+    throw refusal();
+  }
   const trial = (await orgInfo(rt, ctx.orgId)).kind === 'trial';
   if (trial) {
     await auditRefused(rt, ctx, path, HOURS_CATEGORY, 'NOT_AUTHORIZED');
     throw refusal();
   }
-  const result = await rt.booking.transact(async (scope) => {
-    const out = await getOverCapRequest(ctx, path, scope);
-    if (!out.ok || !isAdmin(ctx, unitPath)) return out;
-    const [row] = await decorate(scope, ctx, unitPath, [out.value]);
-    return row === undefined ? out : ({ ok: true, value: row } as const);
-  });
-  return unwrapRead(result as ReadResult<Record<string, unknown>>);
+  try {
+    const result = await rt.booking.transact(async (scope) => {
+      const out = await getOverCapRequest(ctx, path, scope);
+      if (!out.ok || !isAdmin(ctx, unitPath)) return out;
+      const [row] = await decorate(scope, ctx, unitPath, [out.value]);
+      return row === undefined ? out : ({ ok: true, value: row } as const);
+    });
+    return unwrapRead(result as ReadResult<Record<string, unknown>>);
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 'REQUEST_NOT_FOUND') throw error;
+    await auditRefused(rt, ctx, path, HOURS_CATEGORY, 'NOT_AUTHORIZED');
+    throw refusal();
+  }
 }

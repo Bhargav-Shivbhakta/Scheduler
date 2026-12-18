@@ -81,6 +81,11 @@ async function rowOf(scope: TxScope, unitPath: string, r: Raw, names: Map<string
   const live = open && Date.parse((access as Access).endsAt) > scope.now().getTime();
   const setter = access?.setBy === 'coordinator' ? text(m['updatedBy']) : undefined;
   const by = setter === undefined ? undefined : await nameOf(scope, orgId, setter);
+  // The setter's name goes through the same guard as every display name (an `@` is never shown).
+  const setterName =
+    setter === undefined || by?.name === undefined
+      ? null
+      : (displayNames([{ pid: setter, name: by.name }]).get(setter) as string);
   return {
     membershipPath: `${unitPath}/memberships/${r.id}`,
     personId: r.id,
@@ -89,7 +94,7 @@ async function rowOf(scope: TxScope, unitPath: string, r: Raw, names: Map<string
     kind: access?.kind ?? 'term',
     startsAt: access?.startsAt ?? null,
     endsAt: access?.endsAt ?? null,
-    setBy: access === undefined ? null : { role: access.setBy, displayName: by?.name ?? null },
+    setBy: access === undefined ? null : { role: access.setBy, displayName: setterName },
     active: live,
     recordsOnly: !live && access !== undefined,
     version: typeof m['version'] === 'number' ? m['version'] : 0,
@@ -111,8 +116,8 @@ const isWorkerRow = (r: Raw): boolean => {
  */
 // @rule R-API-031
 export async function membersList(rawToken: unknown, data: unknown, rt: ApiRuntimes) {
-  const input = readInput(data, ['unitPath'], ['cursor']);
   const ctx = await startRead(rawToken, rt);
+  const input = readInput(data, ['unitPath'], ['cursor']);
   const unitPath = String(input['unitPath']);
   parseUnit(unitPath);
   await requireUnitAdmin(rt, ctx, unitPath, HOURS_CATEGORY);
