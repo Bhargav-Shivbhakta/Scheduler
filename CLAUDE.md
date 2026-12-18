@@ -29,7 +29,7 @@ Every task follows: **spec → build → verify → CEO review**.
 - Legal pre-reviews each task spec before the build starts, and the CTO folds the required changes into the spec.
 - Every task spec has a "Small behaviours" section taken from `docs/product/feature-details.md`: expiry and timeouts, empty, loading, offline and error states, double taps and retries, two devices, time-zone and week or month boundaries, races with other users, what each role sees, what is audited, and limits. Each behaviour gets a test, and the verifier checks every one (CEO direction, 2026-12-16).
 
-Full team list and model assignments: `docs/process/teams-and-workflow.md`.
+Full team list and model assignments: `docs/process/teams-and-workflow.md`. Delivery rules (contracts first, per-task notes in `docs/changes/`, direct reviewer-to-builder fixes): `docs/process/faster-delivery.md` (P-69).
 
 ## Code rules (enforced in CI once it exists)
 

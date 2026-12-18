@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-17
 
+- **Merged:** T2-016 attendance changes (PR #20; Opus approve after 3 rounds and 3 follow-ups, Legal no open High; `docs/verification/2026-12-17-T2-016-attendance-changes.md`). CEO decisions P-69 (faster delivery, `docs/process/faster-delivery.md`), P-70 (host-view exception to the R-CHK-019 guard), P-71 (30 days of records-only access).
 - **Merged:** T2-012 read callables (PR #18) and T2-014 access windows (PR #19). T2-016 round 3, T2-017 round 4, T3-002 and T3-003 builds under way. HANDOFF status updated.
 - **T2-012 round 3 (T-80):** Legal's review folded in. One injectable auth and App Check seam, and a release gate that fails the unconfigured sign-in; confirmation retention in the Audit planner; full paging and `EXPORT_TOO_LARGE` for the records export; exam names in request outcomes; `event_reminder` mute kind; host-only "a spot reopens" switch; owner-only confirmation audit entries (R-API-020); trial date in the organization's zone; bounded `busy.list`, filtered-then-limited `slots.listOpen`, no silent fallbacks in requests; real race test; `attendance.checkIn` test; released-note clearing; exact records copy.
 - **T2-012 round 2 (T-76):** change-notice page and sign-in `returnTo`, own-records download screen with Legal's copy, call logging, released-by-change note (`releasedByChange`) so a released worker can open the notice, required notices never mutable; R-API-009/010/016/017/019 and R-UX-055 to 058.
