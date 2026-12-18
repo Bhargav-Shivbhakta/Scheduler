@@ -23,6 +23,7 @@ function attemptsOf(raw: unknown): number[] {
  * before the check, so a wrong code is counted even though the check itself throws.
  */
 // @rule R-CHK-008
+// @rule R-API-053
 export function takeAttempt(
   runtime: BookingRuntime,
   orgId: string,
@@ -35,7 +36,9 @@ export function takeAttempt(
       (t) => now - t < CHECKIN_ATTEMPT_WINDOW_MS,
     );
     if (recent.length >= CHECKIN_ATTEMPTS)
-      throw new AttendanceError('RATE_LIMITED', 'Too many attempts. Wait a minute.');
+      throw new AttendanceError('RATE_LIMITED', 'Too many attempts. Wait a minute.', {
+        retryAfterMs: Math.max(1000, CHECKIN_ATTEMPT_WINDOW_MS - (now - (recent[0] as number))),
+      });
     scope.tx.set(path, { attempts: [...recent, now], updatedAt: iso(now) });
   });
 }

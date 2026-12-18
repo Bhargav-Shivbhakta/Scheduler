@@ -30,6 +30,26 @@ export function realApiQueries(): ApiQueries {
         .get();
       return rows(snap);
     },
+    async hostedEvents(unitPath, pid, fromIso, toIso, limit) {
+      // Needs the composite index events (hostIds array-contains, startsAt) in firestore.indexes.json.
+      const snap = await db
+        .collection(`${unitPath}/events`)
+        .where('hostIds', 'array-contains', pid)
+        .where('startsAt', '>=', fromIso)
+        .where('startsAt', '<=', toIso)
+        .orderBy('startsAt', 'asc')
+        .limit(limit)
+        .get();
+      return rows(snap);
+    },
+    async hostedOfferings(unitPath, pid, limit) {
+      const snap = await db
+        .collection(`${unitPath}/offerings`)
+        .where('hostIds', 'array-contains', pid)
+        .limit(limit)
+        .get();
+      return rows(snap);
+    },
     async firstDocs(collectionPath, limit) {
       return rows(await db.collection(collectionPath).limit(limit).get());
     },

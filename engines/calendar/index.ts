@@ -9,6 +9,7 @@ export type { ChangingEvent } from './admin';
 export { CANCEL_REASONS } from './change';
 export { listDueForLock, lockDue, MAX_LOCK_BATCH } from './lock';
 export { isLocked, slotIdsFor } from './lifecycle';
+export { canHostEdit } from './host-can-edit';
 export { parseEventPath } from './paths';
 export { addBusyBlock, removeBusyBlock, MAX_BUSY_BLOCKS } from './busy';
 export type { BusyResult, BusyWarning } from './busy';

@@ -111,20 +111,3 @@ export function requireOpen(w: WindowDoc, now: number): void {
     throw new AttendanceError('CHECKIN_NOT_OPEN', 'Check-in has not opened yet.');
   if (phase === 'closed') throw new AttendanceError('CHECKIN_CLOSED', 'Check-in has closed.');
 }
-
-/** What the window read returns to hosts and assignees of the event (T3-002). */
-export interface WindowView {
-  readonly opensAt: string;
-  readonly closesAt: string;
-  readonly extended: boolean;
-  readonly state: WindowState;
-  readonly serverNow: string;
-}
-
-export const viewOf = (w: WindowDoc, now: number): WindowView => ({
-  opensAt: w.opensAt,
-  closesAt: w.closesAt,
-  extended: w.extended,
-  state: w.state,
-  serverNow: iso(now),
-});

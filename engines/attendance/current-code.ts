@@ -34,6 +34,14 @@ interface View {
   readonly keys: CodeKeys;
 }
 
+/** The refusal carries when the person checked in (host-facing only, Legal L19-12). */
+// @rule R-API-053
+async function alreadyIn(scope: TxScope, ref: EventRef, pid: string): Promise<AttendanceError> {
+  const at = (await loadCheckin(scope.tx, ref, pid))?.at;
+  const details = typeof at === 'string' ? { at } : undefined;
+  return new AttendanceError('ALREADY_CHECKED_IN', 'This person is already checked in.', details);
+}
+
 async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
   const { ctx, ref, eventPath, pid } = v;
   const now = nowMs(scope.now);
@@ -44,8 +52,7 @@ async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
   const loaded = await loadWindow(scope.tx, ref, event, now);
   requireOpen(loaded.doc, now);
   const slot = await requireAssigned(scope.tx, eventPath, pid);
-  if (slot.state === 'checked_in')
-    throw new AttendanceError('ALREADY_CHECKED_IN', 'This person is already checked in.');
+  if (slot.state === 'checked_in') throw await alreadyIn(scope, ref, pid);
   if (slot.state !== 'assigned')
     throw new AttendanceError('NOT_ASSIGNED', 'This person holds no slot in this event.');
   const target = checkinPathOf(ref, pid);

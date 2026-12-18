@@ -48,7 +48,9 @@ export function attendanceCallableCode(error: unknown) {
   if (isAttendanceError(error)) {
     const hidden = error.code === 'RECORD_INVALID' || error.code === 'KEY_INVALID';
     const message = hidden ? 'Something went wrong. Try again.' : error.message;
-    return { code: CODES[error.code], message, appCode: error.code };
+    // Times and counts only, never a person (R-API-053).
+    const details = hidden || error.details === undefined ? {} : { details: { ...error.details } };
+    return { code: CODES[error.code], message, appCode: error.code, ...details };
   }
   return bookingCallableCode(error);
 }

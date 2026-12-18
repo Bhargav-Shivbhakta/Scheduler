@@ -46,8 +46,8 @@ async function attend<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    const { code, message, appCode } = attendanceCallableCode(error);
-    throw new HttpsError(code, message, { appCode });
+    const { code, message, appCode, details } = attendanceCallableCode(error);
+    throw new HttpsError(code, message, { appCode, ...(details ? { details } : {}) });
   }
 }
 

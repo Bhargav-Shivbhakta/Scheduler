@@ -5,8 +5,9 @@ import { parseEventPath } from './paths';
 import type { AttendanceDeps } from './ports';
 import { withRetry } from './retry';
 import { nowMs } from './validate';
-import { loadWindow, viewOf } from './window';
-import type { WindowView } from './window';
+import { loadWindow } from './window';
+import { viewOf } from './window-view';
+import type { WindowView } from './window-view';
 
 /**
  * `attendance.window(eventPath)`: the window and the server time, for hosts and assignees of the
@@ -25,10 +26,11 @@ export async function readWindow(
   return withRetry(deps.runtime, async (scope) => {
     const now = nowMs(scope.now);
     const event = await loadEvent(scope.tx, ref, eventPath);
-    const host = event.hostIds.includes(ctx.pid);
+    // A host is in the exam's hosts AND still holds the host role (Legal L19-5).
+    const host = event.hostIds.includes(ctx.pid) && roles.includes('host');
     if (!host && (await findAssigned(scope.tx, eventPath, ctx.pid)) === false)
       throw notAuthorized();
-    return viewOf((await loadWindow(scope.tx, ref, event, now)).doc, now);
+    return viewOf((await loadWindow(scope.tx, ref, event, now)).doc, event.endsAt, now, host);
   });
 }
 

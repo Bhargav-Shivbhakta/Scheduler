@@ -30,7 +30,16 @@ export interface EventInfo {
  * unit fails closed (nothing is defaulted).
  */
 export async function loadEvent(tx: Tx, ref: EventRef, eventPath: string): Promise<EventInfo> {
-  const e = asRecord(await tx.get<unknown>(eventPath));
+  const info = parseEvent(await tx.get<unknown>(eventPath), ref);
+  const minutes = asRecord(await tx.get<unknown>(policyPathOf(ref)))?.['checkInWindow'];
+  // The window is fixed by the product (P-56): any other stored value fails closed (R-CHK-030).
+  if (minutes !== CHECKIN_OPEN_BEFORE_MIN) throw recordInvalid('unit policy');
+  return info;
+}
+
+/** The event record as the window and the host views read it; anything odd fails closed. */
+export function parseEvent(raw: unknown, ref: EventRef): EventInfo {
+  const e = asRecord(raw);
   if (e === undefined) throw invalidInput('This event does not exist.');
   const starts = instantOf(e['startsAt']);
   const ends = instantOf(e['endsAt']);
@@ -44,9 +53,6 @@ export async function loadEvent(tx: Tx, ref: EventRef, eventPath: string): Promi
     Array.isArray(hosts) &&
     hosts.every(isId);
   if (!ok) throw recordInvalid('event');
-  const minutes = asRecord(await tx.get<unknown>(policyPathOf(ref)))?.['checkInWindow'];
-  // The window is fixed by the product (P-56): any other stored value fails closed (R-CHK-030).
-  if (minutes !== CHECKIN_OPEN_BEFORE_MIN) throw recordInvalid('unit policy');
   return {
     status: e['status'] as string,
     hostIds: hosts as string[],

@@ -11,8 +11,9 @@ import { withRetry } from './retry';
 import { writeTrail } from './trail';
 import { CHECKIN_EXTENSION_MIN, CHECKIN_CLOSE_AFTER_MIN, MINUTE_MS } from './types';
 import { iso, nowMs } from './validate';
-import { loadWindow, requireOpen, viewOf, windowPathOf } from './window';
-import type { WindowView } from './window';
+import { loadWindow, requireOpen, windowPathOf } from './window';
+import { viewOf } from './window-view';
+import type { WindowView } from './window-view';
 
 /**
  * The one extension (P-56): any host of the event, only while check-in is open, once per event
@@ -63,5 +64,5 @@ async function extendOnce(scope: TxScope, ctx: Ctx, eventPath: string): Promise<
     after: { eventPath, closesAt: next.closesAt },
     event: { type: 'attendance.windowExtended', payload: { eventPath } },
   });
-  return viewOf(next, now);
+  return viewOf(next, event.endsAt, now, true);
 }

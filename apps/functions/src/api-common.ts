@@ -16,6 +16,16 @@ export interface ApiQueries {
   ownRequests(unitPath: string, pid: string, limit: number): Promise<Rows>;
   /** The first `limit` documents of one collection, read with the limit applied (checklist 23). */
   firstDocs(collectionPath: string, limit: number): Promise<Rows>;
+  /** Events of one unit that name `pid` among their hosts and start in [fromIso, toIso], soonest first (then by ID), at most `limit` (T2-019). */
+  hostedEvents(
+    unitPath: string,
+    pid: string,
+    fromIso: string,
+    toIso: string,
+    limit: number,
+  ): Promise<Rows>;
+  /** Offerings of one unit that name `pid` among their hosts, at most `limit` (T2-019). */
+  hostedOfferings(unitPath: string, pid: string, limit: number): Promise<Rows>;
 }
 
 export interface ApiRuntimes extends BookingRuntimes {
@@ -118,6 +128,26 @@ export async function startRead(rawToken: unknown, rt: ApiRuntimes): Promise<Ctx
   await takeRead(ctx, rt.booking);
   return ctx;
 }
+
+/**
+ * Starts a host read (T2-019): the session first (a trial org needs the current notice), a
+ * records-only session refused, then the read-rate limit; the input is checked after.
+ */
+// @rule R-API-060
+export async function startHostRead(rawToken: unknown, rt: ApiRuntimes): Promise<Ctx> {
+  const ctx = await session(rawToken, rt);
+  if (ctx.recordsOnly === true)
+    throw new IdentityError('NOT_AUTHORIZED', 'You do not have access to this.');
+  await takeRead(ctx, rt.booking);
+  return ctx;
+}
+
+/** The units where the caller holds the host role. */
+export const hostUnits = (ctx: Ctx): string[] =>
+  Object.entries(ctx.units)
+    .filter(([, roles]) => roles.includes('host'))
+    .map(([id]) => id)
+    .sort();
 
 /** The worker units of the caller: only the units where they hold the worker role. */
 export const workerUnits = (ctx: Ctx): string[] =>

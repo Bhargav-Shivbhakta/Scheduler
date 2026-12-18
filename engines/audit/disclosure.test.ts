@@ -24,17 +24,24 @@ async function tryRead(extra: Record<string, unknown>): Promise<string> {
 }
 
 describe('recipient kinds and bases', () => {
-  it('[R-PRV-027] release 1 has only school_official, self and contractor, and no external basis', () => {
-    expect([...RECIPIENT_KINDS]).toEqual(['school_official', 'self', 'contractor']);
+  it('[R-PRV-027] release 1 has only school_official, self, contractor and trial_participant, and no external basis', () => {
+    expect([...RECIPIENT_KINDS]).toEqual([
+      'school_official',
+      'self',
+      'contractor',
+      'trial_participant',
+    ]);
     expect([...DISCLOSURE_BASES]).toEqual([
       'legitimate_educational_interest',
       'own_record',
       'contractor_school_official',
+      'trial_consent',
     ]);
     expect(BASIS_FOR_KIND).toEqual({
       school_official: 'legitimate_educational_interest',
       self: 'own_record',
       contractor: 'contractor_school_official',
+      trial_participant: 'trial_consent',
     });
     for (const old of ['external', 'consent', 'legal_process', 'health_safety_emergency']) {
       expect([...RECIPIENT_KINDS, ...DISCLOSURE_BASES]).not.toContain(old);
@@ -44,6 +51,28 @@ describe('recipient kinds and bases', () => {
   it('[R-PRV-027] accepts school official and self with their own basis', async () => {
     expect(await tryRead({})).toBe('OK');
     expect(await tryRead(self)).toBe('OK');
+  });
+});
+
+describe('trial labels (T2-019, L19-2)', () => {
+  const trial = {
+    recipientKind: 'trial_participant',
+    basis: 'trial_consent',
+    purpose: 'exam_supervision',
+  };
+  it('[R-PRV-027] accepts the trial pair and the exam_supervision purpose', async () => {
+    expect(await tryRead(trial)).toBe('OK');
+    expect(await tryRead({ purpose: 'exam_supervision' })).toBe('OK');
+    expect([...DISCLOSURE_PURPOSES]).toContain('exam_supervision');
+  });
+  it.each([
+    [
+      'trial participant with the school-official basis',
+      { ...trial, basis: 'legitimate_educational_interest' },
+    ],
+    ['school official with the trial basis', { basis: 'trial_consent' }],
+  ])('[R-PRV-027] refuses %s', async (_n, extra) => {
+    expect(await tryRead(extra)).toBe('INVALID_INPUT');
   });
 });
 
@@ -94,6 +123,7 @@ describe('recipient kinds: subjects and storage', () => {
       'support',
       'review',
       'timesheet_review',
+      'exam_supervision',
     ]);
   });
 });
