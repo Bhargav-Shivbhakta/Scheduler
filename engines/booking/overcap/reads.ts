@@ -34,7 +34,12 @@ function view(id: string, doc: RequestDoc, viewer: string, now: number): Request
   };
 }
 
-const disclosure = (ctx: Ctx, subjectIds: string[], self: boolean): Disclosure =>
+/** A coordinator in a trial organization reads on the tester's consent (L18-2). */
+export interface ReadOptions {
+  readonly trial?: boolean;
+}
+
+const disclosure = (ctx: Ctx, subjectIds: string[], self: boolean, trial = false): Disclosure =>
   self
     ? {
         subjectIds,
@@ -47,8 +52,8 @@ const disclosure = (ctx: Ctx, subjectIds: string[], self: boolean): Disclosure =
     : {
         subjectIds,
         recipient: ctx.pid,
-        recipientKind: 'school_official',
-        basis: 'legitimate_educational_interest',
+        recipientKind: trial ? 'trial_participant' : 'school_official',
+        basis: trial ? 'trial_consent' : 'legitimate_educational_interest',
         purpose: 'review',
         categories: [HOURS_CATEGORY],
       };
@@ -64,6 +69,7 @@ export async function getOverCapRequest(
   rawCtx: unknown,
   requestPath: string,
   deps: ReadDeps,
+  opts: ReadOptions = {},
 ): Promise<ReadResult<RequestView>> {
   const ctx = checkCtx(rawCtx);
   const ref = parseRequestPath(requestPath);
@@ -77,7 +83,13 @@ export async function getOverCapRequest(
   } catch (error) {
     return refuseAudited(deps, ctx, requestPath, error as Error & { code: string });
   }
-  await recordRead(deps.auditTx, ctx, requestPath, disclosure(ctx, [doc.personId], self), deps);
+  await recordRead(
+    deps.auditTx,
+    ctx,
+    requestPath,
+    disclosure(ctx, [doc.personId], self, opts.trial),
+    deps,
+  );
   return { ok: true, value: view(ref.id, doc, ctx.pid, nowMs(deps.now)) };
 }
 
@@ -119,6 +131,7 @@ export async function listOverCapRequests(
   unitPath: string,
   rawQuery: unknown,
   deps: ReadDeps,
+  opts: ReadOptions = {},
 ): Promise<ReadResult<RequestPage>> {
   const ctx = checkCtx(rawCtx);
   const ref = parseUnitPath(unitPath);
@@ -135,9 +148,12 @@ export async function listOverCapRequests(
   });
   const now = nowMs(deps.now);
   const rows = page.map((p) => view(p.id, parseRequest(p.data), ctx.pid, now));
-  const people = [...new Set(rows.map((r) => r.personId))];
-  if (people.length > 0)
-    await recordRead(deps.auditTx, ctx, unitPath, disclosure(ctx, people, false), deps);
+  // The coordinator's own request is a self read, logged apart from the others (L18-13).
+  const others = [...new Set(rows.filter((r) => r.personId !== ctx.pid).map((r) => r.personId))];
+  if (others.length > 0)
+    await recordRead(deps.auditTx, ctx, unitPath, disclosure(ctx, others, false, opts.trial), deps);
+  if (rows.some((r) => r.personId === ctx.pid))
+    await recordRead(deps.auditTx, ctx, unitPath, disclosure(ctx, [ctx.pid], true), deps);
   const last = rows[rows.length - 1];
   return { ok: true, value: { rows, nextAfter: rows.length === q.limit && last ? last.id : null } };
 }

@@ -42,6 +42,8 @@ const FIELDS: ReadonlySet<string> = new Set([
   'endsAt',
   'kind',
   'hrAttested',
+  // T2-018 (L18-10): the grading minutes a temporary proctor was added with.
+  'gradingMinutesPerWeek',
   'termId',
   'endsOn',
 ]);

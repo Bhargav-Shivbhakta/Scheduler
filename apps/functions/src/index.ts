@@ -17,6 +17,7 @@ import {
   eventsUpdate,
   lockDueEvents,
 } from './calendar-handlers';
+import { coordReads } from './coord-functions';
 import {
   adminsAppoint,
   callableCode,
@@ -28,6 +29,7 @@ import {
 } from './identity-handlers';
 export { attendance, closeOutAttendance } from './attendance-functions';
 export { busy, hours, notices } from './api-functions';
+export { members, session } from './coord-functions';
 export { slots } from './slots-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
@@ -104,6 +106,7 @@ export const events = {
   cancel: onCall(options, (req) =>
     calendar(() => eventsCancel(req.auth?.rawToken, req.data, realCalendarRuntime())),
   ),
+  listUnit: coordReads.eventsListUnit,
 };
 
 /** Locks due events and opens their slots every 5 minutes (R-EXM-004). */
@@ -126,7 +129,11 @@ export const sweepChanges = onSchedule(SWEEP_SCHEDULE, async () => {
   await sweepStuckChanges(realSweepSource(), realBookingRuntime(), new Date());
 });
 
-export const overcap = overcapCallables(options, booking, bookingRuntimes);
+export const overcap = {
+  ...overcapCallables(options, booking, bookingRuntimes),
+  get: coordReads.overcapGet,
+  list: coordReads.overcapList,
+};
 
 export { sweepLapsedHoldsJob, sweepOverCapJob } from './overcap-jobs';
 

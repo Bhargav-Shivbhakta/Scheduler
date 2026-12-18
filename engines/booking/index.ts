@@ -55,7 +55,7 @@ export type { RequestEnd } from './overcap/withdraw';
 export { decideOverCap } from './overcap/decide';
 export type { DecisionResult } from './overcap/decide';
 export { getOverCapRequest, listOverCapRequests } from './overcap/reads';
-export type { RequestPage, RequestQuery, RequestView } from './overcap/reads';
+export type { ReadOptions, RequestPage, RequestQuery, RequestView } from './overcap/reads';
 export { setOverCapSwitch } from './overcap/switch';
 export type { SwitchResult } from './overcap/switch';
 export { sweepOverCapRequests } from './overcap/sweep';

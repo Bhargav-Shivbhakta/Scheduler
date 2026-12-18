@@ -128,6 +128,42 @@
         }
       },
       {
+        "source": "/api/session-me",
+        "function": {
+          "functionId": "session-me"
+        }
+      },
+      {
+        "source": "/api/members-list",
+        "function": {
+          "functionId": "members-list"
+        }
+      },
+      {
+        "source": "/api/events-listUnit",
+        "function": {
+          "functionId": "events-listUnit"
+        }
+      },
+      {
+        "source": "/api/imports-get",
+        "function": {
+          "functionId": "imports-get"
+        }
+      },
+      {
+        "source": "/api/overcap-list",
+        "function": {
+          "functionId": "overcap-list"
+        }
+      },
+      {
+        "source": "/api/overcap-get",
+        "function": {
+          "functionId": "overcap-get"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

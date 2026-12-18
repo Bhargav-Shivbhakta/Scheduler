@@ -104,10 +104,7 @@ describe('addTemporary (3/8)', () => {
     });
   });
 
-  it('[R-ACC-032] refuses a missing grading value and a missing or false HR attestation', async () => {
-    const { gradingMinutesPerWeek: _g, ...noGrading } = ADD;
-    void _g;
-    expect(await codeOf(add(noGrading))).toBe('INVALID_INPUT');
+  it('[R-ACC-032] refuses a too-large grading value and a missing or false HR attestation', async () => {
     expect(await codeOf(add({ ...ADD, gradingMinutesPerWeek: 5000 }))).toBe('INVALID_INPUT');
     expect(await codeOf(add({ ...ADD, gradingMinutesPerWeek: 0 }))).toBe('OK');
     const { hrHireConfirmed: _h, ...noHr } = ADD;

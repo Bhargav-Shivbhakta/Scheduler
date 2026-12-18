@@ -3,7 +3,9 @@
 This file lets any person or AI pick up the project with no access to the original chat.
 Keep it current: the Documentation team updates it at the end of every work session.
 
-Last updated: 2026-12-16 (America/Los_Angeles)
+Last updated: 2026-12-17 (America/Los_Angeles)
+
+T2-018 coordinator and admin reads: built on `phase2/t2-018-coordinator-reads` (draft PR), decision T-88, rules R-API-030..046; awaiting fresh-session verification (Opus) and Legal build review. T3-003 should align its types to T-88 (`jobPath`, `cursor`, `setBy`, `termId`).
 
 T2-013 Reporting: built on `phase2/t2-013-reporting` (draft PR #13). Legal build review done, no High (`docs/legal/reviews/T2-013-reporting.md`); round-2 rulings are decision T-60 and are built. Next: fresh-session verification of round 2. Carried: the send-time recipient check (L13-10) belongs to T2-010; paste `docs/legal/labor-relations-t2-013-section.md` into the packet when T2-008 merges.
 

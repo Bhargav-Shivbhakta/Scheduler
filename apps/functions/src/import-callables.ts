@@ -20,6 +20,7 @@ import {
   runImportSweep,
 } from './import-jobs';
 import { realDueSource, realImportDeps, realJobQuery } from './import-wiring';
+import { coordReads } from './coord-functions';
 import { realRuntime } from './wiring';
 
 // Callables require App Check (R-SEC-016). Deployed names: imports-start, imports-commit, ...
@@ -37,6 +38,7 @@ async function importing<T>(work: () => Promise<T>): Promise<T> {
 const runtimes = () => ({ identity: realRuntime(), imports: realImportDeps() });
 
 export const imports = {
+  get: coordReads.importsGet,
   start: onCall(options, (req) =>
     importing(() => importsStart(req.auth?.rawToken, req.data, runtimes())),
   ),
