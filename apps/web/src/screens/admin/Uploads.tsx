@@ -153,7 +153,7 @@ function useStart(unitPath: string, picked: Picked) {
 
 /** A9: upload, check, review and save. Never in a trial org, even by address (L3-1); demo orgs take generated files only. */
 export function Uploads() {
-  const { trial, demo, orgId } = useAdmin();
+  const { trial, demo } = useAdmin();
   const { unitPath, unit, picker } = useUnit();
   const [picked, setPicked] = useState<Picked>({
     kind: '',
@@ -169,7 +169,7 @@ export function Uploads() {
       {demo ? <Notice kind="info">{S.admin.import.demo}</Notice> : null}
       <h2 className="sc-heading">{unit?.name}</h2>
       {job !== undefined ? (
-        <ImportReview unitPath={unitPath} importId={job.importId} kind={job.kind} orgId={orgId} />
+        <ImportReview unitPath={unitPath} importId={job.importId} kind={job.kind} />
       ) : (
         <Choose
           kind={picked.kind}

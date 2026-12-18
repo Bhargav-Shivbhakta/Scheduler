@@ -18,8 +18,9 @@ export function Exams() {
   const { zone } = useAdmin();
   const { unit, unitPath, picker } = useUnit();
   // The server answers at most 120 days: 30 days back and 90 ahead (T2-018).
-  const from = new Date(now() - 30 * 86_400_000).toISOString();
-  const to = new Date(now() + 90 * 86_400_000).toISOString();
+  const at = now();
+  const from = new Date(at - 30 * 86_400_000).toISOString();
+  const to = new Date(at + 90 * 86_400_000).toISOString();
   const load = useLoad(() => api.call('events.listUnit', { unitPath, from, to }), unitPath);
   return (
     <div className="app-stack">

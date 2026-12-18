@@ -35,23 +35,29 @@ export const WALKIN_DECLINE_REASONS = [
 export type WalkInDeclineReason = (typeof WALKIN_DECLINE_REASONS)[number];
 
 export interface Member {
+  /** `orgs/{org}/units/{unit}/memberships/{personId}` (T2-018). */
   readonly membershipPath: string;
   readonly personId: string;
+  /** The person's name, or "ISA" and the end of an opaque id; never an email (L18-7). */
   readonly displayName: string;
   readonly role: 'worker' | 'host' | 'unit_admin';
   readonly kind: 'term' | 'temporary';
-  readonly startsAt: string;
+  readonly startsAt: string | null;
+  /** Exclusive: the instant access stops (local midnight after the last day). */
   readonly endsAt: string | null;
+  /** True while the worker window is open now. */
   readonly active: boolean;
+  /** True when the window has ended and only the person's own records remain (R-ACC-038). */
+  readonly recordsOnly: boolean;
   readonly version: number;
-  /** Shifts from tomorrow on that an early end would release: this department's count only (T2-018, L18-1). */
-  readonly futureShifts?: number;
-  /** Who set the access window: a role and a display name, never an email or an ID (T2-018). */
-  readonly setBy?: {
-    readonly role: 'unit_admin' | 'org_admin' | 'system';
-    readonly displayName: string;
-  };
-  /** For a person removed by an import this term: the term to reinstate them in (T-58). */
+  /** This department's shifts after now: a count, never from another unit (L18-4). */
+  readonly futureShifts: number;
+  /** Who set the access window: an import or a coordinator and their display name, never an email or an ID. */
+  readonly setBy: {
+    readonly role: 'import' | 'coordinator';
+    readonly displayName: string | null;
+  } | null;
+  /** For a person removed by an import this term: the term to reinstate them in (T-58). Mock only until the server sends it. */
   readonly removedInTerm?: string;
 }
 export interface AccessChanged {
@@ -73,11 +79,15 @@ export const END_EARLY_REASONS = ['dates_changed', 'no_longer_needed', 'correcti
 export interface ExamRow {
   readonly eventPath: string;
   readonly title: string;
+  readonly courseCode: string;
   readonly startsAt: string;
   readonly endsAt: string;
   readonly state: 'draft' | 'locked' | 'frozen' | 'cancelled';
-  readonly required: number;
-  readonly filled: number;
+  readonly rooms: readonly string[];
+  readonly requiredSlots: number;
+  readonly filledSlots: number;
+  /** The server's answer to "can this still change": draft or locked. */
+  readonly canEdit: boolean;
 }
 /** The longest range `events.listUnit` answers, in days (T2-018). */
 export const EVENTS_RANGE_DAYS = 120;

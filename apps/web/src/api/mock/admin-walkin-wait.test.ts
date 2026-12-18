@@ -35,9 +35,12 @@ it('[R-UX-091] the decision must carry a boolean for the original ISA and the re
   expect(await code(decide(s, { reasonCode: 'free text', decision: 'decline' }))).toBe(
     'INVALID_INPUT',
   );
+  // A path of the wrong shape reads no record, as on the server.
   expect(await code(decide(s, { subPath: `${U1}/events/e1/substitutions/w1` }))).toBe(
-    'INVALID_INPUT',
+    'NOT_CONTESTABLE',
   );
+  // The boolean is checked before anything else: a bad decision with no boolean is the boolean's error.
+  expect(await code(decide(s, { originalAbsent: undefined, decision: 'maybe' }))).toBe('UNKNOWN');
 });
 
 it('[R-UX-091] a decline stays on the list as declined and is audited', async () => {
@@ -79,7 +82,15 @@ it('[R-UX-091] a walk-in cannot be approved until the ISA has answered the cours
 
 it('[R-UX-091] a walk-in of another department is refused', async () => {
   const s = as('coordinator');
-  expect(await code(decide(s, { subPath: 'orgs/o1/units/u2/substitutions/e1_s1' }))).toBe(
-    'NOT_AUTHORIZED',
+  const other = 'orgs/o1/units/u2/substitutions/e9_s9';
+  s.state.admin.walkIns.push({
+    ...(s.state.admin.walkIns[0] as (typeof s.state.admin.walkIns)[number]),
+    subPath: other,
+    unitId: 'u2',
+  });
+  expect(await code(decide(s, { subPath: other }))).toBe('NOT_AUTHORIZED');
+  // A path nobody has a record for reads as no record, not as a refusal.
+  expect(await code(decide(s, { subPath: 'orgs/o1/units/u2/substitutions/none' }))).toBe(
+    'NOT_CONTESTABLE',
   );
 });

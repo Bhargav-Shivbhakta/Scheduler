@@ -1,7 +1,7 @@
 import { endExclusive } from '../access-time';
 import type { ExamRow } from '../types';
 import { HOUR, iso } from './state';
-import { ORG_ID, TERM_END, unitPath, type AdminMock } from './admin-state';
+import { TERM_END, unitPath, type AdminMock } from './admin-state';
 
 const day = (ms: number, add: number): string =>
   new Date(ms + add * 24 * HOUR).toISOString().slice(0, 10);
@@ -59,13 +59,13 @@ function attention(now: number): AdminMock['attention'] {
 }
 
 const SET_BY = {
-  term: { role: 'system', displayName: 'Import' },
-  temporary: { role: 'unit_admin', displayName: 'Casey Lark' },
+  term: { role: 'import', displayName: null },
+  temporary: { role: 'coordinator', displayName: 'Casey Lark' },
 } as const;
 
 function members(now: number): AdminMock['members'] {
   const m = (n: number, name: string, kind: 'term' | 'temporary', endsOn: string | null) => ({
-    membershipPath: `orgs/${ORG_ID}/memberships/m${n}`,
+    membershipPath: `${unitPath('u1')}/memberships/p-m${n}`,
     personId: `p-m${n}`,
     displayName: name,
     role: 'worker' as const,
@@ -73,6 +73,7 @@ function members(now: number): AdminMock['members'] {
     startsAt: iso(now - 30 * 24 * HOUR),
     endsAt: endsOn === null ? null : endExclusive(endsOn, 'America/Los_Angeles'),
     active: true,
+    recordsOnly: false,
     version: 1,
     futureShifts: 2,
     setBy: SET_BY[kind],
@@ -84,7 +85,12 @@ function members(now: number): AdminMock['members'] {
     m(3, 'Casey Lark', 'term', null),
     m(4, 'Harper Dune', 'temporary', day(now, 6)),
     m(5, 'Indy Moss', 'temporary', day(now, 40)),
-    { ...m(6, 'Jules Hart', 'term', '2027-05-21'), active: false, removedInTerm: 't1' },
+    {
+      ...m(6, 'Jules Hart', 'term', '2027-05-21'),
+      active: false,
+      recordsOnly: true,
+      removedInTerm: 't1',
+    },
   ];
 }
 
@@ -101,8 +107,11 @@ function exams(now: number): AdminMock['exams'] {
     startsAt: iso(now + startH * HOUR),
     endsAt: iso(now + (startH + 2) * HOUR),
     state,
-    required: 3,
-    filled,
+    courseCode: title.split(', ')[1] ?? '',
+    rooms: ['GMCS 333'],
+    requiredSlots: 3,
+    filledSlots: filled,
+    canEdit: state === 'draft' || state === 'locked',
     unitId: 'u1',
   });
   return [

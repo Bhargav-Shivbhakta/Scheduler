@@ -3,7 +3,8 @@ import { fmt, S } from '../../copy';
 import { formatDateTime } from '../../time';
 
 /** Where an error came from, for the few codes whose sentence depends on it (Legal L3 4.2). */
-export type ErrorContext = 'add' | 'extend' | 'endEarly' | 'access' | 'overcap' | 'default';
+export type ErrorContext =
+  'add' | 'extend' | 'endEarly' | 'access' | 'overcap' | 'walkin' | 'default';
 
 export interface ErrorVars {
   readonly unit?: string;
@@ -52,6 +53,9 @@ export function adminMessage(e: ApiError, ctx: ErrorContext, vars: ErrorVars): s
       return decisionMessage(e, ctx);
     case 'RATE_LIMITED':
       return ctx === 'add' ? S.admin.errors.RATE_LIMITED_add : e.message;
+    case 'WINDOW_CLOSED':
+      // A walk-in not decided within 24 hours is closed by the server; "This request expired." is Legal's sentence for it.
+      return ctx === 'walkin' ? S.admin.overcap.expired : e.message;
     case 'REQUEST_NOT_PENDING':
       return ctx === 'overcap' ? S.admin.overcap.decided : e.message;
     case 'REQUEST_EXPIRED':

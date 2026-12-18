@@ -61,7 +61,7 @@ function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiEr
       ) : null}
       {error === undefined ? null : (
         <Notice kind={error.code === WAITING ? 'info' : 'error'}>
-          {adminMessage(error, 'default', { tz: zone, decideBy: row.dueAt })}
+          {adminMessage(error, 'walkin', { tz: zone, decideBy: row.dueAt })}
         </Notice>
       )}
     </>

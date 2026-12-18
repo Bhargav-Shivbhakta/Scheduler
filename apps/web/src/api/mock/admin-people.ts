@@ -9,7 +9,7 @@ import {
   WALKIN_DECLINE_REASONS,
 } from '../types';
 import { ApiError } from '../errors';
-import { fail, record, refuseInTrial, requireUnit } from './admin-guard';
+import { exactKeys, fail, record, refuseInTrial, requireUnit } from './admin-guard';
 import { MOCK_DOMAIN, TERM_END } from './admin-state';
 import type { MockState } from './state';
 
@@ -43,26 +43,30 @@ export function walkInList(s: MockState, i: Input<'walkIns.list'>) {
 
 const UNIT_OF = /^(orgs\/[\w-]+\/units\/[\w-]+)\/substitutions\/[\w-]+$/;
 
-/** The decision's input, checked as the server checks it: path, decision, boolean, and a reason that matches. */
-function checkWalkIn(i: Input<'attendance.decideSubstitution'>): string {
-  const m = typeof i.subPath === 'string' ? UNIT_OF.exec(i.subPath) : null;
-  if (m?.[1] === undefined) return fail('INVALID_INPUT');
-  const reasons: readonly string[] = ['approve_covered', ...WALKIN_DECLINE_REASONS];
-  if (i.decision !== 'approve' && i.decision !== 'decline') return fail('INVALID_INPUT');
-  if (!reasons.includes(i.reasonCode)) return fail('INVALID_INPUT');
-  if ((i.decision === 'approve') !== (i.reasonCode === 'approve_covered'))
-    return fail('INVALID_INPUT');
+/** The decision's input, in the server's order: `originalAbsent` is a boolean first, then the decision, the reason and that the two fit. */
+function checkWalkIn(i: Input<'attendance.decideSubstitution'>): void {
   // The server answers a non-boolean `originalAbsent` with RECORD_INVALID, which the web shows as the generic sentence.
-  if (typeof i.originalAbsent !== 'boolean') return fail('UNKNOWN');
-  return m[1];
+  if (typeof i.originalAbsent !== 'boolean') fail('UNKNOWN');
+  const reasons: readonly string[] = ['approve_covered', ...WALKIN_DECLINE_REASONS];
+  if (i.decision !== 'approve' && i.decision !== 'decline') fail('INVALID_INPUT');
+  if (!reasons.includes(i.reasonCode)) fail('INVALID_INPUT');
+  if ((i.decision === 'approve') !== (i.reasonCode === 'approve_covered')) fail('INVALID_INPUT');
 }
 
-/** `attendance.decideSubstitution`: decided once; not eligible can only be declined; the ISA must have answered the course question. */
-export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstitution'>) {
-  const unitId = requireUnit(s, checkWalkIn(i), 'attendance.decideSubstitution');
-  const w = s.admin.walkIns.find((x) => x.subPath === i.subPath && x.unitId === unitId);
-  if (w === undefined) return fail('NOT_CONTESTABLE');
+/**
+ * `attendance.decideSubstitution`, in the server's order: input, then the record (none is NOT_CONTESTABLE, also for a
+ * path of the wrong shape), already decided, expired (WINDOW_CLOSED), the caller's role, then the walk-in's own
+ * eligibility and course answer. The server answers with nothing.
+ */
+export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstitution'>, now: number) {
+  checkWalkIn(i);
+  const path = typeof i.subPath === 'string' ? UNIT_OF.exec(i.subPath) : null;
+  const w = s.admin.walkIns.find((x) => x.subPath === i.subPath);
+  if (path === null || w === undefined) return fail('NOT_CONTESTABLE');
   if (w.state !== 'pending') return fail('ALREADY_DECIDED');
+  if (now >= Date.parse(w.dueAt)) return fail('WINDOW_CLOSED');
+  const unitId = requireUnit(s, path[1], 'attendance.decideSubstitution');
+  if (w.unitId !== unitId) return fail('NOT_AUTHORIZED');
   if (i.decision === 'approve' && w.notEligible) return fail('WALKIN_NOT_ELIGIBLE');
   // T2-016: the ISA must first answer the course question; the request stays pending and no minutes count.
   if (i.decision === 'approve' && s.admin.enrolmentPending)
@@ -71,7 +75,7 @@ export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstituti
   if (state === 'approved') s.admin.walkIns.splice(s.admin.walkIns.indexOf(w), 1);
   else w.state = 'declined';
   record(s, `walkin.${state}`, i.subPath);
-  return { subPath: i.subPath, state };
+  return {};
 }
 
 const CURSOR = /^\d{1,6}$/;
@@ -85,14 +89,13 @@ function offsetOf(cursor: unknown): number {
 
 /** `members.list`: 50 a page by cursor; this department's shift count only; records only a coordinator may read (T2-018). */
 export function membersList(s: MockState, i: Input<'members.list'>) {
+  exactKeys(i, ['unitPath'], ['cursor']);
   const unitId = requireUnit(s, i.unitPath, 'members.list');
   const at = offsetOf(i.cursor);
-  const all = s.admin.members.filter(
-    (m) => m.unitId === unitId && (i.kind === undefined || m.kind === i.kind),
-  );
+  const all = s.admin.members.filter((m) => m.unitId === unitId);
   const rows = all.slice(at, at + PAGE_50).map(({ unitId: _u, ...m }) => (void _u, m as Member));
   s.admin.disclosures.push(`members.list:${unitId}`);
-  return { members: rows, next: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
+  return { members: rows, nextCursor: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -120,7 +123,7 @@ export function addTemporary(s: MockState, i: Input<'access.addTemporary'>, now:
   const end = endExclusive(i.endsOn, ZONE);
   const have = s.admin.members.find((m) => m.unitId === unitId && m.personId === `e:${i.email}`);
   if (have !== undefined) {
-    if (have.endsAt === end && todayIn(Date.parse(have.startsAt), ZONE) === i.startsOn)
+    if (have.endsAt === end && todayIn(Date.parse(have.startsAt ?? ''), ZONE) === i.startsOn)
       return {
         personId: have.personId,
         membershipPath: have.membershipPath,
@@ -132,15 +135,18 @@ export function addTemporary(s: MockState, i: Input<'access.addTemporary'>, now:
   s.admin.addLog.push(now);
   const n = s.admin.members.length + 1;
   const m = {
-    membershipPath: `orgs/o1/memberships/m${n}`,
+    membershipPath: `${i.unitPath}/memberships/p-new${n}`,
     personId: `e:${i.email}`,
-    displayName: i.email.split('@')[0] ?? 'New ISA',
+    displayName: `ISA ${String(n).padStart(4, '0')}`,
     role: 'worker' as const,
     kind: 'temporary' as const,
     startsAt: zonedToUtc(i.startsOn, '00:00', ZONE),
     endsAt: end,
     active: true,
+    recordsOnly: false,
     version: 1,
+    futureShifts: 0,
+    setBy: { role: 'coordinator' as const, displayName: 'Casey Lark' },
     unitId,
   };
   s.admin.members.push(m);
@@ -156,7 +162,7 @@ function change(s: MockState, i: Input<'access.extend'>, mode: 'extend' | 'endEa
     return fail('INVALID_INPUT');
   if (m.version !== i.version)
     throw new ApiError('VERSION_CONFLICT', {
-      currentStart: m.startsAt,
+      currentStart: m.startsAt ?? '',
       currentEnd: m.endsAt ?? '',
     });
   const current = lastDayOf(m.endsAt ?? endExclusive(TERM_END, ZONE), ZONE);
@@ -172,8 +178,8 @@ function change(s: MockState, i: Input<'access.extend'>, mode: 'extend' | 'endEa
     membershipPath: m.membershipPath,
     personId: m.personId,
     version: m.version,
-    startsAt: m.startsAt,
-    endsAt: m.endsAt,
+    startsAt: m.startsAt ?? '',
+    endsAt: m.endsAt ?? '',
   };
 }
 
@@ -184,14 +190,21 @@ export const endEarly = (s: MockState, i: Input<'access.endEarly'>, now: number)
 
 /** `events.listUnit`: a range of at most 120 days, 50 a page; states and head counts, never a worker's name (T2-018). */
 export function eventsListUnit(s: MockState, i: Input<'events.listUnit'>) {
+  exactKeys(i, ['unitPath', 'from', 'to'], ['cursor']);
   const unitId = requireUnit(s, i.unitPath, 'events.listUnit');
   const from = Date.parse(i.from);
   const to = Date.parse(i.to);
-  if (!(to > from) || to - from > EVENTS_RANGE_DAYS * 86_400_000) return fail('INVALID_INPUT');
+  if (
+    Number.isNaN(from) ||
+    Number.isNaN(to) ||
+    from > to ||
+    to - from > EVENTS_RANGE_DAYS * 86_400_000
+  )
+    return fail('INVALID_INPUT');
   const at = offsetOf(i.cursor);
   const all = s.admin.exams.filter(
     (e) => e.unitId === unitId && Date.parse(e.endsAt) >= from && Date.parse(e.startsAt) < to,
   );
   const events = all.slice(at, at + PAGE_50).map(({ unitId: _u, ...e }) => (void _u, e));
-  return { events, next: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
+  return { events, nextCursor: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
 }

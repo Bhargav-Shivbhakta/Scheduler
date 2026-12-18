@@ -45,10 +45,10 @@ it("[R-UX-084] members.list pages by cursor, shows this department's shift count
   const s = as('coordinator');
   const out = (await s.call('members.list', { unitPath: U1 })) as {
     members: Record<string, unknown>[];
-    next: string | null;
+    nextCursor: string | null;
   };
-  expect(out.next).toBeNull();
-  expect(out.members[0]).toMatchObject({ futureShifts: 2, setBy: { role: 'system' } });
+  expect(out.nextCursor).toBeNull();
+  expect(out.members[0]).toMatchObject({ futureShifts: 2, setBy: { role: 'import' } });
   expect(JSON.stringify(out)).not.toMatch(/@/);
   expect(await code(s.call('members.list', { unitPath: U1, cursor: 'x' as never }))).toBe(
     'INVALID_INPUT',
@@ -64,10 +64,28 @@ it('[R-UX-084] events.listUnit answers at most 120 days, with states and head co
     from,
     to: '2027-03-01T00:00:00.000Z',
   })) as {
-    events: { state: string; required: number; filled: number }[];
+    events: Record<string, unknown>[];
   };
-  expect(ok.events.map((e) => e.state).sort()).toEqual(['cancelled', 'draft', 'frozen', 'locked']);
-  expect(Object.keys(ok.events[0] ?? {})).not.toContain('canEdit');
+  expect(ok.events.map((e) => e['state']).sort()).toEqual([
+    'cancelled',
+    'draft',
+    'frozen',
+    'locked',
+  ]);
+  expect(Object.keys(ok.events[0] ?? {}).sort()).toEqual(
+    [
+      'canEdit',
+      'courseCode',
+      'endsAt',
+      'eventPath',
+      'filledSlots',
+      'requiredSlots',
+      'rooms',
+      'startsAt',
+      'state',
+      'title',
+    ].sort(),
+  );
   expect(
     await code(s.call('events.listUnit', { unitPath: U1, from, to: '2027-06-01T00:00:00.000Z' })),
   ).toBe('INVALID_INPUT');

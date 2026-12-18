@@ -6,6 +6,7 @@ import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { nextPageOf, useCursors } from './cursors';
 import { daysLeft, endsSoonText, lastDayText } from './temp-model';
+import { temporaryPage } from './temp-page';
 import { TempAdd } from './TempAdd';
 import { TempChange } from './TempChange';
 import { LoadState, Pager, Table, useAdmin, useUnit } from './parts';
@@ -16,12 +17,14 @@ type Open =
   | undefined;
 
 function SetBy({ m }: { readonly m: Member }) {
-  if (m.setBy === undefined) return null;
-  const role = S.admin.temp.setByRoles[m.setBy.role];
+  if (m.setBy === null) return null;
+  // The server names an import or a coordinator; the approved sentence names the role (L14, T-77).
+  const role = S.admin.temp.setByRoles[m.setBy.role === 'import' ? 'system' : 'unit_admin'];
+  const text = fmt(S.admin.temp.setBy, { role, name: m.setBy.displayName ?? '' });
   return (
     <span className="app-muted">
       {' '}
-      {fmt(S.admin.temp.setBy, { role, name: m.setBy.displayName })}
+      {m.setBy.displayName === null ? text.replace(/: $/, '') : text}
     </span>
   );
 }
@@ -115,8 +118,8 @@ function List(props: {
       </Table>
       <Pager
         page={props.page}
-        next={nextPageOf(props.page, props.d.next)}
-        onPage={(n) => props.onPage(n, props.d.next)}
+        next={nextPageOf(props.page, props.d.nextCursor)}
+        onPage={(n) => props.onPage(n, props.d.nextCursor)}
       />
     </>
   );
@@ -127,15 +130,7 @@ function useTemps(unitPath: string) {
   const paging = useCursors(unitPath);
   const { cursor } = paging;
   const [open, setOpen] = useState<Open>(undefined);
-  const load = useLoad(
-    () =>
-      api.call('members.list', {
-        unitPath,
-        kind: 'temporary',
-        ...(cursor === undefined ? {} : { cursor }),
-      }),
-    `${unitPath}:${cursor ?? ''}`,
-  );
+  const load = useLoad(() => temporaryPage(api, unitPath, cursor), `${unitPath}:${cursor ?? ''}`);
   const done = () => {
     setOpen(undefined);
     load.reload();

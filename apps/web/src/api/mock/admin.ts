@@ -14,7 +14,7 @@ type Handlers = Partial<Record<CallableName, (input: never) => unknown>>;
 function raw(state: MockState, clock: () => number): Handlers {
   const tz = 'America/Los_Angeles';
   return {
-    'session.me': () => session.me(state),
+    'session.me': (i: never) => session.me(state, i),
     'overcap.list': (i: never) => over.list(state, i, clock()),
     'overcap.get': (i: never) => over.get(state, i, clock()),
     'overcap.decide': (i: never) => over.decide(state, i, clock()),
@@ -23,7 +23,7 @@ function raw(state: MockState, clock: () => number): Handlers {
     'reports.hours': (i: never) => sum.unitTotals(state, i, clock()),
     'health.attention': (i: never) => people.attentionList(state, i),
     'walkIns.list': (i: never) => people.walkInList(state, i),
-    'attendance.decideSubstitution': (i: never) => people.walkInDecide(state, i),
+    'attendance.decideSubstitution': (i: never) => people.walkInDecide(state, i, clock()),
     'members.list': (i: never) => people.membersList(state, i),
     'access.addTemporary': (i: never) => people.addTemporary(state, i, clock()),
     'access.extend': (i: never) => people.extend(state, i, clock()),

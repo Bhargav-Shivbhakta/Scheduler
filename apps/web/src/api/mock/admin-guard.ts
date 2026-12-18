@@ -22,6 +22,21 @@ export function requireUnit(s: MockState, path: unknown, what: string): string {
   return id;
 }
 
+/** The server reads exactly the keys a callable names, no more and none missing, before anything else (readInput). */
+export function exactKeys(
+  input: unknown,
+  required: readonly string[],
+  optional: readonly string[] = [],
+): void {
+  const ok = typeof input === 'object' && input !== null && !Array.isArray(input);
+  const rec = ok ? (input as Record<string, unknown>) : {};
+  const bad =
+    !ok ||
+    Object.keys(rec).some((k) => !required.includes(k) && !optional.includes(k)) ||
+    required.some((k) => rec[k] === undefined);
+  if (bad) fail('INVALID_INPUT');
+}
+
 export function requireRole(s: MockState, role: string, what: string): void {
   if (s.admin.who?.roles.includes(role as never) !== true) {
     s.admin.audit.push(`refused:${what}`);

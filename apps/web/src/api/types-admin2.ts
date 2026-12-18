@@ -40,12 +40,13 @@ export interface AdminContracts2 extends TrialContracts {
       originalAbsent: boolean;
       reasonCode: 'approve_covered' | WalkInDeclineReason;
     };
-    out: { subPath: string; state: 'approved' | 'declined' };
+    /** The server answers with nothing; the screen reloads the list. */
+    out: Record<string, never>;
   };
   /** T2-018: 50 a page by cursor; this department's shift count only, no email, ID or hours. */
   'members.list': {
-    in: { unitPath: string; cursor?: string; kind?: 'temporary' };
-    out: { readonly members: readonly Member[]; readonly next: string | null };
+    in: { unitPath: string; cursor?: string };
+    out: { readonly members: readonly Member[]; readonly nextCursor: string | null };
   };
   'access.addTemporary': {
     in: {
@@ -136,6 +137,6 @@ export interface AdminContracts2 extends TrialContracts {
   };
   'events.listUnit': {
     in: { unitPath: string; from: string; to: string; cursor?: string };
-    out: { events: readonly ExamRow[]; next: string | null };
+    out: { events: readonly ExamRow[]; nextCursor: string | null };
   };
 }

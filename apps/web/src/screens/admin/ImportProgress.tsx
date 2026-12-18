@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../app/ctx';
 import { fmt, S } from '../../copy';
+import { progressOf } from './import-model';
 
 export const POLL_MS = 5_000;
 
@@ -15,7 +16,7 @@ export function ImportProgress(props: { readonly jobPath: string; readonly onDon
         .call('imports.get', { jobPath: props.jobPath })
         .then((s) => {
           if (!live) return;
-          setAt({ done: s.done, total: s.total });
+          setAt(progressOf(s));
           if (s.status === 'committed') props.onDone();
         })
         .catch(() => undefined);

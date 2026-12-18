@@ -16,11 +16,13 @@ export interface AdminSession {
   /** The last day of the trial in the org zone, for a trial org. */
   readonly trialEndsOn?: string;
   /** The last day of the current term, for the temporary-access form (P-68). */
-  readonly termEndsOn?: string;
+  readonly termEndsOn?: string | null;
   /** The term new imports belong to (`session.me`, T2-018). */
-  readonly termId?: string;
+  readonly termId?: string | null;
   /** A person with records only: no roles, no departments, their own records alone. */
   readonly recordsOnly?: boolean;
+  /** True while the person's phone factor is not enrolled: host and department-admin roles are withheld (T2-017). */
+  readonly needsSecondFactor?: boolean;
 }
 
 export const unitPathOf = (orgId: string, unitId: string): string =>

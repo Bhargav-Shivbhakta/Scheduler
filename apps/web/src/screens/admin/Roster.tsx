@@ -99,8 +99,8 @@ export function Roster() {
             </Table>
             <Pager
               page={paging.page}
-              next={nextPageOf(paging.page, d.next)}
-              onPage={(n) => paging.go(n, d.next)}
+              next={nextPageOf(paging.page, d.nextCursor)}
+              onPage={(n) => paging.go(n, d.nextCursor)}
             />
           </>
         )}

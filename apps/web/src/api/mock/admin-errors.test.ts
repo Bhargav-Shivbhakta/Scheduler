@@ -46,6 +46,9 @@ it('[R-UX-081] an ISA is refused by every admin callable', async () => {
     // `session.me` answers everyone: it says who they are, and nothing else.
     if (name === 'trialAdmin.list' || name === 'session.me') continue;
     const c = await code(worker.call(name, input));
-    expect(['NOT_AUTHORIZED', 'INVALID_INPUT', 'NOT_FOUND'], `${name} ${c}`).toContain(c);
+    // A decision without its `originalAbsent` boolean is RECORD_INVALID (UNKNOWN on screen) before any role is looked at.
+    expect(['NOT_AUTHORIZED', 'INVALID_INPUT', 'NOT_FOUND', 'UNKNOWN'], `${name} ${c}`).toContain(
+      c,
+    );
   }
 });

@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { progressOf } from '../../screens/admin/import-model';
+import type { ImportStatus } from '../types';
 import { as, code, U1 } from './admin-test-kit';
 
 type Server = ReturnType<typeof as>;
@@ -32,7 +34,7 @@ it('[R-UX-092] the mock server refuses every imports callable in a trial org wit
   const inputs: [string, object][] = [
     ['imports.uploadUrl', { unitPath: U1, format: 'csv' }],
     ['imports.start', { unitPath: U1, kind: 'roster', fileRef: 'f1', termId: TERM }],
-    ['imports.get', { jobPath: 'orgs/o1/imports/i1' }],
+    ['imports.get', { jobPath: `${U1}/imports/i1` }],
     ['imports.issues', { unitPath: U1, importId: 'i1' }],
     ['imports.fix', { unitPath: U1, importId: 'i1', issueId: 'x', fix: { type: 'accept' } }],
     ['imports.previewHosts', { unitPath: U1, importId: 'i1' }],
@@ -115,16 +117,28 @@ it('[R-UX-089] a commit that is still saving reports its progress, and a retried
   expect(await s.call('imports.commit', { unitPath: U1, importId })).toEqual({
     status: 'committing',
   });
-  const path = `orgs/o1/imports/${importId}`;
-  expect(await s.call('imports.get', { jobPath: path })).toMatchObject({
-    status: 'committing',
-    done: 412,
-    total: 1280,
-  });
-  expect(await s.call('imports.get', { jobPath: path })).toMatchObject({
-    status: 'committed',
-    done: 1280,
-  });
+  const path = `${U1}/imports/${importId}`;
+  const saving = (await s.call('imports.get', { jobPath: path })) as ImportStatus;
+  expect(saving).toMatchObject({ status: 'committing', counts: { staged: 1280 } });
+  expect(progressOf(saving)).toEqual({ done: 412, total: 1280 });
+  const saved = (await s.call('imports.get', { jobPath: path })) as ImportStatus;
+  expect(saved.status).toBe('committed');
+  expect(progressOf(saved)).toEqual({ done: 1280, total: 1280 });
+  // Never a row, a file reference or a cell (L18-5).
+  expect(Object.keys(saved).sort()).toEqual(
+    [
+      'commit',
+      'counts',
+      'createdAt',
+      'destruction',
+      'importId',
+      'issues',
+      'kind',
+      'refusal',
+      'status',
+      'term',
+    ].sort(),
+  );
 });
 
 it('[R-UX-081] an unknown import is NOT_FOUND and a bad file type INVALID_INPUT', async () => {
@@ -141,7 +155,7 @@ it('[R-UX-081] reinstating a removed person makes them active again, once, and a
   const s = as('coordinator');
   const input = { unitPath: U1, termId: 't1', personId: 'p-m6' };
   expect(await s.call('imports.reinstate', input)).toEqual({ slotsRestored: false });
-  const list = (await s.call('members.list', { unitPath: U1, page: 0 })) as {
+  const list = (await s.call('members.list', { unitPath: U1 })) as {
     members: { personId: string; active: boolean }[];
   };
   expect(list.members.find((m) => m.personId === 'p-m6')?.active).toBe(true);

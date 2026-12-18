@@ -9,7 +9,6 @@ export interface ImportProps {
   readonly unitPath: string;
   readonly importId: string;
   readonly kind: ImportKind;
-  readonly orgId: string;
 }
 
 type RemovalView = AdminContracts2['imports.previewRemovals']['out'];

@@ -1,4 +1,4 @@
-import type { ImportIssue, ImportKind } from '../../api/types';
+import type { ImportIssue, ImportKind, ImportStatus } from '../../api/types';
 
 /** The most issues of one kind that are listed (IM-15); the count above them is always the whole count. */
 export const ISSUES_SHOWN = 200;
@@ -113,3 +113,12 @@ export function buildMapping(chosen: Readonly<Record<string, string>>): Record<s
 /** A file over the server's limit (5 MB) is refused here before it is sent; the server checks it too. */
 // @rule R-UX-089
 export const tooLarge = (bytes: number, maxBytes: number): boolean => bytes > maxBytes;
+
+/** Rows saved so far and rows to save, from what `imports.get` shows: the commit's counters and the staged count. */
+export function progressOf(s: ImportStatus): { done: number; total: number } | undefined {
+  const c = s.commit;
+  const total = s.counts?.staged;
+  if (c === null || total === undefined) return undefined;
+  const done = c.added + c.changed + c.unchanged + c.removed + c.skipped + c.unmatched;
+  return { done: Math.min(done, total), total };
+}

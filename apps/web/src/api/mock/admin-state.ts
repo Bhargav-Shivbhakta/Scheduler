@@ -21,7 +21,7 @@ export const TERM_ID = 'term-2027-spring';
 export interface Job {
   readonly importId: string;
   readonly unitId: string;
-  readonly kind: string;
+  readonly kind: 'schedule' | 'enrollment' | 'roster';
   readonly startedAt: string;
   status: 'review' | 'committing' | 'committed' | 'refused' | 'failed';
   done: number;

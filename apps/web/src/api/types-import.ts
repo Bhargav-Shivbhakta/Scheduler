@@ -26,10 +26,31 @@ export interface ImportCounts {
   /** People a roster commit would add (the typed confirmation above 20, I9-1). */
   readonly people?: number;
 }
+/** The commit's own counters (engine `CommitStats`): `next` is the step reached. */
+export interface ImportCommitStats {
+  readonly next: number;
+  readonly added: number;
+  readonly changed: number;
+  readonly unchanged: number;
+  readonly removed: number;
+  readonly skipped: number;
+  readonly unmatched: number;
+}
+/** What the server shows a unit admin about a job (T2-018 `imports.get`, L18-5): never a row, file reference or cell. */
 export interface ImportStatus {
   readonly importId: string;
-  readonly status: 'review' | 'committing' | 'committed' | 'refused' | 'failed';
-  readonly done: number;
-  readonly total: number;
-  readonly startedAt: string;
+  readonly kind: ImportKind;
+  readonly status:
+    'staging' | 'review' | 'committing' | 'committed' | 'refused' | 'abandoned' | 'failed';
+  readonly term: {
+    readonly name: string;
+    readonly startsOn: string;
+    readonly endsOn: string;
+  } | null;
+  readonly counts: (ImportCounts & { readonly offerings?: number }) | null;
+  readonly commit: ImportCommitStats | null;
+  readonly issues: readonly ImportIssue[];
+  readonly refusal: ImportRefusal | null;
+  readonly createdAt: string;
+  readonly destruction: { readonly at: string; readonly reason: string } | null;
 }

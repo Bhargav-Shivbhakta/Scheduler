@@ -27,7 +27,7 @@ function useCommit(props: Props, c: Confirm) {
   const act = useAction();
   const [state, setState] = useState<Phase>('review');
   const roster = props.kind === 'roster';
-  const path = `orgs/${props.orgId}/imports/${props.importId}`;
+  const path = `${props.unitPath}/imports/${props.importId}`;
   const input = {
     unitPath: props.unitPath,
     importId: props.importId,

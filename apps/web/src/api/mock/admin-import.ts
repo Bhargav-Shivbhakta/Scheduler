@@ -1,6 +1,6 @@
 import type { Input } from '../types';
 import { ApiError } from '../errors';
-import { fail, record, refuseInTrial, requireUnit } from './admin-guard';
+import { exactKeys, fail, record, refuseInTrial, requireUnit } from './admin-guard';
 import { checkFix, checkStart } from './admin-import-input';
 import type { Job } from './admin-state';
 import type { MockState } from './state';
@@ -168,20 +168,43 @@ export function commit(s: MockState, i: Input<'imports.commit'>) {
 }
 
 export function get(s: MockState, i: Input<'imports.get'>) {
+  exactKeys(i, ['jobPath']);
+  // The server's order: the path's shape, the caller's role in that unit, the trial refusal, then the job.
+  const m = /^(orgs\/[\w-]+\/units\/([\w-]+))\/imports\/([\w-]+)$/.exec(String(i.jobPath));
+  if (m === null) return fail('INVALID_INPUT');
+  const unitId = requireUnit(s, m[1], 'imports.get');
   refuseInTrial(s, 'imports.get');
-  const j = s.admin.jobs.find((x) => i.jobPath.endsWith(`/imports/${x.importId}`));
-  if (j === undefined) return fail('NOT_FOUND');
-  requireUnit(s, `orgs/o1/units/${j.unitId}`, 'imports.get');
+  const j = s.admin.jobs.find((x) => x.importId === m[3] && x.unitId === unitId);
+  // A missing job answers like a job of another unit: NOT_AUTHORIZED (T2-018).
+  if (j === undefined) {
+    s.admin.audit.push('refused:imports.get');
+    return fail('NOT_AUTHORIZED');
+  }
   if (j.status === 'committing') {
     j.polls += 1;
     if (j.polls >= 2) Object.assign(j, { status: 'committed', done: j.total });
   }
+  const stats = { added: 0, changed: 0, unchanged: 0, removed: 0, skipped: 0, unmatched: 0 };
+  const started = j.status !== 'review';
   return {
     importId: j.importId,
+    kind: j.kind,
     status: j.status as 'review',
-    done: j.done,
-    total: j.total,
-    startedAt: j.startedAt,
+    term: { name: 'Spring 2027', startsOn: '2027-01-19', endsOn: '2027-05-14' },
+    counts: { rows: j.total, staged: j.total },
+    commit: started ? { next: 0, ...stats, changed: j.done } : null,
+    issues: j.issues.map(({ id, code, severity, row, column, status, fixes }) => ({
+      id,
+      code,
+      severity,
+      row,
+      column,
+      status,
+      fixes,
+    })),
+    refusal: null,
+    createdAt: j.startedAt,
+    destruction: null,
   };
 }
 
