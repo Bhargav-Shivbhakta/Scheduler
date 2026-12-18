@@ -144,6 +144,21 @@ export function myRecords(): Output<'reports.myRecords'> {
 
 const OFFERING_PATH = /^orgs\/[\w-]+\/units\/([\w-]+)\/offerings\/[\w-]+$/;
 
+/** The mock course of every offering: one the worker's department teaches this term (R-EXM-046). */
+const MOCK_COURSE = 'CS 210';
+
+/** The mock of `enrolment.status`: the same refusals as the confirm, and the course by name. */
+export function enrolmentStatus(
+  state: MockState,
+  input: Input<'enrolment.status'>,
+): Output<'enrolment.status'> {
+  const m = OFFERING_PATH.exec(input.offeringPath);
+  if (m === null || input.termId === '') throw new ApiError('INVALID_INPUT');
+  if (!UNITS.some((u) => u.id === m[1])) throw new ApiError('NOT_AUTHORIZED');
+  const confirmed = state.confirmedOfferings.has(`${input.offeringPath}/${input.termId}`);
+  return { course: MOCK_COURSE, termLabel: 'Spring 2027', confirmed };
+}
+
 /** The mock of R-EXM-045: only the worker's own departments, once; a repeat says `existing`. */
 export function enrolmentConfirm(
   state: MockState,

@@ -19,7 +19,9 @@ export const SCREENS: readonly ScreenCase[] = [
     name: 'walk-in confirms they are not enrolled',
     hash: '/confirm/orgs/o1/units/u1/offerings/off1/t1',
     prepare: async (page) => {
-      await expect(page.getByRole('heading', { name: S.enrolPage.sheetTitle })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: /not enrolled in CS 210 this semester/ }).first(),
+      ).toBeVisible();
     },
   },
   {

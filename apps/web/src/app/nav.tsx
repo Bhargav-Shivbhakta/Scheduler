@@ -26,7 +26,6 @@ const SUB_TITLES: Readonly<Record<string, string>> = {
 
 export function titleFor(path: string): string {
   if (path.startsWith('/notices/')) return S.notice.title;
-  if (path.startsWith('/confirm/')) return S.enrolPage.title;
   const own = ROUTES.find((r) => path === r.path || path.startsWith(`${r.path}/`));
   return own?.title ?? SUB_TITLES[path] ?? S.exams.title;
 }

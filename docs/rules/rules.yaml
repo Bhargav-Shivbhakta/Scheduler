@@ -5229,6 +5229,22 @@
   verify_by: [unit, integration]
   severity: major
   status: implemented
+- id: R-EXM-046
+  rule: "The confirm page names the course it asks about: callable enrolment.status returns {course, termLabel, confirmed} with the same checks as enrolment.confirm (worker of the offering's unit and organization, offering exists for the current term, records-only refused) and logs a self read; if it fails the page shows an error, never a generic course. The done and already states never present hours or approval as certain."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.enrolmentStatusFor","enrolment.status","web #/confirm"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-EXM-047
+  rule: "A walk-in's own 'not enrolled' yes (enrolment.confirm and enrolment.status) is also accepted for a term whose last day ended less than 24 hours ago, but only when the caller has a pending walk-in request in that offering, so a walk-in on the term's last day can still be approved. The claim path keeps the current term only."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.loadCurrentOffering","Booking.hasPendingWalkIn"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-API-020
   rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."
   source: "docs/legal/reviews/2026-12-17-T2-012-read-callables.md"

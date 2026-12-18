@@ -20,6 +20,7 @@ const CALLS: readonly CallableName[] = [
   'calendar.rotateToken',
   'calendar.revoke',
   'enrolment.confirm',
+  'enrolment.status',
 ];
 
 it.each([...ERROR_CODES, 'NETWORK'] as ErrorCode[])(

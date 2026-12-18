@@ -3,6 +3,11 @@ export interface EnrolmentIn {
   readonly offeringPath: string;
   readonly termId: string;
 }
+export interface EnrolmentStatusOut {
+  readonly course: string;
+  readonly termLabel: string;
+  readonly confirmed: boolean;
+}
 export interface EnrolmentOut {
   readonly existing: boolean;
 }

@@ -104,6 +104,8 @@ export function createClient(deps: ClientDeps) {
     myRecords: () => call('reports.myRecords', {}),
     confirmEnrolment: (offeringPath: string, termId: string) =>
       call('enrolment.confirm', { offeringPath, termId }),
+    enrolmentStatus: (offeringPath: string, termId: string) =>
+      call('enrolment.status', { offeringPath, termId }),
   };
 }
 

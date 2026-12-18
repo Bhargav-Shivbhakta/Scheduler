@@ -1,7 +1,7 @@
 import { onCall } from 'firebase-functions/v2/https';
 import { apiCallableCode } from './api-errors';
 import { busyList } from './api-busy';
-import { enrolmentConfirm } from './api-enrolment';
+import { enrolmentConfirm, enrolmentStatus } from './api-enrolment';
 import { hoursMine } from './api-hours';
 import { noticesChange } from './api-notices';
 import { realApiRuntimes } from './api-wiring';
@@ -42,11 +42,14 @@ export const notices = {
   ),
 };
 
-/** Deployed name: enrolment-confirm (R-EXM-045). */
+/** Deployed names: enrolment-confirm, enrolment-status (R-EXM-045, R-EXM-046). */
 export const enrolment = {
   confirm: onCall(options, (req) =>
     api('enrolment-confirm', () =>
       enrolmentConfirm(req.auth?.rawToken, req.data, realApiRuntimes()),
     ),
+  ),
+  status: onCall(options, (req) =>
+    api('enrolment-status', () => enrolmentStatus(req.auth?.rawToken, req.data, realApiRuntimes())),
   ),
 };

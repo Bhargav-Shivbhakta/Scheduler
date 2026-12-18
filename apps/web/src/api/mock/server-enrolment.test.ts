@@ -29,3 +29,20 @@ it('[R-EXM-045] enrolment.confirm refuses another department and a path that is 
       code: 'INVALID_INPUT',
     });
 });
+
+it('[R-EXM-046] enrolment.status names the course and follows the confirm; same refusals as the confirm', async () => {
+  const server = make();
+  const input = { offeringPath: OFFERING, termId: 't1' };
+  expect(await server.call('enrolment.status', input)).toMatchObject({
+    course: 'CS 210',
+    confirmed: false,
+  });
+  await server.call('enrolment.confirm', input);
+  expect(await server.call('enrolment.status', input)).toMatchObject({ confirmed: true });
+  await expect(
+    server.call('enrolment.status', { offeringPath: 'orgs/o1/units/u9/offerings/o', termId: 't1' }),
+  ).rejects.toMatchObject({ code: 'NOT_AUTHORIZED' });
+  await expect(
+    server.call('enrolment.status', { offeringPath: 'off1', termId: 't1' }),
+  ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+});

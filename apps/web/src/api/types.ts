@@ -7,9 +7,11 @@ import type {
   OverCapNumbers,
   Unit,
 } from './types-hours';
-import type { EnrolmentIn, EnrolmentOut } from './types-enrol';
+import type { PrefType, Prefs } from './types-prefs';
+import type { EnrolmentIn, EnrolmentOut, EnrolmentStatusOut } from './types-enrol';
 
 export * from './types-hours';
+export * from './types-prefs';
 export const ERROR_CODES = [
   'NOT_AUTHORIZED',
   'INVALID_INPUT',
@@ -120,25 +122,6 @@ export type BusyInput =
     };
 export type BusyBlock = BusyInput & { readonly id: string };
 
-export const PREF_TYPES = {
-  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
-  required: [
-    'examChanged',
-    'shiftReleased',
-    'overCapDecision',
-    'allocationChange',
-    'checkinRecords',
-    'accessChange',
-    'urgentStaffing',
-    'slotReopened', // required for a worker, never a switch (LR12-2)
-  ],
-} as const;
-export type PrefType = (typeof PREF_TYPES.optional)[number];
-export interface Prefs {
-  readonly muted: readonly PrefType[];
-  readonly calendarFeedActive: boolean;
-}
-
 export interface Contracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
@@ -194,6 +177,7 @@ export interface Contracts {
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
   'enrolment.confirm': { in: EnrolmentIn; out: EnrolmentOut };
+  'enrolment.status': { in: EnrolmentIn; out: EnrolmentStatusOut };
 }
 export type CallableName = keyof Contracts;
 export type Input<K extends CallableName> = Contracts[K]['in'];
