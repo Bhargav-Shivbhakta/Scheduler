@@ -1,6 +1,8 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
 import { enrolmentConfirmationPath, releasedByChangePath } from '@scheduler/engine-booking';
+import { readRatePath } from './api-common';
+import { exportRatePath } from './reports-my-records';
 import { REMOVED_TESTER, createTrialErasePort } from './trial-erase-port';
 
 type Doc = { id: string; data: Record<string, unknown>; deleted?: boolean };
@@ -67,8 +69,8 @@ it("[R-ACC-022] the early-leaver erase deletes the T2-012 and T2-014 per-person 
     for (const sub of [
       personPath(p),
       enrolmentConfirmationPath('o', p, 'off1', 't1'),
-      `${personPath(p)}/exportRate/current`,
-      `${personPath(p)}/readRate/current`,
+      exportRatePath({ orgId: 'o', pid: p }),
+      readRatePath({ orgId: 'o', pid: p }),
       releasedByChangePath('o', p, 'e1'),
     ])
       docs.set(sub, { n: 1 });

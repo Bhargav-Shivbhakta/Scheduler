@@ -28,6 +28,7 @@ import { createAudiencePort } from './notifications-audience';
 import { createFactsPort } from './notifications-facts';
 import { createFeedPort } from './notifications-feed';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 
 /** The email provider key lives in Secret Manager and is bound to the functions that send. */
 export const EMAIL_API_KEY: ReturnType<typeof defineSecret> = defineSecret('EMAIL_API_KEY');
@@ -69,7 +70,7 @@ export function realNotificationsRuntime(): NotificationsRuntime {
     (url, init) => fetch(url, init),
   );
   return {
-    identity: realRuntime(),
+    identity: realRuntime(UNBOUND),
     run: (fn) => runInTransaction(db, (tx) => fn(tx)),
     now: () => new Date(),
     newId: () => randomUUID().replaceAll('-', ''),

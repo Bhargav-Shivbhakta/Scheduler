@@ -171,6 +171,19 @@
     ],
     "headers": [
       {
+        "source": "/api/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store"
+          },
+          {
+            "key": "Access-Control-Expose-Headers",
+            "value": "Date"
+          }
+        ]
+      },
+      {
         "source": "**",
         "headers": [
           {

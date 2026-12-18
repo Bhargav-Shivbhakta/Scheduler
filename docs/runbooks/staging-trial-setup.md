@@ -24,6 +24,10 @@ and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
    **Then do the same inside the `sdsu-trial` tenant:** Identity Platform → Tenants → `sdsu-trial` →
    Settings → MFA → enable **SMS** and set it to **Optional**. The app forces the coordinator and
    any professor tester to enrol a phone at first sign-in (R-SEC-068); ISAs (workers) never see it.
+   **Known and accepted (T-86 (11)):** Firebase enrols a phone in the browser, so a tester could
+   enrol a phone before agreeing to `trial-v2`. The app shows phone setup only after the agreement,
+   the server refuses every call until `trial-v2` is recorded, and removing a tester or the end-of-
+   trial purge deletes the number.
 6. Identity Platform → Settings → **Authorized domains** → add the exact host of the web preview
    once it exists (it is printed by the first web deploy, `scheduler-9f248--trial-<hash>.web.app`;
    run Actions → `deploy-trial-web` once to get it).

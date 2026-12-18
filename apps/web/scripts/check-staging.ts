@@ -3,7 +3,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import legal from '../src/legal-config.json';
 import { productionProblems } from '../src/production-gate';
-import { functionsUrlProblems, rewriteProblems, type HostingConfig } from '../src/staging-gate';
+import {
+  functionsUrlProblems,
+  headerProblems,
+  rewriteProblems,
+  type HostingConfig,
+} from '../src/staging-gate';
 
 /**
  * Staging build for the `trial` Hosting channel (deploy/trial/firebase.json). It is the real
@@ -37,6 +42,12 @@ const hosting = (rel: string) =>
 problems.push(...functionsUrlProblems(process.env['VITE_FUNCTIONS_URL']));
 problems.push(
   ...rewriteProblems(
+    hosting('../../../firebase.json'),
+    hosting('../../../deploy/trial/firebase.json'),
+  ),
+);
+problems.push(
+  ...headerProblems(
     hosting('../../../firebase.json'),
     hosting('../../../deploy/trial/firebase.json'),
   ),

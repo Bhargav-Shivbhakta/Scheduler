@@ -24,6 +24,7 @@ import { createTrialErasePort } from './trial-erase-port';
 import { logger } from 'firebase-functions';
 import { runTrialAlerts, runTrialErase, runTrialLapse } from './trial-jobs';
 import { realRuntime } from './wiring';
+import { UNBOUND, withOwnerPepper } from './pepper-bound';
 import { getFirestore } from 'firebase-admin/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
@@ -35,7 +36,7 @@ const isTrialTenant = (id: string | null | undefined): boolean =>
   trialTenantId() !== '' && id === trialTenantId();
 
 const trialRuntime = (): TrialSignInRuntime => ({
-  runtime: realRuntime(),
+  runtime: realRuntime(UNBOUND),
   pepper: trialPepper.value(),
   tenantId: trialTenantId(),
   quartersEnv: process.env['QUARTERS_ENV'] ?? '',
@@ -110,33 +111,33 @@ export const beforeEmail: BlockingFunction = beforeEmailSent({ secrets: [trialPe
 );
 
 const options = { enforceAppCheck: true };
-const ownerOptions = { enforceAppCheck: true, secrets: [trialPepper] };
+const owner = withOwnerPepper(options);
 const cfg = () => ({ pepper: trialPepper.value() });
 
 export const trial = {
   addClass: onCall(options, (req) =>
-    guard(() => trialAddClass(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => trialAddClass(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
   acknowledge: onCall(options, (req) =>
-    guard(() => trialAcknowledge(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => trialAcknowledge(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
 };
 
 export const trialAdmin = {
-  add: onCall(ownerOptions, (req) =>
-    guard(() => trialAdminAdd(req.auth?.rawToken, req.data, realRuntime(), cfg())),
+  add: onCall(owner.options, (req) =>
+    guard(() => trialAdminAdd(req.auth?.rawToken, req.data, realRuntime(owner.bound), cfg())),
   ),
-  remove: onCall(ownerOptions, (req) =>
-    guard(() => trialAdminRemove(req.auth?.rawToken, req.data, realRuntime(), cfg())),
+  remove: onCall(owner.options, (req) =>
+    guard(() => trialAdminRemove(req.auth?.rawToken, req.data, realRuntime(owner.bound), cfg())),
   ),
   list: onCall(options, (req) =>
-    guard(() => trialAdminList(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => trialAdminList(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
-  setRoles: onCall(ownerOptions, (req) =>
-    guard(() => trialAdminSetRoles(req.auth?.rawToken, req.data, realRuntime(), cfg())),
+  setRoles: onCall(owner.options, (req) =>
+    guard(() => trialAdminSetRoles(req.auth?.rawToken, req.data, realRuntime(owner.bound), cfg())),
   ),
   setGateDate: onCall(options, (req) =>
-    guard(() => trialAdminGateDate(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => trialAdminGateDate(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
 };
 
@@ -144,7 +145,7 @@ export const trialAdmin = {
 export const trialDaily = onSchedule(
   { schedule: '10 3 * * *', timeZone: 'America/Los_Angeles', secrets: [trialPepper] },
   async () => {
-    const rt = realRuntime();
+    const rt = realRuntime(UNBOUND);
     await runTrialLapse(rt, cfg());
     const erased = await runTrialErase(rt, createTrialErasePort(getFirestore(), trialTenantId()));
     await runTrialAlerts(rt, erased, (m, d) => logger.error(m, d));

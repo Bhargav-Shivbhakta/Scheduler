@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Binding } from './pepper-bound';
 import type { AuthPort, DocTx, IdentityDeps } from '@scheduler/engine-identity';
 
 export const newIdentityId = (): string => randomUUID().replaceAll('-', '');
@@ -17,6 +18,7 @@ export function identityDepsOf(
     readonly now?: () => Date;
     readonly newId?: () => string;
   },
+  binding: Binding,
   env: NodeJS.ProcessEnv = process.env,
 ): IdentityDeps {
   return {
@@ -25,6 +27,7 @@ export function identityDepsOf(
     afterCommit: parts.afterCommit,
     now: parts.now ?? (() => new Date()),
     newId: parts.newId ?? newIdentityId,
-    ownerPepper: env['TRIAL_LINK_PEPPER'],
+    // Read only when the function bound the secret; otherwise the owner check fails closed.
+    ownerPepper: binding.bound ? env['TRIAL_LINK_PEPPER'] : undefined,
   };
 }

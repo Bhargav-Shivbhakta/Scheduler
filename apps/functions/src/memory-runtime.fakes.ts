@@ -1,4 +1,5 @@
 import { identityDepsOf } from './identity-deps';
+import { withOwnerPepper } from './pepper-bound';
 import { pepperCanary, type VerifiedToken } from '@scheduler/engine-identity';
 import type { HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
@@ -61,6 +62,7 @@ export class MemoryRuntime implements Runtime {
           newId: () => `n${String(++this.n).padStart(3, '0')}`,
           now: () => new Date(AT),
         },
+        withOwnerPepper({}).bound,
         this.env,
       ),
     };

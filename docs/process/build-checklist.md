@@ -91,3 +91,5 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 67. **A stored hash of a secret needs a canary.** Anything keyed by a secret (the owner list under the pepper) is written with an HMAC of a fixed string, checked before each use; a mismatch fails closed and alerts. A secret is bound only to the functions that use it. (T2-017 T-83)
 68. **A mock server is checked against the real handlers.** When a screen routes on a server answer, the mock gives the same answers for the same cases, from one shared case table (`docs/contracts/`) that both sides run. (T2-017 T-86)
 69. **"Every function that…" tests find the functions from the code**, not from a hand-kept list (the pepper test walks a call graph). (T2-017 T-86)
+70. **A binding that must not be forgotten is a required, branded argument**, not a test that scans for it; a scan stays as a second guard and has a mutation test that removes the binding and expects failure.
+71. **A deploy job gets the same variables as the build job its predeploy hook repeats**, and a lint test compares the two.

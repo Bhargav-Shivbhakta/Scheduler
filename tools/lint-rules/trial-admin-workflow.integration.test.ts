@@ -72,3 +72,38 @@ it('[R-SEC-067] workflows pass the trial tenant ID only as an environment variab
     for (const line of uses) expect(line, name).toMatch(/^\s+TRIAL(_REHEARSAL)?_TENANT_ID: \$\{\{/);
   }
 });
+
+/** The keys of the first `env:` block of a job (two-space job, six-space keys). */
+function jobEnv(file: string, job: string): string[] {
+  const text = code(file);
+  const start = text.indexOf(`\n  ${job}:`);
+  expect(start, `${file} has job ${job}`).toBeGreaterThan(-1);
+  const rest = text.slice(start + 1);
+  const next = rest.slice(1).search(/\n {2}[\w-]+:\n/);
+  const body = next === -1 ? rest : rest.slice(0, next + 1);
+  const env = body.match(/\n {4}env:\n((?: {6}\S.*\n)+)/);
+  return [...(env?.[1] ?? '').matchAll(/^ {6}([A-Z_]+):/gm)].map((m) => m[1] as string);
+}
+
+it('[R-ACC-027] the production deploy job gives its predeploy release check every variable the build job gives it, signs in with Workload Identity, and holds no token', () => {
+  const build = jobEnv('web-production.yml', 'web-production');
+  const deploy = jobEnv('deploy-web.yml', 'deploy');
+  const gate = [
+    'OWNER_LIST_PROOF',
+    'RELEASE_PROJECT_ID',
+    'PRIVACY_CONTACT',
+    'VITE_PRIVACY_CONTACT',
+    'VITE_FIREBASE_API_KEY',
+    'VITE_FIREBASE_AUTH_DOMAIN',
+    'VITE_FIREBASE_PROJECT_ID',
+    'VITE_APPCHECK_SITE_KEY',
+    'VITE_UNIVERSITY_NAME',
+  ];
+  expect(build.length).toBeGreaterThan(8);
+  for (const key of [...gate, ...build]) expect(deploy, key).toContain(key);
+  const text = code('deploy-web.yml');
+  expect(text).toContain('OWNER_LIST_PROOF: ${{ needs.owner-list-verify.outputs.proof }}');
+  expect(text).toMatch(/deploy:\n\s+needs: \[owner-list-verify, web-production\]/);
+  expect(text).not.toMatch(/FIREBASE_TOKEN|--token/);
+  expect(text.match(/google-github-actions\/auth@[0-9a-f]{40}\s/g)).toHaveLength(2);
+});

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
+import { UNBOUND, withOwnerPepper } from './pepper-bound';
 import { appointAdmin, emailHmac, pepperCanary } from '@scheduler/engine-identity';
 import { identityDepsOf } from './identity-deps';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
@@ -26,8 +27,11 @@ beforeEach(() => {
 
 it('[R-ACC-023] every wiring takes the owner pepper from TRIAL_LINK_PEPPER through the one function', () => {
   const parts = { tx: {} as never, auth: {} as never, afterCommit: () => undefined };
-  expect(identityDepsOf(parts, { TRIAL_LINK_PEPPER: PEPPER }).ownerPepper).toBe(PEPPER);
-  expect(identityDepsOf(parts, {}).ownerPepper).toBeUndefined();
+  const { bound } = withOwnerPepper({});
+  expect(identityDepsOf(parts, bound, { TRIAL_LINK_PEPPER: PEPPER }).ownerPepper).toBe(PEPPER);
+  expect(identityDepsOf(parts, bound, {}).ownerPepper).toBeUndefined();
+  // A function that did not bind the secret never gets it, even when the environment has it.
+  expect(identityDepsOf(parts, UNBOUND, { TRIAL_LINK_PEPPER: PEPPER }).ownerPepper).toBeUndefined();
 });
 
 it('[R-ACC-023] with the owner list set and the pepper wired, an ordinary person can be made unit admin and the owner address cannot', async () => {

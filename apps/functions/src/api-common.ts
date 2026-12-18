@@ -75,12 +75,16 @@ interface CounterTx {
   set(path: string, data: object): void;
 }
 
+/** The server-only read-rate document of one person. */
+export const readRatePath = (ctx: Pick<Ctx, 'orgId' | 'pid'>): string =>
+  `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
+
 /**
  * Counts one read in the person's own server-only document inside a transaction: the 61st inside
  * the window is RATE_LIMITED with the wait. A bad record fails closed.
  */
 export async function countRead(tx: CounterTx, ctx: Ctx, now: number): Promise<void> {
-  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
+  const path = readRatePath(ctx);
   const raw = await tx.get<{ attempts?: unknown }>(path);
   const list = raw?.attempts;
   const ok = raw === undefined || (Array.isArray(list) && list.every(Number.isSafeInteger));

@@ -112,9 +112,13 @@ async function rowsOf(ctx: Ctx, scope: TxScope, rt: ApiRuntimes): Promise<Row[]>
   return [...mine.rows, ...(await checkinRows(ctx, scope, mine.events)), ...requests];
 }
 
+/** The server-only export-rate document of one person. */
+export const exportRatePath = (ctx: Pick<Ctx, 'orgId' | 'pid'>): string =>
+  `orgs/${ctx.orgId}/people/${ctx.pid}/exportRate/current`;
+
 /** One export every 10 minutes per person, counted in their own server-only document. */
 async function takeExport(scope: TxScope, ctx: Ctx, now: number): Promise<void> {
-  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/exportRate/current`;
+  const path = exportRatePath(ctx);
   const last = (await scope.tx.get<{ lastAt?: unknown }>(path))?.lastAt;
   if (typeof last === 'number' && now - last < RECORDS_EVERY_MS)
     throw new BookingError('RATE_LIMITED', 'Try again later.', undefined, {

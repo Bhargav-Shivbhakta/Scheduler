@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-17
 
+- **T2-017 round 6 (T-86 (8)–(12)):** the owner pepper is bound by a branded value only `withOwnerPepper` makes (graph test kept as a second guard with a mutation test); the production `deploy` job gets the release proof and the build variables and signs in with Workload Identity (no `FIREBASE_TOKEN`), with a lint test; trial `/api/**` headers and a `check:staging` header check; phone-enrolment-before-v2 recorded as accepted; scrub test uses the code's rate-path functions.
 - **T2-017 round 5 (T-86):** `needsSecondFactor` on `prefs.get` and a mock/server contract test (phone setup now reachable), pepper binding found by a call-graph test, no `access_ended` notice in trials, `/api` rewrites on the trial channel, release proof from `owner-list-verify`, Legal L17-15..18 (`trial-v2`), invite and end-of-trial emails in the runbook.
 - **T2-017 round 4 (T-83):** owner sign-in, import owner pepper, purge of export files, tenant guards, worker access windows for testers, Legal L17-9..14 (no access notices in trials, one combined end notice), owner-list canary (R-ACC-027) with `owner-list-verify` and the release gate variable, pepper bound only to granting functions, web sign-in, notice, phone and owner screens.
 - **Merged:** T2-012 read callables (PR #18) and T2-014 access windows (PR #19). T2-016 round 3, T2-017 round 4, T3-002 and T3-003 builds under way. HANDOFF status updated.

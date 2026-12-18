@@ -8,7 +8,8 @@ import { join } from 'node:path';
  * through any chain of names is reported.
  */
 const ROOT = join(__dirname, '../../..');
-const DIRS = ['engines', 'packs', 'apps/functions/src'];
+export const REPO_DIRS = ['engines', 'packs', 'apps/functions/src'].map((d) => join(ROOT, d));
+export const FUNCTION_DIR = join(ROOT, 'apps/functions/src');
 
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,7 +31,7 @@ function body(text: string, from: number): string {
 
 export type Graph = Map<string, Set<string>>;
 
-export function buildGraph(): Graph {
+export function buildGraph(dirs: readonly string[] = REPO_DIRS): Graph {
   const bodies = new Map<string, string>();
   const homes = new Map<string, Set<string>>();
   let current = '';
@@ -38,8 +39,8 @@ export function buildGraph(): Graph {
     bodies.set(name, `${bodies.get(name) ?? ''}\n${text}`);
     homes.set(name, (homes.get(name) ?? new Set<string>()).add(current));
   };
-  for (const dir of DIRS)
-    for (const file of files(join(ROOT, dir))) {
+  for (const dir of dirs)
+    for (const file of files(dir)) {
       const text = readFileSync(file, 'utf8');
       current = file;
       for (const m of text.matchAll(/^(?:export )?(?:async )?function (\w+)/gm))
@@ -48,12 +49,15 @@ export function buildGraph(): Graph {
         /^(?:export )?const (\w+)\b[^=\n]*=\s*(?:async\s*)?(?:\([^)]*\)\s*(?::[^=]+)?=>|\w+\()/gm,
       ))
         add(m[1] as string, body(text, m.index));
+      // Lists of steps and tables are named in UPPER_CASE: `const STEPS = [peopleStep, ...]`.
+      for (const m of text.matchAll(/^(?:export )?const ([A-Z][A-Z0-9_]+)\b[^=\n]*=/gm))
+        add(m[1] as string, body(text, m.index));
       // `key: identifier` aliases (a port object that names a function under another key).
       for (const m of text.matchAll(/^\s+(\w+):\s*(\w+),?\s*$/gm))
         add(m[1] as string, m[2] as string);
     }
-  // A name defined in two files, or a very short one, is ambiguous: it would join unrelated code.
-  for (const [name, where] of homes) if (where.size > 1 || name.length < 4) bodies.delete(name);
+  // A very short name would join unrelated code; a name defined in two files is kept (both bodies are merged).
+  for (const [name] of homes) if (name.length < 6) bodies.delete(name);
   bodies.set('requireNotOwnerRole', bodies.get('requireNotOwnerRole') ?? '');
   const graph: Graph = new Map();
   for (const [name, text] of bodies) {
@@ -80,9 +84,11 @@ export function reaches(graph: Graph, from: Iterable<string>, target: string): b
 }
 
 /** Every `onCall(`, `onSchedule(`, `beforeUser...(` and `beforeEmailSent(` block with its identifiers. */
-export function functionBlocks(): { file: string; head: string; text: string; ids: string[] }[] {
+export function functionBlocks(
+  dir: string = FUNCTION_DIR,
+): { file: string; head: string; text: string; ids: string[] }[] {
   const out: { file: string; head: string; text: string; ids: string[] }[] = [];
-  for (const file of files(join(ROOT, 'apps/functions/src'))) {
+  for (const file of files(dir)) {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/\b(onCall|onSchedule|beforeUserSignedIn|beforeEmailSent)\(/g)) {
       let depth = 0;
@@ -105,4 +111,27 @@ export function functionBlocks(): { file: string; head: string; text: string; id
     }
   }
   return out;
+}
+
+/**
+ * The functions that can reach `sink` and do not bind the pepper. A function binds it when its
+ * options are `<name>.options` of a `const <name> = withOwnerPepper(...)`, matched as whole
+ * identifiers (not as a substring), or call `withOwnerPepper(` in place.
+ */
+export function unboundGrantors(
+  dirs: readonly string[],
+  functionDir: string,
+  sink = 'requireNotOwnerRole',
+): string[] {
+  const graph = buildGraph(dirs);
+  const carriers = new Set<string>();
+  for (const file of files(functionDir))
+    for (const m of readFileSync(file, 'utf8').matchAll(/const (\w+)\s*=\s*withOwnerPepper\(/g))
+      carriers.add(m[1] as string);
+  const bound = (text: string): boolean =>
+    /\bwithOwnerPepper\(/.test(text) ||
+    [...carriers].some((c) => new RegExp(`\\b${c}\\.options\\b`).test(text));
+  return functionBlocks(functionDir)
+    .filter((b) => reaches(graph, b.ids, sink) && !bound(b.text))
+    .map((b) => `${b.file}: ${b.head.trim()}`);
 }
