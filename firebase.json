@@ -6,11 +6,7 @@
       "pnpm --filter @scheduler/web build:production",
       "pnpm --filter @scheduler/web check:production -- --release"
     ],
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
         "source": "/api/slots-listOpen",
