@@ -7,6 +7,8 @@ export type ErrorContext = 'add' | 'extend' | 'endEarly' | 'access' | 'overcap' 
 
 export interface ErrorVars {
   readonly unit?: string;
+  /** The request's expiry, for the walk-in that waits on the ISA's answer. */
+  readonly decideBy?: string;
   readonly tz: string;
 }
 
@@ -43,6 +45,10 @@ export function adminMessage(e: ApiError, ctx: ErrorContext, vars: ErrorVars): s
         time: at === undefined ? '' : formatDateTime(at, vars.tz),
       });
     }
+    case 'ENROLMENT_CONFIRMATION_REQUIRED':
+      return fmt(S.errors.ENROLMENT_CONFIRMATION_REQUIRED, {
+        decideBy: vars.decideBy === undefined ? '' : formatDateTime(vars.decideBy, vars.tz),
+      });
     default:
       return e.message;
   }

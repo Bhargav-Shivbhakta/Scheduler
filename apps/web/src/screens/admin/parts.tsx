@@ -75,10 +75,11 @@ export function LoadState<T>(props: {
   readonly empty: (data: T) => string | null;
   readonly children: (data: T) => ReactNode;
 }) {
-  const { data, error, loading, reload } = props.load;
+  const { data, error, reload } = props.load;
   if (error?.code === 'NOT_AUTHORIZED') return <Denied />;
   if (error !== undefined) return <ErrorView error={error} onRetry={reload} />;
-  if (data === undefined || loading) return <Skeleton />;
+  // A reload keeps the rows on screen, so an open row keeps its own state and message.
+  if (data === undefined) return <Skeleton />;
   const none = props.empty(data);
   return none === null ? <>{props.children(data)}</> : <p className="app-text">{none}</p>;
 }

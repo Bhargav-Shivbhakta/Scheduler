@@ -347,7 +347,8 @@
     "SECOND_CONFIRMATION_REQUIRED": "This removes many people. Confirm once more.",
     "TOO_MANY_REMOVALS": "This would remove too many people at once. Check the file.",
     "ATTESTATION_REQUIRED": "Tick the confirmation about the roster file.",
-    "ADDITIONS_NOT_CONFIRMED": "Type the number of people being added."
+    "ADDITIONS_NOT_CONFIRMED": "Type the number of people being added.",
+    "ENROLMENT_CONFIRMATION_REQUIRED": "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they have been asked. You can approve once they answer, until {decideBy}."
   },
   "legal": {
     "draftBanner": "Draft — not for use with real data",

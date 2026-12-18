@@ -91,6 +91,7 @@ export function seedAdmin(
     trialEndsOn: '2027-03-31',
     gateIncomplete: scenarios.includes('gateIncomplete'),
     slowCommit: scenarios.includes('slowCommit'),
+    enrolmentPending: scenarios.includes('enrolmentPending'),
     audit: [],
     disclosures: [],
     csvLog: [],

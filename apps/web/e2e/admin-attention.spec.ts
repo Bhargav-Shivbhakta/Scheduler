@@ -63,3 +63,20 @@ test('[R-UX-091] the walk-in wording never says "no-show"', async ({ page }) => 
   await openAs(page, 'coordinator', '/admin/requests');
   await expect(page.getByRole('main')).not.toContainText(/no[- ]show/i);
 });
+
+test("[R-UX-091] a walk-in waiting for the ISA's course answer shows a wait, not an error, and Approve is not offered again", async ({
+  page,
+}) => {
+  await openAs(page, 'coordinator', '/admin/requests', 'mockScenario=enrolmentPending');
+  const group = page.getByRole('group', { name: 'For Casey Lark:' });
+  await group.getByRole('radio', { name: A.walkin.recordAs }).check();
+  await page.getByRole('button', { name: A.walkin.approve }).first().click();
+  await expect(
+    page
+      .getByText(/You can't approve this walk-in yet\. The ISA hasn't answered the course question/)
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: A.walkin.approve }).first()).toBeDisabled();
+  await expect(group).toBeVisible();
+});

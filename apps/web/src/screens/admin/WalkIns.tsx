@@ -105,6 +105,9 @@ function Decline(props: {
   );
 }
 
+/** The ISA has not answered the course question yet: shown as a wait, not a failure, with no retry (T2-016). */
+const WAITING = 'ENROLMENT_CONFIRMATION_REQUIRED';
+
 function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiError | undefined }) {
   const { zone } = useAdmin();
   return (
@@ -116,7 +119,9 @@ function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiEr
         </p>
       ) : null}
       {error === undefined ? null : (
-        <Notice kind="error">{adminMessage(error, 'default', { tz: zone })}</Notice>
+        <Notice kind={error.code === WAITING ? 'info' : 'error'}>
+          {adminMessage(error, 'default', { tz: zone, decideBy: row.dueAt })}
+        </Notice>
       )}
     </>
   );
@@ -132,6 +137,7 @@ function Row({ row, reload }: { readonly row: WalkInRow; readonly reload: () => 
   const names = { absent: row.absentName, walkIn: row.walkInName, exam: row.examTitle };
   const declined = row.state === 'declined';
   const off = act.busy || !online;
+  const waiting = act.error?.code === WAITING;
   return (
     <li className="app-card app-stack">
       <p className="app-text">{fmt(S.admin.walkin.body, names)}</p>
@@ -144,7 +150,7 @@ function Row({ row, reload }: { readonly row: WalkInRow; readonly reload: () => 
           names={names}
           outcome={outcome}
           onOutcome={setOutcome}
-          off={off}
+          off={off || waiting}
           busy={act.busy}
           onSend={() => send('approve')}
         />

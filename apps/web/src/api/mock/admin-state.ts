@@ -42,6 +42,7 @@ export interface AdminMock {
   jobs: Job[];
   trialEndsOn: string;
   gateIncomplete: boolean;
+  enrolmentPending: boolean;
   slowCommit: boolean;
   /** Every audited read and change, as `kind:target` (no names), for tests. */
   audit: string[];

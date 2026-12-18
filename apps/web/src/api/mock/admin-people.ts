@@ -60,6 +60,9 @@ export function walkInDecide(s: MockState, i: Input<'walkIns.decide'>) {
   if (w.state !== 'pending') return fail('ALREADY_DECIDED');
   if (w.version !== i.version) return fail('VERSION_CONFLICT');
   if (i.decision === 'approve' && w.notEligible) return fail('INVALID_INPUT');
+  // T2-016: the ISA must first answer the course question; the request stays pending and no hours count.
+  if (i.decision === 'approve' && s.admin.enrolmentPending)
+    return fail('ENROLMENT_CONFIRMATION_REQUIRED');
   w.version += 1;
   w.state = i.decision === 'approve' ? 'pending' : 'declined';
   const state = i.decision === 'approve' ? ('approved' as const) : ('declined' as const);

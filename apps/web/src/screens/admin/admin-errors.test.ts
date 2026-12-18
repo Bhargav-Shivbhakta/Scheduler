@@ -80,3 +80,13 @@ it('[R-UX-091] a walk-in that was already decided says so', () => {
     'This walk-in has already been decided.',
   );
 });
+
+it("[R-UX-091] a walk-in waiting for the ISA's answer says so word for word, with the expiry in the org zone", () => {
+  const text = adminMessage(new ApiError('ENROLMENT_CONFIRMATION_REQUIRED'), 'default', {
+    ...vars,
+    decideBy: '2026-12-18T18:00:00Z',
+  });
+  expect(text).toBe(
+    "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they have been asked. You can approve once they answer, until Fri, Dec 18, 10:00 AM PST.",
+  );
+});

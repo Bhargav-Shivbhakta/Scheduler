@@ -352,3 +352,5 @@ The screens hold no sentences; all are in `apps/web/src/strings.json`. **Approve
 - `admin.errors.END_AFTER_TERM_none`
 - `admin.errors.RATE_LIMITED_add`
 - `admin.errors.VERSION_CONFLICT_access`
+
+Note: `errors.ENROLMENT_CONFIRMATION_REQUIRED` is Legal's final text, supplied by the coordinator, used word for word.
