@@ -77,3 +77,16 @@ it('[R-NOT-051] any other reason value is not read as an access end', async () =
   await consume(w, 'sr3');
   expect(w.outbox().map((m) => m.kind)).toEqual(['removal_notice']);
 });
+
+it('[R-PRV-034] a trial org sends no access_ended notice when the close job releases shifts at the trial end, and an ordinary org still does', async () => {
+  const w = new World();
+  w.store.seed(`orgs/${ORG}`, { kind: 'trial' });
+  emit(w, 'person.shiftsReleased', { ...RELEASED, reason: 'access_ended' }, 'sr4');
+  expect(await consume(w, 'sr4')).toBe('applied');
+  expect(w.outbox()).toEqual([]);
+  const live = new World();
+  live.store.seed(`orgs/${ORG}`, { kind: 'live' });
+  emit(live, 'person.shiftsReleased', { ...RELEASED, reason: 'access_ended' }, 'sr5');
+  await consume(live, 'sr5');
+  expect(live.outbox().map((m) => m.kind)).toEqual(['access_ended']);
+});

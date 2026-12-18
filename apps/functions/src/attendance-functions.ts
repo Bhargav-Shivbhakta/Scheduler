@@ -35,6 +35,7 @@ import { realCloseOutSource, realOpenSource, realSubstitutionSource } from './at
 import { realWalkInDirectory } from './attendance-walkin-directory';
 import { realBookingRuntime } from './booking-wiring';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 
 /** The check-in key lives in Secret Manager (R-CHK-009); only the functions that need it bind it. */
 const CHECKIN_KEYS = defineSecret('CHECKIN_KEYS');
@@ -51,7 +52,7 @@ async function attend<T>(work: () => Promise<T>): Promise<T> {
 }
 
 const runtimes = () => ({
-  identity: realRuntime(),
+  identity: realRuntime(UNBOUND),
   booking: realBookingRuntime(),
   keys: secretKeyPort(() => CHECKIN_KEYS.value()),
 });

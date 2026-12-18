@@ -1,0 +1,89 @@
+name: Trial admin
+
+# Bootstrap, seed or purge the SDSU trial org in the staging project. Every job runs in the
+# protected `staging-admin` environment, so the CEO approves each run. The identity is Workload
+# Identity Federation (no key, token or secret). The tool refuses to run unless the project is
+# scheduler-9f248, the credentials belong to it and `system/environment` says staging, so a
+# project marked production is always refused (R-PRV-033, R-SEC-066, R-SEC-067).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to run
+        required: true
+        type: choice
+        options: [bootstrap, seed, owner-list, owner-list-verify, purge]
+      confirm:
+        description: 'For purge only: type DELETE SDSU (trial) exactly'
+        required: false
+        type: string
+      rehearsal:
+        description: 'For purge only: run on a copy org (rehearsal-*) and mark the gate'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-admin
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  PROJECT_ID: scheduler-9f248
+
+jobs:
+  trial-admin:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging-admin
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+      # Inputs reach the tool as environment variables only, never inside the script text.
+      - name: Run the trial tool
+        env:
+          GCLOUD_PROJECT: ${{ env.PROJECT_ID }}
+          GOOGLE_CLOUD_PROJECT: ${{ env.PROJECT_ID }}
+          ACTION: ${{ inputs.action }}
+          CONFIRM: ${{ inputs.confirm }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+          # A rehearsal uses its own tenant and org (rehearsal-<org>); the tool picks them and
+          # refuses when the rehearsal tenant is unset or equal to the real one (no fallback).
+          TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+          TRIAL_REHEARSAL_TENANT_ID: ${{ vars.TRIAL_REHEARSAL_TENANT_ID }}
+          TRIAL_ORG_ID: sdsu-trial
+          # The private buckets the purge empties; the purge fails when either is unset.
+          REPORTS_BUCKET: ${{ vars.REPORTS_BUCKET }}
+          IMPORT_BUCKET: ${{ vars.IMPORT_BUCKET }}
+          TRIAL_STARTS: ${{ vars.TRIAL_STARTS }}
+          TRIAL_ENDS: ${{ vars.TRIAL_ENDS }}
+          OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
+          PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+          DATA_ACCESS_LOGS_ON: ${{ vars.DATA_ACCESS_LOGS_ON }}
+          OWNER_SMS_OFF_ON: ${{ vars.OWNER_SMS_OFF_ON }}
+          # The two environment secrets of `staging-admin`; only the HMAC of the owner address is stored.
+          PLATFORM_OWNER_SDSU_EMAIL: ${{ secrets.PLATFORM_OWNER_SDSU_EMAIL }}
+          TRIAL_LINK_PEPPER: ${{ secrets.TRIAL_LINK_PEPPER }}
+        run: |
+          flags=""
+          if [ "$REHEARSAL" = "true" ]; then flags="--rehearsal"; fi
+          npx tsx tools/trial-org/cli.ts "$ACTION" $flags

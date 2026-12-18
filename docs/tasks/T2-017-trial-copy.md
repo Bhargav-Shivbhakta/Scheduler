@@ -11,12 +11,12 @@ Placeholders: `{product}` (P-62), `{OPERATOR_NAME}`, `{PRIVACY_CONTACT}`, `{TRIA
 The app refuses to show any screen with an unfilled `{OPERATOR_NAME}` or `{PRIVACY_CONTACT}`.
 
 **Conflict, CTO ruling pending Legal confirmation.** The two reviews give two different texts for
-the trial notice (both versioned `trial-v1`) and for `trial.banner`. This spec uses the L3 texts:
+the trial notice (both versioned `trial-v2`) and for `trial.banner`. This spec uses the L3 texts:
 they carry the consent button "I agree to take part" that L3-2 (g) requires T2-017 to use, and they
 disclose that the operator is also a tester (P-67). The TR §5.3 notice and TR §5.4 banner are not
 used. Legal to confirm in the copy review.
 
-## 1. Trial notice (`trial.notice.*`, version `trial-v1`; L3 §6)
+## 1. Trial notice (`trial.notice.*`, version `trial-v2`; L3 §6, L17-18)
 
 > **Trial notice — please read before you take part**
 >
@@ -39,6 +39,8 @@ used. Legal to confirm in the copy review.
 > - Claims, drops, check-ins (the time, and whether by code or marked by the professor), any
 >   "checked in after the exam started" note, and the minutes shown in the app.
 > - A log of who did what and when, and the devices you turn on notifications for.
+> - If you are a professor or coordinator: your mobile number, used only to text you a sign-in code. It is kept with your account and deleted with it.
+> - Our servers' request logs record your IP address for security. They are kept for up to 30 days.
 >
 > We never store student names, student IDs or grades. We never store any ID number, including
 > your RedID, and never your visa or immigration status, your location or a photo. The trial
@@ -74,7 +76,9 @@ used. Legal to confirm in the copy review.
 | `trial.editorNote` (L3 §4.3) | "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app." |
 | `trial.overcapNote` (TR §5.4) | "Trial only. This decision does not change your real hours or assignments." |
 | `trial.footer` (TR §5.4, end of every notice) | "This is a Quarters trial message. Nothing in it is official." |
-| `trial.deletionBanner` and the 7-day notice (TR §5.4) | "Your trial data will be deleted on {TRIAL_END_DATE}. Download your records first from More → Privacy if you want a copy." |
+| `trial.endNotice.title` (Legal L17-14; email subject and push title after the `[Trial] ` prefix) | "The trial ends on {TRIAL_END_DATE}" |
+| `trial.endNotice.body` (L17-14; replaces `trial.deletionBanner` and the T2-014 7-day access notice; email body, push body and in-app banner) | "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email. Download your records first from More → Privacy if you want a copy." |
+| `trial.endNotice.bodyNoDownload` (same, when the own-records download is not live) | "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email." |
 | Purge done (CEO emails each tester, TR §5.4) | "The Quarters trial has ended. All trial data, including your account, was deleted on {date}. Backup copies expire within 30 days." |
 | `legal.a11y` (L3 §4.3) | "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way." |
 
@@ -84,6 +88,12 @@ used. Legal to confirm in the copy review.
 - `signin.trialLine` (under the email field): "Trial for invited testers. Not an SDSU service."
 - `signin.microsoftBlocked`: "SDSU needs to approve Microsoft sign-in. Use the email link instead."
 - All other sentences in T2-017 §1 and its small behaviours: approved as written.
+- `signin.trialIntro`: "Sign in with your @sdsu.edu email to take part in the trial." (L17-17)
+- `signin.trialNOT_ON_ROSTER`: "This address is not on the trial list. Ask the person who invited you." On the send step the screen still shows `signin.sent` (TR-10).
+- `signin.trialORG_INACTIVE`: "The trial is not open. It may have ended."
+- `trial.owner.add`: "Add tester". `trial.owner.added`: "Tester added. The app does not send invites yet: email them the invite text yourself." (L17-15)
+- `/privacy` in the trial shows the current trial notice; `legal.ferpaTrial` on `/ferpa`: "This trial has no agreement with SDSU. The trial notice says what is stored, who can see it and when it is deleted." (L17-16)
+- Anyone who agreed to `trial-v1` must agree to `trial-v2` before host or coordinator access or phone setup (L17-18). A consent reply received on the old text must be asked again on the new text.
 - Email template sender name: **Quarters trial**.
 
 ## 4. Invite email (`trialAdmin.add`; L3 §6)
@@ -107,7 +117,8 @@ email will be deleted in 14 days."
 >    and my trial data will then be deleted within 7 days.
 > 2. The app stores my name, my SDSU email, my trial role, and what I do in the app: exams
 >    entered, spots claimed or dropped, check-ins, the hours the app counts, and device tokens
->    if I turn on push notices.
+>    if I turn on push notices. If I am a professor or coordinator, it also stores my mobile number
+>    to text me sign-in codes. The servers' request logs record my IP address for up to 30 days.
 > 3. Nothing in the app is official. My department's usual proctor assignments still apply, and
 >    my HR timesheet is the only record of hours worked. No one will use trial data for staffing,
 >    pay, timesheet approval or evaluation.
@@ -140,3 +151,11 @@ email will be deleted in 14 days."
 > Nothing is being asked of the department. If you would prefer I not do this, tell me and I will stop.
 >
 > {name}
+
+## 7. Trial end notice timing (Legal L17-14)
+
+One combined notice replaces the deletion banner and every T2-014 access notice, which a trial org
+never queues. Timing is `deletionNotice()`: 7 days before `trialEndsAt` with a live mail provider,
+the in-app banner from 14 days before without one (the CEO then emails each tester). The last
+sentence is dropped while the own-records download is not live, driven by the flag
+`RECORDS_DOWNLOAD_LIVE`, never guessed.

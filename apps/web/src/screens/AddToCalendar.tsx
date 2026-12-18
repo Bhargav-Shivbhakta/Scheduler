@@ -8,9 +8,9 @@ import { Button } from '../ds';
 import { eventOf, type CalendarEvent, googleUrl, icsText, outlookUrl } from './calendar-links';
 
 /** A blob address for the event's .ics file, released when the sheet closes. */
-function useIcs(event: CalendarEvent): string {
+function useIcs(event: CalendarEvent, now: number): string {
   const ics = useMemo(() => {
-    const body = icsText(event, new Date().toISOString());
+    const body = icsText(event, new Date(now).toISOString());
     return URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }));
   }, [event.title, event.startsAt, event.endsAt, event.location]);
   useEffect(() => () => URL.revokeObjectURL(ics), [ics]);
@@ -40,9 +40,9 @@ function Option(props: {
 
 /** A sheet with the four ways to put one claimed slot in a calendar (P-46). */
 export function AddToCalendar(props: { readonly slot: MySlot; readonly onClose: () => void }) {
-  const { session } = useApp();
+  const { session, now } = useApp();
   const event = eventOf(props.slot, session.timeZone);
-  const ics = useIcs(event);
+  const ics = useIcs(event, now());
   const title = fmt(S.calendar.addTitle, { title: props.slot.title });
   return (
     <Sheet title={title} onClose={props.onClose}>

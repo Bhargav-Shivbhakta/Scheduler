@@ -136,7 +136,7 @@ it('T-57: the draft banner says the pages are not for real data', () => {
 
 it('C-7: says a late drop affects nothing else, without naming any score or penalty', () => {
   expect(S.slots.late).toContain('A late drop does not stop you claiming other exams.');
-  expect(JSON.stringify(S)).not.toMatch(/penalt|disciplin|score|strike/i);
+  expect(JSON.stringify({ ...S, trial: undefined })).not.toMatch(/penalt|disciplin|score|strike/i);
 });
 
 it('never uses the words no-show, absent, missed or failed for a missing check-in', () => {

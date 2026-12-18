@@ -4,7 +4,7 @@ import { leaseOne, settle, type Outcome } from './lease';
 import { pending, planDelivery, type Plan } from './delivery';
 import { providerKey } from './hash';
 import { render, type Rendered } from './render';
-import { load } from './sender-load';
+import { load, withSnapshot } from './sender-load';
 import { profilePathOf } from './paths';
 import { readOrgQuiet, readPrefs } from './prefs';
 import { recordInvalid } from './errors';
@@ -51,15 +51,6 @@ const CONCURRENCY = 10;
 interface Context {
   readonly recipient: Recipient;
   readonly plan: Plan;
-}
-
-/**
- * A notice to a former member goes by email only, to the address saved when it was queued, since
- * a fully removed person's record no longer gives one (Legal L10-2).
- */
-function withSnapshot(found: Recipient, doc: OutboxDoc): Recipient {
-  if (found.member || !TEMPLATES[doc.kind].allowInactive) return found;
-  return { member: false, email: doc.emailSnapshot ?? null, pushTokens: [] };
 }
 
 /** Everything read outside the lease: preferences, quiet hours, time zone and the recipient. */
@@ -144,7 +135,15 @@ async function attempt(d: SenderDeps, ref: MessageRef, doc: OutboxDoc): Promise<
     !recipient.member,
   );
   if (TEMPLATES[doc.kind].cls === 'staffing' && staffing === undefined) return suppress;
-  const r = render({ doc, config: d.config, staffing, lines, slots, former: !recipient.member });
+  const r = render({
+    doc,
+    config: d.config,
+    staffing,
+    lines,
+    slots,
+    former: !recipient.member,
+    trial: recipient.trial === true,
+  });
   const { delivered, failed } = await deliver(d, ref, doc, r, plan, recipient);
   if (failed) return { kind: 'error', delivered };
   if (plan.waitUntil !== null)

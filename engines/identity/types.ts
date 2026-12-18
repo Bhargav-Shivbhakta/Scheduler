@@ -35,10 +35,24 @@ export interface OrgDoc {
   readonly mfaAmrValue?: string | null;
   readonly sessionIdleHours?: number;
   readonly sessionMaxDays?: number;
+  /** Trial fields (T2-017). A `trial` org is shadow-only and is deleted when the trial ends. */
+  readonly kind?: 'standard' | 'trial';
+  readonly signInMode?: 'saml' | 'trial_sdsu';
+  readonly allowedEmailDomain?: string;
+  readonly microsoftTenantId?: string | null;
+  /** The P- decision row that records SDSU IT's written approval of Microsoft sign-in (TR-8). */
+  readonly microsoftItApprovalRef?: string | null;
+  readonly trialStartsAt?: Date | null;
+  readonly trialEndsAt?: Date | null;
+  readonly surveysEnabled?: boolean;
+  readonly scoreEnabled?: boolean;
+  readonly overCapRequestsEnabled?: boolean;
+  readonly operatorName?: string;
+  readonly privacyContact?: string;
+  /** Dates the owner enters for gate items 3 and 4 (ISO dates). */
+  readonly trialGate?: { readonly chairNotifiedAt?: string; readonly shadowConfirmedAt?: string };
   /** Email domains people may be added with (for example `sdsu.edu`); set with the agreement. */
   readonly allowedEmailDomains?: readonly string[];
-  /** A trial organization (T2-017): no temporary access is added there (L14-3). */
-  readonly kind?: 'trial' | 'standard';
 }
 
 /** `orgs/{o}/people/{p}`; `p` is the `pid` claim. Times are ISO-8601 UTC strings. */
@@ -55,6 +69,10 @@ export interface PersonDoc {
   readonly tokensValidAfter: Date;
   /** Last activity of the session; written at most every 15 minutes. */
   readonly lastActiveAt: Date | null;
+  /** Trial notice acknowledgement `{version, at}` (T2-017); absent until the person agrees. */
+  /** The date the tester's written consent was received (a date only; the file is never stored). */
+  readonly trialConsentRecordedAt?: string;
+  readonly trialNoticeAck?: { readonly version: string; readonly at: string } | null;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly updatedBy: string;
@@ -99,6 +117,8 @@ export interface Ctx {
   readonly units: Readonly<Record<string, readonly UnitRole[]>>;
   /** True when admin roles were withheld because the token shows no multi-factor sign-in. */
   readonly mfaRequired?: boolean;
+  /** In a trial org: the roles withheld for want of a phone second factor (R-SEC-068). */
+  readonly withheldRoles?: readonly UnitRole[];
   /**
    * True when the person's only access is the 30-day records-only view after worker access
    * ended (R-ACC-038): no unit roles, own records only.

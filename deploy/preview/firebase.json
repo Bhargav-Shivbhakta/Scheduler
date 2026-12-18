@@ -3,6 +3,7 @@
     "public": "public",
     "predeploy": [
       "node ../../tools/deploy/require-preview-channel.mjs",
+      "node ../../tools/deploy/require-target.mjs",
       "pnpm --filter @scheduler/web check:preview -- ../../deploy/preview/public"
     ],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],

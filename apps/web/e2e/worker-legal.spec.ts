@@ -33,5 +33,6 @@ test('[R-UX-051] T-57: the university name comes from the organization, not from
   await expect(page.getByText(/San Diego State University's annual FERPA notice/)).toBeVisible();
   await page.goto('/?mockOrg=default#/ferpa');
   await expect(page.getByText(/Example University's annual FERPA notice/)).toBeVisible();
-  expect(JSON.stringify(S)).not.toContain('San Diego State');
+  // The Legal-approved trial notice (S.trial) names the trial's university in so many words.
+  expect(JSON.stringify({ ...S, trial: undefined })).not.toContain('San Diego State');
 });

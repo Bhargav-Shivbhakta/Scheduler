@@ -10,7 +10,8 @@ export type IdentityErrorCode =
   | 'DATE_OUT_OF_RANGE'
   | 'END_AFTER_TERM'
   | 'RATE_LIMITED'
-  | 'VERSION_CONFLICT';
+  | 'VERSION_CONFLICT'
+  | 'TRIAL_NOTICE_REQUIRED';
 
 /** Typed error; the message is a plain sentence and never contains tokens or secrets. */
 export class IdentityError extends Error {
@@ -48,6 +49,13 @@ export function sessionExpired(): IdentityError {
 
 export function mfaRequired(): IdentityError {
   return new IdentityError('MFA_REQUIRED', 'Sign in with a second factor to use admin features.');
+}
+
+export function trialNoticeRequired(): IdentityError {
+  return new IdentityError(
+    'TRIAL_NOTICE_REQUIRED',
+    'Please read and agree to the trial notice first.',
+  );
 }
 
 export function recordInvalid(what: string): IdentityError {

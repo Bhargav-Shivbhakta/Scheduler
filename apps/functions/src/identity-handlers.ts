@@ -6,6 +6,8 @@ import {
   grantOrgAdmin,
   IdentityError,
   isIdentityError,
+  isTrialRefusal,
+  type TrialRefusalCode,
   resolvePlatformOwner,
   resolveSessionChecked,
   revokeOrgAdmin,
@@ -34,6 +36,7 @@ const CODES = {
   INVALID_INPUT: 'invalid-argument',
   SESSION_EXPIRED: 'unauthenticated',
   MFA_REQUIRED: 'failed-precondition',
+  TRIAL_NOTICE_REQUIRED: 'permission-denied',
   RECORD_INVALID: 'internal',
   ACCESS_END_UNSET: 'failed-precondition',
   EMAIL_DOMAIN_NOT_ALLOWED: 'invalid-argument',
@@ -58,8 +61,25 @@ export function callableCode(error: unknown): {
     const details = error.details === undefined ? {} : { details: { ...error.details } };
     return { code: CODES[error.code], message, appCode: error.code, ...details };
   }
+  if (isTrialRefusal(error)) {
+    return { code: 'permission-denied', message: TRIAL_MESSAGES[error.code], appCode: error.code };
+  }
   return { code: 'internal', message: 'Something went wrong. Try again.' };
 }
+
+/** One fixed sentence per trial refusal code; never an address, a code from Firebase or a count. */
+const TRIAL_MESSAGES: Record<TrialRefusalCode, string> = {
+  NOT_ON_ROSTER: 'This account is not registered for the trial.',
+  WRONG_ACCOUNT: 'Use your @sdsu.edu account.',
+  ORG_INACTIVE: 'This trial is not active.',
+  LINK_EXPIRED: 'This sign-in link has expired.',
+  RATE_LIMITED: 'Too many links sent. Try again later.',
+  TRIAL_NOTICE_REQUIRED: 'Please read and agree to the trial notice first.',
+  TRIAL_GATE_INCOMPLETE: 'The trial gate is not complete.',
+  OWNER_ONLY_WORKER: 'The owner may take part only as an ISA.',
+  OWNER_CHECK_UNAVAILABLE: 'This cannot be checked right now. Try again later.',
+  NOT_TRIAL_ORG: 'This is only for trial organizations.',
+};
 
 function exactKeys(data: unknown, keys: readonly string[]): Record<string, unknown> {
   const ok = typeof data === 'object' && data !== null && !Array.isArray(data);

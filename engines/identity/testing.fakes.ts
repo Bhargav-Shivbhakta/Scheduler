@@ -1,5 +1,9 @@
-import type { AuthPort, DocTx, IdentityDeps, VerifiedToken } from './ports';
+import { pepperCanary } from './trial-owner';
+import { FakeAuth } from './fake-auth.fakes';
+import type { DocTx, IdentityDeps } from './ports';
 import type { MembershipDoc } from './types';
+
+export { FakeAuth };
 
 const clone = <T>(value: T): T => structuredClone(value);
 
@@ -7,6 +11,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 export class FakeStore implements DocTx {
   readonly docs = new Map<string, object>();
   private pending: [string, object][] = [];
+  private deletes: string[] = [];
 
   seed(path: string, data: object): void {
     this.docs.set(path, clone(data));
@@ -21,13 +26,20 @@ export class FakeStore implements DocTx {
     this.pending.push([path, clone(data)]);
   }
 
+  delete(path: string): void {
+    this.deletes.push(path);
+  }
+
   commit(): void {
     for (const [path, data] of this.pending) this.docs.set(path, data);
+    for (const path of this.deletes) this.docs.delete(path);
     this.pending = [];
+    this.deletes = [];
   }
 
   rollback(): void {
     this.pending = [];
+    this.deletes = [];
   }
 
   findOne<T>(collectionPath: string, field: string, value: string) {
@@ -49,31 +61,6 @@ export class FakeStore implements DocTx {
       if (m) out.push({ unitId: m[1] as string, data: clone(data) as MembershipDoc });
     }
     return Promise.resolve(out);
-  }
-}
-
-/** Fake auth provider: tokens are registered by the test; revoked users fail checked verification. */
-export class FakeAuth implements AuthPort {
-  readonly tokens = new Map<string, VerifiedToken>();
-  readonly revokedUids = new Set<string>();
-  readonly revokeCalls: string[] = [];
-
-  issue(idToken: string, token: VerifiedToken): void {
-    this.tokens.set(idToken, token);
-  }
-
-  verifyIdToken(idToken: string, checkRevoked: boolean): Promise<VerifiedToken> {
-    const token = this.tokens.get(idToken);
-    if (!token) return Promise.reject(new Error('bad token'));
-    if (checkRevoked && this.revokedUids.has(token.uid))
-      return Promise.reject(new Error('revoked'));
-    return Promise.resolve(token);
-  }
-
-  revokeRefreshTokens(uid: string): Promise<void> {
-    this.revokedUids.add(uid);
-    this.revokeCalls.push(uid);
-    return Promise.resolve();
   }
 }
 
@@ -105,7 +92,14 @@ export function makeWorld(): World {
     afterCommit: (fn) => void hooks.push(fn),
     now: () => new Date(Date.parse(T0) + offset),
     newId: () => `id${String(++n).padStart(3, '0')}`,
+    ownerPepper: 'fake-owner-pepper',
   };
+  // The owner list must exist or every non-worker grant is refused (fails closed, R-ACC-023).
+  store.seed('system/platformOwners', {
+    uids: [],
+    testerEmailHmacs: ['not-anyone'],
+    pepperCanary: pepperCanary('fake-owner-pepper'),
+  });
   const run = async <T>(fn: (d: IdentityDeps) => Promise<T>): Promise<T> => {
     try {
       const result = await fn(deps);

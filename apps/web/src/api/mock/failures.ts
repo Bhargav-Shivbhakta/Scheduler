@@ -22,7 +22,7 @@ export function parseFailure(text: string): Failure | null {
 const WAIT: readonly string[] = ['BUSY_RETRY', 'RATE_LIMITED'];
 
 /** Builds the refusal for an injected failure, with the details the real server attaches. */
-export function failureError(f: Failure, state: MockState): ApiError {
+export function failureError(f: Failure, state: MockState, now: number): ApiError {
   if (WAIT.includes(f.code)) {
     return new ApiError(f.code, { retryAfterMs: f.code === 'BUSY_RETRY' ? 1000 : 3000 });
   }
@@ -31,7 +31,7 @@ export function failureError(f: Failure, state: MockState): ApiError {
   }
   const first = state.exams[1];
   if ((f.code === 'NEEDS_HOUR_REASON' || f.code === 'NEEDS_OVER_CAP_REQUEST') && first) {
-    return new ApiError(f.code, { overCap: overCapNumbers(first, state, Date.now()) });
+    return new ApiError(f.code, { overCap: overCapNumbers(first, state, now) });
   }
   if (f.code === 'HOUR_CAP_SOFT') {
     return new ApiError(f.code, { limitMinutes: state.hours.limitMinutes });
