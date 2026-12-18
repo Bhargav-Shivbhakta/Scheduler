@@ -134,6 +134,9 @@ export function rowOf(d: CheckinDoc, withAfterStart = false): CheckinRow {
     contest,
     correction,
     ...(d.substitutedBy === true ? { substitutedBy: true as const } : {}),
-    ...(withAfterStart && d.late === true && d.at !== null ? { afterStartAt: d.at } : {}),
+    // Only a check-in by the worker's own code counts: never Mark present or a correction (P-66).
+    ...(withAfterStart && d.late === true && d.method === 'code' && d.at !== null
+      ? { afterStartAt: d.at }
+      : {}),
   };
 }

@@ -166,3 +166,28 @@ it('an own shift whose event is cancelled, or whose slot is open again, is left 
     createShiftSource(lister).ownShifts(me, UNIT, RANGE, w.scope, 100),
   ).rejects.toMatchObject({ code: 'RECORD_INVALID' });
 });
+
+it('[R-API-048] lateAt reaches the unit admin’s facts only for a check-in by the ISA’s own code after the start; host, correction and the worker’s own read give none', async () => {
+  const w = world();
+  w.docs.set(`${UNIT}/checkins/e1_w1`, checkin('w1', { late: true, at: iso(END - 3_000_000) }));
+  w.docs.set(
+    `${UNIT}/checkins/e1_w3`,
+    checkin('w3', { late: true, method: 'host', confirmedBy: 'h1', hostConfirmedAt: iso(END) }),
+  );
+  const src = createShiftSource(lister);
+  const by = Object.fromEntries(
+    (await src.unitShifts(admin, UNIT, RANGE, w.scope, 100)).facts.map((f) => [f.personId, f]),
+  );
+  expect(by['w1']?.lateAt).toBe(END - 3_000_000);
+  expect(by['w2']?.lateAt).toBeNull();
+  expect(by['w3']?.lateAt).toBeNull();
+  w.docs.set(
+    `${UNIT}/checkins/e1_w1`,
+    checkin('w1', { late: true, method: 'correction', at: iso(END - 3_000_000) }),
+  );
+  const fixed = await src.unitShifts(admin, UNIT, RANGE, w.scope, 100);
+  expect(fixed.facts.find((f) => f.personId === 'w1')?.lateAt).toBeNull();
+  const w1: Ctx = { orgId: ORG, pid: 'w1', oa: false, units: { u1: ['worker'] } };
+  const own = await src.ownShifts(w1, UNIT, RANGE, w.scope, 100);
+  expect(own.facts.every((f) => f.lateAt === null)).toBe(true);
+});

@@ -5389,3 +5389,19 @@
   verify_by: [integration]
   severity: minor
   status: implemented
+- id: R-API-047
+  rule: "A unit admin's weekly summary row carries `lateAt`, the clock time (org zone, plain text) of a check-in made with the ISA's own code after the exam started, only for that unit's rows and only on the summary read. It is never a count, a CSV field, a filter, a status, an attention item or part of the worker's own summary; the CSV export and every other reader omit it (P-66)."
+  source: "docs/decisions/README.md#P-66"
+  decision: T-88
+  design: ["rowOf", "weeklySummary"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-048
+  rule: "The facts behind a unit admin's `lateAt` carry it only for a check-in made with the ISA's own code (never Mark present, a substitute or a correction) that was recorded late; the worker's own read and every other reader get none (P-66)."
+  source: "docs/decisions/README.md#P-66"
+  decision: T-88
+  design: ["readEventCheckins", "factOf"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
