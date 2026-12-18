@@ -5,7 +5,7 @@ import { useLoad } from '../../app/hooks';
 import { S } from '../../copy';
 import { Button } from '../../ds';
 import { mondayOfKey } from '../../api/week';
-import { calendarDate, dueIn, hoursNumber, useTick } from './admin-model';
+import { byExpiry, calendarDate, dueIn, hoursNumber, useTick } from './admin-model';
 import { DecisionSheet } from './DecisionSheet';
 import { LoadState, Pager, useAdmin } from './parts';
 import { fmt } from '../../copy';
@@ -21,8 +21,8 @@ function Item({ row, onOpen }: { readonly row: OverCapRow; readonly onOpen: () =
   const expired = now() >= Date.parse(row.expiresAt);
   return (
     <li className="app-card app-stack">
-      <h3 className="sc-heading">{row.displayName ?? S.admin.overcap.section}</h3>
-      {row.examTitle === undefined ? null : <p className="app-text">{row.examTitle}</p>}
+      <h3 className="sc-heading">{row.examTitle ?? S.admin.overcap.section}</h3>
+      <p className="app-text">{row.displayName ?? S.admin.overcap.section}</p>
       <p className="app-text">
         {monday === undefined
           ? row.weekKey
@@ -96,7 +96,7 @@ function Pending(props: { readonly unitPath: string }) {
         {(d) => (
           <>
             <ul className="app-stack app-plain">
-              {d.rows.map((r) => (
+              {byExpiry(d.rows).map((r) => (
                 <Item key={r.id} row={r} onOpen={() => setOpen(r)} />
               ))}
             </ul>

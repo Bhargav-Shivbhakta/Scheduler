@@ -45,7 +45,6 @@ function MapColumn(props: FixProps) {
 
 function AssignInstructor(props: FixProps) {
   const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
   return (
     <span className="app-row">
       <TextField
@@ -55,23 +54,11 @@ function AssignInstructor(props: FixProps) {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
-      <TextField
-        label={S.admin.import.fixName}
-        autoComplete="off"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
       <Button
         variant="secondary"
         disabled={props.busy || email.trim() === ''}
         aria-label={`${FIXES['assign_instructor'] ?? ''}: ${props.line}`}
-        onClick={() =>
-          props.onFix(props.issue, {
-            type: 'assign_instructor',
-            email: email.trim(),
-            ...(name.trim() === '' ? {} : { name: name.trim() }),
-          })
-        }
+        onClick={() => props.onFix(props.issue, { type: 'assign_instructor', email: email.trim() })}
       >
         {S.admin.import.fixApply}
       </Button>

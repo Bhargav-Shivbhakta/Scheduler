@@ -1,3 +1,4 @@
+import { endExclusive } from '../access-time';
 import { HOUR, iso } from './state';
 import { ORG_ID, TERM_END, unitPath, type AdminMock } from './admin-state';
 
@@ -50,7 +51,7 @@ function members(now: number): AdminMock['members'] {
     role: 'worker' as const,
     kind,
     startsAt: iso(now - 30 * 24 * HOUR),
-    endsAt: endsOn === null ? null : `${endsOn}T23:59:59.999Z`,
+    endsAt: endsOn === null ? null : endExclusive(endsOn, 'America/Los_Angeles'),
     active: true,
     version: 1,
     futureShifts: 2,

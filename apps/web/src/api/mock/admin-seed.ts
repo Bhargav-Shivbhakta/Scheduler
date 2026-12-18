@@ -92,6 +92,7 @@ export function seedAdmin(
     gateIncomplete: scenarios.includes('gateIncomplete'),
     slowCommit: scenarios.includes('slowCommit'),
     refusedFile: scenarios.includes('refusedFile'),
+    noNumbers: scenarios.includes('noNumbers'),
     enrolmentPending: scenarios.includes('enrolmentPending'),
     audit: [],
     disclosures: [],

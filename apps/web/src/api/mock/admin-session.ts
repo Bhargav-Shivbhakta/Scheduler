@@ -6,8 +6,22 @@ import type { MockState } from './state';
 export function me(s: MockState): AdminSession {
   const who = s.admin.who;
   if (who === undefined)
-    return { orgId: ORG_ID, orgKind: 'live', roles: ['worker'], units: [], termEndsOn: TERM_END, termId: TERM_ID };
+    return {
+      orgId: ORG_ID,
+      orgKind: 'live',
+      roles: ['worker'],
+      units: [],
+      termEndsOn: TERM_END,
+      termId: TERM_ID,
+    };
   if (who.recordsOnly === true)
-    return { orgId: who.orgId, orgKind: who.orgKind, roles: [], units: [], recordsOnly: true, termId: TERM_ID };
+    return {
+      orgId: who.orgId,
+      orgKind: who.orgKind,
+      roles: [],
+      units: [],
+      recordsOnly: true,
+      termId: TERM_ID,
+    };
   return { ...who, termEndsOn: who.termEndsOn ?? TERM_END, termId: who.termId ?? TERM_ID };
 }

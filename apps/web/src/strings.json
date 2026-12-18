@@ -756,7 +756,6 @@
       },
       "fixField": "Field for column {column}",
       "fixEmail": "Instructor email",
-      "fixName": "Instructor name (optional)",
       "fixApply": "Apply",
       "fields": {
         "subject": "Subject",

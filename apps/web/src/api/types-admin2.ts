@@ -61,12 +61,7 @@ export const END_EARLY_REASONS = ['dates_changed', 'no_longer_needed', 'correcti
 export type ImportKind = 'schedule' | 'enrollment' | 'roster';
 /** The facts an import was refused for; nothing from the file was kept (engine refusal categories). */
 export type ImportRefusal =
-  | 'immigration'
-  | 'student_id'
-  | 'grades'
-  | 'demographic'
-  | 'academic_record'
-  | 'student_level';
+  'immigration' | 'student_id' | 'grades' | 'demographic' | 'academic_record' | 'student_level';
 /** One fix, as `imports.fix` takes it: the engine's fix types with what each needs. */
 export type ImportFix =
   | { readonly type: 'map_column'; readonly column: string; readonly field: string }

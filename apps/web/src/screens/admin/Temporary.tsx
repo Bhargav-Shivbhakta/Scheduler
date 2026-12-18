@@ -4,8 +4,7 @@ import { useApp } from '../../app/ctx';
 import { useLoad } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
-import { formatDateTime } from '../../time';
-import { daysLeft } from './temp-model';
+import { daysLeft, lastDayText } from './temp-model';
 import { TempAdd } from './TempAdd';
 import { TempChange } from './TempChange';
 import { LoadState, Pager, Table, useAdmin, useUnit } from './parts';
@@ -28,12 +27,14 @@ function TempRow(props: {
       ? null
       : left <= 0
         ? S.admin.temp.endsToday
-        : fmt(S.admin.temp.endsSoon, { n: left });
+        : left === 1
+          ? S.admin.temp.endsSoonOne
+          : fmt(S.admin.temp.endsSoon, { n: left });
   return (
     <tr>
       <th scope="row">{m.displayName}</th>
       <td data-label={S.admin.temp.endsOn}>
-        {m.endsAt === null ? '' : formatDateTime(m.endsAt, zone)}
+        {m.endsAt === null ? '' : lastDayText(m.endsAt, zone)}
         {badge === null ? null : <span className="app-badge">{badge}</span>}
       </td>
       <td data-label="">
@@ -62,6 +63,8 @@ function Dialogs(props: {
   readonly unit: string;
   readonly onClose: () => void;
   readonly onDone: () => void;
+  readonly fresh: (m: Member) => Member;
+  readonly onConflict: () => void;
 }) {
   const { open, ...rest } = props;
   if (open === undefined) return null;
@@ -69,7 +72,8 @@ function Dialogs(props: {
   return (
     <TempChange
       mode={open.kind}
-      member={open.member}
+      member={rest.fresh(open.member)}
+      onConflict={rest.onConflict}
       unitPath={rest.unitPath}
       onClose={rest.onClose}
       onDone={rest.onDone}
@@ -149,6 +153,8 @@ export function Temporary() {
         unit={name}
         onClose={() => t.setOpen(undefined)}
         onDone={t.done}
+        fresh={(m) => t.load.data?.members.find((x) => x.personId === m.personId) ?? m}
+        onConflict={t.load.reload}
       />
     </div>
   );

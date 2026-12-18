@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Member } from '../../api/types';
 import { END_EARLY_REASONS, EXTEND_REASONS } from '../../api/types';
 import { Notice } from '../../app/Notice';
@@ -9,8 +9,10 @@ import { useOnline } from '../../app/online';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { formatDateTime } from '../../time';
+import { lastDayOf } from '../../api/access-time';
 import { adminMessage } from './admin-errors';
 import { calendarDate } from './admin-model';
+import { lastDayText } from './temp-model';
 import { useAdmin } from './parts';
 import { Choice } from '../Choice';
 import { DateField } from './TempFields';
@@ -25,6 +27,8 @@ interface ChangeProps {
   readonly unitPath: string;
   readonly onClose: () => void;
   readonly onDone: () => void;
+  /** Reloads the list, so `member` is the person as they are now, after someone else changed them. */
+  readonly onConflict: () => void;
 }
 
 function LimitNote({ limit }: { readonly limit: string | undefined }) {
@@ -43,16 +47,22 @@ function Current({ error }: { readonly error: ApiError | undefined }) {
   return (
     <p className="app-text">
       {formatDateTime(error?.details.currentStart ?? '', zone)} {'–'}{' '}
-      {formatDateTime(error?.details.currentEnd ?? '', zone)}
+      {calendarDate(lastDayOf(error?.details.currentEnd ?? '', zone))}
     </p>
   );
 }
 
 function EndNote({ member, date }: { readonly member: Member; readonly date: string }) {
   const n = member.futureShifts ?? 0;
+  const text =
+    n === 0
+      ? S.admin.temp.endEarlyConfirmNone
+      : n === 1
+        ? S.admin.temp.endEarlyConfirmOne
+        : S.admin.temp.endEarlyConfirm;
   return (
     <p className="app-text">
-      {fmt(S.admin.temp.endEarlyConfirm, { name: member.displayName, date: calendarDate(date), n })}
+      {fmt(text, { name: member.displayName, date: calendarDate(date), n })}
     </p>
   );
 }
@@ -112,6 +122,22 @@ function Failure(props: { readonly error: ApiError | undefined; readonly mode: M
   );
 }
 
+/**
+ * After a version conflict the list is reloaded once and the person's new version replaces the
+ * old one; the date and reason the coordinator chose stay in the form. Saving waits for the reload.
+ */
+function useStaleVersion(error: ApiError | undefined, version: number, reload: () => void) {
+  const [failedAt, setFailedAt] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (error?.code !== 'VERSION_CONFLICT') return;
+    setFailedAt(version);
+    reload();
+    // Once per conflict: the error object is new for each failed save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error]);
+  return failedAt !== undefined && failedAt === version;
+}
+
 /** Extend or end early: a new end date and a fixed reason, never free text. The version guards against a second coordinator. */
 export function TempChange(props: ChangeProps) {
   const { zone } = useAdmin();
@@ -121,15 +147,12 @@ export function TempChange(props: ChangeProps) {
   const [reason, setReason] = useState('');
   const { act, send } = useChange(props, date, reason);
   const limit = useTermEnd(act.error?.details.latest);
-  const conflict =
-    act.error?.code === 'VERSION_CONFLICT' && act.error.details.currentEnd !== undefined;
-  const ready = date !== '' && reason !== '' && !conflict;
+  const stale = useStaleVersion(act.error, member.version, props.onConflict);
+  const ready = date !== '' && reason !== '' && !stale;
   const title = mode === 'extend' ? S.admin.temp.extend : S.admin.temp.endEarly;
   return (
     <Sheet title={`${title}: ${member.displayName}`} onClose={props.onClose}>
-      <p className="app-text">
-        {member.endsAt === null ? '' : formatDateTime(member.endsAt, zone)}
-      </p>
+      <p className="app-text">{member.endsAt === null ? '' : lastDayText(member.endsAt, zone)}</p>
       <DateField
         label={S.admin.temp.newEnd}
         value={date}
@@ -143,7 +166,7 @@ export function TempChange(props: ChangeProps) {
       <Button disabled={!ready || act.busy || !online} onClick={send}>
         {act.busy ? S.admin.state.saving : title}
       </Button>
-      <Button variant="secondary" onClick={conflict ? props.onDone : props.onClose}>
+      <Button variant="secondary" onClick={props.onClose}>
         {S.admin.temp.cancel}
       </Button>
     </Sheet>

@@ -6,7 +6,7 @@ import { useAction, useLoad } from '../../app/hooks';
 import { useOnline } from '../../app/online';
 import { S } from '../../copy';
 import { Button } from '../../ds';
-import { formatDateTime } from '../../time';
+import { lastDayText } from './temp-model';
 import { adminMessage } from './admin-errors';
 import { LoadState, Pager, Table, useAdmin, useUnit } from './parts';
 
@@ -58,7 +58,7 @@ function MemberRow(props: {
 }) {
   const { m } = props;
   const { zone, trial } = useAdmin();
-  const end = m.endsAt === null ? S.admin.roster.untilTermEnd : formatDateTime(m.endsAt, zone);
+  const end = m.endsAt === null ? S.admin.roster.untilTermEnd : lastDayText(m.endsAt, zone);
   return (
     <tr>
       <th scope="row">{m.displayName}</th>

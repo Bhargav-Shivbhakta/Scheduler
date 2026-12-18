@@ -57,7 +57,9 @@ it('error messages never reveal another person or an amount of hours', () => {
   for (const code of ALL) {
     // The one approved sentence that names the university's address domain (Legal L3 4.2).
     // And the file limit of 20,000 rows, a fixed limit and not a person's amount (Legal L3C).
-    const text = errorMessage(code).replace('@sdsu.edu', 'the university').replace('20,000', 'many');
+    const text = errorMessage(code)
+      .replace('@sdsu.edu', 'the university')
+      .replace('20,000', 'many');
     expect(text).not.toMatch(/@|\d{3,}/);
   }
 });

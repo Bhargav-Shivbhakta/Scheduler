@@ -5,10 +5,7 @@ import { fmt, S } from '../../copy';
 export const POLL_MS = 5_000;
 
 /** Saving progress as a polite live region, read from the server at most every 5 seconds (IM-10, IM-11). */
-export function ImportProgress(props: {
-  readonly jobPath: string;
-  readonly onDone: () => void;
-}) {
+export function ImportProgress(props: { readonly jobPath: string; readonly onDone: () => void }) {
   const { api } = useApp();
   const [at, setAt] = useState<{ done: number; total: number } | undefined>(undefined);
   useEffect(() => {

@@ -16,15 +16,21 @@ import { calendarDate, hoursNumber, useTick } from './admin-model';
 import { ErrorView, Skeleton, useAdmin } from './parts';
 import { addDays, mondayOfKey } from '../../api/week';
 
+/** The department of a request, by name, taken from its path; never another department's. */
+function useUnitName(row: OverCapRow): string {
+  const { units } = useAdmin();
+  return units.find((u) => row.requestPath.includes(`/units/${u.id}/`))?.name ?? '';
+}
+
 function Numbers({ row }: { readonly row: OverCapRow }) {
+  const unit = useUnitName(row);
   const n = row.numbers;
   if (n === undefined) return <p className="app-text">{S.admin.overcap.noNumbers}</p>;
-  const total = n.allocatedMinutes + n.proctoringMinutes;
   return (
     <p className="app-text">
       {fmt(S.admin.overcap.numbers, {
+        unit,
         name: row.displayName ?? S.admin.overcap.section,
-        total: formatHours(total),
         allocated: formatHours(n.allocatedMinutes),
         proctoring: formatHours(n.proctoringMinutes),
         limit: formatHours(n.limitMinutes),
@@ -39,8 +45,8 @@ function confirmation(row: OverCapRow): string {
   const monday = mondayOfKey(row.weekKey) ?? addDays(row.weekKey.slice(0, 10), 0);
   return fmt(S.admin.coordinatorConfirmation, {
     date: calendarDate(monday),
-    n: n === undefined ? '' : hoursNumber(n.maxGradingMinutes),
-    limit: n === undefined ? '' : hoursNumber(n.limitMinutes),
+    n: hoursNumber(n?.maxGradingMinutes ?? 0),
+    limit: hoursNumber(n?.limitMinutes ?? 0),
   });
 }
 
@@ -76,6 +82,8 @@ interface BlockProps {
 function Approve({ row, decide, disabled, busy }: BlockProps) {
   const { zone } = useAdmin();
   const [ticked, setTicked] = useState(false);
+  // Without the numbers the confirmation would have blank values: no checkbox and no Approve at all.
+  if (row.numbers === undefined) return null;
   if (row.numbers?.approvable === false) {
     const limit = hoursNumber(row.numbers.limitMinutes);
     const text = fmt(S.admin.tooLowCoordinator, { limit });
@@ -97,10 +105,7 @@ function Approve({ row, decide, disabled, busy }: BlockProps) {
         <span>{confirmation(row)}</span>
       </label>
       {ticked ? null : <p className="app-muted">{S.admin.overcap.approveDisabled}</p>}
-      <Button
-        disabled={disabled || !ticked || row.numbers === undefined}
-        onClick={() => decide(approve, row.version)}
-      >
+      <Button disabled={disabled || !ticked} onClick={() => decide(approve, row.version)}>
         {busy ? S.admin.state.saving : S.admin.overcap.approve}
       </Button>
     </>

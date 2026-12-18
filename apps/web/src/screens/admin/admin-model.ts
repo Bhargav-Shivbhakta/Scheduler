@@ -45,3 +45,9 @@ export function dueText(dueAt: string | null, now: number, tz: string): string |
     ? fmt(S.admin.due.overdue, { date: text })
     : fmt(S.admin.attention.due, { date: text });
 }
+
+/** Pending requests, the soonest expiry first, whatever order the server sent them in (R-UX-086). */
+// @rule R-UX-086
+export const byExpiry = <T extends { readonly expiresAt: string }>(
+  rows: readonly T[],
+): readonly T[] => [...rows].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));

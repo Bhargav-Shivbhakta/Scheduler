@@ -1,3 +1,5 @@
+import { endExclusive, lastDayOf } from '../access-time';
+import { zonedToUtc } from '../../time';
 import { addDays, todayIn } from '../week';
 import type { Input, Member } from '../types';
 import { END_EARLY_REASONS, EXTEND_REASONS, WALKIN_DECLINE_REASONS } from '../types';
@@ -81,7 +83,8 @@ export function membersList(s: MockState, i: Input<'members.list'>) {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const today = (now: number): string => todayIn(now, 'America/Los_Angeles');
+const ZONE = 'America/Los_Angeles';
+const today = (now: number): string => todayIn(now, ZONE);
 
 /** Dates in range, never past the term's last day, and at most 50 adds a day (L14-1). */
 function checkDates(s: MockState, i: Input<'access.addTemporary'>, now: number): void {
@@ -101,10 +104,10 @@ export function addTemporary(s: MockState, i: Input<'access.addTemporary'>, now:
     return fail('INVALID_INPUT');
   if (!i.email.toLowerCase().endsWith(`@${MOCK_DOMAIN}`)) return fail('EMAIL_DOMAIN_NOT_ALLOWED');
   checkDates(s, i, now);
-  const end = `${i.endsOn}T23:59:59.999Z`;
+  const end = endExclusive(i.endsOn, ZONE);
   const have = s.admin.members.find((m) => m.unitId === unitId && m.personId === `e:${i.email}`);
   if (have !== undefined) {
-    if (have.endsAt === end && have.startsAt.slice(0, 10) === i.startsOn)
+    if (have.endsAt === end && todayIn(Date.parse(have.startsAt), ZONE) === i.startsOn)
       return {
         personId: have.personId,
         membershipPath: have.membershipPath,
@@ -121,7 +124,7 @@ export function addTemporary(s: MockState, i: Input<'access.addTemporary'>, now:
     displayName: i.email.split('@')[0] ?? 'New ISA',
     role: 'worker' as const,
     kind: 'temporary' as const,
-    startsAt: `${i.startsOn}T00:00:00.000Z`,
+    startsAt: zonedToUtc(i.startsOn, '00:00', ZONE),
     endsAt: end,
     active: true,
     version: 1,
@@ -143,13 +146,13 @@ function change(s: MockState, i: Input<'access.extend'>, mode: 'extend' | 'endEa
       currentStart: m.startsAt,
       currentEnd: m.endsAt ?? '',
     });
-  const current = (m.endsAt ?? `${TERM_END}T23:59:59.999Z`).slice(0, 10);
+  const current = lastDayOf(m.endsAt ?? endExclusive(TERM_END, ZONE), ZONE);
   const bad =
     mode === 'extend' ? i.newEndsOn <= current : i.newEndsOn < today(now) || i.newEndsOn >= current;
   if (bad) throw new ApiError('DATE_OUT_OF_RANGE', { reason: `DATE_OUT_OF_RANGE_${mode}` });
   if (mode === 'extend' && i.newEndsOn > TERM_END)
     throw new ApiError('END_AFTER_TERM', { latest: TERM_END });
-  m.endsAt = `${i.newEndsOn}T23:59:59.999Z`;
+  m.endsAt = endExclusive(i.newEndsOn, ZONE);
   m.version += 1;
   record(s, `access.${mode}`, unitId);
   return {

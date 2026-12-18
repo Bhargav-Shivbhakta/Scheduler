@@ -5,17 +5,22 @@ import type { MockState } from './state';
 const PATH = /^(orgs\/[\w-]+\/units\/[\w-]+)\/overcapRequests\/([\w-]+)$/;
 
 const lapsed = (r: OverCapRow, now: number): boolean => now >= Date.parse(r.expiresAt);
-const view = (r: OverCapRow, now: number): OverCapRow => ({
-  ...r,
-  state: r.state === 'pending' && lapsed(r, now) ? 'expired' : r.state,
-});
+/** One request as the server sends it: this department's numbers only, or none (L3C-3). */
+function view(s: MockState, r: OverCapRow, now: number): OverCapRow {
+  const { numbers, ...rest } = r;
+  return {
+    ...rest,
+    ...(s.admin.noNumbers || numbers === undefined ? {} : { numbers: { ...numbers } }),
+    state: r.state === 'pending' && lapsed(r, now) ? 'expired' : r.state,
+  };
+}
 
 /** `overcap.list`: one unit, soonest expiry first, an audited read naming every worker returned. */
 export function list(s: MockState, input: Input<'overcap.list'>, now: number) {
   const unitId = requireUnit(s, input.unitPath, 'overcap.list');
   const rows = s.admin.requests
     .filter((r) => r.unitId === unitId)
-    .map((r) => view(r, now))
+    .map((r) => view(s, r, now))
     .filter((r) => r.state === input.state)
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
   disclose(s, 'overcap.list', unitId);
@@ -37,7 +42,7 @@ function find(
 export function get(s: MockState, input: Input<'overcap.get'>, now: number): OverCapRow {
   const { row, unitId } = find(s, input.requestPath);
   disclose(s, 'overcap.get', unitId);
-  return view(row, now);
+  return view(s, row, now);
 }
 
 function checkDecision(d: Input<'overcap.decide'>['decision']): void {

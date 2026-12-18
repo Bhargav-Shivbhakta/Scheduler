@@ -47,6 +47,8 @@ export interface AdminMock {
   slowCommit: boolean;
   /** The next import start is refused for holding grades (scenario `refusedFile`). */
   refusedFile: boolean;
+  /** Over-20 requests come without their numbers (scenario `noNumbers`). */
+  noNumbers: boolean;
   /** Every audited read and change, as `kind:target` (no names), for tests. */
   audit: string[];
   disclosures: string[];

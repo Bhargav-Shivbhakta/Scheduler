@@ -109,3 +109,30 @@ it('[R-UX-081] an unknown request path is REQUEST_NOT_FOUND', async () => {
     'REQUEST_NOT_FOUND',
   );
 });
+
+it("[R-UX-090] the numbers of a request are this department's only: exactly these keys, no total across departments", async () => {
+  const s = as('coordinator');
+  const out = (await s.call('overcap.list', { unitPath: U1, state: 'pending' })) as {
+    rows: { numbers?: object }[];
+  };
+  for (const row of out.rows)
+    expect(Object.keys(row.numbers ?? {}).sort()).toEqual(
+      [
+        'allocatedMinutes',
+        'approvable',
+        'limitMinutes',
+        'maxGradingMinutes',
+        'proctoringMinutes',
+        'weekStart',
+      ].sort(),
+    );
+});
+
+it('[R-UX-090] a request can come without its numbers, and then it has none at all', async () => {
+  const s = as('coordinator', 'live', ['noNumbers']);
+  const out = (await s.call('overcap.list', { unitPath: U1, state: 'pending' })) as {
+    rows: { numbers?: object }[];
+  };
+  expect(out.rows.length).toBeGreaterThan(0);
+  for (const row of out.rows) expect('numbers' in row).toBe(false);
+});
