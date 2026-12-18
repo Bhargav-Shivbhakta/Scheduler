@@ -107,3 +107,11 @@ it('[R-ACC-027] the production deploy job gives its predeploy release check ever
   expect(text).not.toMatch(/FIREBASE_TOKEN|--token/);
   expect(text.match(/google-github-actions\/auth@[0-9a-f]{40}\s/g)).toHaveLength(2);
 });
+
+it('[R-SEC-060] every job that signs in with Workload Identity can get an OIDC token', () => {
+  for (const name of readdirSync(DIR).filter((n) => n.endsWith('.yml'))) {
+    const jobs = code(name).split(/\n(?= {2}[\w-]+:\n)/);
+    for (const job of jobs.filter((j) => j.includes('google-github-actions/auth@')))
+      expect(job, `${name}: ${job.split('\n')[0]}`).toMatch(/permissions:[\s\S]*?id-token: write/);
+  }
+});
