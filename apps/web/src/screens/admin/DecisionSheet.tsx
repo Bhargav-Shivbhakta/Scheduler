@@ -1,54 +1,16 @@
-import { useState } from 'react';
-import type { DeclineReason, OverCapRow } from '../../api/types';
-import { COORDINATOR_TEXT_VERSION, DECLINE_REASONS } from '../../api/types';
+import type { OverCapRow } from '../../api/types';
 import { Notice } from '../../app/Notice';
 import { Sheet } from '../../app/Sheet';
 import { useApp } from '../../app/ctx';
 import { useAction, useLoad } from '../../app/hooks';
 import type { ApiError } from '../../api/errors';
 import { useOnline } from '../../app/online';
-import { fmt, S } from '../../copy';
+import { S } from '../../copy';
 import { Button } from '../../ds';
-import { formatDateTime, formatHours } from '../../time';
-import { Choice } from '../Choice';
 import { adminMessage } from './admin-errors';
-import { calendarDate, hoursNumber, useTick } from './admin-model';
+import { blockerOf, blockerText, useTick } from './admin-model';
 import { ErrorView, Skeleton, useAdmin } from './parts';
-import { addDays, mondayOfKey } from '../../api/week';
-
-/** The department of a request, by name, taken from its path; never another department's. */
-function useUnitName(row: OverCapRow): string {
-  const { units } = useAdmin();
-  return units.find((u) => row.requestPath.includes(`/units/${u.id}/`))?.name ?? '';
-}
-
-function Numbers({ row }: { readonly row: OverCapRow }) {
-  const unit = useUnitName(row);
-  const n = row.numbers;
-  if (n === undefined) return <p className="app-text">{S.admin.overcap.noNumbers}</p>;
-  return (
-    <p className="app-text">
-      {fmt(S.admin.overcap.numbers, {
-        unit,
-        name: row.displayName ?? S.admin.overcap.section,
-        allocated: formatHours(n.allocatedMinutes),
-        proctoring: formatHours(n.proctoringMinutes),
-        limit: formatHours(n.limitMinutes),
-      })}
-    </p>
-  );
-}
-
-/** The coordinator's confirmation, word for word, with the week's Monday as the date (coordinator-v1). */
-function confirmation(row: OverCapRow): string {
-  const n = row.numbers;
-  const monday = mondayOfKey(row.weekKey) ?? addDays(row.weekKey.slice(0, 10), 0);
-  return fmt(S.admin.coordinatorConfirmation, {
-    date: calendarDate(monday),
-    n: hoursNumber(n?.maxGradingMinutes ?? 0),
-    limit: hoursNumber(n?.limitMinutes ?? 0),
-  });
-}
+import { Approve, Decline, Numbers } from './DecisionBlocks';
 
 function useDecide(row: OverCapRow, onDone: () => void, reloadItem: () => void) {
   const { api, session } = useApp();
@@ -68,71 +30,6 @@ function useDecide(row: OverCapRow, onDone: () => void, reloadItem: () => void) 
       }
     });
   return { act, decide, tz: session.timeZone };
-}
-
-type Decide = ReturnType<typeof useDecide>['decide'];
-
-interface BlockProps {
-  readonly row: OverCapRow;
-  readonly decide: Decide;
-  readonly disabled: boolean;
-  readonly busy: boolean;
-}
-
-function Approve({ row, decide, disabled, busy }: BlockProps) {
-  const { zone } = useAdmin();
-  const [ticked, setTicked] = useState(false);
-  // Without the numbers the confirmation would have blank values: no checkbox and no Approve at all.
-  if (row.numbers === undefined) return null;
-  if (row.numbers?.approvable === false) {
-    const limit = hoursNumber(row.numbers.limitMinutes);
-    const text = fmt(S.admin.tooLowCoordinator, { limit });
-    return (
-      <p className="app-text">
-        {text.replace('{date, time}', formatDateTime(row.expiresAt, zone))}
-      </p>
-    );
-  }
-  const approve = {
-    kind: 'approve',
-    coordinatorConfirmed: true,
-    textVersion: COORDINATOR_TEXT_VERSION,
-  } as const;
-  return (
-    <>
-      <label className="app-check">
-        <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
-        <span>{confirmation(row)}</span>
-      </label>
-      {ticked ? null : <p className="app-muted">{S.admin.overcap.approveDisabled}</p>}
-      <Button disabled={disabled || !ticked} onClick={() => decide(approve, row.version)}>
-        {busy ? S.admin.state.saving : S.admin.overcap.approve}
-      </Button>
-    </>
-  );
-}
-
-function Decline({ row, decide, disabled }: BlockProps) {
-  const [reason, setReason] = useState<DeclineReason | ''>('');
-  return (
-    <>
-      <Choice
-        legend={S.admin.overcap.declineLegend}
-        name="decline"
-        value={reason}
-        options={DECLINE_REASONS.map((r) => [r, S.admin.overcap.declineReasons[r]] as const)}
-        onChange={setReason}
-      />
-      {reason === '' ? <p className="app-muted">{S.admin.overcap.declineDisabled}</p> : null}
-      <Button
-        variant="secondary"
-        disabled={disabled || reason === ''}
-        onClick={() => reason !== '' && decide({ kind: 'decline', reason }, row.version)}
-      >
-        {S.admin.overcap.decline}
-      </Button>
-    </>
-  );
 }
 
 function Problems(props: {
@@ -171,8 +68,17 @@ export function DecisionSheet(props: {
   );
   const row = item.data ?? props.row;
   const { act, decide } = useDecide(row, props.onDone, item.reload);
-  const expired = row.state === 'expired' || now() >= Date.parse(row.expiresAt);
-  const block = { row, decide, disabled: act.busy || !online || expired, busy: act.busy };
+  const blocker = blockerOf({
+    expiresAt: row.expiresAt,
+    state: row.state,
+    now: now(),
+    loading: item.loading,
+    online,
+    busy: act.busy,
+  });
+  const expired = blocker === 'expired';
+  const block = { row, decide, disabled: blocker !== null, busy: act.busy };
+  const why = blockerText(blocker);
   return (
     <Sheet title={S.admin.overcap.sheetTitle} onClose={props.onClose}>
       {item.error === undefined || item.data !== undefined ? null : (
@@ -181,6 +87,7 @@ export function DecisionSheet(props: {
       {item.loading && item.data === undefined ? <Skeleton /> : null}
       <Numbers row={row} />
       <Problems row={row} error={act.error} expired={expired} />
+      {why === null || expired ? null : <p className="app-muted">{why}</p>}
       {row.needsOtherCoordinator ? (
         <p className="app-text">{S.admin.overcap.ownRequest}</p>
       ) : (

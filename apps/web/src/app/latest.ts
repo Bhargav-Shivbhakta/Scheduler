@@ -23,3 +23,19 @@ export function dataFor<T>(
 ): T | undefined {
   return loaded.key === key ? loaded.data : undefined;
 }
+
+/** One action in flight at a time: a second tap while one is running is ignored, not queued (R-UX-084). */
+// @rule R-UX-084
+export function createSingleFlight() {
+  let busy = false;
+  return {
+    start: (): boolean => {
+      if (busy) return false;
+      busy = true;
+      return true;
+    },
+    finish: (): void => {
+      busy = false;
+    },
+  };
+}

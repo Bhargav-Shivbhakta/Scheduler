@@ -1,3 +1,4 @@
+import { endExclusive } from '../access-time';
 import { addDays, mondayOfKey, weekKeyOf } from '../week';
 import type { PersonSummary, SummaryRow, WeeklySummary, Input, UnitTotal } from '../types';
 import { MS_HOUR, fmtDate } from './admin-time';
@@ -84,7 +85,8 @@ export function weekly(
   const end =
     sunday.slice(0, 7) === input.monthKey ? sunday : addDays(`${sunday.slice(0, 7)}-01`, -1);
   const has = input.weekKey === WEEK_WITH_DATA || input.weekKey === MONTH_END_WEEK;
-  const readyAt = Date.parse(`${end}T00:00:00Z`) + 2 * 24 * MS_HOUR;
+  // Ready two days after the part ends, counted from local midnight after its last day in the org zone.
+  const readyAt = Date.parse(endExclusive(end, tz)) + 2 * 24 * MS_HOUR;
   return {
     unitId,
     weekKey: input.weekKey,

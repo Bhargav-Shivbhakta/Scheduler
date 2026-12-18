@@ -444,7 +444,8 @@
       "next": "Next page",
       "previous": "Previous page",
       "page": "Page {n}",
-      "saving": "Saving"
+      "saving": "Saving",
+      "waitLoading": "Loading the latest. You can decide when it has loaded."
     },
     "overcap": {
       "section": "Over-20 requests",

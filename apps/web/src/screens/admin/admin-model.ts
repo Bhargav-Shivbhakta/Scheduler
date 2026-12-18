@@ -55,3 +55,28 @@ export const byExpiry = <T extends { readonly expiresAt: string }>(
 /** The zone's short name on a date ("PST", "PDT"): the abbreviation, never the IANA name (L3C). */
 export const zoneName = (date: string, tz: string): string =>
   zoneAbbr(zonedToUtc(date, '12:00', tz), tz);
+
+/** Why a decision cannot be made right now, in the order the person needs to hear it. */
+export type Blocker = 'expired' | 'loading' | 'offline' | 'busy' | null;
+
+// @rule R-UX-086
+export function blockerOf(o: {
+  readonly expiresAt: string;
+  readonly state: string;
+  readonly now: number;
+  readonly loading: boolean;
+  readonly online: boolean;
+  readonly busy: boolean;
+}): Blocker {
+  if (o.state === 'expired' || o.now >= Date.parse(o.expiresAt)) return 'expired';
+  if (!o.online) return 'offline';
+  if (o.loading) return 'loading';
+  return o.busy ? 'busy' : null;
+}
+
+/** The sentence that says why the buttons are off; nothing while they are on, and no sentence for a plain save. */
+export function blockerText(b: Blocker): string | null {
+  if (b === 'expired') return S.admin.overcap.expired;
+  if (b === 'offline') return S.admin.state.offline;
+  return b === 'loading' ? S.admin.state.waitLoading : null;
+}

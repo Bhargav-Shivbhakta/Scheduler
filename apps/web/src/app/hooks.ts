@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toApiError, type ApiError } from '../api/errors';
-import { createLatest, dataFor } from './latest';
+import { createLatest, createSingleFlight, dataFor } from './latest';
 
 export interface Loaded<T> {
   readonly data: T | undefined;
@@ -60,10 +60,9 @@ export interface Action {
 export function useAction(): Action {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | undefined>(undefined);
-  const busyRef = useRef(false);
+  const flight = useRef(createSingleFlight());
   const run = useCallback(async <T>(work: () => Promise<T>): Promise<T | undefined> => {
-    if (busyRef.current) return undefined;
-    busyRef.current = true;
+    if (!flight.current.start()) return undefined;
     setBusy(true);
     setError(undefined);
     try {
@@ -72,7 +71,7 @@ export function useAction(): Action {
       setError(toApiError(e));
       return undefined;
     } finally {
-      busyRef.current = false;
+      flight.current.finish();
       setBusy(false);
     }
   }, []);
