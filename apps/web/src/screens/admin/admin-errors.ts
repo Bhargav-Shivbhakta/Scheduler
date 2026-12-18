@@ -15,28 +15,41 @@ export interface ErrorVars {
 const dateContexts = ['add', 'extend', 'endEarly'];
 const own = S.admin.errors as unknown as Readonly<Record<string, string>>;
 
+/** The sentences about dates: where the date was chosen, and the term's last day (P-68). */
+function dateMessage(e: ApiError, ctx: ErrorContext): string {
+  if (e.code === 'END_AFTER_TERM')
+    return e.details.latest === undefined
+      ? S.admin.errors.END_AFTER_TERM_none
+      : fmt(S.errors.END_AFTER_TERM, { date: e.details.latest });
+  return (
+    own[`DATE_OUT_OF_RANGE_${dateContexts.includes(ctx) ? ctx : ''}`] ?? S.errors.DATE_OUT_OF_RANGE
+  );
+}
+
+/** The sentences of the decisions a coordinator makes: over-20 requests and walk-ins. */
+function decisionMessage(e: ApiError, ctx: ErrorContext): string {
+  if (e.code === 'SELF_DECISION') return S.admin.overcap.ownRequest;
+  if (e.code === 'OVER_CAP_NOT_APPROVABLE' && ctx === 'overcap')
+    return S.admin.errors.OVER_CAP_NOT_APPROVABLE_overcap;
+  return e.code === 'WALKIN_NOT_ELIGIBLE' || e.code === 'SUBSTITUTION_EXISTS'
+    ? S.errors[e.code]
+    : e.message;
+}
+
 /** The one fixed sentence for an error on a coordinator or admin screen; never the raw code (R-UX-083). */
 export function adminMessage(e: ApiError, ctx: ErrorContext, vars: ErrorVars): string {
   const unit = vars.unit ?? '';
   switch (e.code) {
     case 'DATE_OUT_OF_RANGE':
-      return (
-        own[`DATE_OUT_OF_RANGE_${dateContexts.includes(ctx) ? ctx : ''}`] ??
-        S.errors.DATE_OUT_OF_RANGE
-      );
     case 'END_AFTER_TERM':
-      return e.details.latest === undefined
-        ? S.admin.errors.END_AFTER_TERM_none
-        : fmt(S.errors.END_AFTER_TERM, { date: e.details.latest });
+      return dateMessage(e, ctx);
     case 'VERSION_CONFLICT':
       return ctx === 'access' ? S.admin.errors.VERSION_CONFLICT_access : e.message;
     case 'SELF_DECISION':
-      return S.admin.overcap.ownRequest;
     case 'OVER_CAP_NOT_APPROVABLE':
-      return ctx === 'overcap' ? S.admin.errors.OVER_CAP_NOT_APPROVABLE_overcap : e.message;
     case 'WALKIN_NOT_ELIGIBLE':
     case 'SUBSTITUTION_EXISTS':
-      return S.errors[e.code];
+      return decisionMessage(e, ctx);
     case 'RATE_LIMITED':
       return ctx === 'add' ? S.admin.errors.RATE_LIMITED_add : e.message;
     case 'REQUEST_NOT_PENDING':

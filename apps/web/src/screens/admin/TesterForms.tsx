@@ -10,17 +10,28 @@ import { Button, TextField } from '../../ds';
 import { DateField } from './TempFields';
 import { Failure, RolePicker, UnitSelect } from './TesterParts';
 
-export function Invite(props: {
+/** The department and the roles for them, one department at a time. */
+function GrantFields(props: {
   readonly units: readonly Unit[];
-  readonly onClose: () => void;
-  readonly onDone: () => void;
+  readonly unitId: string;
+  readonly onUnit: (id: string) => void;
+  readonly grants: readonly Grant[];
+  readonly onGrants: (g: readonly Grant[]) => void;
 }) {
+  return (
+    <>
+      <UnitSelect units={props.units} value={props.unitId} onChange={props.onUnit} />
+      <RolePicker value={props.grants} unitId={props.unitId} onChange={props.onGrants} />
+    </>
+  );
+}
+
+function useInvite(units: readonly Unit[], onDone: () => void) {
   const { api } = useApp();
-  const online = useOnline();
   const act = useAction();
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState('');
-  const [unitId, setUnitId] = useState(props.units[0]?.id ?? '');
+  const [unitId, setUnitId] = useState(units[0]?.id ?? '');
   const [grants, setGrants] = useState<readonly Grant[]>([{ unitId, role: 'worker' }]);
   const [existing, setExisting] = useState(false);
   const go = () =>
@@ -31,35 +42,57 @@ export function Invite(props: {
         consentRecordedAt: consent,
       });
       if (r.existing) setExisting(true);
-      else props.onDone();
+      else onDone();
     });
+  const onUnit = (id: string) => {
+    setUnitId(id);
+    setGrants([]);
+  };
+  return {
+    act,
+    email,
+    setEmail,
+    consent,
+    setConsent,
+    unitId,
+    onUnit,
+    grants,
+    setGrants,
+    existing,
+    go,
+  };
+}
+
+export function Invite(props: {
+  readonly units: readonly Unit[];
+  readonly onClose: () => void;
+  readonly onDone: () => void;
+}) {
+  const online = useOnline();
+  const f = useInvite(props.units, props.onDone);
+  const ready = f.email !== '' && f.consent !== '' && f.grants.length > 0;
   return (
     <Sheet title={S.admin.testers.invite} onClose={props.onClose}>
       <TextField
         label={S.admin.testers.email}
         type="email"
         autoComplete="off"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        value={f.email}
+        onChange={(e) => f.setEmail(e.target.value)}
       />
-      <DateField label={S.admin.testers.consent} value={consent} onChange={setConsent} />
-      {consent === '' ? <p className="app-muted">{S.admin.testers.needConsent}</p> : null}
-      <UnitSelect
+      <DateField label={S.admin.testers.consent} value={f.consent} onChange={f.setConsent} />
+      {f.consent === '' ? <p className="app-muted">{S.admin.testers.needConsent}</p> : null}
+      <GrantFields
         units={props.units}
-        value={unitId}
-        onChange={(id) => {
-          setUnitId(id);
-          setGrants([]);
-        }}
+        unitId={f.unitId}
+        onUnit={f.onUnit}
+        grants={f.grants}
+        onGrants={f.setGrants}
       />
-      <RolePicker value={grants} unitId={unitId} onChange={setGrants} />
-      <Failure error={act.error} />
-      {existing ? <Notice kind="info">{S.admin.testers.existing}</Notice> : null}
-      <Button
-        disabled={email === '' || consent === '' || grants.length === 0 || act.busy || !online}
-        onClick={go}
-      >
-        {act.busy ? S.admin.state.saving : S.admin.testers.invite}
+      <Failure error={f.act.error} />
+      {f.existing ? <Notice kind="info">{S.admin.testers.existing}</Notice> : null}
+      <Button disabled={!ready || f.act.busy || !online} onClick={f.go}>
+        {f.act.busy ? S.admin.state.saving : S.admin.testers.invite}
       </Button>
       <Button variant="secondary" onClick={props.onClose}>
         {S.admin.temp.cancel}
@@ -86,36 +119,46 @@ function Remove(props: {
 const flat = (t: Tester): readonly Grant[] =>
   t.roles.flatMap((u) => u.roles.map((role) => ({ unitId: u.unitId, role })));
 
+function useEdit(t: Tester, onDone: () => void) {
+  const { api } = useApp();
+  const act = useAction();
+  const [grants, setGrants] = useState<readonly Grant[]>(flat(t));
+  const go = (run: () => Promise<unknown>) =>
+    void act.run(async () => {
+      await run();
+      onDone();
+    });
+  const save = () => go(() => api.call('trialAdmin.setRoles', { email: t.email, grants }));
+  const remove = () => go(() => api.call('trialAdmin.remove', { email: t.email, erase: true }));
+  return { act, grants, setGrants, save, remove };
+}
+
 export function Edit(props: {
   readonly t: Tester;
   readonly units: readonly Unit[];
   readonly onClose: () => void;
   readonly onDone: () => void;
 }) {
-  const { api } = useApp();
   const online = useOnline();
-  const act = useAction();
-  const [grants, setGrants] = useState<readonly Grant[]>(flat(props.t));
+  const e = useEdit(props.t, props.onDone);
   const [unitId, setUnitId] = useState(props.t.roles[0]?.unitId ?? props.units[0]?.id ?? '');
   const [confirming, setConfirming] = useState(false);
-  const email = props.t.email;
-  const go = (run: () => Promise<unknown>) =>
-    void act.run(async () => {
-      await run();
-      props.onDone();
-    });
-  const save = () => go(() => api.call('trialAdmin.setRoles', { email, grants }));
-  const remove = () => go(() => api.call('trialAdmin.remove', { email, erase: true }));
+  const off = e.act.busy || !online;
   return (
     <Sheet title={props.t.email} onClose={props.onClose}>
-      <UnitSelect units={props.units} value={unitId} onChange={setUnitId} />
-      <RolePicker value={grants} unitId={unitId} onChange={setGrants} />
-      <Failure error={act.error} />
-      <Button disabled={act.busy || !online} onClick={save}>
+      <GrantFields
+        units={props.units}
+        unitId={unitId}
+        onUnit={setUnitId}
+        grants={e.grants}
+        onGrants={e.setGrants}
+      />
+      <Failure error={e.act.error} />
+      <Button disabled={off} onClick={e.save}>
         {S.admin.testers.grant}
       </Button>
       {confirming ? (
-        <Remove name={props.t.email} disabled={act.busy || !online} onRemove={remove} />
+        <Remove name={props.t.email} disabled={off} onRemove={e.remove} />
       ) : (
         <Button variant="secondary" onClick={() => setConfirming(true)}>
           {S.admin.testers.remove}
@@ -127,5 +170,3 @@ export function Edit(props: {
     </Sheet>
   );
 }
-
-/** A11: the platform owner's tester list for a trial organization (`#/owner/trial`, T2-017 section 3). */

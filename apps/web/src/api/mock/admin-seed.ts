@@ -68,6 +68,25 @@ const seedGate = (open: boolean) =>
     date: !open && (key === 'chairNotifiedAt' || key === 'shadowConfirmedAt') ? '2026-12-01' : null,
   }));
 
+const seedTesters = (): AdminMock['testers'] => [
+  {
+    pid: 'p-t1',
+    email: 'tester.one@example.edu',
+    roles: [{ unitId: 'u1', roles: ['worker'] }],
+    agreed: true,
+    consentRecordedAt: '2026-12-10',
+    invitedAt: '2026-12-09T18:00:00.000Z',
+  },
+  {
+    pid: 'p-t2',
+    email: 'tester.two@example.edu',
+    roles: [{ unitId: 'u1', roles: ['host'] }],
+    agreed: false,
+    consentRecordedAt: '2026-12-11',
+    invitedAt: '2026-12-11T18:00:00.000Z',
+  },
+];
+
 const IN_UNIT = (unit: string, name: string) => ({ id: unit, name });
 
 /** The seeded coordinator and admin data: all names, rooms and addresses are generated. */
@@ -80,24 +99,7 @@ export function seedAdmin(
     who,
     requests: seedRequests(now),
     ...seedPeople(now),
-    testers: [
-      {
-        pid: 'p-t1',
-        email: 'tester.one@example.edu',
-        roles: [{ unitId: 'u1', roles: ['worker'] }],
-        agreed: true,
-        consentRecordedAt: '2026-12-10',
-        invitedAt: '2026-12-09T18:00:00.000Z',
-      },
-      {
-        pid: 'p-t2',
-        email: 'tester.two@example.edu',
-        roles: [{ unitId: 'u1', roles: ['host'] }],
-        agreed: false,
-        consentRecordedAt: '2026-12-11',
-        invitedAt: '2026-12-11T18:00:00.000Z',
-      },
-    ],
+    testers: seedTesters(),
     gate: seedGate(scenarios.includes('gateIncomplete')),
     jobs: [],
     trialEndsOn: '2027-03-31',

@@ -21,7 +21,21 @@ interface Job {
   readonly kind: ImportKind;
 }
 
-function Choose(props: {
+function FilePick(props: {
+  readonly label: string;
+  readonly help?: string;
+  readonly onFile: (f: File | undefined) => void;
+}) {
+  return (
+    <label className="app-field">
+      <span>{props.label}</span>
+      {props.help === undefined ? null : <span className="app-muted">{props.help}</span>}
+      <input type="file" accept=".csv,.xlsx" onChange={(e) => props.onFile(e.target.files?.[0])} />
+    </label>
+  );
+}
+
+interface ChooseProps {
   readonly kind: ImportKind | '';
   readonly onKind: (k: ImportKind) => void;
   readonly onFile: (f: File | undefined) => void;
@@ -29,14 +43,10 @@ function Choose(props: {
   readonly onHosts: (f: File | undefined) => void;
   readonly mapping: Readonly<Record<string, string>>;
   readonly onMapping: (m: Record<string, string>) => void;
-  readonly refusal: ImportRefusal | undefined;
-  readonly ready: boolean;
-  readonly act: ReturnType<typeof useAction>;
-  readonly onStart: () => void;
-}) {
-  const { zone } = useAdmin();
-  const online = useOnline();
-  const { act } = props;
+}
+
+/** What to upload: the kind, the file, the column choices and, for a schedule, the faculty file. */
+function Files(props: ChooseProps) {
   return (
     <>
       <p className="app-muted">{S.admin.import.empty}</p>
@@ -48,14 +58,7 @@ function Choose(props: {
         onChange={props.onKind}
       />
       {props.kind === 'roster' ? <p className="app-muted">{S.admin.import.rosterAttest}</p> : null}
-      <label className="app-field">
-        <span>{S.admin.import.choose}</span>
-        <input
-          type="file"
-          accept=".csv,.xlsx"
-          onChange={(e) => props.onFile(e.target.files?.[0])}
-        />
-      </label>
+      <FilePick label={S.admin.import.choose} onFile={props.onFile} />
       {props.kind === '' ? null : (
         <MapColumns
           kind={props.kind}
@@ -65,16 +68,30 @@ function Choose(props: {
         />
       )}
       {props.kind === 'schedule' ? (
-        <label className="app-field">
-          <span>{S.admin.import.hostsFile}</span>
-          <span className="app-muted">{S.admin.import.hostsFileHelp}</span>
-          <input
-            type="file"
-            accept=".csv,.xlsx"
-            onChange={(e) => props.onHosts(e.target.files?.[0])}
-          />
-        </label>
+        <FilePick
+          label={S.admin.import.hostsFile}
+          help={S.admin.import.hostsFileHelp}
+          onFile={props.onHosts}
+        />
       ) : null}
+    </>
+  );
+}
+
+function Choose(
+  props: ChooseProps & {
+    readonly refusal: ImportRefusal | undefined;
+    readonly ready: boolean;
+    readonly act: ReturnType<typeof useAction>;
+    readonly onStart: () => void;
+  },
+) {
+  const { zone } = useAdmin();
+  const online = useOnline();
+  const { act } = props;
+  return (
+    <>
+      <Files {...props} />
       {props.refusal === undefined ? null : (
         <Notice kind="error">{S.admin.import.refusedBody}</Notice>
       )}

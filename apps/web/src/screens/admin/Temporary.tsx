@@ -15,6 +15,37 @@ type Open =
   | { readonly kind: 'extend' | 'endEarly'; readonly member: Member }
   | undefined;
 
+function SetBy({ m }: { readonly m: Member }) {
+  if (m.setBy === undefined) return null;
+  const role = S.admin.temp.setByRoles[m.setBy.role];
+  return (
+    <span className="app-muted">
+      {' '}
+      {fmt(S.admin.temp.setBy, { role, name: m.setBy.displayName })}
+    </span>
+  );
+}
+
+function Actions(props: {
+  readonly m: Member;
+  readonly onOpen: (k: 'extend' | 'endEarly') => void;
+}) {
+  return (
+    <div className="app-row">
+      {(['extend', 'endEarly'] as const).map((k) => (
+        <Button
+          key={k}
+          variant="secondary"
+          aria-label={`${S.admin.temp[k]}: ${props.m.displayName}`}
+          onClick={() => props.onOpen(k)}
+        >
+          {S.admin.temp[k]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function TempRow(props: {
   readonly m: Member;
   readonly onOpen: (k: 'extend' | 'endEarly') => void;
@@ -29,36 +60,13 @@ function TempRow(props: {
     <tr>
       <th scope="row">
         {m.displayName}
-        {m.setBy === undefined ? null : (
-          <span className="app-muted">
-            {' '}
-            {fmt(S.admin.temp.setBy, {
-              role: S.admin.temp.setByRoles[m.setBy.role],
-              name: m.setBy.displayName,
-            })}
-          </span>
-        )}
+        <SetBy m={m} />
       </th>
       <td data-label={S.admin.temp.endsOn}>
         {m.endsAt === null ? '' : lastDayText(m.endsAt, zone)}
         {badge === null ? null : <span className="app-badge">{badge}</span>}
       </td>
-      <td data-label="">
-        {trial ? null : (
-          <div className="app-row">
-            {(['extend', 'endEarly'] as const).map((k) => (
-              <Button
-                key={k}
-                variant="secondary"
-                aria-label={`${S.admin.temp[k]}: ${m.displayName}`}
-                onClick={() => props.onOpen(k)}
-              >
-                {S.admin.temp[k]}
-              </Button>
-            ))}
-          </div>
-        )}
-      </td>
+      <td data-label="">{trial ? null : <Actions m={m} onOpen={props.onOpen} />}</td>
     </tr>
   );
 }

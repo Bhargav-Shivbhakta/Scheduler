@@ -1,120 +1,25 @@
 import type { TrialContracts } from './types-trial';
+import type {
+  ImportCounts,
+  ImportFix,
+  ImportIssue,
+  ImportKind,
+  ImportRefusal,
+  ImportStatus,
+  ColumnMapping,
+} from './types-import';
+export * from './types-import';
+import type {
+  AttentionItem,
+  ExamRow,
+  Member,
+  AccessChanged,
+  WalkInDeclineReason,
+  WalkInRow,
+} from './types-people';
+export * from './types-people';
 /** Contracts of walk-ins, attention, members, access, imports, unit exams and testers (T3-003). */
 
-/** The health check that raised the item (T2-015): H-13 check-in not run, H-14 attendance still unconfirmed after a walk-in was not approved, H-15 a correction request past its decide-by date, H-16 over the weekly limit after a correction (information), H-17 an over-20 request that no longer matches its exam, H-18 exams with no professor linked. */
-export type AttentionKind = 'H-13' | 'H-14' | 'H-15' | 'H-16' | 'H-17' | 'H-18';
-export interface AttentionItem {
-  /** `orgs/{org}/units/{unit}/attention/{checkId}_{targetHash}` */
-  readonly itemPath: string;
-  readonly kind: AttentionKind;
-  readonly targetPath: string;
-  readonly createdAt: string;
-  readonly lastSeenAt: string;
-  readonly status: 'open' | 'resolved';
-  /** Display names and the exam, so the coordinator can tell what the item is about. */
-  readonly examTitle: string | null;
-  readonly examStartsAt: string | null;
-  readonly displayName: string | null;
-}
-export interface WalkInRow {
-  /** `orgs/{org}/units/{unit}/substitutions/{eventId}_{slotId}` (T2-016). */
-  readonly subPath: string;
-  readonly examTitle: string;
-  readonly absentName: string;
-  readonly walkInName: string;
-  readonly recordedAt: string;
-  readonly dueAt: string;
-  readonly state: 'pending' | 'declined';
-  /** Set when the walk-in could not be recorded as eligible; only Decline is offered. */
-  readonly notEligible: boolean;
-}
-export const WALKIN_DECLINE_REASONS = [
-  'decline_not_verified',
-  'decline_not_eligible',
-  'decline_other',
-] as const;
-export type WalkInDeclineReason = (typeof WALKIN_DECLINE_REASONS)[number];
-
-export interface Member {
-  readonly membershipPath: string;
-  readonly personId: string;
-  readonly displayName: string;
-  readonly role: 'worker' | 'host' | 'unit_admin';
-  readonly kind: 'term' | 'temporary';
-  readonly startsAt: string;
-  readonly endsAt: string | null;
-  readonly active: boolean;
-  readonly version: number;
-  /** Shifts from tomorrow on that an early end would release: this department's count only (T2-018, L18-1). */
-  readonly futureShifts?: number;
-  /** Who set the access window: a role and a display name, never an email or an ID (T2-018). */
-  readonly setBy?: {
-    readonly role: 'unit_admin' | 'org_admin' | 'system';
-    readonly displayName: string;
-  };
-  /** For a person removed by an import this term: the term to reinstate them in (T-58). */
-  readonly removedInTerm?: string;
-}
-export interface AccessChanged {
-  readonly membershipPath: string;
-  readonly personId: string;
-  readonly version: number;
-  readonly startsAt: string;
-  readonly endsAt: string;
-}
-export const EXTEND_REASONS = [
-  'more_work',
-  'term_extended',
-  'dates_changed',
-  'correction',
-] as const;
-export const END_EARLY_REASONS = ['dates_changed', 'no_longer_needed', 'correction'] as const;
-
-export type ImportKind = 'schedule' | 'enrollment' | 'roster';
-/** The facts an import was refused for; nothing from the file was kept (engine refusal categories). */
-export type ImportRefusal =
-  'immigration' | 'student_id' | 'grades' | 'demographic' | 'academic_record' | 'student_level';
-/** One fix, as `imports.fix` takes it: the engine's fix types with what each needs. */
-export type ImportFix =
-  | { readonly type: 'map_column'; readonly column: string; readonly field: string }
-  | { readonly type: 'assign_instructor'; readonly email: string; readonly name?: string }
-  | { readonly type: 'mark_no_events' | 'confirm_in_person' | 'skip_row' | 'accept' };
-/** Column letter to field: only letters and field names go to the server, never the file's header text. */
-export type ColumnMapping = Readonly<Record<string, string>>;
-export interface ImportIssue {
-  readonly id: string;
-  readonly code: string;
-  readonly severity: 'blocking' | 'review' | 'info';
-  readonly row: number | null;
-  readonly column: string | null;
-  readonly status: 'open' | 'fixed' | 'accepted';
-  readonly fixes: readonly string[];
-}
-export interface ImportCounts {
-  readonly rows: number;
-  readonly staged: number;
-  /** People a roster commit would add (the typed confirmation above 20, I9-1). */
-  readonly people?: number;
-}
-export interface ImportStatus {
-  readonly importId: string;
-  readonly status: 'review' | 'committing' | 'committed' | 'refused' | 'failed';
-  readonly done: number;
-  readonly total: number;
-  readonly startedAt: string;
-}
-/** One exam of the department (T2-018): its state and head counts, never a worker's name. */
-export interface ExamRow {
-  readonly eventPath: string;
-  readonly title: string;
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly state: 'draft' | 'locked' | 'frozen' | 'cancelled';
-  readonly required: number;
-  readonly filled: number;
-}
-/** The longest range `events.listUnit` answers, in days (T2-018). */
-export const EVENTS_RANGE_DAYS = 120;
 type Page<T, K extends string> = { readonly nextPage: number | null } & {
   readonly [P in K]: readonly T[];
 };

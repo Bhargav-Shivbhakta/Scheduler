@@ -126,7 +126,6 @@ function useStaleVersion(error: ApiError | undefined, version: number, reload: (
     setFailedAt(version);
     reload();
     // Once per conflict: the error object is new for each failed save.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
   return failedAt !== undefined && failedAt === version;
 }

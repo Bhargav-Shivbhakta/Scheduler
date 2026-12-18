@@ -68,13 +68,23 @@ function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiEr
   );
 }
 
+function Head({ row, names }: { readonly row: WalkInRow; readonly names: Record<string, string> }) {
+  const { now } = useApp();
+  const { zone } = useAdmin();
+  return (
+    <>
+      <p className="app-text">{fmt(S.admin.walkin.body, names)}</p>
+      <p className="app-muted">{S.admin.walkin.recordedBy}</p>
+      <p className="app-text">{dueText(row.dueAt, now(), zone)}</p>
+    </>
+  );
+}
+
 function Row(props: {
   readonly row: WalkInRow;
   readonly onDone: (row: WalkInRow, decision: 'approve' | 'decline') => void;
 }) {
   const { row } = props;
-  const { now } = useApp();
-  const { zone } = useAdmin();
   const online = useOnline();
   const [outcome, setOutcome] = useState<Pick | ''>('');
   const [reason, setReason] = useState<WalkInDeclineReason | ''>('');
@@ -85,9 +95,7 @@ function Row(props: {
   const waiting = act.error?.code === WAITING;
   return (
     <li className="app-card app-stack">
-      <p className="app-text">{fmt(S.admin.walkin.body, names)}</p>
-      <p className="app-muted">{S.admin.walkin.recordedBy}</p>
-      <p className="app-text">{dueText(row.dueAt, now(), zone)}</p>
+      <Head row={row} names={names} />
       <Status row={row} error={act.error} />
       {declined || row.notEligible ? null : (
         <Approve
