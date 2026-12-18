@@ -13,6 +13,7 @@ import type { ApiRuntimes } from './api-common';
 import { ownRequests } from './api-requests';
 import { walkInRows } from './reports-my-records-walkin';
 import { orgPolicyOf } from './api-weeks';
+import { exportRatePath } from './reports-export-rate';
 
 export const MAX_RECORD_ROWS = 10_000;
 export const RECORDS_EVERY_MS = 10 * 60_000;
@@ -117,7 +118,7 @@ async function rowsOf(ctx: Ctx, scope: TxScope, rt: ApiRuntimes, unit: string): 
 
 /** One export every 10 minutes per person, counted in their own server-only document. */
 async function takeExport(scope: TxScope, ctx: Ctx, now: number): Promise<void> {
-  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/exportRate/current`;
+  const path = exportRatePath(ctx);
   const last = (await scope.tx.get<{ lastAt?: unknown }>(path))?.lastAt;
   if (typeof last === 'number' && now - last < RECORDS_EVERY_MS)
     throw new BookingError('RATE_LIMITED', 'Try again later.', undefined, {

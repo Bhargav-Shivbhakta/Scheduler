@@ -27,12 +27,15 @@ import {
   unitsCreate,
 } from './identity-handlers';
 export { attendance, closeOutAttendance, expireWalkIns, openCheckIn } from './attendance-functions';
+export { beforeEmail, trial, trialAdmin, trialDaily } from './trial-functions';
 export { busy, enrolment, hours, notices } from './api-functions';
 export { slots } from './slots-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';
-import { toSignInEvent } from './sign-in-event';
+import { rawSignInOf, toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
+import { UNBOUND, withOwnerPepper } from './pepper-bound';
+import { ownerSignInClaims, trialSignInClaims } from './trial-functions';
 
 export const ping = onCall(() => pingHandler());
 
@@ -48,51 +51,55 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
 
 // Callables require App Check (R-SEC-016). Deployed names: units-create, admins-appoint.
 const options = { enforceAppCheck: true } as const;
+/** Only the functions that grant a role bind the pepper: they check the owner list (R-ACC-023). */
+const grant = withOwnerPepper(options);
 
 export const units = {
   create: onCall(options, (req) =>
-    guard(() => unitsCreate(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => unitsCreate(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
 };
 
 export const admins = {
-  appoint: onCall(options, (req) =>
-    guard(() => adminsAppoint(req.auth?.rawToken, req.data, realRuntime())),
+  appoint: onCall(grant.options, (req) =>
+    guard(() => adminsAppoint(req.auth?.rawToken, req.data, realRuntime(grant.bound))),
   ),
 };
 
 export const orgs = {
   activate: onCall(options, (req) =>
-    guard(() => orgsActivate(req.auth?.rawToken, req.data, realRuntime())),
+    guard(() => orgsActivate(req.auth?.rawToken, req.data, realRuntime(UNBOUND))),
   ),
 };
 
 export const orgAdmins = {
-  grant: onCall(options, (req) =>
-    guard(() => orgAdminsGrant(req.auth?.rawToken, req.data, realRuntime())),
+  grant: onCall(grant.options, (req) =>
+    guard(() => orgAdminsGrant(req.auth?.rawToken, req.data, realRuntime(grant.bound))),
   ),
-  revoke: onCall(options, (req) =>
-    guard(() => orgAdminsRevoke(req.auth?.rawToken, req.data, realRuntime())),
+  revoke: onCall(grant.options, (req) =>
+    guard(() => orgAdminsRevoke(req.auth?.rawToken, req.data, realRuntime(grant.bound))),
   ),
 };
 
 /** Blocking sign-in: denies anyone without an active roster record (R-ACC-010). */
-export const beforeSignIn: BlockingFunction = beforeUserSignedIn(async (event) => {
-  const info = event.additionalUserInfo;
-  const raw = {
-    tenantId: event.data?.tenantId,
-    uid: event.data?.uid ?? '',
-    signInProviderId: info?.providerId,
-    providerData: event.data?.providerData?.map((p) => ({ providerId: p.providerId, uid: p.uid })),
-    attributes: info?.profile as Record<string, unknown> | undefined,
-  };
-  const decision = await guard(() => signIn(toSignInEvent(raw), realRuntime()));
-  return { sessionClaims: decision.claims };
-});
+const signInBinding = withOwnerPepper({});
+export const beforeSignIn: BlockingFunction = beforeUserSignedIn(
+  signInBinding.options,
+  async (event) => {
+    const trialClaims = await guard(() => trialSignInClaims(event));
+    if (trialClaims !== undefined) return { sessionClaims: trialClaims };
+    const ownerClaims = await guard(() => ownerSignInClaims(event));
+    if (ownerClaims !== undefined) return { sessionClaims: ownerClaims };
+    const decision = await guard(() =>
+      signIn(toSignInEvent(rawSignInOf(event)), realRuntime(signInBinding.bound)),
+    );
+    return { sessionClaims: decision.claims };
+  },
+);
 
 const calendar = <T>(work: () => Promise<T>) => guardWith(calendarCallableCode, work);
 const booking = <T>(work: () => Promise<T>) => guardWith(bookingCallableCode, work);
-const bookingRuntimes = () => ({ identity: realRuntime(), booking: realBookingRuntime() });
+const bookingRuntimes = () => ({ identity: realRuntime(UNBOUND), booking: realBookingRuntime() });
 
 export const events = {
   create: onCall(options, (req) =>

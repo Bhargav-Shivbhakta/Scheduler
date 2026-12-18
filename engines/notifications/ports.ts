@@ -1,5 +1,4 @@
 import type { AuditTx } from '../audit';
-import type { Audience } from './templates';
 
 /**
  * Transaction-scoped document access (`FirestoreDocTx` in `platform/firebase` implements it).
@@ -25,19 +24,6 @@ export interface Clock {
 /** What a transaction function needs: the transaction, the clock and ID source. */
 export interface NotifyDeps extends Clock {
   readonly tx: NotificationsTx;
-}
-
-/** Who a message goes to, as seen right now (Legal N10-2). Addresses never leave the sender. */
-export interface Recipient {
-  /** Active person who holds the role the template needs in the message's unit. */
-  readonly member: boolean;
-  /** The university address on record; null when there is none. */
-  readonly email: string | null;
-  readonly pushTokens: readonly string[];
-}
-
-export interface RecipientPort {
-  resolve(orgId: string, pid: string, role: Audience, unitId: string): Promise<Recipient>;
 }
 
 /** Slot facts a staffing message may show (R-ALR-009). Never another person's name. */
@@ -142,6 +128,7 @@ export interface JobIndex {
 }
 
 export type { AudiencePage, AudiencePort } from './ports-audience';
+export type { Recipient, RecipientPort } from './ports-recipient';
 export type { HoldPort, OutboxHold } from './ports-holds';
 
 export interface DirectoryPort {

@@ -1,3 +1,5 @@
+import type { EmailLinkPort } from './email-link';
+
 export type ThemeId = 'default' | 'sdsu';
 export type Mode = 'light' | 'dark';
 
@@ -10,6 +12,8 @@ export interface Session {
   /** Inactivity and total limits come from the organization (default 12 hours and 7 days). */
   readonly inactivityMs: number;
   readonly maxMs: number;
+  /** True for a trial org: every screen then shows the trial banner (T2-017). */
+  readonly trial?: boolean;
 }
 
 export const DEFAULT_INACTIVITY_MS = 12 * 3_600_000;
@@ -29,7 +33,14 @@ export function sessionStatus(session: Session, now: number): SessionStatus {
  * is not on an active roster, and `WRONG_ACCOUNT` for any non-university account (P-44). Neither
  * says anything about who else is or is not on a roster.
  */
-export type SignInFailure = 'NOT_ON_ROSTER' | 'WRONG_ACCOUNT' | 'ORG_INACTIVE' | 'FAILED';
+export type SignInFailure =
+  | 'NOT_ON_ROSTER'
+  | 'WRONG_ACCOUNT'
+  | 'ORG_INACTIVE'
+  | 'LINK_EXPIRED'
+  | 'ADDRESS_MISMATCH'
+  | 'RATE_LIMITED'
+  | 'FAILED';
 
 export class SignInError extends Error {
   readonly failure: SignInFailure;
@@ -42,6 +53,8 @@ export class SignInError extends Error {
 
 /** The sign-in provider. The real one wraps the university's SSO through Identity. */
 export interface AuthPort {
+  /** Email-link sign-in and the phone code; present on the real (trial) sign-in only. */
+  readonly emailLink?: EmailLinkPort;
   current(): Session | null;
   signIn(): Promise<Session>;
   signOut(): void;

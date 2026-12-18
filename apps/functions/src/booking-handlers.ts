@@ -11,9 +11,9 @@ import {
   releaseSlot,
 } from '@scheduler/engine-booking';
 import type { BookingRuntime } from '@scheduler/engine-booking';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
+import { sessionWithTrialOff } from './trial-features';
 import type { Runtime } from './identity-handlers';
 
 const CODES = {
@@ -71,7 +71,7 @@ export interface BookingRuntimes {
 
 /** Who is calling, resolved in its own transaction; the claim itself retries on its own. */
 function session(rawToken: unknown, rt: BookingRuntimes): Promise<Ctx> {
-  return rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+  return rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps));
 }
 
 /** The one string field a request must carry, and nothing else. */
@@ -86,7 +86,8 @@ const slotOf = (data: unknown): string => onlyField(data, 'slotPath');
 
 /** Callable `slots.claim`: one slot, only for the caller's own live hold (R-CLM-037). */
 export async function slotsClaim(rawToken: unknown, data: unknown, rt: BookingRuntimes) {
-  return claimSlot(await session(rawToken, rt), slotOf(data), rt.booking, { ownHoldOnly: true });
+  const ctx = await session(rawToken, rt);
+  return claimSlot(ctx, slotOf(data), rt.booking, { ownHoldOnly: true });
 }
 
 /** Callable `events.assignments`: a unit admin's audited read (R-SEC-053). */

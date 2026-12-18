@@ -1,4 +1,4 @@
-import type { Ctx, IdentityDeps } from '../identity';
+import { pepperCanary, type Ctx, type IdentityDeps } from '../identity';
 import { identityPort } from './identity-port';
 import type { FileStore, IdentityPort, ImportDeps, ImportRuntime, ImportScope } from './ports';
 
@@ -128,6 +128,11 @@ export const adminCtx: Ctx = {
 function runtime(db: FakeDb, revoked: string[]): ImportRuntime {
   return {
     async transact<T>(fn: (s: ImportScope) => Promise<T>): Promise<T> {
+      if (!db.docs.has('system/platformOwners'))
+        db.seed('system/platformOwners', {
+          testerEmailHmacs: ['not-anyone'],
+          pepperCanary: pepperCanary('fake-owner-pepper'),
+        });
       const tx = new FakeTx(db);
       const auth = {
         verifyIdToken: () => Promise.reject(new Error('unused')),
@@ -142,6 +147,7 @@ function runtime(db: FakeDb, revoked: string[]): ImportRuntime {
         afterCommit: (f) => void tx.afterCommit.push(f),
         now: () => db.now,
         newId: db.newId,
+        ownerPepper: 'fake-owner-pepper',
       };
       const result = await fn({ tx, auditTx: tx, identity, now: () => db.now, newId: db.newId });
       tx.commit();

@@ -1,4 +1,5 @@
 import type { SignInEvent } from '@scheduler/engine-identity';
+import type { AuthBlockingEvent } from 'firebase-functions/v2/identity';
 
 /** The parts of the Identity Platform blocking event that matter, as plain data. */
 export interface RawSignIn {
@@ -28,5 +29,17 @@ export function toSignInEvent(raw: RawSignIn): SignInEvent {
     attributes,
     email: typeof email === 'string' ? email : '',
     amr,
+  };
+}
+
+/** The plain-data view of a blocking sign-in event. */
+export function rawSignInOf(event: AuthBlockingEvent): RawSignIn {
+  const info = event.additionalUserInfo;
+  return {
+    tenantId: event.data?.tenantId,
+    uid: event.data?.uid ?? '',
+    signInProviderId: info?.providerId,
+    providerData: event.data?.providerData?.map((p) => ({ providerId: p.providerId, uid: p.uid })),
+    attributes: info?.profile as Record<string, unknown> | undefined,
   };
 }

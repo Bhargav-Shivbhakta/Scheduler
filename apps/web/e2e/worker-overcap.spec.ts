@@ -31,7 +31,7 @@ test('two steps: reason and campus-job answer first, then the fixed text to agre
   ).toBeVisible();
   await expect(
     page.getByText(
-      /I will grade no more than 12 hours for your department in the week of Dec \d+, so my total stays within 20 hours\./,
+      /I will grade no more than 12 hours for your department in the week of [A-Z][a-z]{2} \d+, so my total stays within 20 hours\./,
     ),
   ).toBeVisible();
   await expect(

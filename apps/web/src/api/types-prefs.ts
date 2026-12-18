@@ -15,4 +15,7 @@ export type PrefType = (typeof PREF_TYPES.optional)[number];
 export interface Prefs {
   readonly muted: readonly PrefType[];
   readonly calendarFeedActive: boolean;
+  /** A trial host or coordinator whose role is withheld until a phone code is set up (R-SEC-068). */
+  readonly needsSecondFactor?: true;
+  readonly unlocks?: readonly string[];
 }

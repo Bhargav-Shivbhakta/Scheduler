@@ -1,6 +1,7 @@
 import { BookingError } from '@scheduler/engine-booking';
 import type { BookingRuntime, EligibilityReader } from '@scheduler/engine-booking';
-import { IdentityError, resolveSessionChecked } from '@scheduler/engine-identity';
+import { IdentityError } from '@scheduler/engine-identity';
+import { sessionWithTrialOff } from './trial-features';
 import type { Ctx } from '@scheduler/engine-identity';
 import type { BookingRuntimes } from './booking-handlers';
 
@@ -28,7 +29,7 @@ export const invalid = (): IdentityError =>
   new IdentityError('INVALID_INPUT', 'The request is not valid.');
 
 export const session = (rawToken: unknown, rt: ApiRuntimes): Promise<Ctx> =>
-  rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
+  rt.identity.transact((deps) => sessionWithTrialOff(rawToken, deps));
 
 export const MAX_BODY_BYTES = 8192;
 
@@ -74,12 +75,16 @@ interface CounterTx {
   set(path: string, data: object): void;
 }
 
+/** The server-only read-rate document of one person. */
+export const readRatePath = (ctx: Pick<Ctx, 'orgId' | 'pid'>): string =>
+  `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
+
 /**
  * Counts one read in the person's own server-only document inside a transaction: the 61st inside
  * the window is RATE_LIMITED with the wait. A bad record fails closed.
  */
 export async function countRead(tx: CounterTx, ctx: Ctx, now: number): Promise<void> {
-  const path = `orgs/${ctx.orgId}/people/${ctx.pid}/readRate/current`;
+  const path = readRatePath(ctx);
   const raw = await tx.get<{ attempts?: unknown }>(path);
   const list = raw?.attempts;
   const ok = raw === undefined || (Array.isArray(list) && list.every(Number.isSafeInteger));

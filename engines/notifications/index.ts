@@ -29,6 +29,7 @@ export { consumeDomainEvent, CONSUMER, HANDLERS } from './consumer';
 export type { Consumed, ConsumerDeps } from './consumer';
 export { calendarFeed, rotateFeedToken, redactFeedPath } from './feed';
 export { DEFAULT_COPY, fillCopy, render } from './render';
+export { TRIAL_FOOTER, TRIAL_SUBJECT_PREFIX } from './trial-copy';
 export type { Rendered, RenderInput } from './render';
 export { sha256Hex } from './hash';
 export type { FeedDeps, FeedResponse, RotateDeps } from './feed';
