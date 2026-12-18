@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { queue, sendOnce } from './sender.fakes';
-import { TRIAL_FOOTER, TRIAL_SUBJECT_PREFIX } from './render';
+import { TRIAL_FOOTER, TRIAL_SUBJECT_PREFIX } from './trial-copy';
 import { member, World } from './testing.ports.fakes';
 
 const people = (trial: boolean) => {
