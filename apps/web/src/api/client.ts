@@ -11,7 +11,11 @@ import type {
   PrefType,
 } from './types';
 
+/** Sends a chosen file to the one-time upload address the server gave (imports). */
+export type UploadFile = (url: string, file: Blob, contentType: string) => Promise<void>;
+
 export interface ClientDeps {
+  readonly upload?: UploadFile;
   readonly transport: Transport;
   readonly now?: () => number;
   readonly sleep?: (ms: number) => Promise<void>;
@@ -22,7 +26,7 @@ export interface ClientDeps {
 export const BUSY_AUTO_RETRIES = 2;
 export const BUSY_MIN_WAIT_MS = 1000;
 
-type Call = <K extends CallableName>(name: K, input: Input<K>) => Promise<Output<K>>;
+export type Call = <K extends CallableName>(name: K, input: Input<K>) => Promise<Output<K>>;
 
 function makeCall(transport: Transport): Call {
   return async (name, input) => {
@@ -78,9 +82,25 @@ export interface ClaimOptions {
   readonly notEnrolledConfirmed?: true;
 }
 
+const putFile: UploadFile = async (url, file, contentType) => {
+  try {
+    const r = await fetch(url, {
+      method: 'PUT',
+      body: file,
+      headers: { 'Content-Type': contentType },
+    });
+    if (!r.ok) throw new ApiError('BAD_FILE');
+  } catch (e) {
+    throw toApiError(e);
+  }
+};
+
 export function createClient(deps: ClientDeps) {
   const call = makeCall(deps.transport);
   return {
+    /** Any callable, for the coordinator and admin screens (T3-003). */
+    call,
+    upload: deps.upload ?? putFile,
     listOpen: () => call('slots.listOpen', {}),
     listMine: () => call('slots.listMine', {}),
     claim: makeClaim(call, deps),

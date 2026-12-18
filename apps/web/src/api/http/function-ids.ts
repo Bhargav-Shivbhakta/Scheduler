@@ -1,4 +1,6 @@
-import type { CallableName } from '../types';
+import type { Contracts } from '../types';
+
+type WorkerCallable = keyof Contracts;
 
 /**
  * The deployed Cloud Function behind every web callable name (R-UX-053). The browser reaches it
@@ -6,7 +8,7 @@ import type { CallableName } from '../types';
  * calendar-link callables live under `calendarFeedToken`. A test compares this table with the
  * function exports of `apps/functions`.
  */
-export const FUNCTION_ID: Readonly<Record<CallableName, string>> = {
+export const FUNCTION_ID: Readonly<Record<WorkerCallable, string>> = {
   'slots.listOpen': 'slots-listOpen',
   'slots.listMine': 'slots-listMine',
   'slots.claim': 'slots-claimAny',

@@ -81,3 +81,15 @@ What the design system's snapshot lacks, and what the app does until it has it (
 - **Scanner:** the QR holds `checkin:v1:<eventId>:<code>`; the event id is the last part of the event path.
 - **Correction:** `attendance.contest` takes `{ checkinPath, reason }`; `CONTEST_REASONS` mirrors the engine's list and a test compares the two files.
 - **Callable conflicts for T2-012:** `docs/tasks/T2-012-read-callables-contract.md`.
+
+## Coordinator, admin and owner screens (T3-003)
+
+Screens are in `src/screens/admin/`; routes in `src/app/admin-nav.ts` (`#/admin/*`, `#/org/*`, `#/owner/*`); who sees what in `src/app/views.ts` (R-UX-082). Types are in `api/types-admin*.ts` and `api/types-trial.ts`.
+
+**Wired to main** (`api/http/function-ids-admin.ts`, rewrites in `firebase.json`): `overcap.list/get/decide`, `reports.weeklySummary/weeklySummaryCsv/hours`, `imports.*`, `access.addTemporary/extend/endEarly`. **Mock only** (HTTP answers UNKNOWN without sending): `walkIns.*`, `attention.*`, `members.list`, `events.listUnit`, `imports.get`, `trialAdmin.*`.
+
+**Mock URL parameters:** `mockRole` (worker, coordinator, coordinator2, multi, orgadmin, owner, professor), `mockKind` (live, demo, trial), `mockNow` (ISO time), `mockScenario=slowCommit|gateIncomplete`.
+
+**Gaps the server must close:** `overcap.list/get` need the ISA's display name, exam title, the numbers and `approvable`; summary rows need `lateAt` (T2-016); the sign-in seam must supply `Session.admin`; `Member.futureShifts` is assumed. See decision T-85.
+
+Screenshots (generated data only): `SCREENSHOTS=1 playwright test admin-screenshots` writes `docs/screens/t3-003/`.

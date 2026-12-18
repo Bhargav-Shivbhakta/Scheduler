@@ -1,3 +1,4 @@
+import { seedAdmin } from './admin-seed';
 import type { MySlot, OpenExam, OverCapNumbers } from '../types';
 import {
   courseOf,
@@ -84,6 +85,7 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
   const exams = seedExams(now);
   const scenarios = options.scenarios ?? [];
   const state: MockState = {
+    admin: seedAdmin(now, options.admin, options.scenarios),
     exams,
     mine: [
       held('m1', 'Midterm, CS 108', 4320, now),

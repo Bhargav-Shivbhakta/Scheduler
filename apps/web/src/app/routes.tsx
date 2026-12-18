@@ -1,3 +1,4 @@
+import { AdminScreen } from '../screens/admin/AdminScreen';
 import { Busy } from '../screens/Busy';
 import { Calendar } from '../screens/Calendar';
 import { ChangeNotice } from '../screens/ChangeNotice';
@@ -9,10 +10,13 @@ import { MyRecords } from '../screens/MyRecords';
 import { MySlots } from '../screens/MySlots';
 import { OpenExams } from '../screens/OpenExams';
 import { Prefs } from '../screens/Prefs';
+import { areaOf } from './views';
 
 /** Hash routes. A notification link is `#/exams/<id>` and shows that exam's claim button. */
 // @rule R-UX-002
 export function Screen({ path }: { readonly path: string }) {
+  const area = areaOf(path);
+  if (area !== 'worker') return <AdminScreen path={path} area={area} />;
   const exam = /^\/exams\/([\w-]+)$/.exec(path);
   if (exam?.[1] !== undefined) return <OpenExams key={path} eventId={exam[1]} />;
   const notice = /^\/notices\/([\w-]+)\/([\w-]+)$/.exec(path);

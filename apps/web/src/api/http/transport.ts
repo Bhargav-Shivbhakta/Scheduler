@@ -4,6 +4,7 @@ import type { Transport } from '../transport';
 import { ERROR_CODES } from '../types';
 import type { CallableName, ErrorCode } from '../types';
 import { FUNCTION_ID } from './function-ids';
+import { ADMIN_FUNCTION_ID } from './function-ids-admin';
 import { detailsOf, fromWire, toWire } from './map';
 
 export const TIMEOUT_MS = 10_000;
@@ -38,6 +39,9 @@ async function attempt(
   input: unknown,
   refresh: boolean,
 ): Promise<unknown> {
+  const id = (FUNCTION_ID as Readonly<Record<string, string>>)[name] ?? ADMIN_FUNCTION_ID[name];
+  // A callable whose server work is not merged yet is refused here, before anything is sent.
+  if (id === undefined) throw new ApiError('UNKNOWN');
   const doFetch = options.fetchFn ?? fetch;
   const token = await options.getToken(refresh);
   const appCheck = await options.getAppCheckToken?.();
@@ -45,7 +49,7 @@ async function attempt(
   const limit = name === 'slots.claim' ? CLAIM_TIMEOUT_MS : TIMEOUT_MS;
   const timer = setTimeout(() => control.abort(), limit);
   try {
-    const response = await doFetch(`${options.baseUrl}/${FUNCTION_ID[name]}`, {
+    const response = await doFetch(`${options.baseUrl}/${id}`, {
       method: 'POST',
       cache: 'no-store',
       signal: control.signal,

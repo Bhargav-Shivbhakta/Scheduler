@@ -1,3 +1,4 @@
+import type { UploadFile } from './api/client';
 import type { Transport } from './api/transport';
 import type { OrgConfig } from './app/org';
 import type { PushPort } from './app/device';
@@ -13,6 +14,8 @@ export interface Deps {
   readonly org: OrgConfig;
   /** The device clock corrected against the server's (P-56). */
   readonly now: () => number;
+  /** Sends an import file to its one-time upload address; the mock keeps the file nowhere. */
+  readonly upload?: UploadFile;
 }
 
 /**
