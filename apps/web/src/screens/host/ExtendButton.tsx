@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { HostEvent, HostWindow } from '../../api/types';
-import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useAction } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
-import { hostErrorText, timeLines } from './host-text';
+import { HostError } from './YourTime';
+import { timeLines } from './host-text';
 import { leftText } from './window-model';
 
 export function ClosesLine({
@@ -44,11 +44,13 @@ export function ExtendButton({
 }) {
   const { api, session } = useApp();
   const action = useAction();
-  const [used, setUsed] = useState(ev.checkin.extended);
+  const [tapped, setTapped] = useState(false);
+  // Another host may extend while this screen is open: the polled window decides too.
+  const used = tapped || ev.checkin.extended;
   const atEnd = Date.parse(ev.checkin.closesAt) >= Date.parse(ev.endsAt);
   const go = async () => {
     const out = await action.run(() => api.extend(ev.eventPath));
-    if (out !== undefined) setUsed(true);
+    if (out !== undefined) setTapped(true);
     if (out !== undefined || action.error === undefined) done();
   };
   const alreadyByOther = action.error?.code === 'ALREADY_EXTENDED';
@@ -63,9 +65,7 @@ export function ExtendButton({
         {S.host.checkin.extend}
       </Button>
       {atEnd && !used ? <p className="app-muted">{S.host.checkin.cantExtend}</p> : null}
-      {action.error === undefined ? null : (
-        <Notice kind="error">{hostErrorText(action.error, session.timeZone)}</Notice>
-      )}
+      {action.error === undefined ? null : <HostError error={action.error} tz={session.timeZone} />}
     </div>
   );
 }

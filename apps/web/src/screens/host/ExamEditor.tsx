@@ -10,7 +10,7 @@ import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { ExamFields } from './ExamFields';
 import { initial, problem, type Values } from './exam-values';
-import { hostErrorText } from './host-text';
+import { HostError } from './YourTime';
 import { instantsOf } from './prefill';
 
 interface Props {
@@ -46,12 +46,12 @@ function useSaveExam(props: Props, v: Values) {
       ...instantsOf(v, session.timeZone),
       locationIds: [...v.rooms],
       inPerson: v.inPerson,
-      requestedExtraSlots: Number(v.extra) || 0,
+      extraSlots: Number(v.extra) || 0,
     };
     const send = () =>
       props.existing === undefined
         ? api.createEvent({ offeringPath: props.offering.offeringPath, ...body })
-        : api.updateEvent({ eventPath: props.existing.eventPath, version, ...body });
+        : api.updateEvent({ eventPath: props.existing.eventPath, version, patch: body });
     const out = await action.run(() =>
       send().catch(async (e: unknown) => {
         if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') await reread();
@@ -88,7 +88,7 @@ export function ExamEditor(props: Props) {
       <ExamFields v={v} set={set} bad={bad} rooms={props.rooms} offering={props.offering} />
       {conflict || conflictNow ? <Notice kind="error">{S.host.editor.conflict}</Notice> : null}
       {action.error === undefined || conflictNow ? null : (
-        <Notice kind="error">{hostErrorText(action.error, tz)}</Notice>
+        <HostError error={action.error} tz={tz} />
       )}
       {session.trial ? <Notice kind="info">{S.trial.editorNote}</Notice> : null}
       {online ? null : <p className="app-muted">{S.host.state.offline}</p>}

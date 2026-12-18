@@ -8,6 +8,7 @@ import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { Choice } from '../Choice';
 import { hostErrorText } from './host-text';
+import { HostError } from './YourTime';
 import { markable } from './window-model';
 import { Step2, Step3, type Person } from './WalkInSteps';
 
@@ -110,9 +111,11 @@ export function WalkInSheet(props: Props) {
       <p className="app-muted">{fmt(S.host.walkin.stepOf, { n: w.sent ? 3 : w.step })}</p>
       {w.sent ? <Notice kind="ok">{fmt(S.host.walkin.sent, names)}</Notice> : null}
       {w.action.error === undefined ? null : (
-        <Notice kind="error">
-          {hostErrorText(w.action.error, session.timeZone, 'other', names)}
-        </Notice>
+        <HostError
+          error={w.action.error}
+          tz={session.timeZone}
+          text={hostErrorText(w.action.error, session.timeZone, 'other', names)}
+        />
       )}
       {props.offline && !w.sent ? <p className="app-muted">{S.host.walkin.offline}</p> : null}
       <Steps w={w} props={props} />

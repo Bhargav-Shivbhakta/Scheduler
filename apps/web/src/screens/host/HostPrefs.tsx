@@ -36,7 +36,9 @@ function Optional(props: { on: boolean; busy: boolean; onToggle: () => void }) {
       </legend>
       <label className="sc-check">
         <input type="checkbox" checked={props.on} disabled={props.busy} onChange={props.onToggle} />
-        <span>{S.host.prefs.types.examReminder}</span>
+        <span>
+          {S.host.prefs.types.examReminder} <span className="app-muted">{S.host.prefs.soon}</span>
+        </span>
       </label>
     </fieldset>
   );

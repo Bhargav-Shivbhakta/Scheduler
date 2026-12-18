@@ -1,5 +1,5 @@
 import { ApiError } from '../errors';
-import type { Input, Output } from '../types';
+import type { ConfirmRow, Input, Output } from '../types';
 import { CONFIRM_REASONS } from '../types';
 import {
   assigneeView,
@@ -11,12 +11,20 @@ import {
   ownEvent,
   requireOpen,
   settle,
+  stateOf,
   UNDO_GRACE_MS,
   UNDO_MS,
   windowOf,
   EXTENSION_MIN,
 } from './host-core';
-import { HOST_ID, MIN, type Disclosure, type HostRec, type HostState } from './host-state';
+import {
+  HOST_ID,
+  MIN,
+  type AssigneeRec,
+  type Disclosure,
+  type HostRec,
+  type HostState,
+} from './host-state';
 import { iso } from './state';
 
 const COALESCE_MS = 15 * MIN;
@@ -90,11 +98,17 @@ export function code(
   now: number,
 ): Output<'attendance.code'> {
   const r = ownEvent(h, input.eventPath);
-  const a = r.assignees.find((x) => x.personId === input.personId);
-  // A host never sees their own code (R-CHK-010), and only their own exam's ISAs have one.
-  if (a === undefined || input.personId === HOST_ID) throw new ApiError('NOT_AUTHORIZED');
-  if (r.cancelled) throw new ApiError('SLOT_STATE');
+  // A host never sees their own code (R-CHK-010).
+  if (input.personId === HOST_ID) throw new ApiError('NOT_AUTHORIZED');
+  // Only a locked event has codes; the server answers CODE_INVALID for any other event.
+  const state = stateOf(r, now);
+  if (r.cancelled || state === 'posted') throw new ApiError('CODE_INVALID');
   requireOpen(r, now);
+  const a = r.assignees.find((x) => x.personId === input.personId);
+  if (a === undefined) throw new ApiError('NOT_ASSIGNED');
+  if (a.status === 'checked_in')
+    throw new ApiError('ALREADY_CHECKED_IN', a.at === undefined ? {} : { at: a.at });
+  if (a.status !== 'assigned') throw new ApiError('NOT_ASSIGNED');
   const key = r.eventPath;
   const calls = (h.codeCalls[key] ?? []).filter((t) => now - t < MIN);
   if (calls.length >= CODE_CALLS_PER_MIN)
@@ -108,37 +122,58 @@ export function code(
   return { code: value, qr: `checkin:v1:${eventId}:${value}`, validUntil: iso((minute + 1) * MIN) };
 }
 
+/** The one extension: a second call is ALREADY_EXTENDED before the window is looked at. */
 export function extend(
   h: HostState,
   input: Input<'attendance.extend'>,
   now: number,
 ): Output<'attendance.extend'> {
   const r = ownEvent(h, input.eventPath);
-  requireOpen(r, now);
   if (r.extended) throw new ApiError('ALREADY_EXTENDED');
+  requireOpen(r, now);
   if (closesAt(r) >= r.endsAt) throw new ApiError('EXTENSION_NOT_POSSIBLE');
   r.extended = true;
   audit(h, 'attendance.windowExtended', now, String(EXTENSION_MIN));
-  return { closesAt: iso(closesAt(r)), extended: true };
+  return { ...windowOf(r, now), serverNow: iso(now) };
 }
 
-/** Mark present: 1 to 40 people, a fixed reason, until the exam's end plus 24 h (no "Mark all"). */
+const checkinRow = (a: AssigneeRec, path: string, existing: boolean): ConfirmRow => ({
+  checkinPath: path,
+  status: 'present',
+  method: a.method === 'none' ? null : a.method,
+  at: a.at ?? null,
+  existing,
+});
+
+function cleanPeople(ids: unknown): string[] {
+  const list = Array.isArray(ids) ? (ids as unknown[]) : [];
+  if (list.length < 1 || list.length > 40 || list.some((x) => typeof x !== 'string'))
+    throw new ApiError('INVALID_INPUT');
+  return [...new Set(list as string[])];
+}
+
+/**
+ * Mark present: 1 to 40 distinct people, a fixed reason, from check-in open until the exam's end
+ * plus 24 h (no "Mark all"). The server checks the input, then the host, then the window, then
+ * each person; one answer row per person, in the order given.
+ */
 export function confirm(
   h: HostState,
   input: Input<'attendance.confirm'>,
   now: number,
 ): Output<'attendance.confirm'> {
-  const r = ownEvent(h, input.eventPath);
-  const ids = input.personIds;
-  const bad = !Array.isArray(ids) || ids.length < 1 || ids.length > 40;
-  if (bad || !(CONFIRM_REASONS as readonly string[]).includes(input.reasonCode))
+  const ids = cleanPeople(input.personIds);
+  if (!(CONFIRM_REASONS as readonly string[]).includes(input.reasonCode))
     throw new ApiError('INVALID_INPUT');
-  if (now < opensAt(r)) throw new ApiError('CHECKIN_NOT_OPEN', { at: iso(opensAt(r)) });
-  if (now >= r.endsAt + 86_400_000) throw new ApiError('WINDOW_CLOSED');
+  const r = ownEvent(h, input.eventPath);
+  if (ids.includes(HOST_ID)) throw new ApiError('NOT_AUTHORIZED');
+  if (r.cancelled || now < opensAt(r) || now >= r.endsAt + 86_400_000)
+    throw new ApiError('WINDOW_CLOSED');
   settle(r, now);
-  const records = ids.map((id) => {
+  return ids.map((id) => {
     const a = r.assignees.find((x) => x.personId === id);
-    if (a === undefined) throw new ApiError('NOT_AUTHORIZED');
+    if (a === undefined) throw new ApiError('NOT_ASSIGNED');
+    if (a.status === 'substitute_pending') throw new ApiError('SUBSTITUTION_EXISTS');
     const done = a.status === 'checked_in';
     if (!done) {
       a.before = a.status;
@@ -151,40 +186,35 @@ export function confirm(
       if (now < closesAt(r)) r.firstHostConfirmAt ??= now;
       audit(h, 'attendance.markedPresent', now, input.reasonCode);
     }
-    return {
-      personId: id,
-      checkinPath: checkinPathOf(r, id),
-      confirmedAt: iso(a.confirmedAt ?? now),
-      existing: done,
-      byCode: done && a.method === 'code',
-    };
+    return checkinRow(a, checkinPathOf(r, id), done);
   });
-  return { records };
 }
 
-/** Undo: the host who marked, within 10 s of the server's `confirmedAt` plus 2 s for the network. */
+/**
+ * Undo: the host who marked, within 10 s of the server's time for it plus 2 s for the network.
+ * A record with nothing to undo (never marked by a host, already undone, unknown) answers
+ * `{undone: false}`; another host's mark is NOT_AUTHORIZED; a late undo is UNDO_EXPIRED.
+ */
 export function unconfirm(
   h: HostState,
   input: Input<'attendance.unconfirm'>,
   now: number,
 ): Output<'attendance.unconfirm'> {
-  const [path, personId] = String(input.checkinPath).split('/records/');
+  const checkinPath = String(input.checkinPath);
+  const [path, personId] = checkinPath.split('/records/');
   const r = h.events.find((e) => e.eventPath === path);
   const a = r?.assignees.find((x) => x.personId === personId);
-  if (r === undefined || a === undefined) throw new ApiError('NOT_AUTHORIZED');
-  ownEvent(h, r.eventPath);
-  if (a.undone) return { undone: true };
-  const fresh = a.status === 'checked_in' && a.method === 'host' && a.confirmedAt !== undefined;
-  if (!fresh) throw new ApiError('UNDO_EXPIRED');
+  if (r === undefined || a === undefined || a.confirmedAt === undefined || a.undone)
+    return { checkinPath, undone: false };
   if (a.confirmedBy !== HOST_ID) throw new ApiError('NOT_AUTHORIZED');
-  if (now >= (a.confirmedAt ?? 0) + UNDO_MS + UNDO_GRACE_MS) throw new ApiError('UNDO_EXPIRED');
+  if (now >= a.confirmedAt + UNDO_MS + UNDO_GRACE_MS) throw new ApiError('UNDO_EXPIRED');
   a.status = a.before ?? 'assigned';
   a.method = 'none';
   a.undone = true;
   delete a.at;
   delete a.confirmedAt;
   audit(h, 'attendance.confirmUndone', now);
-  return { undone: true };
+  return { checkinPath, undone: true };
 }
 
 export { nameOf };

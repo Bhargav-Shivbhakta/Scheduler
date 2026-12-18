@@ -4,24 +4,29 @@ import { Button, CheckInCode } from '../../ds';
 import { spoken, type View } from './code-machine';
 import { QrCode } from './QrCode';
 
-/** Says "New code" on rotation and "Code expired" once; the countdown itself is never spoken. */
+/**
+ * Says "New code" on every rotation and "Code expired" once; the countdown itself is never
+ * spoken. The same words twice in a row are not announced by a screen reader, so every
+ * announcement alternates a zero-width mark and each rotation is heard (R-UX-062).
+ */
 // @rule R-UX-062
 function useLive(view: View): string {
-  const [text, setText] = useState('');
+  const [say, setSay] = useState({ text: '', n: 0 });
   const last = useRef<string | undefined>(undefined);
   const expired = useRef(false);
+  const announce = (text: string) => setSay((s) => ({ text, n: s.n + 1 }));
   useEffect(() => {
     if (view.kind === 'code') {
       expired.current = false;
       if (last.current !== undefined && last.current !== view.code.value)
-        setText(S.host.code.liveNew);
+        announce(S.host.code.liveNew);
       last.current = view.code.value;
     } else if (view.kind === 'expired' && !expired.current) {
       expired.current = true;
-      setText(S.host.code.liveExpired);
+      announce(S.host.code.liveExpired);
     }
   }, [view.kind === 'code' ? view.code.value : view.kind]);
-  return text;
+  return say.n % 2 === 0 ? say.text : `${say.text}\u200B`;
 }
 
 export function Body(props: {

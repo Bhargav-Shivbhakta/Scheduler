@@ -5,6 +5,11 @@
  */
 export const FETCH_LEAD_MS = 3_000;
 export const GRACE_MS = 10_000;
+/**
+ * The server accepts a code until `validUntil` + 10 s by ITS clock. The screen stops showing it
+ * 2 s sooner, so a device clock that runs a little slow never shows a code the server refuses.
+ */
+export const SAFETY_MS = 2_000;
 export const RETRY_MS = 5_000;
 
 export interface Code {
@@ -33,8 +38,11 @@ export interface Step {
   readonly fetch: boolean;
 }
 
+/** The last instant a code may be shown: validUntil + grace − 2 s. */
+export const shownUntil = (c: Code): number => c.validUntil + GRACE_MS - SAFETY_MS;
+
 const live = (c: Code | undefined, now: number): c is Code =>
-  c !== undefined && now < c.validUntil + GRACE_MS;
+  c !== undefined && now < shownUntil(c);
 
 /** One tick. Hidden or asleep: nothing is fetched and nothing is kept (PC-09). */
 // @rule R-UX-061
@@ -95,7 +103,7 @@ export type View =
 
 export function viewOf(s: CodeState, now: number, everHad: boolean): View {
   const c = s.current;
-  if (c !== undefined && now < c.validUntil + GRACE_MS) {
+  if (c !== undefined && now < shownUntil(c)) {
     const seconds = Math.max(0, Math.ceil((c.validUntil - now) / 1000));
     return { kind: 'code', code: c, seconds, changing: now >= c.validUntil };
   }

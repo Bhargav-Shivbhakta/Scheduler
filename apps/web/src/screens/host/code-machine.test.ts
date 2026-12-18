@@ -4,6 +4,9 @@ import {
   received,
   refused,
   retryNow,
+  GRACE_MS,
+  SAFETY_MS,
+  shownUntil,
   spoken,
   START,
   viewOf,
@@ -62,14 +65,14 @@ it('[R-UX-061] fetches at once, again 3 s before the end, and gets the new code 
   });
 });
 
-it('[R-UX-061] shows "changing" until validUntil + 10 s, then blanks the code: never a dead code', () => {
+it('[R-UX-061] shows "changing" until validUntil + 10 s − 2 s, then blanks the code: never a dead code', () => {
   const s: CodeState = { current: code('111111', 60_000), busy: false, lastTryAt: 0 };
   const down = (t: number) => (t > 0 ? undefined : undefined);
-  const r = run(s, 57_000, 69_500, down);
+  const r = run(s, 57_000, 67_500, down);
   expect(viewOf(r.s, 60_000, true)).toMatchObject({ kind: 'code', changing: true });
-  expect(viewOf(r.s, 69_999, true)).toMatchObject({ kind: 'code', changing: true });
-  expect(viewOf(r.s, 70_000, true)).toEqual({ kind: 'expired' });
-  const after = advance(r.s, 70_000, ON).state;
+  expect(viewOf(r.s, 67_999, true)).toMatchObject({ kind: 'code', changing: true });
+  expect(viewOf(r.s, 68_000, true)).toEqual({ kind: 'expired' });
+  const after = advance(r.s, 68_000, ON).state;
   expect(after.current).toBeUndefined();
 });
 
@@ -112,4 +115,16 @@ it('[R-UX-061] a code that arrives while another is good becomes the next one; t
   const s = received(received(START, code('444444', 60_000), 0), code('555555', 120_000), 50_000);
   expect(s.next?.value).toBe('555555');
   expect(viewOf(s, 59_999, true)).toMatchObject({ kind: 'code', seconds: 1 });
+});
+
+it('[R-UX-061] the code is blanked 2 s before the server stops accepting it (validUntil + grace − 2 s)', () => {
+  const c = code('666666', 60_000);
+  expect(shownUntil(c)).toBe(60_000 + GRACE_MS - SAFETY_MS);
+  const s = received(START, c, 0);
+  expect(viewOf(s, shownUntil(c) - 1, true).kind).toBe('code');
+  expect(viewOf(s, shownUntil(c), true).kind).toBe('expired');
+  // A device clock up to 2 s slow still never shows a code the server has stopped accepting.
+  const serverStops = c.validUntil + GRACE_MS;
+  const slowBy2s = serverStops - 2_000;
+  expect(viewOf(s, slowBy2s, true).kind).toBe('expired');
 });

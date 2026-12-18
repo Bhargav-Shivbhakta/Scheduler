@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { HostEvent } from '../../api/types';
-import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useAction } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button, TextField } from '../../ds';
 import { hostErrorText } from './host-text';
+import { HostError } from './YourTime';
 
 export interface Person {
   readonly personId: string;
@@ -45,7 +45,11 @@ export function Step2(props: {
         onChange={(e) => setQuery(e.target.value)}
       />
       {action.error === undefined ? null : (
-        <Notice kind="error">{hostErrorText(action.error, session.timeZone, 'search')}</Notice>
+        <HostError
+          error={action.error}
+          tz={session.timeZone}
+          text={hostErrorText(action.error, session.timeZone, 'search')}
+        />
       )}
       <Button block disabled={short || action.busy || props.offline} onClick={() => void search()}>
         {action.busy ? S.app.saving : S.host.walkin.searchButton}

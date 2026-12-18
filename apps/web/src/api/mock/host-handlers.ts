@@ -23,8 +23,8 @@ export function makeHostHandlers(
     'attendance.extend': (i: never) => att.extend(h, i, now()),
     'attendance.confirm': (i: never) => att.confirm(h, i, now()),
     'attendance.unconfirm': (i: never) => att.unconfirm(h, i, now()),
-    'attendance.walkInSearch': (i: never) => walk.search(h, i, now()),
-    'attendance.walkIn': (i: never) => walk.request(h, i, now()),
+    'attendance.walkInCandidates': (i: never) => walk.search(h, i, now()),
+    'attendance.requestSubstitute': (i: never) => walk.request(h, i, now()),
     'attendance.confirmNotRun': (i: never) => walk.confirmNotRun(h, i, now()),
   };
 }

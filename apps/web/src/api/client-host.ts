@@ -1,4 +1,6 @@
+import { byOutcome, markRecordsOf, slotCounts } from './host-map';
 import type { Input, CallableName, Output } from './types';
+import type { ConfirmReason, NotRunAnswer } from './types-host';
 
 type Call = <K extends CallableName>(name: K, input: Input<K>) => Promise<Output<K>>;
 
@@ -11,24 +13,44 @@ export function hostApi(call: Call) {
     createEvent: (input: Input<'events.create'>) => call('events.create', input),
     updateEvent: (input: Input<'events.update'>) => call('events.update', input),
     cancelEvent: (input: Input<'events.cancel'>) => call('events.cancel', input),
-    hostSlots: (eventPath: string) => call('slots.hostSlots', { eventPath }),
+    /** The server lists slot rows; the screens want the three counts. */
+    hostSlots: async (eventPath: string) =>
+      slotCounts(await call('slots.hostSlots', { eventPath })),
     window: (eventPath: string) => call('attendance.window', { eventPath }),
     hostView: (eventPath: string) => call('attendance.hostView', { eventPath }),
     code: (eventPath: string, personId: string) => call('attendance.code', { eventPath, personId }),
     extend: (eventPath: string) => call('attendance.extend', { eventPath }),
-    markPresent: (input: Input<'attendance.confirm'>) => call('attendance.confirm', input),
-    undoMark: (checkinPath: string) => call('attendance.unconfirm', { checkinPath }),
-    walkInSearch: (eventPath: string, query: string) =>
-      call('attendance.walkInSearch', { eventPath, query }),
+    markPresent: async (input: Input<'attendance.confirm'>) => ({
+      records: markRecordsOf(input.personIds, await call('attendance.confirm', input)),
+    }),
+    /** `undone` is false when there was nothing to undo; the screen says "Undone" only for true. */
+    undoMark: async (checkinPath: string) =>
+      (await call('attendance.unconfirm', { checkinPath })).undone,
+    walkInSearch: async (eventPath: string, query: string) => ({
+      results: await call('attendance.walkInCandidates', { eventPath, query }),
+    }),
     /** Builds the payload from four named values, so no other key can ever be sent (P-59). */
     walkIn: (v: { eventPath: string; absentPersonId: string; walkInPersonId: string }) =>
-      call('attendance.walkIn', {
+      call('attendance.requestSubstitute', {
         eventPath: v.eventPath,
         absentPersonId: v.absentPersonId,
         walkInPersonId: v.walkInPersonId,
         attested: true,
       }),
-    confirmNotRun: (input: Input<'attendance.confirmNotRun'>) =>
-      call('attendance.confirmNotRun', input),
+    /** One server call per outcome (`present`, then `not_here`), each with the one reason. */
+    confirmNotRun: async (input: {
+      eventPath: string;
+      answers: readonly { personId: string; answer: NotRunAnswer }[];
+      reasonCode: ConfirmReason;
+    }) => {
+      for (const g of byOutcome(input.answers))
+        await call('attendance.confirmNotRun', {
+          eventPath: input.eventPath,
+          personIds: g.personIds,
+          outcome: g.outcome,
+          reasonCode: input.reasonCode,
+        });
+      return { recorded: input.answers.length };
+    },
   };
 }

@@ -1,29 +1,33 @@
 import { ApiError } from '../errors';
-import type { Input, Output } from '../types';
+import { CONFIRM_REASONS, type Input, type Output } from '../types';
 import { audit, confirmBy, nameOf, opensAt, ownEvent, requireOpen, settle } from './host-core';
-import { type HostRec, type HostState } from './host-state';
+import { HOST_ID, type HostRec, type HostState } from './host-state';
 import { iso } from './state';
 
 export const SEARCHES_PER_EVENT = 10;
 export const SEARCH_RESULTS = 5;
 const WALKIN_KEYS = ['absentPersonId', 'attested', 'eventPath', 'walkInPersonId'];
+const OUTCOMES = ['present', 'not_here', 'not_present'] as const;
 
-/** Walk-in search and request run from check-in open until the exam ends (T-69). */
-function requireWalkInTime(r: HostRec, now: number): void {
-  if (now < opensAt(r)) throw new ApiError('CHECKIN_NOT_OPEN', { at: iso(opensAt(r)) });
-  if (now >= r.endsAt) throw new ApiError('CHECKIN_CLOSED', { at: iso(confirmBy(r)) });
+/** A walk-in search runs from check-in open until the exam's end (T-69). */
+function requireSearchTime(r: HostRec, now: number): void {
+  if (now < opensAt(r)) throw new ApiError('CHECKIN_NOT_OPEN');
+  if (now >= r.endsAt) throw new ApiError('WINDOW_CLOSED');
 }
 
-/** At most 5 display names of active ISAs of the unit; the query is never kept, only its length. */
+/**
+ * At most 5 display names of active ISAs of the unit, never the exam's own ISAs; the query is
+ * never kept, only its length. Input first, then the host, then the time, then the limit.
+ */
 export function search(
   h: HostState,
-  input: Input<'attendance.walkInSearch'>,
+  input: Input<'attendance.walkInCandidates'>,
   now: number,
-): Output<'attendance.walkInSearch'> {
-  const r = ownEvent(h, input.eventPath);
-  requireWalkInTime(r, now);
+): Output<'attendance.walkInCandidates'> {
   const query = typeof input.query === 'string' ? input.query.trim() : '';
   if (query.length < 2 || query.length > 40) throw new ApiError('INVALID_INPUT');
+  const r = ownEvent(h, input.eventPath);
+  requireSearchTime(r, now);
   const used = h.searches[r.eventPath] ?? 0;
   if (used >= SEARCHES_PER_EVENT) throw new ApiError('RATE_LIMITED');
   h.searches[r.eventPath] = used + 1;
@@ -46,27 +50,36 @@ export function search(
     queryLength: query.length,
   });
   audit(h, 'attendance.walkInSearched', now, String(query.length));
-  return { results };
+  return results;
 }
 
-/** Exactly four keys and `attested: true`; no ID number or note can exist (P-59, L3-4). */
+/**
+ * Exactly four keys and `attested: true`; no ID number or note can exist (P-59, L3-4). Outside
+ * the running exam the server answers WINDOW_CLOSED (not CHECKIN_NOT_OPEN); a person that cannot
+ * be replaced is NOT_ASSIGNED; a refused walk-in is WALKIN_NOT_ELIGIBLE with no reason.
+ */
 export function request(
   h: HostState,
-  input: Input<'attendance.walkIn'>,
+  input: Input<'attendance.requestSubstitute'>,
   now: number,
-): Output<'attendance.walkIn'> {
-  const r = ownEvent(h, input.eventPath);
+): Output<'attendance.requestSubstitute'> {
   const keys = Object.keys(input).sort();
-  if (keys.join() !== WALKIN_KEYS.join() || input.attested !== true)
-    throw new ApiError('RECORD_INVALID');
-  requireWalkInTime(r, now);
+  if (keys.join() !== WALKIN_KEYS.join()) throw new ApiError('RECORD_INVALID');
+  if (input.attested !== true) throw new ApiError('INVALID_INPUT');
+  const r = ownEvent(h, input.eventPath);
+  if (r.cancelled || now < opensAt(r) || now >= r.endsAt) throw new ApiError('WINDOW_CLOSED');
   settle(r, now);
   const absent = r.assignees.find((a) => a.personId === input.absentPersonId);
-  const person = h.people.find((p) => p.personId === input.walkInPersonId);
-  if (absent === undefined || absent.status === 'checked_in' || person === undefined)
-    throw new ApiError('INVALID_INPUT');
+  if (
+    absent === undefined ||
+    absent.status === 'checked_in' ||
+    absent.status === 'substitute_pending'
+  )
+    throw new ApiError('NOT_ASSIGNED');
+  if (input.absentPersonId === input.walkInPersonId) throw new ApiError('NOT_ASSIGNED');
   if (r.substitutions[absent.personId] !== undefined) throw new ApiError('SUBSTITUTION_EXISTS');
-  if (!person.eligible) {
+  const person = h.people.find((p) => p.personId === input.walkInPersonId);
+  if (person === undefined || !person.eligible) {
     // The reason stays in the server audit entry; the client gets no reason (L3-5).
     audit(h, 'attendance.walkInRefused', now, 'ROSTER_CHECK');
     h.coordinatorNotices.push('walkin.refusedCoordinator');
@@ -76,38 +89,54 @@ export function request(
   absent.status = 'substitute_pending';
   audit(h, 'attendance.walkInRequested', now);
   h.coordinatorNotices.push('walkin.toDecide');
-  return {
-    walkInPath: `${r.eventPath}/substitutions/${absent.personId}`,
-    state: 'pending_approval',
-  };
+  return { substitutionPath: `${r.eventPath}/substitutions/${absent.personId}` };
 }
 
 /**
- * "Check-in not run" answers (P-57): "Was here" marks the person present; "Wasn't here" changes
- * nothing and goes to the coordinator (T-69). Open until the exam's end plus 24 hours.
+ * "Check-in not run" (P-57), one outcome per call. `present` is the same as Mark present;
+ * `not_here` changes nothing and goes to the coordinator (T-69); `not_present` is the
+ * coordinator's, so a host gets NOT_AUTHORIZED. The reason is a Mark present reason. Open until
+ * the exam's end plus 24 hours; the answer is empty.
  */
 export function confirmNotRun(
   h: HostState,
   input: Input<'attendance.confirmNotRun'>,
   now: number,
 ): Output<'attendance.confirmNotRun'> {
+  const ids = Array.isArray(input.personIds) ? input.personIds : [];
+  const outcome = input.outcome as string;
+  if (ids.length < 1 || ids.length > 40 || !(OUTCOMES as readonly string[]).includes(outcome))
+    throw new ApiError('INVALID_INPUT');
   const r = ownEvent(h, input.eventPath);
+  if (outcome === 'not_present') throw new ApiError('NOT_AUTHORIZED');
+  if (!(CONFIRM_REASONS as readonly string[]).includes(input.reasonCode))
+    throw new ApiError('INVALID_INPUT');
+  if (ids.includes(HOST_ID)) throw new ApiError('NOT_AUTHORIZED');
+  if (r.cancelled || now >= confirmBy(r) || (outcome === 'present' && now < opensAt(r)))
+    throw new ApiError('WINDOW_CLOSED');
   settle(r, now);
-  const notRun = r.assignees.some((a) => a.status === 'not_run');
-  if (!notRun) throw new ApiError('SLOT_STATE');
-  if (now >= confirmBy(r)) throw new ApiError('WINDOW_CLOSED');
-  const answers = Array.isArray(input.answers) ? input.answers : [];
-  if (answers.length < 1 || answers.length > 40) throw new ApiError('INVALID_INPUT');
-  for (const x of answers) {
-    const a = r.assignees.find((y) => y.personId === x.personId);
-    if (a === undefined || (x.answer !== 'present' && x.answer !== 'absent'))
-      throw new ApiError('INVALID_INPUT');
-    if (x.answer === 'present') {
-      Object.assign(a, { status: 'checked_in', method: 'host', at: iso(now), confirmedAt: now });
+  for (const id of ids) {
+    const a = r.assignees.find((y) => y.personId === id);
+    if (a === undefined) throw new ApiError('NOT_ASSIGNED');
+    if (outcome === 'present') {
+      if (a.status === 'substitute_pending') throw new ApiError('SUBSTITUTION_EXISTS');
+      if (a.status !== 'checked_in')
+        Object.assign(a, {
+          status: 'checked_in',
+          method: 'host',
+          at: iso(now),
+          confirmedAt: now,
+          confirmedBy: HOST_ID,
+          undone: false,
+        });
     } else r.notHere.push(a.personId);
   }
-  audit(h, 'attendance.notRunConfirmed', now);
-  return { recorded: answers.length };
+  audit(
+    h,
+    outcome === 'present' ? 'attendance.notRunConfirmed' : 'attendance.notHereReported',
+    now,
+  );
+  return null;
 }
 
 export { nameOf, requireOpen };

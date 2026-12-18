@@ -3,7 +3,7 @@ import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { S } from '../../copy';
 import { Button } from '../../ds';
-import { hostErrorText } from './host-text';
+import { HostError } from './YourTime';
 
 /** Loading: a skeleton with a sentence, announced as busy. */
 export function Loading({ what = S.host.state.loading }: { readonly what?: string }) {
@@ -21,7 +21,7 @@ export function Failure(props: { readonly error: ApiError; readonly onRetry: () 
   const { session } = useApp();
   return (
     <div className="app-stack">
-      <Notice kind="error">{hostErrorText(props.error, session.timeZone)}</Notice>
+      <HostError error={props.error} tz={session.timeZone} />
       <Button variant="secondary" onClick={props.onRetry}>
         {S.host.state.retry}
       </Button>

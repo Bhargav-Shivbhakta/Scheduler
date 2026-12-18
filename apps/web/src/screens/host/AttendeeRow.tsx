@@ -4,6 +4,7 @@ import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { formatTime } from '../../time';
 import { markable } from './window-model';
+import { YourTime } from './YourTime';
 
 interface Props {
   readonly a: Assignee;
@@ -33,6 +34,7 @@ export function AttendeeRow({ a, tz, canMark, offline, examTitle, onMark }: Prop
             {a.afterStart === true
               ? fmt(S.host.checkin.afterStart, { time: formatTime(a.at, tz) })
               : fmt(S.host.checkin.checkedAt, { time: formatTime(a.at, tz) })}
+            <YourTime iso={a.at} tz={tz} inline />
           </span>
         ) : null}
       </div>

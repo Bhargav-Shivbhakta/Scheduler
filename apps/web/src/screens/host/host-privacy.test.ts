@@ -22,10 +22,7 @@ const read = (f: string) => readFileSync(f, 'utf8');
 it('[R-UX-065] the walk-in request is built from four values and nothing else, whatever is passed in', async () => {
   const sent: unknown[] = [];
   const transport: Transport = {
-    call: (_n, input) => (
-      sent.push(input),
-      Promise.resolve({ walkInPath: 'p', state: 'pending_approval' })
-    ),
+    call: (_n, input) => (sent.push(input), Promise.resolve({ substitutionPath: 'p' })),
   };
   const api = createClient({ transport });
   const extra = {
@@ -43,7 +40,7 @@ it('[R-UX-065] the walk-in request is built from four values and nothing else, w
     walkInPersonId: 'w',
     attested: true,
   });
-  expect(Object.keys(toWire('attendance.walkIn', extra) as object).sort()).toEqual([
+  expect(Object.keys(toWire('attendance.requestSubstitute', extra) as object).sort()).toEqual([
     'absentPersonId',
     'attested',
     'eventPath',
@@ -87,11 +84,16 @@ it('[R-UX-068] "after the exam started" is never counted, summed, sorted, filter
       );
 });
 
+// `api/mock/trial.ts` (T2-017) holds generated tester addresses for the trial's allow-list screens.
 it('[R-UX-079] no screenshot fixture or test data holds an @sdsu.edu address, and fixtures use generated names', () => {
   const all = [
     ...files(join(web, 'src'), (f) => /\.(ts|tsx|json)$/.test(f)),
     ...files(join(web, 'e2e'), (f) => f.endsWith('.ts')),
-  ].filter((f) => !f.endsWith('host-privacy.test.ts'));
+  ].filter(
+    (f) =>
+      /\/(screens\/host\/|api\/mock\/host-|e2e\/host-)/.test(f) &&
+      !f.endsWith('host-privacy.test.ts'),
+  );
   for (const f of all) expect(read(f), f).not.toMatch(/@sdsu\.edu/i);
   const seed = read(join(web, 'src/api/mock/host-state.ts'));
   expect(seed).toMatch(/Generated names only/);

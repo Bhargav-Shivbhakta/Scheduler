@@ -4,7 +4,8 @@ import { Notice } from '../../app/Notice';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { formatTime } from '../../time';
-import { dateTimeText, hostErrorText } from './host-text';
+import { dateTimeText } from './host-text';
+import { HostError, YourTime } from './YourTime';
 import type { useCodeFeed } from './use-code-feed';
 import type { usePersonPicker } from './person-picker';
 
@@ -55,15 +56,15 @@ export function Banners(props: {
       {!online ? (
         <Notice kind="info">
           {fmt(S.host.code.offline, { when: dateTimeText(w.confirmBy, tz) })}
+          <YourTime iso={w.confirmBy} tz={tz} inline />
         </Notice>
       ) : null}
       {gone ? <Notice kind="error">{S.host.code.cancelled}</Notice> : null}
-      {error === undefined || gone ? null : (
-        <Notice kind="error">{hostErrorText(error, tz)}</Notice>
-      )}
+      {error === undefined || gone ? null : <HostError error={error} tz={tz} />}
       {justIn === undefined ? null : (
         <Notice kind="ok">
           {fmt(S.host.code.checkedIn, { time: formatTime(justIn.at ?? w.opensAt, tz) })}
+          <YourTime iso={justIn.at ?? w.opensAt} tz={tz} inline />
         </Notice>
       )}
     </>

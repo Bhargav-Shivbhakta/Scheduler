@@ -6,7 +6,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 /** The body the server expects, where the screen's shape differs from the function's (R-UX-054). */
 export function toWire(name: CallableName, input: unknown): unknown {
-  if (name === 'attendance.walkIn') return walkInBody(input as Input<'attendance.walkIn'>);
+  if (name === 'attendance.requestSubstitute')
+    return walkInBody(input as Input<'attendance.requestSubstitute'>);
   if (name !== 'busy.add') return input;
   const b = input as BusyInput;
   if (b.kind === 'once')
@@ -88,7 +89,9 @@ export function detailsOf(error: unknown): { code: unknown; details: ErrorDetail
 export type { ErrorCode };
 
 /** The walk-in body has exactly four keys: no ID type, number or note can ride along (P-59). */
-function walkInBody(v: Input<'attendance.walkIn'>): Input<'attendance.walkIn'> {
+function walkInBody(
+  v: Input<'attendance.requestSubstitute'>,
+): Input<'attendance.requestSubstitute'> {
   return {
     eventPath: v.eventPath,
     absentPersonId: v.absentPersonId,

@@ -1,7 +1,7 @@
 import { RoleSwitcher } from '../../app/RoleSwitcher';
 import { IconLabel } from '../../app/IconLabel';
 import { useApp } from '../../app/ctx';
-import { fmt, S } from '../../copy';
+import { S } from '../../copy';
 import { Button } from '../../ds';
 import { Appearance } from '../More';
 import { LegalLinks, useLegalText } from '../Legal';
@@ -26,7 +26,7 @@ export function HostMore() {
         </h2>
         <LegalLinks />
         <p className="app-muted">{legal.contact}</p>
-        <p className="app-muted">{fmt(S.legal.a11y, { privacyContact: legal.contact })}</p>
+        <p className="app-muted">{legal.a11y}</p>
       </section>
       <Appearance />
       <Button variant="secondary" block onClick={signOut}>

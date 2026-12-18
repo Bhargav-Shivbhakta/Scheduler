@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { Assignee, HostEvent, HostWindow } from '../../api/types';
-import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useOnline } from '../../app/online';
 import { fmt, S } from '../../copy';
@@ -9,7 +8,8 @@ import { AttendeeRow } from './AttendeeRow';
 import { ClosesLine, ExtendButton } from './ExtendButton';
 import { Failure, Loading } from './StateViews';
 import { useNow, usePolled, type Polled } from './host-hooks';
-import { dateTimeText, eventIdOf, hostErrorText } from './host-text';
+import { dateTimeText, eventIdOf } from './host-text';
+import { HostError, YourTime } from './YourTime';
 import { useMarkPresent } from './MarkFlow';
 import { ConfirmSheet, NotRunCard } from './NotRun';
 import { WalkInSheet } from './WalkInSheet';
@@ -33,6 +33,7 @@ function Phase({ c, onConfirm }: { readonly c: CardState; readonly onConfirm: ()
       {c.phase === 'closed' ? (
         <p className="app-text">
           {fmt(S.host.checkin.closed, { when: dateTimeText(c.w.confirmBy, c.tz) })}
+          <YourTime iso={c.w.confirmBy} tz={c.tz} inline />
         </p>
       ) : null}
       {c.phase === 'not_run' ? (
@@ -55,7 +56,7 @@ function ViewState({ c }: { readonly c: CardState }) {
       {view.error === undefined ? null : view.data === undefined ? (
         <Failure error={view.error} onRetry={view.reload} />
       ) : (
-        <Notice kind="error">{hostErrorText(view.error, tz)}</Notice>
+        <HostError error={view.error} tz={tz} />
       )}
       {view.data === undefined && view.error === undefined ? <Loading /> : null}
       {view.data !== undefined && people.length === 0 ? (

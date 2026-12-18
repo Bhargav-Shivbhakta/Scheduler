@@ -47,6 +47,11 @@ export function useCodeFeed(eventPath: string, personId: string, online: boolean
     setError(undefined);
   }, [eventPath, personId]);
   useEffect(() => {
+    // No ISA to show a code for (check-in closed, nobody waiting): never call with an empty id.
+    if (personId === '') {
+      set(START);
+      return;
+    }
     const tick = () => {
       const step = advance(ref.current, now(), { online, visible });
       set(step.state);

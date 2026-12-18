@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { CANCEL_REASONS, type CancelReason, type HostEvent } from '../../api/types';
-import { Notice } from '../../app/Notice';
 import { Sheet } from '../../app/Sheet';
 import { useApp } from '../../app/ctx';
 import { useAction } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { Choice } from '../Choice';
-import { hostErrorText } from './host-text';
+import { HostError } from './YourTime';
 
 export function CancelSheet(props: {
   readonly ev: HostEvent;
@@ -19,7 +18,7 @@ export function CancelSheet(props: {
   const action = useAction();
   const go = async () => {
     if (reason === '') return;
-    const input = { eventPath: props.ev.eventPath, version: props.ev.version, reasonCode: reason };
+    const input = { eventPath: props.ev.eventPath, version: props.ev.version, reason };
     if ((await action.run(() => api.cancelEvent(input))) !== undefined) props.onDone();
   };
   return (
@@ -32,9 +31,7 @@ export function CancelSheet(props: {
         options={CANCEL_REASONS.map((r) => [r, S.host.exams.cancelReasons[r]] as const)}
         onChange={setReason}
       />
-      {action.error === undefined ? null : (
-        <Notice kind="error">{hostErrorText(action.error, session.timeZone)}</Notice>
-      )}
+      {action.error === undefined ? null : <HostError error={action.error} tz={session.timeZone} />}
       <Button
         variant="destructive"
         block

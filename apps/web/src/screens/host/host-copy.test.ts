@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { ApiError } from '../../api/errors';
 import { S } from '../../copy';
+import legal from '../../legal-config.json';
+import { legalTexts } from '../legal-texts';
 import { hostErrorText } from './host-text';
 
 const get = (path: string): unknown =>
@@ -60,10 +62,6 @@ const SPEC: readonly (readonly [string, string])[] = [
   ],
   ['host.walkin.confirm', '{walkIn} is here instead of {absent}'],
   [
-    'host.walkin.sent',
-    'Sent to your department coordinator. The hours move to {walkIn} only after they approve.',
-  ],
-  [
     'host.walkin.refused',
     "The app can't record {walkIn} for this shift. Nothing has changed for {absent}. Your department coordinator has been told.",
   ],
@@ -110,7 +108,16 @@ const SPEC: readonly (readonly [string, string])[] = [
   ],
   [
     'legal.a11y',
-    'Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {privacyContact} and we will help you another way.',
+    'Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way.',
+  ],
+  [
+    'host.walkin.sent',
+    'Sent to your department coordinator. {walkIn} is recorded for this shift only if they approve.',
+  ],
+  ['errors.EXTENSION_NOT_POSSIBLE', "Check-in can't be extended past the exam's end."],
+  [
+    'legal.accessibilityText',
+    "We are working to make {product} meet WCAG 2.1 level AA on phones, tablets and computers. It has not yet had a full accessibility audit by a person using a screen reader, so some screens may still have barriers. If something is hard to use, tell {privacyContact}. Say which screen and what got in the way, and we will help you another way. Don't add any personal or health details.",
   ],
 ];
 
@@ -142,11 +149,67 @@ it('[R-UX-069] no host, trial or walk-in sentence says no-show, absent, missed, 
     'CHECKIN_NOT_OPEN',
     'CHECKIN_CLOSED',
     'RECORD_INVALID',
+    ...NEW_CODES,
   ] as const)
     sentences.push([`errors.${code}`, S.errors[code]]);
   expect(sentences.length).toBeGreaterThan(100);
   for (const [path, text] of sentences)
     expect(text.replace(/\{\w+\}/g, ''), path).not.toMatch(BANNED);
+});
+
+/** The server's attendance codes that had no sentence (T3-002 round 2). */
+const NEW_CODES = [
+  'NOT_ASSIGNED',
+  'ALREADY_CHECKED_IN',
+  'CORRECTION_DECIDED',
+  'KEY_INVALID',
+  'DECIDER_UNKNOWN',
+  'ALREADY_DECIDED',
+  'ENROLMENT_CONFIRMATION_REQUIRED',
+] as const;
+
+/**
+ * Sentences the builder wrote that Legal has not seen. Each is a plain, neutral sentence, and
+ * the list is kept so Legal can review them (R-UX-069). Delete a key from it once Legal signs it.
+ */
+const LEGAL_TO_CONFIRM = [
+  'errors.NOT_ASSIGNED',
+  'errors.ALREADY_CHECKED_IN',
+  'errors.CORRECTION_DECIDED',
+  'errors.KEY_INVALID',
+  'errors.DECIDER_UNKNOWN',
+  'errors.ALREADY_DECIDED',
+  'host.mark.nothingToUndo',
+  'host.notRun.reasonLegend',
+  'host.notRun.chooseReason',
+] as const;
+
+it.each(LEGAL_TO_CONFIRM)(
+  '[R-UX-069] %s is marked "Legal to confirm" and has no code word',
+  (path) => {
+    const text = String(get(path));
+    expect(text.length).toBeGreaterThan(10);
+    expect(text).not.toMatch(/[A-Z]{3,}_[A-Z_]+|\{\w+\}/);
+    expect(text.replace(/\{\w+\}/g, '')).not.toMatch(BANNED);
+  },
+);
+
+it('[R-UX-069] ENROLMENT_CONFIRMATION_REQUIRED uses the sentence Legal approved for the ISA claim', () => {
+  expect(S.errors.ENROLMENT_CONFIRMATION_REQUIRED).toBe(
+    S.errors.NOT_ENROLLED_CONFIRMATION_REQUIRED,
+  );
+});
+
+it("[R-UX-069] the accessibility line holds the contact itself, not the 'Questions about your data' sentence (Legal M2)", () => {
+  const t = legalTexts('Example University');
+  expect(t.a11y).toContain(legal.privacyContact);
+  expect(t.a11y).not.toContain('Questions about your data');
+  expect(t.a11y).not.toMatch(/\{\w+\}/);
+  expect(t.page['/accessibility']).toContain(`tell ${legal.privacyContact}.`);
+  expect(t.page['/accessibility']).toContain(
+    'We are working to make Quarters meet WCAG 2.1 level AA',
+  );
+  expect(t.page['/accessibility']).not.toMatch(/\{\w+\}/);
 });
 
 const WHEN = '2026-12-16T18:25:00Z';
@@ -161,6 +224,7 @@ it.each([
   'CHECKIN_NOT_OPEN',
   'CHECKIN_CLOSED',
   'RECORD_INVALID',
+  ...NEW_CODES,
   'RATE_LIMITED',
   'WINDOW_CLOSED',
   'NOT_AUTHORIZED',

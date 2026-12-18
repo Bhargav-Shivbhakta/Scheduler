@@ -343,11 +343,18 @@
     "CHECKIN_NOT_OPEN": "Check-in isn't open yet. It opens at {time}.",
     "CHECKIN_CLOSED": "Check-in has closed. You can still mark people present until {when}.",
     "ALREADY_EXTENDED": "Check-in has already been extended once.",
-    "EXTENSION_NOT_POSSIBLE": "Check-in can't be extended past the end of the exam.",
+    "EXTENSION_NOT_POSSIBLE": "Check-in can't be extended past the exam's end.",
     "UNDO_EXPIRED": "It's too late to undo. Ask your department coordinator to correct it.",
     "WALKIN_NOT_ELIGIBLE": "The app can't record {walkIn} for this shift. Nothing has changed for {absent}. Your department coordinator has been told.",
     "SUBSTITUTION_EXISTS": "A walk-in has already been recorded for this shift.",
-    "RECORD_INVALID": "That record can't be saved. Check what you entered and try again."
+    "RECORD_INVALID": "That record can't be saved. Check what you entered and try again.",
+    "NOT_ASSIGNED": "That ISA isn't assigned to this shift.",
+    "ALREADY_CHECKED_IN": "This ISA has already checked in.",
+    "CORRECTION_DECIDED": "A department coordinator has already decided this record.",
+    "KEY_INVALID": "Check-in codes aren't available right now. Tell your department coordinator.",
+    "DECIDER_UNKNOWN": "The app can't tell who may decide this. Contact your department coordinator.",
+    "ALREADY_DECIDED": "This has already been decided.",
+    "ENROLMENT_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot."
   },
   "legal": {
     "draftBanner": "Draft — not for use with real data",
@@ -358,7 +365,7 @@
     "contact": "Questions about your data: contact {privacyContact}",
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
-    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
+    "accessibilityText": "We are working to make {product} meet WCAG 2.1 level AA on phones, tablets and computers. It has not yet had a full accessibility audit by a person using a screen reader, so some screens may still have barriers. If something is hard to use, tell {privacyContact}. Say which screen and what got in the way, and we will help you another way. Don't add any personal or health details.",
     "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way.",
     "ferpaTrial": "This trial has no agreement with SDSU. The trial notice says what is stored, who can see it and when it is deleted."
   },
@@ -672,6 +679,7 @@
       "undo": "{name} marked present. Undo",
       "undone": "Undone. {name} is not marked present.",
       "undoExpired": "It's too late to undo. Ask your department coordinator to correct it.",
+      "nothingToUndo": "There was nothing to undo.",
       "undoFor": "Undo available for 10 seconds",
       "undoName": "Undo marking {name} present",
       "justIn": "{name} just checked in",
@@ -685,7 +693,7 @@
       "attest": "I saw their photo ID in person. The photo matches this person and the name matches {walkIn}.",
       "noId": "If they can't show a photo ID, don't confirm. Tell your department coordinator instead. Nothing changes for {absent} until the coordinator decides.",
       "confirm": "{walkIn} is here instead of {absent}",
-      "sent": "Sent to your department coordinator. The hours move to {walkIn} only after they approve.",
+      "sent": "Sent to your department coordinator. {walkIn} is recorded for this shift only if they approve.",
       "refused": "The app can't record {walkIn} for this shift. Nothing has changed for {absent}. Your department coordinator has been told.",
       "noMatch": "No active ISA in {unit} matches that name.",
       "title": "Someone else is here",
@@ -711,6 +719,8 @@
       "save": "Save answers",
       "saved": "Saved.",
       "choose": "Answer for each ISA.",
+      "reasonLegend": "Reason for your answers",
+      "chooseReason": "Choose a reason.",
       "offline": "Confirming needs a connection.",
       "legend": "{name}"
     },
@@ -790,6 +800,7 @@
         "notRun": "Check-in didn't run",
         "examChanged": "My exam was moved or cancelled"
       },
+      "soon": "Coming soon",
       "quiet": "Alerts about open spots wait until 7:00 AM, unless the exam is within 24 hours. Everyone gets them at the same time.",
       "saved": "Saved."
     },
