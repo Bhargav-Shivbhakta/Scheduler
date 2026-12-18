@@ -5041,10 +5041,10 @@
   severity: major
   status: implemented
 - id: R-ACC-023
-  rule: "The owner's own address is checked against system/platformOwners.testerEmailHmacs on every role grant in every organization, and the check fails closed: when the list is missing or empty, or the pepper is missing, every grant other than worker is refused; the bootstrap writes the list from the owner's address as an HMAC only."
+  rule: "The owner's own address is checked against system/platformOwners.testerEmailHmacs on every role grant in every organization, and the check fails closed: when the list is missing or empty, or the pepper is missing, every grant other than worker is refused; the owner-list step writes the list from the owner's address as an HMAC only, in every project. A project-level email link and sign-in work only for that HMAC (every other address gets NOT_ON_ROSTER); the server then sets the platformOwner claim and the uid, and audits it (T-83)."
   source: "plan-and-spec.md#security-privacy-and-guardrails"
-  decision: T-78
-  design: ["requireNotOwnerRole", "bootstrapOrg provisionOwner"]
+  decision: T-83
+  design: ["requireNotOwnerRole", "setOwnerList", "beforeOwnerSignIn", "identityDepsOf"]
   verify_by: [integration]
   severity: critical
   status: implemented

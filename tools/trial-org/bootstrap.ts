@@ -66,6 +66,25 @@ export async function bootstrapOrg(
 }
 
 /**
+ * The owner list on its own (T-83): the HMAC of the owner's address in
+ * `system/platformOwners.testerEmailHmacs`. Allowed in every project, because the role-grant check
+ * fails closed until it is set; the staging guards of the trial do not apply to it. It stores the
+ * HMAC only and never changes `uids`.
+ */
+// @rule R-ACC-023
+export async function setOwnerList(
+  db: DocStore,
+  env: BootstrapInput['env'],
+): Promise<Record<string, string>> {
+  const owner = normalizeSdsuEmail(need(env, 'PLATFORM_OWNER_SDSU_EMAIL').trim().toLowerCase());
+  if (owner === undefined)
+    throw new Error('PLATFORM_OWNER_SDSU_EMAIL must be an @sdsu.edu address');
+  const hmac = emailHmac(need(env, 'TRIAL_LINK_PEPPER'), owner);
+  await db.doc('system/platformOwners').set({ testerEmailHmacs: [hmac] }, { merge: true });
+  return { owners: 'set' };
+}
+
+/**
  * The owner's own address, as an HMAC, goes into `system/platformOwners.testerEmailHmacs` (P-67,
  * R-ACC-023) and the dates trial gate item 9 needs go into `system/trialGate`. Only the HMAC is
  * stored, never the address. Safe to repeat: the same input writes the same list.
@@ -80,8 +99,7 @@ async function provisionOwner(db: DocStore, i: BootstrapInput): Promise<Record<s
   if (Number.isNaN(logsOn.getTime()) || logsOn.getTime() > now.getTime())
     throw new Error('DATA_ACCESS_LOGS_ON must be a date that has passed');
   const smsOff = i.env['OWNER_SMS_OFF_ON'];
-  const hmac = emailHmac(need(i.env, 'TRIAL_LINK_PEPPER'), owner);
-  await db.doc('system/platformOwners').set({ testerEmailHmacs: [hmac] }, { merge: true });
+  await setOwnerList(db, i.env);
   await db.doc('system/trialGate').set(
     {
       ownerListSetAt: now.toISOString(),

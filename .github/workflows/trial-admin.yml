@@ -12,7 +12,7 @@ on:
         description: What to run
         required: true
         type: choice
-        options: [bootstrap, seed, purge]
+        options: [bootstrap, seed, owner-list, purge]
       confirm:
         description: 'For purge only: type DELETE SDSU (trial) exactly'
         required: false
@@ -66,9 +66,14 @@ jobs:
           ACTION: ${{ inputs.action }}
           CONFIRM: ${{ inputs.confirm }}
           REHEARSAL: ${{ inputs.rehearsal }}
-          # A rehearsal uses its own Identity Platform tenant (sdsu-trial-rehearsal), never the real one.
-          TRIAL_TENANT_ID: ${{ inputs.rehearsal && vars.TRIAL_REHEARSAL_TENANT_ID || vars.TRIAL_TENANT_ID }}
-          TRIAL_ORG_ID: ${{ inputs.rehearsal && 'rehearsal-sdsu-trial' || 'sdsu-trial' }}
+          # A rehearsal uses its own tenant and org (rehearsal-<org>); the tool picks them and
+          # refuses when the rehearsal tenant is unset or equal to the real one (no fallback).
+          TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+          TRIAL_REHEARSAL_TENANT_ID: ${{ vars.TRIAL_REHEARSAL_TENANT_ID }}
+          TRIAL_ORG_ID: sdsu-trial
+          # The private buckets the purge empties; the purge fails when either is unset.
+          REPORTS_BUCKET: ${{ vars.REPORTS_BUCKET }}
+          IMPORT_BUCKET: ${{ vars.IMPORT_BUCKET }}
           TRIAL_STARTS: ${{ vars.TRIAL_STARTS }}
           TRIAL_ENDS: ${{ vars.TRIAL_ENDS }}
           OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}

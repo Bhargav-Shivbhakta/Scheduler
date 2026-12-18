@@ -2,9 +2,16 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { credentialProject } from './credential';
 import { firestorePurgePort } from './firestore-port';
-import { CONFIRM_TEXT, productionRefusals, STAGING_PROJECT, type TrialToolEnv } from './guards';
+import {
+  CONFIRM_TEXT,
+  ownerListRefusals,
+  productionRefusals,
+  resolveTarget,
+  STAGING_PROJECT,
+  type TrialToolEnv,
+} from './guards';
 import { purgeTrialOrg } from './purge';
-import { bootstrapOrg, seedDemo } from './bootstrap';
+import { bootstrapOrg, seedDemo, setOwnerList } from './bootstrap';
 
 /**
  * `bootstrap`, `seed` and `purge [--rehearsal]` for the trial org. Run only from the
@@ -25,14 +32,19 @@ async function main(argv: readonly string[], env = process.env): Promise<number>
     emulatorHost: env['FIRESTORE_EMULATOR_HOST'],
     live: flags.includes('--live'),
   };
+  if (command === 'owner-list') {
+    const none = ownerListRefusals(projectId, guardEnv.credentialProjectId);
+    return none.length > 0
+      ? fail(`refused: ${none.join('; ')}`)
+      : done(await setOwnerList(db, env));
+  }
   const bad = productionRefusals(guardEnv);
   if (bad.length > 0) return fail(`refused: ${bad.join('; ')}`);
-  const orgId = env['TRIAL_ORG_ID'] ?? 'sdsu-trial';
-  const tenantId = env['TRIAL_TENANT_ID'] ?? '';
+  const { orgId, tenantId } = resolveTarget(env, flags.includes('--rehearsal'));
   if (command === 'bootstrap') return done(await bootstrapOrg(db, { orgId, tenantId, env }));
   if (command === 'seed') return done(await seedDemo(db, orgId));
   if (command === 'purge') return purge(db, { orgId, tenantId, flags, guardEnv, env });
-  return fail('usage: bootstrap | seed | purge [--rehearsal]');
+  return fail('usage: bootstrap | seed | owner-list | purge [--rehearsal]');
 }
 
 async function purge(

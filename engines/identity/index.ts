@@ -53,6 +53,8 @@ export type { TrialRefusalCode } from './trial-errors';
 export { checkEmailSend, linkExpired, addressWait, LIMITS, LINK_VALID_MS } from './trial-link';
 export type { EmailSendEvent } from './trial-link';
 export { beforeTrialSignIn } from './trial-signin';
+export { beforeOwnerSignIn } from './trial-owner-signin';
+export type { OwnerSignInEvent, OwnerSignInDecision } from './trial-owner-signin';
 export type { TrialSignInEvent, TrialSignInConfig } from './trial-signin';
 export {
   deletionNotice,

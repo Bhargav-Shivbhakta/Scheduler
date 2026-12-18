@@ -74,3 +74,21 @@ export function microsoftEvent(tid: string): AuthBlockingEvent {
 /** A password sign-in, which the trial refuses. */
 export const passwordEvent = (): AuthBlockingEvent =>
   ({ ...context, eventType: `${BASE}:password`, data: user() }) as never;
+
+/**
+ * A real project-level (no tenant) email-link sign-in: the user record has no `tenantId` at all
+ * (`parseAuthUserRecord` leaves it undefined), as for the platform owner.
+ */
+export function ownerEmailLinkEvent(
+  email = 'owner.me@sdsu.edu',
+  uid = 'owner-uid',
+): AuthBlockingEvent {
+  const { tenantId: _none, ...rest } = user({ email, uid });
+  void _none;
+  return {
+    ...context,
+    eventType: `${BASE}:emailLink`,
+    additionalUserInfo: { ...context.additionalUserInfo, email },
+    data: rest,
+  } as never;
+}

@@ -68,7 +68,7 @@ export async function trialAdminAdd(
   cfg: TrialConfig,
 ) {
   const out = await rt.transact(async (deps) => {
-    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS, 'phone');
     const input = exactKeys(data, ['email', 'grants', 'consentRecordedAt']);
     const orgId = await trialOrgId(deps);
     const written = await addTester(owner, orgId, input as never, cfg, {
@@ -87,7 +87,7 @@ export async function trialAdminAdd(
 // @rule R-ACC-021
 export function trialAdminRemove(rawToken: unknown, data: unknown, rt: Runtime, cfg: TrialConfig) {
   return rt.transact(async (deps) => {
-    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS, 'phone');
     const input = exactKeys(data, ['email', 'erase']);
     const orgId = await trialOrgId(deps);
     const written = await removeTester(owner, orgId, input as never, cfg, deps);
@@ -100,7 +100,7 @@ export function trialAdminRemove(rawToken: unknown, data: unknown, rt: Runtime, 
 // @rule R-ACC-021
 export function trialAdminGateDate(rawToken: unknown, data: unknown, rt: Runtime) {
   return rt.transact(async (deps) => {
-    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS, 'phone');
     const input = exactKeys(data, ['item', 'date']);
     const orgId = await trialOrgId(deps);
     const written = await setGateDate(owner, orgId, input.item, input.date, deps);
@@ -125,7 +125,7 @@ export function trialAddClass(rawToken: unknown, data: unknown, runtime: Runtime
 // @rule R-ACC-021
 export function trialAdminList(rawToken: unknown, data: unknown, rt: Runtime) {
   return rt.transact(async (deps) => {
-    await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS, 'phone');
     exactKeys(data ?? {}, []);
     const orgId = await trialOrgId(deps);
     const org = await deps.tx.get<OrgDoc>(`orgs/${orgId}`);
@@ -149,7 +149,7 @@ export async function trialAdminSetRoles(
   cfg: TrialConfig,
 ) {
   const out = await rt.transact(async (deps) => {
-    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS);
+    const owner = await resolvePlatformOwner(rawToken, deps, OWNER_FACTOR_MAX_AGE_MS, 'phone');
     const input = exactKeys(data, ['email', 'grants']);
     const orgId = await trialOrgId(deps);
     const written = await setTesterRoles(owner, orgId, input as never, cfg, {

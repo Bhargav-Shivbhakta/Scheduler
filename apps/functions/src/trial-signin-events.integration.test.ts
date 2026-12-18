@@ -33,7 +33,7 @@ beforeEach(() => {
   const hmac = emailHmac(PEPPER, 'isa@sdsu.edu');
   rt.put(`${T}/trialAllow/${hmac}`, { pid: 'isa', active: true, createdAt: 'x' });
   const sent = AT - 5 * 60_000;
-  rt.put(`system/trialLinkSends/${hmac}`, {
+  rt.put(`system/trialLinkSends/orgT_${hmac}`, {
     sends: [sent],
     lastSentAt: new Date(sent).toISOString(),
     expiresAt: new Date(AT + 86_400_000),
@@ -100,7 +100,7 @@ it('[R-SEC-068] a worker is unaffected: no second factor needed for worker calla
   rt.put(`${T}/people/coord`, { ...(rt.docs.get(`${T}/people/coord`) as object), authUid: null });
   const hmac = emailHmac(PEPPER, 'coord@sdsu.edu');
   rt.put(`${T}/trialAllow/${hmac}`, { pid: 'coord', active: true, createdAt: 'x' });
-  rt.put(`system/trialLinkSends/${hmac}`, {
+  rt.put(`system/trialLinkSends/orgT_${hmac}`, {
     sends: [AT - 60_000],
     lastSentAt: new Date(AT - 60_000).toISOString(),
     expiresAt: new Date(AT + 86_400_000),

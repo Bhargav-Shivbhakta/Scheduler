@@ -1,9 +1,10 @@
+import { identityDepsOf } from './identity-deps';
 import type { VerifiedToken } from '@scheduler/engine-identity';
 import type { HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
+import { docTx } from './memory-doc-tx.fakes';
 
 const clone = <T>(v: T): T => structuredClone(v);
-const AUDIT_ONLY = /^orgs\/[^/]+\/(?:audit|domainEvents|consumerMarks)(?:\/|$)/;
 const AT = '2026-01-05T10:00:00.000Z';
 
 /** In-memory Runtime for handler tests: one transaction applies its writes only if it succeeds. */
@@ -12,6 +13,8 @@ export class MemoryRuntime implements Runtime {
   readonly tokens = new Map<string, VerifiedToken>();
   readonly revokedUids = new Set<string>();
   private n = 0;
+  /** The environment the wiring reads (`TRIAL_LINK_PEPPER`); as deployed (the pepper is always set); a test may empty it. */
+  env: NodeJS.ProcessEnv = { TRIAL_LINK_PEPPER: 'fake-owner-pepper' };
 
   /** Makes the next generated IDs repeat from the start, as a retried call would see them. */
   resetIds(): void {
@@ -49,12 +52,17 @@ export class MemoryRuntime implements Runtime {
           creates.push([path, clone(data)]);
         },
       },
-      tx: docTx(docs, pending, deletes),
-      auth: this.authPort(),
-      afterCommit: (fn) => void hooks.push(fn),
-      now: () => new Date(AT),
-      newId: () => `n${String(++this.n).padStart(3, '0')}`,
-      ownerPepper: 'fake-owner-pepper',
+      // Built by the same function every real wiring uses, so a fake cannot hide a missing pepper.
+      ...identityDepsOf(
+        {
+          tx: docTx(docs, pending, deletes),
+          auth: this.authPort(),
+          afterCommit: (f) => void hooks.push(f),
+          newId: () => `n${String(++this.n).padStart(3, '0')}`,
+          now: () => new Date(AT),
+        },
+        this.env,
+      ),
     };
     return fn(deps).then(async (result) => {
       // Like the store: a create of an existing document fails the whole transaction.
@@ -66,47 +74,6 @@ export class MemoryRuntime implements Runtime {
       return result;
     });
   }
-}
-
-/** The identity engine's DocTx over the in-memory documents; `set` buffers into `pending`. */
-function docTx(
-  docs: Map<string, object>,
-  pending: [string, object][],
-  deletes: string[],
-): HandlerDeps['tx'] {
-  return {
-    delete: (path) => void deletes.push(path),
-    get: <D>(path: string) =>
-      Promise.resolve(docs.has(path) ? (clone(docs.get(path)) as D) : undefined),
-    set: (path, data) => {
-      // Like FirestoreDocTx.set: the audit collections are written only through `create`.
-      if (AUDIT_ONLY.test(path)) throw new Error('PERMISSION_DENIED');
-      pending.push([path, clone(data)]);
-    },
-    findOne: <D>(col: string, field: string, value: string) => {
-      const depth = col.split('/').length + 1;
-      for (const [p, d] of docs) {
-        const parts = p.split('/');
-        const hit = p.startsWith(`${col}/`) && parts.length === depth;
-        if (hit && (d as Record<string, unknown>)[field] === value)
-          return Promise.resolve({ id: parts.at(-1) as string, data: clone(d) as D });
-      }
-      return Promise.resolve(undefined);
-    },
-    // Like the platform adapter (T-32): a membership is found by its orgId and personId fields,
-    // and counted only when its path agrees with them.
-    listMemberships: (org, pid) => {
-      const out = [...docs].flatMap(([p, d]) => {
-        const parts = p.split('/');
-        const f = d as { orgId?: unknown; personId?: unknown };
-        const here =
-          parts.length === 6 && parts[1] === org && parts[4] === 'memberships' && parts[5] === pid;
-        const ok = here && f.orgId === org && f.personId === pid;
-        return ok ? [{ unitId: parts[3] as string, data: clone(d) as never }] : [];
-      });
-      return Promise.resolve(out);
-    },
-  };
 }
 
 const AUTH_TIME = Date.parse(AT) / 1000 - 60;

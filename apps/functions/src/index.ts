@@ -35,7 +35,7 @@ export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './
 import { pingHandler } from './ping';
 import { rawSignInOf, toSignInEvent } from './sign-in-event';
 import { realRuntime } from './wiring';
-import { trialPepper, trialSignInClaims } from './trial-functions';
+import { ownerSignInClaims, trialPepper, trialSignInClaims } from './trial-functions';
 
 export const ping = onCall(() => pingHandler());
 
@@ -85,6 +85,8 @@ export const beforeSignIn: BlockingFunction = beforeUserSignedIn(
   async (event) => {
     const trialClaims = await guard(() => trialSignInClaims(event));
     if (trialClaims !== undefined) return { sessionClaims: trialClaims };
+    const ownerClaims = await guard(() => ownerSignInClaims(event));
+    if (ownerClaims !== undefined) return { sessionClaims: ownerClaims };
     const decision = await guard(() => signIn(toSignInEvent(rawSignInOf(event)), realRuntime()));
     return { sessionClaims: decision.claims };
   },

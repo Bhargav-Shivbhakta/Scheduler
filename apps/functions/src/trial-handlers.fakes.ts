@@ -26,7 +26,22 @@ function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean
   rt.put(`${T}/emailIndex/${emailHmac(PEPPER, email)}`, { pid });
 }
 function trialMember(rt: MemoryRuntime, pid: string, roles: string[]) {
-  rt.put(`${UNIT}/memberships/${pid}`, { orgId: 'orgT', personId: pid, roles, active: true });
+  const workerAccess = {
+    startsAt: '2026-01-01T00:00:00.000Z',
+    endsAt: '2027-03-31T00:00:00.000Z',
+    kind: 'term',
+    termIds: [],
+    setBy: 'coordinator',
+    noticeSentFor: null,
+  };
+  const access = roles.includes('worker') ? { workerAccess } : {};
+  rt.put(`${UNIT}/memberships/${pid}`, {
+    orgId: 'orgT',
+    personId: pid,
+    roles,
+    active: true,
+    ...access,
+  });
 }
 const token = (rt: MemoryRuntime, name: string, pid: string, authAgoSec = 60) =>
   rt.tokens.set(name, {
@@ -78,10 +93,19 @@ function seedPeople(rt: MemoryRuntime): void {
   trialMember(rt, 'isa', ['worker']);
   trialPerson(rt, 'fresh', 'fresh@sdsu.edu', false);
   trialMember(rt, 'fresh', ['worker']);
+  // The trial admin needs a phone second factor (T-83); the generic owner token has a TOTP one.
+  rt.tokens.set('tOwnerTotp', {
+    ...(rt.tokens.get('tOwner') as object),
+    secondFactor: 'totp',
+  } as never);
+  rt.tokens.set('tOwner', {
+    ...(rt.tokens.get('tOwner') as object),
+    secondFactor: 'phone',
+  } as never);
   rt.tokens.set('tOwnerOld', {
     uid: 'owner',
     authTime: AT / 1000 - 7200,
-    secondFactor: 'totp',
+    secondFactor: 'phone',
     platformOwner: true,
   });
   for (const [t, p] of [
@@ -96,6 +120,7 @@ function seedPeople(rt: MemoryRuntime): void {
 /** A runtime with the generic orgs plus one trial org: a coordinator, a host, an ISA and a person who has not agreed yet. */
 export function trialRuntime(): MemoryRuntime {
   const rt = new MemoryRuntime();
+  rt.env = { TRIAL_LINK_PEPPER: PEPPER };
   seedRuntime(rt);
   seedOrg(rt);
   seedPeople(rt);

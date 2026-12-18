@@ -37,8 +37,12 @@ function requireMicrosoft(org: OrgDoc, event: TrialSignInEvent): void {
   if (!approved || !same) throw new TrialRefusal('WRONG_ACCOUNT');
 }
 
-async function requireFreshLink(hmac: string, deps: IdentityDeps): Promise<void> {
-  const sent = await deps.tx.get<SendsDoc>(linkSendsPath(hmac));
+export async function requireFreshLink(
+  scope: string,
+  hmac: string,
+  deps: IdentityDeps,
+): Promise<void> {
+  const sent = await deps.tx.get<SendsDoc>(linkSendsPath(scope, hmac));
   const last = typeof sent?.lastSentAt === 'string' ? Date.parse(sent.lastSentAt) : NaN;
   if (linkExpired(last, deps.now().getTime())) throw new TrialRefusal('LINK_EXPIRED');
 }
@@ -67,7 +71,7 @@ export async function beforeTrialSignIn(
   if (event.signInMethod === 'microsoft.com') requireMicrosoft(found.data, event);
   else if (event.signInMethod !== 'emailLink') throw new TrialRefusal('WRONG_ACCOUNT');
   const hmac = emailHmac(cfg.pepper, email);
-  if (event.signInMethod === 'emailLink') await requireFreshLink(hmac, deps);
+  if (event.signInMethod === 'emailLink') await requireFreshLink(found.id, hmac, deps);
   return bindTester(found.id, { email, hmac, event }, deps);
 }
 

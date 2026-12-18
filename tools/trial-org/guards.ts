@@ -28,3 +28,36 @@ export function productionRefusals(env: TrialToolEnv): string[] {
     out.push('the emulator host is set together with --live');
   return out;
 }
+
+export interface Target {
+  readonly orgId: string;
+  readonly tenantId: string;
+}
+
+/**
+ * The org and tenant a run works on, from variables only (no fallback). A rehearsal uses
+ * `rehearsal-<org>` and its own tenant, and refuses when that tenant is unset or is the real one:
+ * a rehearsal purge must never reach the real tenant's users (R-PRV-033, T-83).
+ */
+// @rule R-PRV-033
+export function resolveTarget(
+  env: Readonly<Record<string, string | undefined>>,
+  rehearsal: boolean,
+): Target {
+  const org = (env['TRIAL_ORG_ID'] ?? '').trim();
+  const tenant = (env['TRIAL_TENANT_ID'] ?? '').trim();
+  const other = (env['TRIAL_REHEARSAL_TENANT_ID'] ?? '').trim();
+  if (org === '') throw new Error('TRIAL_ORG_ID is required');
+  if (tenant === '') throw new Error('TRIAL_TENANT_ID is required');
+  if (other !== '' && other === tenant)
+    throw new Error('the rehearsal tenant is the real trial tenant');
+  if (!rehearsal) return { orgId: org, tenantId: tenant };
+  if (other === '') throw new Error('TRIAL_REHEARSAL_TENANT_ID is required for a rehearsal');
+  return { orgId: `rehearsal-${org}`, tenantId: other };
+}
+
+/** The one step that is allowed in every project: the credentials must be this project's own. */
+export function ownerListRefusals(projectId: string, credentialProjectId: string): string[] {
+  if (projectId === '') return ['the project is not set'];
+  return credentialProjectId === projectId ? [] : ['the credentials belong to another project'];
+}

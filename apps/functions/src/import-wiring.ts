@@ -8,6 +8,7 @@ import { identityPort } from '@scheduler/engine-import';
 import type { FileStore, ImportDeps, ImportRuntime, JobQuery } from '@scheduler/engine-import';
 import { FirebaseAuthPort, runInTransaction } from '@scheduler/platform-firebase';
 import type { FirestoreDocTx } from '@scheduler/platform-firebase';
+import { identityDepsOf } from './identity-deps';
 import { fileStore } from './import-files';
 import type { BucketLike } from './import-files';
 import { legalHolds } from './import-holds';
@@ -53,7 +54,7 @@ export function realImportRuntime(): ImportRuntime {
         return fn({
           tx,
           auditTx: raw,
-          identity: { tx: raw, auth, afterCommit, now, newId },
+          identity: identityDepsOf({ tx: raw, auth, afterCommit, now, newId }),
           now,
           newId,
         });

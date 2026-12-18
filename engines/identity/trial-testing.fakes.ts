@@ -80,7 +80,7 @@ export function seedTester(
 /** Records a link send `ageMs` ago for an address. */
 export function seedSend(w: World, email: string, ageMs: number): void {
   const at = Date.parse(T0) - ageMs;
-  w.store.seed(linkSendsPath(emailHmac(PEPPER, email)), {
+  w.store.seed(linkSendsPath(ORG, emailHmac(PEPPER, email)), {
     sends: [at],
     lastSentAt: new Date(at).toISOString(),
     expiresAt: new Date(at + DAY),

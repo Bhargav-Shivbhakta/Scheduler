@@ -1,5 +1,8 @@
 import {
+  beforeOwnerSignIn,
   beforeTrialSignIn,
+  type OwnerSignInEvent,
+  type OwnerSignInDecision,
   checkEmailSend,
   type EmailSendEvent,
   type RuntimeEnv,
@@ -28,7 +31,8 @@ export interface TrialSignInRuntime {
 // @rule R-SEC-063
 export function trialEmailSend(event: EmailSendEvent, t: TrialSignInRuntime): Promise<void> {
   return t.runtime.transact(async (deps) => {
-    if (t.tenantId !== '' && event.tenantId === t.tenantId) await requireStaging(deps, t);
+    const none = event.tenantId === undefined || event.tenantId === null || event.tenantId === '';
+    if (none || (t.tenantId !== '' && event.tenantId === t.tenantId)) await requireStaging(deps, t);
     await checkEmailSend(event, {
       tx: deps.tx,
       now: deps.now,
@@ -68,6 +72,28 @@ export function trialSignIn(
       deps,
     );
     await writeTrail(deps, decision.orgId, { audit: decision.audit, events: [] });
+    return decision;
+  });
+}
+
+/**
+ * `beforeUserSignedIn` for a sign-in outside any tenant: only the platform owner gets in (T-83).
+ * Runs on staging only, and the owner's sign-in is audited in the trial org's log.
+ */
+// @rule R-ACC-023
+export function ownerSignIn(
+  event: OwnerSignInEvent,
+  t: TrialSignInRuntime,
+): Promise<OwnerSignInDecision> {
+  return t.runtime.transact(async (deps) => {
+    if (t.orgId === undefined || t.orgId === '') throw new TrialRefusal('ORG_INACTIVE');
+    await requireStaging(deps, t);
+    const decision = await beforeOwnerSignIn(
+      event,
+      { pepper: t.pepper, auditTarget: `orgs/${t.orgId}` },
+      deps,
+    );
+    await writeTrail(deps, t.orgId, { audit: decision.audit, events: [] });
     return decision;
   });
 }

@@ -40,7 +40,7 @@ it('[R-SEC-063] no email goes to an unlisted SDSU address, and two different unl
 
 it('[R-SEC-063] a listed address passes and the record holds the HMAC, never the address', async () => {
   expect(await codeOf(send('  Tester.One@SDSU.edu '))).toBe('OK');
-  const key = linkSendsPath(emailHmac(PEPPER, 'tester.one@sdsu.edu'));
+  const key = linkSendsPath(ORG, emailHmac(PEPPER, 'tester.one@sdsu.edu'));
   expect(w.store.docs.has(key)).toBe(true);
   const everything = JSON.stringify([...w.store.docs].filter(([k]) => k.startsWith('system/')));
   expect(everything).not.toContain('tester.one');

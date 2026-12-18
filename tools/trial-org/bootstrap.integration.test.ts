@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { emailHmac } from '@scheduler/engine-identity';
-import { bootstrapOrg, seedDemo, type DocStore } from './bootstrap';
+import { bootstrapOrg, seedDemo, setOwnerList, type DocStore } from './bootstrap';
+import { ownerListRefusals, resolveTarget } from './guards';
 
 const memory = (): DocStore & { docs: Map<string, object> } => {
   const docs = new Map<string, object>();
@@ -85,4 +86,44 @@ it('[R-ACC-023] bootstrap refuses a missing or non-SDSU owner address, a missing
       bootstrapOrg(db, { orgId: 'sdsu-trial', tenantId: 'tn-1', env: { ...env, ...bad }, now }),
     ).rejects.toThrow();
   }
+});
+
+it('[R-ACC-023] the owner list is its own step: it writes only the HMAC, keeps the uids, and works without the trial org or the staging marker', async () => {
+  const db = memory();
+  db.docs.set('system/platformOwners', { uids: ['u1'] });
+  expect(await setOwnerList(db, env)).toEqual({ owners: 'set' });
+  expect(db.docs.get('system/platformOwners')).toEqual({
+    uids: ['u1'],
+    testerEmailHmacs: [emailHmac(env.TRIAL_LINK_PEPPER, 'owner.me@sdsu.edu')],
+  });
+  expect([...db.docs.keys()]).toEqual(['system/platformOwners']);
+  await expect(
+    setOwnerList(db, { ...env, PLATFORM_OWNER_SDSU_EMAIL: 'x@gmail.com' }),
+  ).rejects.toThrow();
+  expect(ownerListRefusals('any-project', 'any-project')).toEqual([]);
+  expect(ownerListRefusals('any-project', 'other')).toHaveLength(1);
+  expect(ownerListRefusals('', '')).toHaveLength(1);
+});
+
+it('[R-PRV-033] a rehearsal never falls back to the real tenant: unset, equal or missing org settings refuse', () => {
+  const base = {
+    TRIAL_ORG_ID: 'sdsu-trial',
+    TRIAL_TENANT_ID: 'real',
+    TRIAL_REHEARSAL_TENANT_ID: 'rehearse',
+  };
+  expect(resolveTarget(base, false)).toEqual({ orgId: 'sdsu-trial', tenantId: 'real' });
+  expect(resolveTarget(base, true)).toEqual({
+    orgId: 'rehearsal-sdsu-trial',
+    tenantId: 'rehearse',
+  });
+  expect(() => resolveTarget({ ...base, TRIAL_REHEARSAL_TENANT_ID: '' }, true)).toThrow(
+    /REHEARSAL/,
+  );
+  expect(() => resolveTarget({ ...base, TRIAL_REHEARSAL_TENANT_ID: undefined }, true)).toThrow();
+  expect(() => resolveTarget({ ...base, TRIAL_REHEARSAL_TENANT_ID: 'real' }, true)).toThrow(
+    /real trial tenant/,
+  );
+  expect(() => resolveTarget({ ...base, TRIAL_REHEARSAL_TENANT_ID: 'real' }, false)).toThrow();
+  expect(() => resolveTarget({ ...base, TRIAL_ORG_ID: '' }, false)).toThrow(/TRIAL_ORG_ID/);
+  expect(() => resolveTarget({ ...base, TRIAL_TENANT_ID: '' }, true)).toThrow(/TRIAL_TENANT_ID/);
 });

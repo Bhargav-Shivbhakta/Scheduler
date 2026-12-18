@@ -26,12 +26,14 @@ function deployedIds(): string[] {
 
 it('[R-UX-053] the web function table: names only functions that exist in apps/functions', () => {
   const deployed = new Set(deployedIds());
-  expect(webIds).toHaveLength(20);
+  expect(webIds).toHaveLength(26);
   for (const id of webIds) expect(deployed.has(id), id).toBe(true);
 });
 
 it('[R-UX-053] the web function table: has one entry for every callable the web contract names', () => {
-  const contract = readFileSync(resolve(root, 'apps/web/src/api/types.ts'), 'utf8');
+  const contract = ['types.ts', 'types-trial.ts']
+    .map((f) => readFileSync(resolve(root, 'apps/web/src/api', f), 'utf8'))
+    .join('\n');
   const names = [...contract.matchAll(/^ {2}'([a-zA-Z]+\.[a-zA-Z]+)': \{/gm)].map((m) => m[1]);
   expect(names.length).toBe(webIds.length);
   for (const name of names) expect(idsSource).toContain(`'${name}':`);

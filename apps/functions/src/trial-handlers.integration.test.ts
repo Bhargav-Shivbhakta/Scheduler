@@ -66,7 +66,7 @@ const add = (
 it('[R-ACC-021] the owner adds a tester and the entry is audited; an org admin, a tester and a stale second factor are refused', async () => {
   expect((await add('tOwner')).existing).toBe(false);
   expect(audits('trialAdmin.add')).toHaveLength(1);
-  for (const tok of ['tA', 'tCoord', 'tProf', 'tOwnerOld', 'nope'])
+  for (const tok of ['tA', 'tCoord', 'tProf', 'tOwnerOld', 'tOwnerTotp', 'nope'])
     expect(await codeOf(add(tok, 'other@sdsu.edu'))).toBe('permission-denied:NOT_AUTHORIZED');
   expect(audits('trialAdmin.add')).toHaveLength(1);
 });

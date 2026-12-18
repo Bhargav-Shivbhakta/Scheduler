@@ -1,4 +1,5 @@
 import { invalidInput } from './errors';
+import { accessFor, trialWorkerAccess } from './trial-access';
 import { membershipChangedEvent } from './membership-event';
 import { membershipPath, orgPath, personPath } from './paths';
 import type { IdentityDeps } from './ports';
@@ -15,7 +16,7 @@ import {
 import { emailIndexPath } from './paths';
 import { entry } from './trial-audit';
 import { isOwnerAddress } from './trial-owner';
-import type { DomainEvent, PersonDoc, PlatformCtx, UnitRole, Written } from './types';
+import type { DomainEvent, PersonDoc, PlatformCtx, UnitRole, WorkerAccess, Written } from './types';
 
 export interface TesterRow {
   readonly pid: string;
@@ -71,7 +72,7 @@ export async function setTesterRoles(
   cfg: TrialAdminCfg,
   deps: IdentityDeps,
 ): Promise<Written<{ changed: boolean; refused?: 'OWNER_ONLY_WORKER' }>> {
-  await trialOrg(deps, orgId);
+  const org = await trialOrg(deps, orgId);
   const email = normalizeSdsuEmail(input?.email);
   if (email === undefined) throw new TrialRefusal('WRONG_ACCOUNT');
   const grants = parseGrants(input.grants);
@@ -86,7 +87,11 @@ export async function setTesterRoles(
   const person = index ? await deps.tx.get<PersonDoc>(personPath(orgId, index.pid)) : undefined;
   if (!index || person?.status !== 'active') throw invalidInput('That tester does not exist.');
   await requireUnits(deps, orgId, grants);
-  const events = await writeRoles(owner, { orgId, pid: index.pid, grants, at }, deps);
+  const events = await writeRoles(
+    owner,
+    { orgId, pid: index.pid, grants, at, access: trialWorkerAccess(org, at) },
+    deps,
+  );
   const roles = [...new Set(grants.map((g) => g.role))];
   const audit = [entry(owner, 'trialAdmin.setRoles', personPath(orgId, index.pid), { roles }, at)];
   return { value: { changed: true }, audit, events };
@@ -94,7 +99,13 @@ export async function setTesterRoles(
 
 async function writeRoles(
   owner: PlatformCtx,
-  f: { orgId: string; pid: string; grants: readonly TesterGrant[]; at: string },
+  f: {
+    orgId: string;
+    pid: string;
+    grants: readonly TesterGrant[];
+    at: string;
+    access: WorkerAccess;
+  },
   deps: IdentityDeps,
 ): Promise<DomainEvent[]> {
   const events: DomainEvent[] = [];
@@ -109,6 +120,7 @@ async function writeRoles(
       orgId: f.orgId,
       personId: f.pid,
       roles,
+      ...accessFor(roles, f.access),
       active: roles.length > 0,
       createdAt: was?.data.createdAt ?? f.at,
       updatedAt: f.at,

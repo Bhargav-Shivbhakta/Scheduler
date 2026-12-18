@@ -14,7 +14,12 @@ import {
   trialAdminSetRoles,
 } from './trial-handlers';
 import type { TrialSignInEvent } from '@scheduler/engine-identity';
-import { trialEmailSend, trialSignIn, type TrialSignInRuntime } from './trial-signin-handlers';
+import {
+  ownerSignIn,
+  trialEmailSend,
+  trialSignIn,
+  type TrialSignInRuntime,
+} from './trial-signin-handlers';
 import { createTrialErasePort } from './trial-erase-port';
 import { logger } from 'firebase-functions';
 import { runTrialAlerts, runTrialErase, runTrialLapse } from './trial-jobs';
@@ -68,6 +73,20 @@ export function trialEventOf(event: AuthBlockingEvent): TrialSignInEvent {
     emailVerified: event.data?.emailVerified === true,
     microsoftTid: profile['tid'],
   };
+}
+
+const noTenant = (id: string | null | undefined): boolean =>
+  id === undefined || id === null || id === '';
+
+/** Claims for a project-level sign-in: the platform owner only; undefined for any tenant sign-in. */
+export async function ownerSignInClaims(event: AuthBlockingEvent) {
+  // Only where a trial is configured, and only for an email link: other project-level sign-ins
+  // (a university's own SAML) go on to the ordinary sign-in unchanged.
+  const emailLink = signInMethodOf(event) === 'emailLink';
+  if (trialTenantId() === '' || !noTenant(event.data?.tenantId) || !emailLink) return undefined;
+  const base = trialEventOf(event);
+  const out = await ownerSignIn({ ...base, tenantId: event.data?.tenantId }, trialRuntime());
+  return out.claims;
 }
 
 /** Session claims for a trial-tenant sign-in, or undefined when the event is not for the trial tenant. */

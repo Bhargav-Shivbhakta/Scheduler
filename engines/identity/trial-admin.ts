@@ -1,5 +1,6 @@
 import { invalidInput } from './errors';
 import { makeEvent } from './people';
+import { accessFor, trialWorkerAccess } from './trial-access';
 import { membershipChangedEvent } from './membership-event';
 import { emailIndexPath, membershipPath, orgPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
@@ -16,6 +17,7 @@ import type {
   PlatformCtx,
   UnitDoc,
   UnitRole,
+  WorkerAccess,
   Written,
 } from './types';
 
@@ -114,7 +116,8 @@ export async function addTester(
   }
   if (!isOwner) await requireGate(deps, org);
   await requireUnits(deps, orgId, grants);
-  return create(owner, { orgId, email, hmac, grants, consent, at }, deps);
+  const access = trialWorkerAccess(org, at);
+  return create(owner, { orgId, email, hmac, grants, consent, at, access }, deps);
 }
 
 async function requireGate(deps: IdentityDeps, org: OrgDoc): Promise<void> {
@@ -130,6 +133,7 @@ interface Fresh {
   grants: readonly TesterGrant[];
   consent: string;
   at: string;
+  access: WorkerAccess;
 }
 
 async function create(owner: PlatformCtx, f: Fresh, deps: IdentityDeps) {
@@ -176,6 +180,7 @@ function writeGrants(owner: PlatformCtx, f: Fresh, pid: string, deps: IdentityDe
       orgId: f.orgId,
       personId: pid,
       roles,
+      ...accessFor(roles, f.access),
       active: true,
       createdAt: f.at,
       updatedAt: f.at,

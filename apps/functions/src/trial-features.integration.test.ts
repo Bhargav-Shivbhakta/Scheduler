@@ -12,7 +12,7 @@ import {
   overCapSwitch,
   overCapWithdraw,
 } from './overcap-handlers';
-import { reportsWeeklySummaryCsv } from './reports-handlers';
+import { reportsHours, reportsWeeklySummaryCsv } from './reports-handlers';
 
 let rt: MemoryRuntime;
 const NO = 'permission-denied:NOT_AUTHORIZED';
@@ -61,4 +61,12 @@ it('[R-PRV-032] a claim in a trial org is refused while surveys, the Score or ov
   }
   rt.put(T, org);
   expect(await claim()).not.toBe(NO);
+});
+
+it('[R-PRV-032] the unit hours CSV (reports.hours) is refused in a trial org; the organization totals form is not refused by this guard', async () => {
+  const unitPath = 'orgs/orgT/units/u1';
+  expect(await codeOf(reportsHours('tCoord', { unitPath }, stub()))).toBe(NO);
+  expect(await codeOf(reportsHours('tCoord', { orgPath: 'orgs/orgT' }, stub()))).not.toBe(NO);
+  rt.put(T, { ...(rt.docs.get(T) as object), kind: 'standard' });
+  expect(await codeOf(reportsHours('tCoord', { unitPath }, stub()))).not.toBe(NO);
 });

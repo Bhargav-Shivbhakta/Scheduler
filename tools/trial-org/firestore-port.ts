@@ -2,6 +2,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { PurgePort } from './purge';
+import { bucketNames, deleteOrgFiles } from './objects';
 
 /** Where the live-only purge steps run: the trial tenant, not the project's default tenant. */
 export interface TenantInfo {
@@ -58,18 +59,14 @@ async function deleteUsers(tenantId: string, uids: readonly string[]): Promise<n
   return deleted;
 }
 
-/** Export and upload files live in the private buckets under the org's ID; count then delete. */
+/** Export and upload files live in the private buckets; a missing bucket name fails the purge. */
 async function deleteOrgObjects(orgId: string, env: NodeJS.ProcessEnv): Promise<number> {
-  let n = 0;
-  for (const name of [env['REPORTS_BUCKET'], env['IMPORT_BUCKET']]) {
-    if (name === undefined || name === '') continue;
-    for (const prefix of [`orgs/${orgId}/`, `${orgId}/`]) {
+  return deleteOrgFiles(orgId, bucketNames(env), (name) => ({
+    async list(prefix) {
       const [files] = await getStorage().bucket(name).getFiles({ prefix });
-      await Promise.all(files.map((f) => f.delete({ ignoreNotFound: true })));
-      n += files.length;
-    }
-  }
-  return n;
+      return files.map((f) => ({ delete: () => f.delete({ ignoreNotFound: true }) }));
+    },
+  }));
 }
 
 /** What the purge reads from the org's own data: its people, allow list and devices, and its files. */
@@ -98,7 +95,8 @@ function ownRecords(
   return {
     async allowHmacs(orgPath) {
       const refs = await db.collection(`${orgPath}/trialAllow`).select().get();
-      return refs.docs.map((d) => d.id);
+      const orgId = orgPath.split('/')[1] ?? '';
+      return refs.docs.map((d) => `${orgId}_${d.id}`);
     },
     async deleteLinkSends(hmacs) {
       let n = 0;

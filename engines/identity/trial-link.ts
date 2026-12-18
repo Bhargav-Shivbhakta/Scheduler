@@ -1,6 +1,7 @@
 import { TrialRefusal } from './trial-errors';
 import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import type { DocTx } from './ports';
+import { PLATFORM_OWNERS_PATH } from './trial-owner';
 import type { OrgDoc } from './types';
 
 const MINUTE = 60_000;
@@ -9,7 +10,10 @@ const WINDOW_SHORT_MS = 15 * MINUTE;
 const WINDOW_DAY_MS = 24 * 60 * MINUTE;
 export const LIMITS = { perAddress15m: 3, perAddressDay: 10, perTenantDay: 50 } as const;
 
-export const linkSendsPath = (hmac: string): string => `system/trialLinkSends/${hmac}`;
+/** Where a link send is recorded: by the org (or `platform` for the owner) and the HMAC, so one org's purge never touches another's. */
+export const OWNER_SCOPE = 'platform';
+export const linkSendsPath = (scope: string, hmac: string): string =>
+  `system/trialLinkSends/${scope}_${hmac}`;
 export const TENANT_SENDS_PATH = 'system/trialLinkTenant';
 export const allowPath = (orgId: string, hmac: string): string =>
   `orgs/${orgId}/trialAllow/${hmac}`;
@@ -67,12 +71,32 @@ async function findTrialOrg(tx: DocTx, tenantId: string) {
   return found?.data.kind === 'trial' && found.data.signInMode === 'trial_sdsu' ? found : undefined;
 }
 
+const noTenant = (id: unknown): boolean => id === undefined || id === null || id === '';
+
+/** The scope a send counts against, or a refusal: the trial's own org, or the platform owner. */
+async function scopeOf(event: EmailSendEvent, hmac: string, c: Ctx): Promise<string> {
+  if (noTenant(event.tenantId)) {
+    // A project-level link goes only to the platform owner's address (T-83); everyone else gets the
+    // same refusal as an unlisted tester, so the answer says nothing about who the owner is.
+    const owners = await c.tx.get<{ testerEmailHmacs?: unknown }>(PLATFORM_OWNERS_PATH);
+    const list = Array.isArray(owners?.testerEmailHmacs) ? owners.testerEmailHmacs : [];
+    if (!list.includes(hmac)) throw new TrialRefusal('NOT_ON_ROSTER');
+    return OWNER_SCOPE;
+  }
+  if (event.tenantId !== c.tenantId || c.tenantId === '') throw new TrialRefusal('WRONG_ACCOUNT');
+  const org = await findTrialOrg(c.tx, c.tenantId);
+  const listed = org ? await c.tx.get<{ active?: boolean }>(allowPath(org.id, hmac)) : undefined;
+  if (!org || listed?.active !== true) throw new TrialRefusal('NOT_ON_ROSTER');
+  return org.id;
+}
+
 /**
  * Runs before Firebase sends a sign-in email. Refuses (so nothing is sent) unless the type is
- * the email-link type, the tenant is the trial tenant, the address is exactly `@sdsu.edu` and its
- * HMAC is on the org's allow-list. An unlisted address is refused before any counter changes, so
- * strangers cannot use up the tenant's daily cap. Then the rate limits apply and the send is
- * recorded under the HMAC, never the address.
+ * the email-link type, the address is exactly `@sdsu.edu`, and either the tenant is the trial
+ * tenant with the address's HMAC on the org's allow-list, or there is no tenant and the HMAC is
+ * the platform owner's (R-ACC-023). An unlisted address is refused before any counter changes, so
+ * strangers cannot use up the daily cap. Then the rate limits apply and the send is recorded
+ * under the scope and HMAC, never the address.
  */
 // @rule R-SEC-063
 // @rule R-SEC-064
@@ -80,24 +104,25 @@ export async function checkEmailSend(event: EmailSendEvent, c: Ctx): Promise<voi
   const email = normalizeSdsuEmail(event?.email);
   if (event?.emailType !== 'EMAIL_SIGN_IN' || email === undefined)
     throw new TrialRefusal('WRONG_ACCOUNT');
-  if (event.tenantId !== c.tenantId || c.tenantId === '') throw new TrialRefusal('WRONG_ACCOUNT');
   const hmac = emailHmac(c.pepper, email);
-  const org = await findTrialOrg(c.tx, c.tenantId);
-  const listed = org ? await c.tx.get<{ active?: boolean }>(allowPath(org.id, hmac)) : undefined;
-  if (!org || listed?.active !== true) throw new TrialRefusal('NOT_ON_ROSTER');
+  const scope = await scopeOf(event, hmac, c);
   const now = c.now().getTime();
-  const own = await c.tx.get<SendsDoc>(linkSendsPath(hmac));
+  const key = linkSendsPath(scope, hmac);
+  const own = await c.tx.get<SendsDoc>(key);
   const wait = addressWait(own?.sends ?? [], now);
   if (wait > 0) throw new TrialRefusal('RATE_LIMITED', wait);
-  const tenant = await c.tx.get<{ sends: readonly number[] }>(TENANT_SENDS_PATH);
+  const tenant =
+    scope === OWNER_SCOPE
+      ? undefined
+      : await c.tx.get<{ sends: readonly number[] }>(TENANT_SENDS_PATH);
   const day = recent(tenant?.sends ?? [], now, WINDOW_DAY_MS);
-  if (day.length >= LIMITS.perTenantDay)
+  if (scope !== OWNER_SCOPE && day.length >= LIMITS.perTenantDay)
     throw new TrialRefusal('RATE_LIMITED', waitMinutes(day, now, WINDOW_DAY_MS), true);
   const keep = (own?.sends ?? []).filter((t) => now - t < WINDOW_DAY_MS);
-  c.tx.set(linkSendsPath(hmac), {
+  c.tx.set(key, {
     sends: [...keep, now],
     lastSentAt: new Date(now).toISOString(),
     expiresAt: new Date(now + WINDOW_DAY_MS),
   });
-  c.tx.set(TENANT_SENDS_PATH, { sends: [...day, now] });
+  if (scope !== OWNER_SCOPE) c.tx.set(TENANT_SENDS_PATH, { sends: [...day, now] });
 }

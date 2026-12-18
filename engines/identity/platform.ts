@@ -18,10 +18,14 @@ export async function resolvePlatformOwner(
   idToken: unknown,
   deps: IdentityDeps,
   maxAgeMs: number = OWNER_MAX_AGE_MS,
+  /** Require this exact second factor (`phone` for the trial admin, T-83); any factor when unset. */
+  factor?: string,
 ): Promise<PlatformCtx> {
   if (typeof idToken !== 'string' || idToken === '') throw notAuthorized('Please sign in.');
   const token = await deps.auth.verifyIdToken(idToken, true).catch(() => undefined);
-  const second = typeof token?.secondFactor === 'string' && token.secondFactor !== '';
+  const have = token?.secondFactor;
+  const second =
+    typeof have === 'string' && have !== '' && (factor === undefined || have === factor);
   const fresh = token !== undefined && deps.now().getTime() - token.authTime * 1000 <= maxAgeMs;
   if (!token || token.platformOwner !== true || !second || !fresh) throw notAuthorized();
   if (token.tenantId !== undefined || token.orgId !== undefined) throw notAuthorized();

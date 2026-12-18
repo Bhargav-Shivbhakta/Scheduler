@@ -30,8 +30,8 @@ if (!Object.values(files).some((f) => f.includes('Draft — not for use with rea
 const url = process.env['VITE_FUNCTIONS_URL'] ?? '';
 if (!url.includes('scheduler-9f248'))
   problems.push('VITE_FUNCTIONS_URL is not the staging project');
-const microsoft = process.env['VITE_TRIAL_MICROSOFT'] ?? '';
-if (microsoft !== '' && microsoft !== '0') problems.push('VITE_TRIAL_MICROSOFT must be off');
+const microsoft = process.env['VITE_MICROSOFT_SIGNIN'] ?? '';
+if (microsoft !== '' && microsoft !== '0') problems.push('VITE_MICROSOFT_SIGNIN must be off');
 for (const p of problems) console.error(`staging check: ${p}`);
 if (problems.length > 0) process.exit(1);
 console.log('staging check: ok (real back end, no mock code, draft banner shown)');

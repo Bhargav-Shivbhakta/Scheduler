@@ -53,7 +53,7 @@ it('[R-SEC-066] the staging check refuses a build that points at another project
     'utf8',
   );
   expect(check).toContain("url.includes('scheduler-9f248')");
-  expect(check).toContain('VITE_TRIAL_MICROSOFT');
+  expect(check).toContain('VITE_MICROSOFT_SIGNIN');
 });
 
 it('[R-SEC-067] workflows pass the trial tenant ID only as an environment variable, never inside a shell script', () => {
@@ -62,6 +62,6 @@ it('[R-SEC-067] workflows pass the trial tenant ID only as an environment variab
       .split('\n')
       .filter((l) => /vars\.TRIAL(_REHEARSAL)?_TENANT_ID/.test(l));
     expect(uses.length, name).toBeGreaterThan(0);
-    for (const line of uses) expect(line, name).toMatch(/^\s+TRIAL_TENANT_ID: \$\{\{/);
+    for (const line of uses) expect(line, name).toMatch(/^\s+TRIAL(_REHEARSAL)?_TENANT_ID: \$\{\{/);
   }
 });

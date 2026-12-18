@@ -138,8 +138,9 @@ export async function reportsOverCap(rawToken: unknown, data: unknown, rt: Repor
  * organization admin unit totals only, never a person's row (R13-4).
  */
 export async function reportsHours(rawToken: unknown, data: unknown, rt: ReportRuntimes) {
-  const ctx = await session(rawToken, rt);
   const org = typeof data === 'object' && data !== null && 'orgPath' in data;
+  // The unit file is a CSV of people's hours: refused in a trial org (T-71, T-83).
+  const ctx = await session(rawToken, rt, org ? undefined : 'csvExport');
   if (org)
     return unwrapRead(
       await rt.report.transact((s) =>
