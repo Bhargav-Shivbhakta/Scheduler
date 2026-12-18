@@ -1,108 +1,44 @@
 import { useState } from 'react';
-import type { AbsentOutcome, WalkInDeclineReason, WalkInRow } from '../../api/types';
-import { WALKIN_DECLINE_REASONS } from '../../api/types';
+import type { WalkInDeclineReason, WalkInRow } from '../../api/types';
 import type { ApiError } from '../../api/errors';
 import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useAction, useLoad } from '../../app/hooks';
 import { useOnline } from '../../app/online';
 import { fmt, S } from '../../copy';
-import { Button } from '../../ds';
-import { Choice } from '../Choice';
 import { adminMessage } from './admin-errors';
 import { dueText } from './admin-model';
 import { LoadState, Pager, useAdmin } from './parts';
-
-/** The two choices for the absent ISA; neither is preselected, and Approve waits for one (L3-7). */
-function outcomeOptions(): readonly (readonly [AbsentOutcome, string])[] {
-  return [
-    ['record_missing', S.admin.walkin.recordAs],
-    ['leave', S.admin.walkin.leave],
-  ];
-}
+import { Approve, Decline, type Pick } from './WalkInChoices';
 
 type Send = (decision: 'approve' | 'decline') => void;
 
 function useSend(
   row: WalkInRow,
-  reload: () => void,
-  outcome: AbsentOutcome | '',
+  done: (decision: 'approve' | 'decline') => void,
+  pick: Pick | '',
   reason: WalkInDeclineReason | '',
 ) {
   const { api } = useApp();
   const act = useAction();
   const send: Send = (decision) =>
     void act.run(async () => {
+      const reasonCode = decision === 'approve' ? 'approve_covered' : reason;
+      if (reasonCode === '') return;
       try {
-        await api.call('walkIns.decide', {
-          walkInPath: row.walkInPath,
+        await api.call('attendance.decideSubstitution', {
+          subPath: row.subPath,
           decision,
-          absentOutcome: decision === 'approve' && outcome !== '' ? outcome : 'leave',
-          ...(decision === 'decline' && reason !== '' ? { reason } : {}),
-          version: row.version,
+          originalAbsent: decision === 'approve' && pick === 'mark',
+          reasonCode,
         });
-        reload();
+        done(decision);
       } catch (e) {
-        reload();
+        done('decline');
         throw e;
       }
     });
   return { act, send };
-}
-
-function Approve(props: {
-  readonly row: WalkInRow;
-  readonly names: Readonly<Record<string, string>>;
-  readonly outcome: AbsentOutcome | '';
-  readonly onOutcome: (o: AbsentOutcome) => void;
-  readonly off: boolean;
-  readonly busy: boolean;
-  readonly onSend: () => void;
-}) {
-  const { names, outcome } = props;
-  return (
-    <>
-      <Choice
-        legend={fmt(S.admin.walkin.legend, names)}
-        name={`out-${props.row.walkInPath}`}
-        value={outcome}
-        options={outcomeOptions()}
-        help={fmt(S.admin.walkin.help, names)}
-        onChange={props.onOutcome}
-      />
-      {outcome === '' ? <p className="app-muted">{S.admin.walkin.chooseOne}</p> : null}
-      <Button disabled={props.off || outcome === ''} onClick={props.onSend}>
-        {props.busy ? S.admin.state.saving : S.admin.walkin.approve}
-      </Button>
-    </>
-  );
-}
-
-function Decline(props: {
-  readonly path: string;
-  readonly reason: WalkInDeclineReason | '';
-  readonly onReason: (r: WalkInDeclineReason) => void;
-  readonly off: boolean;
-  readonly onSend: () => void;
-}) {
-  return (
-    <>
-      <Choice
-        legend={S.admin.walkin.declineLegend}
-        name={`dec-${props.path}`}
-        value={props.reason}
-        options={WALKIN_DECLINE_REASONS.map((r) => [r, S.admin.walkin.declineReasons[r]] as const)}
-        onChange={props.onReason}
-      />
-      <Button
-        variant="secondary"
-        disabled={props.off || props.reason === ''}
-        onClick={props.onSend}
-      >
-        {S.admin.walkin.decline}
-      </Button>
-    </>
-  );
 }
 
 /** The ISA has not answered the course question yet: shown as a wait, not a failure, with no retry (T2-016). */
@@ -114,9 +50,14 @@ function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiEr
     <>
       {row.notEligible ? <p className="app-text">{S.admin.walkin.notEligible}</p> : null}
       {row.state === 'declined' ? (
-        <p className="app-text">
-          <strong>{S.admin.walkin.workedNotApproved}</strong>
-        </p>
+        <>
+          <p className="app-text">
+            <strong>{S.admin.walkin.workedNotApproved}</strong>
+          </p>
+          <p className="app-text">
+            {fmt(S.admin.walkin.declinedNote, { walkIn: row.walkInName, product: S.app.name })}
+          </p>
+        </>
       ) : null}
       {error === undefined ? null : (
         <Notice kind={error.code === WAITING ? 'info' : 'error'}>
@@ -127,13 +68,17 @@ function Status({ row, error }: { readonly row: WalkInRow; readonly error: ApiEr
   );
 }
 
-function Row({ row, reload }: { readonly row: WalkInRow; readonly reload: () => void }) {
+function Row(props: {
+  readonly row: WalkInRow;
+  readonly onDone: (row: WalkInRow, decision: 'approve' | 'decline') => void;
+}) {
+  const { row } = props;
   const { now } = useApp();
   const { zone } = useAdmin();
   const online = useOnline();
-  const [outcome, setOutcome] = useState<AbsentOutcome | ''>('');
+  const [outcome, setOutcome] = useState<Pick | ''>('');
   const [reason, setReason] = useState<WalkInDeclineReason | ''>('');
-  const { act, send } = useSend(row, reload, outcome, reason);
+  const { act, send } = useSend(row, (d) => props.onDone(row, d), outcome, reason);
   const names = { absent: row.absentName, walkIn: row.walkInName, exam: row.examTitle };
   const declined = row.state === 'declined';
   const off = act.busy || !online;
@@ -157,7 +102,7 @@ function Row({ row, reload }: { readonly row: WalkInRow; readonly reload: () => 
       )}
       {declined ? null : (
         <Decline
-          path={row.walkInPath}
+          path={row.subPath}
           reason={reason}
           onReason={setReason}
           off={off}
@@ -173,17 +118,27 @@ export function WalkIns({ unitPath }: { readonly unitPath: string }) {
   const { api } = useApp();
   const [page, setPage] = useState(0);
   const load = useLoad(() => api.call('walkIns.list', { unitPath, page }), `${unitPath}:${page}`);
+  const [approved, setApproved] = useState<string | undefined>(undefined);
+  const done = (row: WalkInRow, decision: 'approve' | 'decline') => {
+    setApproved(decision === 'approve' ? row.walkInName : undefined);
+    load.reload();
+  };
   return (
     <section className="app-stack" aria-labelledby="wi-h">
       <h2 className="sc-heading" id="wi-h">
         {S.admin.walkin.section}
       </h2>
+      {approved === undefined ? null : (
+        <Notice kind="ok">
+          {fmt(S.admin.walkin.approved, { walkIn: approved, product: S.app.name })}
+        </Notice>
+      )}
       <LoadState load={load} empty={(d) => (d.rows.length === 0 ? S.admin.walkin.empty : null)}>
         {(d) => (
           <>
             <ul className="app-stack app-plain">
               {d.rows.map((r) => (
-                <Row key={r.walkInPath} row={r} reload={load.reload} />
+                <Row key={r.subPath} row={r} onDone={done} />
               ))}
             </ul>
             <Pager page={page} next={d.nextPage} onPage={setPage} />

@@ -1,63 +1,46 @@
 import { useState } from 'react';
-import type { AttentionItem, AttentionKind } from '../../api/types';
-import { Notice } from '../../app/Notice';
+import type { AttentionItem } from '../../api/types';
 import { useApp } from '../../app/ctx';
-import { useAction, useLoad } from '../../app/hooks';
-import { useOnline } from '../../app/online';
-import { S } from '../../copy';
-import { Button } from '../../ds';
-import { adminMessage } from './admin-errors';
-import { dueText } from './admin-model';
+import { useLoad } from '../../app/hooks';
+import { fmt, S } from '../../copy';
+import { formatDate } from '../../time';
+import { openSince, SHAPES } from './attention-model';
 import { LoadState, Pager, useAdmin, useUnit } from './parts';
 
-/** The fixed action each kind of item offers; the two that are decided elsewhere link to Requests (P-63). */
-export const ATTENTION_ACTION: Readonly<Record<AttentionKind, string>> = {
-  checkin_review: 'review',
-  not_run: 'confirm_not_run',
-  mismatch: 'review',
-  contest: 'correct',
-  over_cap: 'open',
-  walkin: 'open',
-};
-
-function Row({ item, reload }: { readonly item: AttentionItem; readonly reload: () => void }) {
-  const { api, now } = useApp();
+function Row({ item }: { readonly item: AttentionItem }) {
+  const { now } = useApp();
   const { zone } = useAdmin();
-  const online = useOnline();
-  const act = useAction();
-  const due = dueText(item.dueAt, now(), zone);
-  const action = ATTENTION_ACTION[item.kind];
-  const resolve = () =>
-    void act.run(async () => {
-      await api.call('attention.resolve', { itemPath: item.itemPath, action });
-      reload();
-    });
+  const shape = SHAPES[item.kind];
+  const since = openSince(item.createdAt, now(), zone);
   return (
     <li className="app-card app-stack">
-      <h3 className="sc-heading">{S.admin.attention.kinds[item.kind]}</h3>
-      {due === null ? null : <p className="app-text">{due}</p>}
-      {act.error === undefined ? null : (
-        <Notice kind="error">{adminMessage(act.error, 'default', { tz: zone })}</Notice>
+      <h3 className="sc-heading">{S.admin.attention.kinds[shape.label]}</h3>
+      {item.examTitle === null || item.examStartsAt === null ? null : (
+        <p className="app-text">
+          {fmt(S.admin.attention.examLine, {
+            exam: item.examTitle,
+            date: formatDate(item.examStartsAt, zone),
+          })}
+        </p>
       )}
-      {action === 'open' ? (
-        <a className="app-link" href="#/admin/requests">
-          {S.admin.attention.actions[item.kind]}
-        </a>
-      ) : (
-        <Button variant="secondary" disabled={act.busy || !online} onClick={resolve}>
-          {act.busy ? S.admin.state.saving : S.admin.attention.actions[item.kind]}
-        </Button>
-      )}
+      {item.displayName === null ? null : <p className="app-text">{item.displayName}</p>}
+      {since === null ? null : <p className="app-muted">{since}</p>}
+      <a className="app-link" href={shape.href}>
+        {S.admin.attention.actions[shape.action]}
+      </a>
     </li>
   );
 }
 
-/** A5: the things the nightly check would not decide, each with its due date and one action. */
+/** A5: what the nightly check could not settle. Each action opens the record, where the decision is made; items clear when the fault does (T2-015). */
 export function Attention() {
   const { api } = useApp();
   const { unit, unitPath, picker } = useUnit();
   const [page, setPage] = useState(0);
-  const load = useLoad(() => api.call('attention.list', { unitPath, page }), `${unitPath}:${page}`);
+  const load = useLoad(
+    () => api.call('health.attention', { unitPath, page }),
+    `${unitPath}:${page}`,
+  );
   return (
     <div className="app-stack">
       {picker}
@@ -68,7 +51,7 @@ export function Attention() {
           <>
             <ul className="app-stack app-plain">
               {d.items.map((i) => (
-                <Row key={i.itemPath} item={i} reload={load.reload} />
+                <Row key={i.itemPath} item={i} />
               ))}
             </ul>
             <Pager page={page} next={d.nextPage} onPage={setPage} />

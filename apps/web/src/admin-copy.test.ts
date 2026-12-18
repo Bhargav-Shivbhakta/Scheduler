@@ -78,6 +78,9 @@ it('[R-UX-094] the Legal-ruled new texts are exactly as approved (L3 4.2)', () =
     "Records that don't match",
     'Correction request',
     'Walk-in to approve',
+    'Attendance to confirm (walk-in not approved)',
+    'Over the weekly limit after a correction',
+    'Exams in the next 14 days with no professor linked',
   ]);
   expect(S.admin.walkin.body).toBe(
     'The professor recorded {walkIn} as here instead of {absent} for {exam}. The professor confirmed they checked a photo ID in person.',

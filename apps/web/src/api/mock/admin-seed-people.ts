@@ -7,7 +7,7 @@ const day = (ms: number, add: number): string =>
 
 function walkIns(now: number): AdminMock['walkIns'] {
   const row = (n: number, due: number, notEligible: boolean, exam: string) => ({
-    walkInPath: `${unitPath('u1')}/events/e${n}/substitutions/w${n}`,
+    subPath: `${unitPath('u1')}/substitutions/e${n}_s${n}`,
     examTitle: exam,
     absentName: ['Casey Lark', 'Devon Marsh', 'Eden Pike'][n - 1] ?? 'Casey Lark',
     walkInName: ['Drew Fenn', 'Flynn Oak', 'Gray Vale'][n - 1] ?? 'Drew Fenn',
@@ -15,8 +15,6 @@ function walkIns(now: number): AdminMock['walkIns'] {
     dueAt: iso(now + due),
     state: 'pending' as const,
     notEligible,
-    version: 1,
-    futureShifts: 2,
     unitId: 'u1',
   });
   return [
@@ -27,19 +25,35 @@ function walkIns(now: number): AdminMock['walkIns'] {
 }
 
 function attention(now: number): AdminMock['attention'] {
-  const item = (n: number, kind: AdminMock['attention'][number]['kind'], due: number | null) => ({
-    itemPath: `${unitPath('u1')}/attention/a${n}`,
+  const day = 24 * HOUR;
+  const item = (
+    n: number,
+    kind: AdminMock['attention'][number]['kind'],
+    ageDays: number,
+    exam: string | null,
+    isa: string | null,
+    own = false,
+  ) => ({
+    itemPath: `${unitPath('u1')}/attention/${kind}_t${n}`,
     kind,
-    dueAt: due === null ? null : iso(now + due),
+    targetPath: `${unitPath('u1')}/events/e${n}/slots/s${n}`,
+    createdAt: iso(now - ageDays * day),
+    lastSeenAt: iso(now - HOUR),
+    status: 'open' as const,
+    examTitle: exam,
+    examStartsAt: exam === null ? null : iso(now - (ageDays + 1) * day),
+    displayName: isa,
     unitId: 'u1',
+    own,
   });
   return [
-    item(1, 'not_run', -2 * HOUR),
-    item(2, 'walkin', 12 * HOUR),
-    item(3, 'over_cap', 5 * HOUR),
-    item(4, 'checkin_review', 30 * HOUR),
-    item(5, 'mismatch', null),
-    item(6, 'contest', 40 * HOUR),
+    item(1, 'H-13', 2, 'Final, CS 096', 'Casey Lark'),
+    item(2, 'H-14', 1, 'Quiz, CS 107', 'Devon Marsh'),
+    item(3, 'H-17', 3, 'Midterm 1, CS 150', 'Avery Quinn'),
+    item(4, 'H-16', 1, 'Midterm, CS 210', 'Blake Rowan'),
+    item(5, 'H-18', 4, null, null),
+    item(6, 'H-15', 31, 'Final, CS 150', 'Eden Pike'),
+    item(7, 'H-13', 5, 'Quiz, CS 220', 'The coordinator', true),
   ];
 }
 

@@ -36,7 +36,8 @@ export interface AdminMock {
   who: AdminSession | undefined;
   requests: Mutable<OverCapRow & { unitId: string }>[];
   walkIns: Mutable<WalkInRow & { unitId: string }>[];
-  attention: (AttentionItem & { unitId: string })[];
+  /** `own` marks an item about the signed-in coordinator's own record: the server never lists it. */
+  attention: (AttentionItem & { unitId: string; own?: boolean })[];
   members: Mutable<Member & { unitId: string }>[];
   exams: (ExamRow & { unitId: string })[];
   testers: Tester[];

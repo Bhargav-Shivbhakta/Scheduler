@@ -560,18 +560,23 @@
         "not_run": "Check-in not run",
         "mismatch": "Records that don't match",
         "contest": "Correction request",
-        "walkin": "Walk-in to approve"
+        "walkin": "Walk-in to approve",
+        "unconfirmed": "Attendance to confirm (walk-in not approved)",
+        "over_limit": "Over the weekly limit after a correction",
+        "hosts_pending": "Exams in the next 14 days with no professor linked"
       },
-      "due": "Due {date}",
       "actions": {
         "checkin_review": "Review the record",
         "over_cap": "Open requests",
         "not_run": "Confirm who was there",
         "mismatch": "Review the records",
         "contest": "Review the request",
-        "walkin": "Open walk-ins"
+        "walkin": "Open walk-ins",
+        "hosts_pending": "Open uploads"
       },
-      "done": "Done."
+      "openSince": "Open since {date}",
+      "examLine": "{exam}, {date}",
+      "due": "Due {date}"
     },
     "walkin": {
       "section": "Walk-ins",
@@ -745,15 +750,7 @@
       "mapColumn": "Column {column}: {header}",
       "mapAuto": "Let the app choose",
       "mapXlsx": "This is an Excel file. Columns the app cannot place are listed as problems to fix after the check.",
-      "refusedBody": "The file was refused because it seems to hold {category}. Nothing from it was saved. Remove those columns and upload the file again.",
-      "refusalKinds": {
-        "immigration": "immigration information",
-        "student_id": "student ID numbers",
-        "grades": "grades",
-        "demographic": "demographic information",
-        "academic_record": "academic records",
-        "student_level": "students' class level"
-      },
+      "refusedBody": "The file was refused because it holds details this app never stores. Nothing from it was saved. Remove those columns and upload the file again.",
       "fixField": "Field for column {column}",
       "fixEmail": "Instructor email",
       "fixApply": "Apply",

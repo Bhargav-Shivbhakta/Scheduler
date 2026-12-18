@@ -14,33 +14,18 @@ const paged = <T>(all: readonly T[], page: number) => ({
   nextPage: (page + 1) * PAGE < all.length ? page + 1 : null,
 });
 
-export function attentionList(s: MockState, i: Input<'attention.list'>) {
-  const unitId = requireUnit(s, i.unitPath, 'attention.list');
-  const all = s.admin.attention.filter((a) => a.unitId === unitId);
-  const p = paged(all, i.page);
-  return { items: p.rows.map(({ unitId: _u, ...a }) => (void _u, a)), nextPage: p.nextPage };
-}
+const ATTENTION_PAGE = 50;
 
-const ACTIONS: Readonly<Record<string, string>> = {
-  checkin_review: 'review',
-  not_run: 'confirm_not_run',
-  mismatch: 'review',
-  contest: 'correct',
-};
-
-export function attentionResolve(s: MockState, i: Input<'attention.resolve'>) {
-  const unitId = requireUnit(
-    s,
-    i.itemPath.replace(/\/attention\/[\w-]+$/, ''),
-    'attention.resolve',
-  );
-  const at = s.admin.attention.findIndex((a) => a.itemPath === i.itemPath && a.unitId === unitId);
-  const item = s.admin.attention[at];
-  if (item === undefined) return fail('NOT_FOUND');
-  if (ACTIONS[item.kind] !== i.action) return fail('INVALID_INPUT');
-  s.admin.attention.splice(at, 1);
-  record(s, `attention.${i.action}`, item.kind);
-  return { itemPath: i.itemPath };
+/** `health.attention`: this unit's open items, never one about the coordinator's own record; an audited read. */
+export function attentionList(s: MockState, i: Input<'health.attention'>) {
+  const unitId = requireUnit(s, i.unitPath, 'health.attention');
+  const all = s.admin.attention.filter((a) => a.unitId === unitId && a.status === 'open' && !a.own);
+  const rows = all.slice(i.page * ATTENTION_PAGE, (i.page + 1) * ATTENTION_PAGE);
+  s.admin.disclosures.push(`health.attention:${unitId}`);
+  return {
+    items: rows.map(({ unitId: _u, own: _o, ...a }) => (void [_u, _o], a)),
+    nextPage: (i.page + 1) * ATTENTION_PAGE < all.length ? i.page + 1 : null,
+  };
 }
 
 export function walkInList(s: MockState, i: Input<'walkIns.list'>) {
@@ -51,26 +36,37 @@ export function walkInList(s: MockState, i: Input<'walkIns.list'>) {
   return { rows: p.rows.map(({ unitId: _u, ...w }) => (void _u, w)), nextPage: p.nextPage };
 }
 
-/** A walk-in is decided once; approve needs the choice for the other person, decline a fixed reason. */
-export function walkInDecide(s: MockState, i: Input<'walkIns.decide'>) {
-  const unitId = requireUnit(s, i.walkInPath.replace(/\/events\/.*$/, ''), 'walkIns.decide');
-  const w = s.admin.walkIns.find((x) => x.walkInPath === i.walkInPath && x.unitId === unitId);
-  if (w === undefined) return fail('NOT_FOUND');
-  const okOutcome = i.absentOutcome === 'record_missing' || i.absentOutcome === 'leave';
-  const okReason = i.decision === 'approve' || WALKIN_DECLINE_REASONS.includes(i.reason as never);
-  if (!okOutcome || !okReason) return fail('INVALID_INPUT');
+const UNIT_OF = /^(orgs\/[\w-]+\/units\/[\w-]+)\/substitutions\/[\w-]+$/;
+
+/** The decision's input, checked as the server checks it: path, decision, boolean, and a reason that matches. */
+function checkWalkIn(i: Input<'attendance.decideSubstitution'>): string {
+  const m = typeof i.subPath === 'string' ? UNIT_OF.exec(i.subPath) : null;
+  if (m?.[1] === undefined) return fail('INVALID_INPUT');
+  const reasons: readonly string[] = ['approve_covered', ...WALKIN_DECLINE_REASONS];
+  if (i.decision !== 'approve' && i.decision !== 'decline') return fail('INVALID_INPUT');
+  if (!reasons.includes(i.reasonCode)) return fail('INVALID_INPUT');
+  if ((i.decision === 'approve') !== (i.reasonCode === 'approve_covered'))
+    return fail('INVALID_INPUT');
+  // The server answers a non-boolean `originalAbsent` with RECORD_INVALID, which the web shows as the generic sentence.
+  if (typeof i.originalAbsent !== 'boolean') return fail('UNKNOWN');
+  return m[1];
+}
+
+/** `attendance.decideSubstitution`: decided once; not eligible can only be declined; the ISA must have answered the course question. */
+export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstitution'>) {
+  const unitId = requireUnit(s, checkWalkIn(i), 'attendance.decideSubstitution');
+  const w = s.admin.walkIns.find((x) => x.subPath === i.subPath && x.unitId === unitId);
+  if (w === undefined) return fail('NOT_CONTESTABLE');
   if (w.state !== 'pending') return fail('ALREADY_DECIDED');
-  if (w.version !== i.version) return fail('VERSION_CONFLICT');
-  if (i.decision === 'approve' && w.notEligible) return fail('INVALID_INPUT');
-  // T2-016: the ISA must first answer the course question; the request stays pending and no hours count.
+  if (i.decision === 'approve' && w.notEligible) return fail('WALKIN_NOT_ELIGIBLE');
+  // T2-016: the ISA must first answer the course question; the request stays pending and no minutes count.
   if (i.decision === 'approve' && s.admin.enrolmentPending)
     return fail('ENROLMENT_CONFIRMATION_REQUIRED');
-  w.version += 1;
-  w.state = i.decision === 'approve' ? 'pending' : 'declined';
   const state = i.decision === 'approve' ? ('approved' as const) : ('declined' as const);
   if (state === 'approved') s.admin.walkIns.splice(s.admin.walkIns.indexOf(w), 1);
-  record(s, `walkin.${state}`, i.walkInPath);
-  return { walkInPath: i.walkInPath, state, version: w.version };
+  else w.state = 'declined';
+  record(s, `walkin.${state}`, i.subPath);
+  return { subPath: i.subPath, state };
 }
 
 export function membersList(s: MockState, i: Input<'members.list'>) {

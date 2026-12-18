@@ -1,15 +1,24 @@
 import type { TrialContracts } from './types-trial';
 /** Contracts of walk-ins, attention, members, access, imports, unit exams and testers (T3-003). */
 
-export type AttentionKind =
-  'checkin_review' | 'over_cap' | 'not_run' | 'mismatch' | 'contest' | 'walkin';
+/** The health check that raised the item (T2-015): H-13 check-in not run, H-14 attendance still unconfirmed after a walk-in was not approved, H-15 a correction request past its decide-by date, H-16 over the weekly limit after a correction (information), H-17 an over-20 request that no longer matches its exam, H-18 exams with no professor linked. */
+export type AttentionKind = 'H-13' | 'H-14' | 'H-15' | 'H-16' | 'H-17' | 'H-18';
 export interface AttentionItem {
+  /** `orgs/{org}/units/{unit}/attention/{checkId}_{targetHash}` */
   readonly itemPath: string;
   readonly kind: AttentionKind;
-  readonly dueAt: string | null;
+  readonly targetPath: string;
+  readonly createdAt: string;
+  readonly lastSeenAt: string;
+  readonly status: 'open' | 'resolved';
+  /** Display names and the exam, so the coordinator can tell what the item is about. */
+  readonly examTitle: string | null;
+  readonly examStartsAt: string | null;
+  readonly displayName: string | null;
 }
 export interface WalkInRow {
-  readonly walkInPath: string;
+  /** `orgs/{org}/units/{unit}/substitutions/{eventId}_{slotId}` (T2-016). */
+  readonly subPath: string;
   readonly examTitle: string;
   readonly absentName: string;
   readonly walkInName: string;
@@ -18,7 +27,6 @@ export interface WalkInRow {
   readonly state: 'pending' | 'declined';
   /** Set when the walk-in could not be recorded as eligible; only Decline is offered. */
   readonly notEligible: boolean;
-  readonly version: number;
 }
 export const WALKIN_DECLINE_REASONS = [
   'decline_not_verified',
@@ -26,7 +34,6 @@ export const WALKIN_DECLINE_REASONS = [
   'decline_other',
 ] as const;
 export type WalkInDeclineReason = (typeof WALKIN_DECLINE_REASONS)[number];
-export type AbsentOutcome = 'record_missing' | 'leave';
 
 export interface Member {
   readonly membershipPath: string;
@@ -103,21 +110,22 @@ type Page<T, K extends string> = { readonly nextPage: number | null } & {
 };
 
 export interface AdminContracts2 extends TrialContracts {
-  'attention.list': {
+  /** T2-015: the unit's open items, 50 a page; an audited read. Items clear when the fault clears. */
+  'health.attention': {
     in: { unitPath: string; page: number };
     out: Page<AttentionItem, 'items'>;
   };
-  'attention.resolve': { in: { itemPath: string; action: string }; out: { itemPath: string } };
   'walkIns.list': { in: { unitPath: string; page: number }; out: Page<WalkInRow, 'rows'> };
-  'walkIns.decide': {
+  /** T2-016's decision callable; the answer says what was decided and nothing else. */
+  'attendance.decideSubstitution': {
     in: {
-      walkInPath: string;
+      subPath: string;
       decision: 'approve' | 'decline';
-      absentOutcome: AbsentOutcome;
-      reason?: WalkInDeclineReason;
-      version: number;
+      /** Whether the original ISA is recorded as having no check-in; the server requires a boolean. */
+      originalAbsent: boolean;
+      reasonCode: 'approve_covered' | WalkInDeclineReason;
     };
-    out: { walkInPath: string; state: 'approved' | 'declined'; version: number };
+    out: { subPath: string; state: 'approved' | 'declined' };
   };
   'members.list': {
     in: { unitPath: string; page: number; kind?: 'temporary' };

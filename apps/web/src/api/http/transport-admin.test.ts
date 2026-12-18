@@ -80,7 +80,7 @@ it('the HTTP adapter: [R-UX-080] a callable whose server work is not merged is r
   const t = make(fetchFn as unknown as typeof fetch);
   for (const name of [
     'walkIns.list',
-    'attention.list',
+    'health.attention',
     'members.list',
     'trialAdmin.list',
     'imports.get',

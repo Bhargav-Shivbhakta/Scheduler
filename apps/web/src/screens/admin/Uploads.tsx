@@ -4,7 +4,7 @@ import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useAction } from '../../app/hooks';
 import { useOnline } from '../../app/online';
-import { fmt, S } from '../../copy';
+import { S } from '../../copy';
 import { Button } from '../../ds';
 import { Choice } from '../Choice';
 import { ApiError } from '../../api/errors';
@@ -76,11 +76,7 @@ function Choose(props: {
         </label>
       ) : null}
       {props.refusal === undefined ? null : (
-        <Notice kind="error">
-          {fmt(S.admin.import.refusedBody, {
-            category: S.admin.import.refusalKinds[props.refusal],
-          })}
-        </Notice>
+        <Notice kind="error">{S.admin.import.refusedBody}</Notice>
       )}
       {act.error === undefined ? null : (
         <Notice kind="error">{adminMessage(act.error, 'default', { tz: zone })}</Notice>
