@@ -46,7 +46,9 @@ export function createRecipientPort(db: Firestore, now: () => Date): RecipientPo
       const active = person.exists && data?.status === 'active';
       const email =
         typeof data?.emailLower === 'string' && data.emailLower !== '' ? data.emailLower : null;
-      if (!active) return { member: false, email: null, pushTokens: [] };
+      const org = await db.doc(`orgs/${orgId}`).get();
+      const trial = (org.data() as { kind?: string } | undefined)?.kind === 'trial';
+      if (!active) return { member: false, email: null, pushTokens: [], trial };
       const devices = await db
         .collection(`orgs/${orgId}/people/${pid}/devices`)
         .limit(MAX_DEVICES)
@@ -63,7 +65,7 @@ export function createRecipientPort(db: Firestore, now: () => Date): RecipientPo
         role === 'org_admin'
           ? data?.orgAdmin === true
           : await holdsRole(db, orgId, pid, role, unitId);
-      return { member, email, pushTokens };
+      return { member, email, pushTokens, trial };
     },
   };
 }

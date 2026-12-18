@@ -3,6 +3,9 @@ import { IconLabel } from '../app/IconLabel';
 import { useOrg } from '../app/org';
 import legal from '../legal-config.json';
 import { fmt, S } from '../copy';
+import { useTrialMode } from '../app/trial-mode';
+import { trialNoticeVars } from '../app/trial-vars';
+import { Blocks } from './TrialNotice';
 
 export const LEGAL_PAGES = ['/privacy', '/ferpa', '/accessibility'] as const;
 export type LegalPath = (typeof LEGAL_PAGES)[number];
@@ -40,11 +43,37 @@ export function useLegalText() {
 /** Privacy, FERPA and accessibility pages. Drafts show the banner until Legal approves them. */
 export function LegalPage({ path }: { readonly path: LegalPath }) {
   const text = useLegalText();
+  if (useTrialMode() && path !== '/accessibility') return <TrialLegal path={path} />;
   return (
     <div className="app-legal">
       <DraftBanner />
       <p className="app-text">{text.page[path]}</p>
       <p className="app-text">{text.contact}</p>
+      <a className="app-link" href="#/more">
+        <IconLabel icon="more">{S.legal.back}</IconLabel>
+      </a>
+    </div>
+  );
+}
+
+/**
+ * In the trial `/privacy` shows the current trial notice and `/ferpa` says there is no agreement:
+ * the live-org texts are untrue there (Legal L17-16).
+ */
+// @rule R-PRV-034
+function TrialLegal({ path }: { readonly path: LegalPath }) {
+  const vars = trialNoticeVars();
+  const [first, ...rest] = S.trial.notice.blocks;
+  return (
+    <div className="app-legal">
+      <DraftBanner />
+      {path === '/ferpa' ? (
+        <p className="app-text">{S.legal.ferpaTrial}</p>
+      ) : vars === undefined || first === undefined ? (
+        <p className="app-text">{S.trial.notSetUp}</p>
+      ) : (
+        <Blocks blocks={rest} vars={vars} />
+      )}
       <a className="app-link" href="#/more">
         <IconLabel icon="more">{S.legal.back}</IconLabel>
       </a>

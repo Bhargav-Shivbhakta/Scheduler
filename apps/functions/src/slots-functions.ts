@@ -13,11 +13,12 @@ import { slotsClaim as slotsClaimWeb, slotsDrop, slotsResolveMove } from './api-
 import { slotsListOpen } from './api-slots-open';
 import { slotsListMine } from './api-slots-mine';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 import { apiCallableCode } from './api-errors';
 
 const options = { enforceAppCheck: true } as const;
 const api = <T>(name: string, work: () => Promise<T>) => guardWith(apiCallableCode, work, name);
-const bookingRuntimes = () => ({ identity: realRuntime(), booking: realBookingRuntime() });
+const bookingRuntimes = () => ({ identity: realRuntime(UNBOUND), booking: realBookingRuntime() });
 
 /** Deployed names: slots-listOpen, slots-listMine, slots-claimAny (the web's `slots.claim`), and so on. */
 export const slots = {

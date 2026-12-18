@@ -1,0 +1,71 @@
+{
+  "about": "Cases run against both the mock server (apps/web) and the real handlers (apps/functions), so the mock cannot drift from the server (T-86). `phone` is whether the ID token shows an SMS second factor.",
+  "cases": [
+    {
+      "name": "a person who has not agreed to the notice is told so on prefs.get",
+      "person": "fresh",
+      "phone": true,
+      "call": "prefs.get",
+      "error": "TRIAL_NOTICE_REQUIRED"
+    },
+    {
+      "name": "a professor with no phone factor is told prefs.get needsSecondFactor for host",
+      "person": "prof",
+      "phone": false,
+      "call": "prefs.get",
+      "needsSecondFactor": true,
+      "unlocks": [
+        "host"
+      ]
+    },
+    {
+      "name": "a professor with a phone factor is not asked for one",
+      "person": "prof",
+      "phone": true,
+      "call": "prefs.get",
+      "needsSecondFactor": false
+    },
+    {
+      "name": "an ISA never needs a phone factor",
+      "person": "isa",
+      "phone": false,
+      "call": "prefs.get",
+      "needsSecondFactor": false
+    },
+    {
+      "name": "a professor with no phone factor gets NOT_AUTHORIZED on a host callable",
+      "person": "prof",
+      "phone": false,
+      "call": "hostCall",
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "the owner with a TOTP factor (no phone) is refused trialAdmin.list with NOT_AUTHORIZED",
+      "person": "ownerTotp",
+      "phone": false,
+      "call": "trialAdmin.list",
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "a coordinator with no phone factor gets MFA_REQUIRED on a unit-admin callable",
+      "person": "coord",
+      "phone": false,
+      "call": "adminCall",
+      "error": "MFA_REQUIRED"
+    },
+    {
+      "name": "a professor who agreed only to trial-v1 must agree to trial-v2 first (prefs.get)",
+      "person": "profV1",
+      "phone": true,
+      "call": "prefs.get",
+      "error": "TRIAL_NOTICE_REQUIRED"
+    },
+    {
+      "name": "a professor who agreed only to trial-v1 is refused a host callable until trial-v2 is agreed",
+      "person": "profV1",
+      "phone": true,
+      "call": "hostCall",
+      "error": "TRIAL_NOTICE_REQUIRED"
+    }
+  ]
+}

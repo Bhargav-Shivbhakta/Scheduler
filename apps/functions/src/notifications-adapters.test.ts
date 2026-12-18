@@ -69,6 +69,7 @@ it('resolves an active member with the address on record and up to 5 devices', a
     member: true,
     email: 'w@u.test',
     pushTokens: ['t1'],
+    trial: false,
   });
   expect((await port.resolve('o1', 'p1', 'worker', 'org')).member).toBe(true);
   expect((await port.resolve('o1', 'p1', 'host', 'u1')).member).toBe(false);
@@ -81,7 +82,12 @@ const resolveIn = (docs: Doc[]) =>
 
 it('treats a removed or missing person, or an inactive membership, as not a member with no address', async () => {
   const gone = [d('orgs/o1/people/p1', { ...person, status: 'removed' }), member('u1', ['worker'])];
-  expect(await resolveIn(gone)).toEqual({ member: false, email: null, pushTokens: [] });
+  expect(await resolveIn(gone)).toEqual({
+    member: false,
+    email: null,
+    pushTokens: [],
+    trial: false,
+  });
   expect((await resolveIn([])).member).toBe(false);
   expect(
     (await resolveIn([d('orgs/o1/people/p1', person), member('u1', ['worker'], false)])).member,
@@ -147,4 +153,14 @@ it('[R-NOT-021] reads the address of a person who was just removed, for the one-
   expect(await port.emailOf('o1', 'nobody')).toBeNull();
   const none = createDirectoryPort(fakeDb([d('orgs/o1/people/p2', { status: 'removed' })]));
   expect(await none.emailOf('o1', 'p2')).toBeNull();
+});
+
+it('[R-PRV-034] a recipient in a trial org is marked trial, so every notice gets the prefix and footer', async () => {
+  const db = fakeDb([
+    d('orgs/o1', { kind: 'trial' }),
+    d('orgs/o1/people/p1', person),
+    member('u1', ['worker']),
+  ]);
+  const port = createRecipientPort(db, () => new Date('2027-03-01T00:00:00.000Z'));
+  expect((await port.resolve('o1', 'p1', 'worker', 'u1')).trial).toBe(true);
 });

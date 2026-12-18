@@ -8,6 +8,8 @@ import type { MembershipDoc } from './types';
 export interface DocTx {
   get<T>(path: string): Promise<T | undefined>;
   set(path: string, data: object): void;
+  /** Buffered delete; a path already set in this transaction is refused by the adapter. */
+  delete(path: string): void;
   /** First document in `collectionPath` whose `field` equals `value`. */
   findOne<T>(
     collectionPath: string,
@@ -50,4 +52,6 @@ export interface IdentityDeps {
   readonly afterCommit: (fn: () => Promise<void>) => void;
   readonly now: () => Date;
   readonly newId: () => string;
+  /** `TRIAL_LINK_PEPPER`; lets role grants recognise the owner's own tester address (P-67). */
+  readonly ownerPepper?: string;
 }

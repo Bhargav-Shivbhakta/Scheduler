@@ -9,7 +9,7 @@ export {
   MAX_CLAIMS_BYTES,
 } from './claims';
 export type { ClaimIdentity, ClaimMembership } from './claims';
-export { IdentityError, isIdentityError } from './errors';
+export { IdentityError, isIdentityError, notAuthorized } from './errors';
 export type { IdentityErrorCode } from './errors';
 export { requireHostOf, requireRole } from './guards';
 export type { EventLike } from './guards';
@@ -47,6 +47,52 @@ export type {
   UnitRole,
   Written,
 } from './types';
+export { normalizeSdsuEmail, emailHmac } from './trial-email';
+export { TrialRefusal, isTrialRefusal } from './trial-errors';
+export type { TrialRefusalCode } from './trial-errors';
+export { checkEmailSend, linkExpired, addressWait, LIMITS, LINK_VALID_MS } from './trial-link';
+export type { EmailSendEvent } from './trial-link';
+export { beforeTrialSignIn } from './trial-signin';
+export { beforeOwnerSignIn } from './trial-owner-signin';
+export type { OwnerSignInEvent, OwnerSignInDecision } from './trial-owner-signin';
+export type { TrialSignInEvent, TrialSignInConfig } from './trial-signin';
+export {
+  deletionNotice,
+  refuseInTrial,
+  requireTrialFeaturesOff,
+  requireTrialSignIn,
+  trialDatesValid,
+  MAX_TRIAL_DAYS,
+} from './trial-org';
+export type { DeletionNotice, RuntimeEnv, TrialOffFeature } from './trial-org';
+export { trialGateMissing, TRIAL_GATE_PATH } from './trial-gate';
+export type { TrialGateDoc } from './trial-gate';
+export { acknowledgeTrialNotice, requireTrialNotice, TRIAL_NOTICE_VERSION } from './trial-notice';
+export { addTester, MAX_TESTERS } from './trial-admin';
+export { setGateDate } from './trial-gate-date';
+export type { AddTesterInput, TesterGrant, TrialAdminCfg } from './trial-admin';
+export { removeTester, lapsedInvites, erasePath, ERASE_WITHIN_DAYS } from './trial-remove';
+export type { EraseRecord } from './trial-remove';
+export {
+  requireNotOwnerRole,
+  requireOwnerListHealthy,
+  pepperCanary,
+  CANARY_INPUT,
+  OWNER_LIST_ALERT,
+  PLATFORM_OWNERS_PATH,
+} from './trial-owner';
+export type { SessionOptions } from './session';
+export { listTesters, setTesterRoles } from './trial-roster';
+export type { TesterRow } from './trial-roster';
+export {
+  eraseTester,
+  erasePending,
+  eraseOverdue,
+  purgeOverdue,
+  destructionPath,
+} from './trial-erase';
+export type { Destruction } from './trial-erase';
+export { eraseQueuePath } from './trial-remove';
 export {
   MAX_ACCESS_TERMS,
   RECORDS_ONLY_DAYS,

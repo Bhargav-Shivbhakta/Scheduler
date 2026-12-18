@@ -1,4 +1,5 @@
 import { invalidInput } from './errors';
+import { requireNotOwnerRole } from './trial-owner';
 import { emailIndexPath, personPath, unitPath } from './paths';
 import type { IdentityDeps } from './ports';
 import type { CleanRow } from './validate';
@@ -86,12 +87,13 @@ export async function ensurePerson(
 export async function ensureRole(
   deps: IdentityDeps,
   path: string,
-  who: { orgId: string; pid: string },
+  who: { orgId: string; pid: string; emailLower?: string },
   role: UnitRole,
   actor: string,
 ): Promise<UnitRole[] | null> {
   const current = await deps.tx.get<MembershipDoc>(path);
   if (current?.active && current.roles.includes(role)) return null;
+  await requireNotOwnerRole(deps, who.orgId, who.pid, role, who.emailLower);
   const at = deps.now().toISOString();
   const roles = [...new Set([...(current?.active ? current.roles : []), role])];
   deps.tx.set(path, {

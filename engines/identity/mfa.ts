@@ -39,3 +39,28 @@ export function withoutAdminRoles(units: Readonly<Record<string, readonly UnitRo
   }
   return { units: out, removed };
 }
+
+/** Roles that need a second factor in a trial org: hosts and unit admins (R-SEC-068). */
+export const isPrivileged = (role: UnitRole): boolean => role === 'host' || role === 'unit_admin';
+export const withoutPrivileged = (roles: readonly UnitRole[]): UnitRole[] =>
+  roles.filter((r) => !isPrivileged(r));
+
+/** In a trial org, host and unit_admin are both withheld from a session with no second factor. */
+// @rule R-SEC-068
+export function withoutTrialPrivileged(units: Readonly<Record<string, readonly UnitRole[]>>): {
+  units: Record<string, readonly UnitRole[]>;
+  removed: boolean;
+  /** The distinct roles taken out. */
+  withheld: UnitRole[];
+} {
+  const out: Record<string, readonly UnitRole[]> = {};
+  let removed = false;
+  const withheld = new Set<UnitRole>();
+  for (const [unitId, roles] of Object.entries(units)) {
+    const kept = withoutPrivileged(roles);
+    removed ||= kept.length !== roles.length;
+    roles.filter(isPrivileged).forEach((r) => withheld.add(r));
+    if (kept.length > 0) out[unitId] = kept;
+  }
+  return { units: out, removed, withheld: [...withheld] };
+}

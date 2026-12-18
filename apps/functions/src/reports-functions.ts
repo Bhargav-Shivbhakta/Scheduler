@@ -28,6 +28,7 @@ import {
   realReportRuntime,
 } from './reports-wiring';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 import { apiCallableCode } from './api-errors';
 import { guardWith } from './guard-with';
 import { reportsMyRecords } from './reports-my-records';
@@ -49,7 +50,7 @@ async function report<T>(work: () => Promise<T>): Promise<T> {
 function runtimes(): ReportRuntimes {
   const events = firestoreEventLister();
   return {
-    identity: realRuntime(),
+    identity: realRuntime(UNBOUND),
     report: realReportRuntime(),
     source: createShiftSource(events),
     events,

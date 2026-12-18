@@ -36,6 +36,10 @@ const FIELDS: ReadonlySet<string> = new Set([
   'orgId',
   'personId',
   'unitId',
+  'consentRecordedAt',
+  'erase',
+  'version',
+  'item',
   // Access windows (T2-014): dates and codes only, never an email or an HR detail.
   'reason',
   'startsAt',

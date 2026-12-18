@@ -67,7 +67,7 @@ const slotReopened: Handler = async (s) => {
  * (a grant is never a removal, Legal L10-10). The shift times are read from this event at send time.
  */
 // @rule R-NOT-045
-const shiftsReleased: Handler = (s) => {
+const shiftsReleased: Handler = async (s) => {
   const starts = s.p['startsAt'];
   const readable = (t: unknown) => typeof t === 'string' && !Number.isNaN(Date.parse(t));
   // An unreadable list is never read as "no shifts": it is dead-lettered with an ops alert.
@@ -75,7 +75,12 @@ const shiftsReleased: Handler = (s) => {
     throw recordInvalid('The released shifts could not be read.');
   // The worker's access window ran out: the notice says so, in the use case's own words (P-49 (4)).
   // @rule R-NOT-051
-  if (s.p['reason'] === 'access_ended') return toPerson(s, 'access_ended', { unitId: unitOf(s) });
+  // A trial org sends none: its end is told by the one combined trial-end notice (Legal L17-14).
+  if (s.p['reason'] === 'access_ended') {
+    const org = await s.tx.get<{ kind?: unknown }>(`orgs/${s.orgId}`);
+    if (org?.kind === 'trial') return;
+    return toPerson(s, 'access_ended', { unitId: unitOf(s) });
+  }
   return toPerson(s, 'removal_notice', {
     unitId: unitOf(s),
     endedOn: s.d.now().toISOString(),
