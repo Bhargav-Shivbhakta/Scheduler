@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { enqueue } from '@scheduler/engine-notifications';
-import { IdentityError } from '@scheduler/engine-identity';
+import { IdentityError, type OrgDoc } from '@scheduler/engine-identity';
 import type { HandlerDeps } from './audit-trail';
 
 type QueueTx = Parameters<typeof enqueue>[0];
@@ -38,7 +38,12 @@ export type AccessNotice =
   | 'access_endedEarly'
   | 'access_ending_admin';
 
-/** Queues one access notice in the caller's transaction; a repeat with the same key does nothing. */
+/**
+ * Queues one access notice in the caller's transaction; a repeat with the same key does nothing.
+ * A trial org queues none (Legal L17-14): its testers get the one combined trial-end notice, since
+ * the access texts are untrue there (no extensions, and every record is deleted within 7 days).
+ */
+// @rule R-PRV-034
 export async function queueNotice(
   deps: HandlerDeps,
   orgId: string,
@@ -50,6 +55,8 @@ export async function queueNotice(
     readonly count?: number | 'pending';
   },
 ): Promise<void> {
+  const org = await deps.tx.get<OrgDoc>(`orgs/${orgId}`);
+  if (org?.kind === 'trial') return;
   const data: Record<string, string | number> = { unitId: notice.unitId };
   if (notice.count !== undefined) data['count'] = notice.count;
   await enqueue(

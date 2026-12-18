@@ -4,6 +4,8 @@ import { ApiError } from '../api/errors';
 import type { Transport } from '../api/transport';
 import { NavBar } from '../ds';
 import { SignIn } from '../auth/SignIn';
+import { EmailLinkEntry } from './EmailLinkEntry';
+import { OwnerTrial } from '../screens/OwnerTrial';
 import { themeFor, type AuthPort, type Mode } from '../auth/session';
 import { AppContext, useApp, type AppContextValue } from './ctx';
 import { noPush, useDeviceRegistration, type PushPort } from './device';
@@ -11,10 +13,9 @@ import { useHashPath } from './hooks';
 import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
 import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
-import { Screen } from './routes';
 import { rememberReturn, takeReturn } from './return-to';
-import { useSessionGuard, type EndNotice } from './session-guard';
-import { Shell } from './Shell';
+import { useSessionGuard, type EndNotice, type Guarded } from './session-guard';
+import { TrialArea } from './TrialArea';
 
 export interface AppDeps {
   readonly auth: AuthPort;
@@ -100,6 +101,47 @@ export function App({ org, ...deps }: AppDeps) {
   );
 }
 
+function SignedOut(props: {
+  readonly auth: AuthPort;
+  readonly guard: Guarded;
+  readonly path: string;
+  readonly now: () => number;
+}) {
+  const { auth, guard } = props;
+  if (auth.emailLink !== undefined)
+    return (
+      <EmailLinkEntry
+        auth={auth}
+        scope={props.path === '/owner/trial' ? 'owner' : 'tester'}
+        now={props.now}
+        notice={guard.notice}
+        onSession={guard.start}
+      />
+    );
+  return (
+    <SignIn
+      onSignIn={async () => guard.start(await auth.signIn())}
+      notice={guard.notice}
+      onSignOut={() => auth.signOut()}
+    />
+  );
+}
+
+function SignedInBody(props: {
+  readonly value: AppContextValue;
+  readonly auth: AuthPort;
+  readonly path: string;
+}) {
+  const { value, auth, path } = props;
+  const phone = auth.emailLink?.phoneSetup;
+  if (path === '/owner/trial')
+    return <OwnerTrial api={value.api} phone={phone} onSignOut={value.signOut} />;
+  const { api, session, now, signOut } = value;
+  return (
+    <TrialArea session={session} api={api} auth={auth} now={now} path={path} onSignOut={signOut} />
+  );
+}
+
 function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDeps, 'org'>) {
   const guard = useSessionGuard(auth, now);
   const [mode, setMode] = useModePreference();
@@ -111,15 +153,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
   }, [session, mode]);
   useReturnTo(session !== null);
   if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
-  if (session === null) {
-    return (
-      <SignIn
-        onSignIn={async () => guard.start(await auth.signIn())}
-        notice={guard.notice}
-        onSignOut={() => auth.signOut()}
-      />
-    );
-  }
+  if (session === null) return <SignedOut auth={auth} guard={guard} path={path} now={now} />;
   const value: AppContextValue = {
     api,
     session,
@@ -132,9 +166,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
   return (
     <AppContext.Provider value={value}>
       <DeviceRegistration />
-      <Shell path={path} org={session.orgName} trial={session.trial === true}>
-        <Screen path={path} />
-      </Shell>
+      <SignedInBody value={value} auth={auth} path={path} />
     </AppContext.Provider>
   );
 }

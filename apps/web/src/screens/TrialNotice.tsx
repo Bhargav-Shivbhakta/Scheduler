@@ -15,6 +15,20 @@ interface Props {
 
 type Block = (typeof S.trial.notice.blocks)[number];
 
+function Bullets({ items }: { readonly items: readonly string[] }) {
+  return (
+    <ul className="app-list">
+      {items.map((t) => (
+        <li key={t}>{t}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Plain({ type, text }: { readonly type: string; readonly text: string }) {
+  return type === 'h' ? <h2 className="sc-heading">{text}</h2> : <p className="app-text">{text}</p>;
+}
+
 /** The notice's blocks in order, with each run of bullets in one list. */
 function Blocks({
   blocks,
@@ -26,15 +40,7 @@ function Blocks({
   const out: React.ReactNode[] = [];
   let items: string[] = [];
   const flush = () => {
-    if (items.length === 0) return;
-    const list = items;
-    out.push(
-      <ul className="app-list" key={`l${out.length}`}>
-        {list.map((t) => (
-          <li key={t}>{t}</li>
-        ))}
-      </ul>,
-    );
+    if (items.length > 0) out.push(<Bullets key={`l${out.length}`} items={items} />);
     items = [];
   };
   for (const b of blocks) {
@@ -42,22 +48,27 @@ function Blocks({
     if (b.type === 'li') items.push(text);
     else {
       flush();
-      const key = `${b.type}${out.length}`;
-      out.push(
-        b.type === 'h' ? (
-          <h2 className="sc-heading" key={key}>
-            {text}
-          </h2>
-        ) : (
-          <p className="app-text" key={key}>
-            {text}
-          </p>
-        ),
-      );
+      out.push(<Plain key={`${b.type}${out.length}`} type={b.type} text={text} />);
     }
   }
   flush();
   return <>{out}</>;
+}
+
+function NotSetUp({ onDecline }: { readonly onDecline: () => void }) {
+  return (
+    <>
+      <NavBar title={S.trial.noticeTitle} />
+      <main id="main" className="sc-page">
+        <div className="app-content">
+          <Notice kind="error">{S.trial.notSetUp}</Notice>
+          <Button block variant="secondary" onClick={onDecline}>
+            {S.signin.signOut}
+          </Button>
+        </div>
+      </main>
+    </>
+  );
 }
 
 /**
@@ -70,20 +81,7 @@ export function TrialNotice({ vars, agree, onAgreed, onDecline }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [first, ...rest] = S.trial.notice.blocks;
-  if (vars === undefined || first === undefined)
-    return (
-      <>
-        <NavBar title={S.trial.noticeTitle} />
-        <main id="main" className="sc-page">
-          <div className="app-content">
-            <Notice kind="error">{S.trial.notSetUp}</Notice>
-            <Button block variant="secondary" onClick={onDecline}>
-              {S.signin.signOut}
-            </Button>
-          </div>
-        </main>
-      </>
-    );
+  if (vars === undefined || first === undefined) return <NotSetUp onDecline={onDecline} />;
   const submit = () => {
     setBusy(true);
     setError(undefined);

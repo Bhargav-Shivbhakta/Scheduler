@@ -21,16 +21,10 @@ export const mockClock = (): (() => number) => {
   return Number.isFinite(start) ? () => start + (Date.now() - origin) : Date.now;
 };
 
-/**
- * The mock wiring: the mock server answers every callable and the mock university sign-in signs
- * in. It is only ever loaded when `__MOCKS__` is true; a production build (VITE_API_MODE=http)
- * never contains it (T-57). It reads test switches from the page address: `mockFail`
- * (`slots.claim:SLOT_TAKEN:1`), `mockOrg=default`, `mockSurveys=1`, `mockSignIn=ORG_INACTIVE`, `mockAccount=sam@example.edu` (not on a roster) or `mockAccount=sam@gmail.example` (not a university account).
- */
-export function createMockDeps(search: string = window.location.search): Deps {
-  const params = new URLSearchParams(search);
+/** The mock sign-in with this page address's test switches (`mockAccount`, `mockTrial`, ...). */
+function mockAuthOf(params: URLSearchParams): ReturnType<typeof createMockAuth> {
   const account = params.get('mockAccount');
-  const auth = createMockAuth({
+  return createMockAuth({
     now: mockClock(),
     ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
@@ -49,6 +43,17 @@ export function createMockDeps(search: string = window.location.search): Deps {
       ? {}
       : { signInFails: params.get('mockSignIn') as SignInFailure }),
   });
+}
+
+/**
+ * The mock wiring: the mock server answers every callable and the mock university sign-in signs
+ * in. It is only ever loaded when `__MOCKS__` is true; a production build (VITE_API_MODE=http)
+ * never contains it (T-57). It reads test switches from the page address: `mockFail`
+ * (`slots.claim:SLOT_TAKEN:1`), `mockOrg=default`, `mockSurveys=1`, `mockSignIn=ORG_INACTIVE`, `mockAccount=sam@example.edu` (not on a roster) or `mockAccount=sam@gmail.example` (not a university account).
+ */
+export function createMockDeps(search: string = window.location.search): Deps {
+  const params = new URLSearchParams(search);
+  const auth = mockAuthOf(params);
   (window as unknown as { __schedulerMockAuth?: unknown }).__schedulerMockAuth = auth;
   // `mockSkew=300000` makes this device's clock 5 minutes ahead of the mock server's (P-56).
   const skew = Number(params.get('mockSkew') ?? 0);

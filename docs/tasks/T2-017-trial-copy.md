@@ -74,7 +74,9 @@ used. Legal to confirm in the copy review.
 | `trial.editorNote` (L3 §4.3) | "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app." |
 | `trial.overcapNote` (TR §5.4) | "Trial only. This decision does not change your real hours or assignments." |
 | `trial.footer` (TR §5.4, end of every notice) | "This is a Quarters trial message. Nothing in it is official." |
-| `trial.deletionBanner` and the 7-day notice (TR §5.4) | "Your trial data will be deleted on {TRIAL_END_DATE}. Download your records first from More → Privacy if you want a copy." |
+| `trial.endNotice.title` (Legal L17-14; email subject and push title after the `[Trial] ` prefix) | "The trial ends on {TRIAL_END_DATE}" |
+| `trial.endNotice.body` (L17-14; replaces `trial.deletionBanner` and the T2-014 7-day access notice; email body, push body and in-app banner) | "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email. Download your records first from More → Privacy if you want a copy." |
+| `trial.endNotice.bodyNoDownload` (same, when the own-records download is not live) | "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email." |
 | Purge done (CEO emails each tester, TR §5.4) | "The Quarters trial has ended. All trial data, including your account, was deleted on {date}. Backup copies expire within 30 days." |
 | `legal.a11y` (L3 §4.3) | "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way." |
 
@@ -140,3 +142,11 @@ email will be deleted in 14 days."
 > Nothing is being asked of the department. If you would prefer I not do this, tell me and I will stop.
 >
 > {name}
+
+## 7. Trial end notice timing (Legal L17-14)
+
+One combined notice replaces the deletion banner and every T2-014 access notice, which a trial org
+never queues. Timing is `deletionNotice()`: 7 days before `trialEndsAt` with a live mail provider,
+the in-app banner from 14 days before without one (the CEO then emails each tester). The last
+sentence is dropped while the own-records download is not live, driven by the flag
+`RECORDS_DOWNLOAD_LIVE`, never guessed.

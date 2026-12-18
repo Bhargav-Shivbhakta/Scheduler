@@ -31,7 +31,11 @@ describe('trial copy is word for word', () => {
     expect(S.trial.editorNote).toBe(cell('`trial.editorNote`'));
     expect(S.trial.overcapNote).toBe(cell('`trial.overcapNote`'));
     expect(S.trial.footer).toBe(cell('`trial.footer`'));
-    expect(S.trial.deletionBanner).toBe(cell('`trial.deletionBanner`'));
+    expect(S.trial.endNotice.title).toBe(cell('`trial.endNotice.title`'));
+    expect(S.trial.endNotice.body).toBe(cell('`trial.endNotice.body`'));
+    expect(S.trial.endNotice.bodyNoDownload).toBe(cell('`trial.endNotice.bodyNoDownload`'));
+    // The short body is the full one without its last sentence, and nothing else.
+    expect(S.trial.endNotice.body.startsWith(S.trial.endNotice.bodyNoDownload)).toBe(true);
     expect(S.trial.purgeDone).toBe(cell('Purge done'));
     expect(S.legal.a11y).toBe(cell('`legal.a11y`'));
   });

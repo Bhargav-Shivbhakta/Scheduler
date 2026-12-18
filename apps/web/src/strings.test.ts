@@ -72,6 +72,8 @@ const KNOWN_PLACEHOLDERS = new Set([
   'email',
   'link',
   'minutes',
+  'hint',
+  'zone',
 ]);
 
 it('uses only known placeholders', () => {

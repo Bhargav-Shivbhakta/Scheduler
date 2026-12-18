@@ -482,7 +482,6 @@
     "editorNote": "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app.",
     "overcapNote": "Trial only. This decision does not change your real hours or assignments.",
     "footer": "This is a Quarters trial message. Nothing in it is official.",
-    "deletionBanner": "Your trial data will be deleted on {TRIAL_END_DATE}. Download your records first from More → Privacy if you want a copy.",
     "purgeDone": "The Quarters trial has ended. All trial data, including your account, was deleted on {date}. Backup copies expire within 30 days.",
     "invite": {
       "subject": "Invitation to test {product} (trial)",
@@ -525,6 +524,11 @@
       "gateChair": "Chair told",
       "gateShadow": "Shadow trial confirmed",
       "gateNotSet": "not set"
+    },
+    "endNotice": {
+      "title": "The trial ends on {TRIAL_END_DATE}",
+      "body": "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email. Download your records first from More → Privacy if you want a copy.",
+      "bodyNoDownload": "The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all trial data is deleted, including your account, name and email."
     }
   },
   "notice": {

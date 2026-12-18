@@ -44,6 +44,19 @@ function memoryStore(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 }
 
 /** A stand-in for the university sign-in, used while no real Identity provider is wired. */
+function sessionAt(now: number, orgName: string, themeId: ThemeId, trial: boolean): Session {
+  return {
+    orgName,
+    themeId,
+    timeZone: 'America/Los_Angeles',
+    startedAt: now,
+    lastActiveAt: now,
+    inactivityMs: DEFAULT_INACTIVITY_MS,
+    maxMs: DEFAULT_MAX_MS,
+    ...(trial ? { trial: true } : {}),
+  };
+}
+
 export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
   const store = config.storage ?? memoryStore();
   const now = config.now ?? Date.now;
@@ -52,26 +65,13 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
     return raw === null ? null : (JSON.parse(raw) as Session);
   };
   const write = (s: Session) => store.setItem(KEY, JSON.stringify(s));
-  const trialSession = (): Session => ({
-    orgName: 'SDSU (trial)',
-    themeId: 'sdsu',
-    timeZone: 'America/Los_Angeles',
-    startedAt: now(),
-    lastActiveAt: now(),
-    inactivityMs: DEFAULT_INACTIVITY_MS,
-    maxMs: DEFAULT_MAX_MS,
-    trial: true,
-  });
+  const startTrial = (): Session => {
+    const s = sessionAt(now(), 'SDSU (trial)', 'sdsu', true);
+    write(s);
+    return s;
+  };
   const emailLink =
-    config.trial === undefined
-      ? {}
-      : {
-          emailLink: createMockEmailLink(() => {
-            const s = trialSession();
-            write(s);
-            return s;
-          }, config.trial),
-        };
+    config.trial === undefined ? {} : { emailLink: createMockEmailLink(startTrial, config.trial) };
   return {
     ...emailLink,
     current: read,
@@ -80,15 +80,8 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
       const refused = config.signInFails ?? accountFailure(account);
       if (refused !== undefined) throw new SignInError(refused);
       const themeId = config.themeId ?? 'sdsu';
-      const session: Session = {
-        orgName: themeId === 'sdsu' ? 'San Diego State University' : 'Example University',
-        themeId,
-        timeZone: 'America/Los_Angeles',
-        startedAt: now(),
-        lastActiveAt: now(),
-        inactivityMs: DEFAULT_INACTIVITY_MS,
-        maxMs: DEFAULT_MAX_MS,
-      };
+      const name = themeId === 'sdsu' ? 'San Diego State University' : 'Example University';
+      const session = sessionAt(now(), name, themeId, false);
       write(session);
       return session;
     },

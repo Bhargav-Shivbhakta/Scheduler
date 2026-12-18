@@ -13,12 +13,52 @@ const ROLES: readonly [TrialRole, string][] = [
   ['unit_admin', S.trial.owner.roleAdmin],
 ];
 
+interface AddValues {
+  readonly email: string;
+  readonly unit: string;
+  readonly role: TrialRole;
+  readonly consent: string;
+}
+
+function Fields({ v, set }: { v: AddValues; set: (p: Partial<AddValues>) => void }) {
+  return (
+    <>
+      <TextField
+        label={S.trial.owner.email}
+        type="email"
+        value={v.email}
+        onChange={(e) => set({ email: e.target.value })}
+      />
+      <TextField
+        label={S.trial.owner.unit}
+        value={v.unit}
+        onChange={(e) => set({ unit: e.target.value })}
+      />
+      <label className="app-text">
+        {S.trial.owner.role}
+        <select value={v.role} onChange={(e) => set({ role: e.target.value as TrialRole })}>
+          {ROLES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <TextField
+        label={S.trial.owner.consent}
+        type="date"
+        value={v.consent}
+        onChange={(e) => set({ consent: e.target.value })}
+      />
+    </>
+  );
+}
+
 /** Adds one tester after the owner has their written consent (R-ACC-021). */
 export function AddTester({ api, onDone }: { readonly api: Api; readonly onDone: () => void }) {
-  const [email, setEmail] = useState('');
-  const [unit, setUnit] = useState('');
-  const [role, setRole] = useState<TrialRole>('worker');
-  const [consent, setConsent] = useState('');
+  const [v, setV] = useState<AddValues>({ email: '', unit: '', role: 'worker', consent: '' });
+  const set = (p: Partial<AddValues>) => setV((o) => ({ ...o, ...p }));
+  const { email, unit, role, consent } = v;
   const [result, setResult] = useState<string | undefined>(undefined);
   const act = useAction();
   const submit = (e: React.FormEvent) => {
@@ -36,7 +76,7 @@ export function AddTester({ api, onDone }: { readonly api: Api; readonly onDone:
       .then((out) => {
         if (out === undefined) return;
         setResult(out.existing ? S.trial.owner.existing : S.trial.owner.added);
-        setEmail('');
+        set({ email: '' });
         onDone();
       });
   };
@@ -45,33 +85,7 @@ export function AddTester({ api, onDone }: { readonly api: Api; readonly onDone:
       <h2 className="sc-heading" id="add-h">
         {S.trial.owner.addTitle}
       </h2>
-      <TextField
-        label={S.trial.owner.email}
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <TextField
-        label={S.trial.owner.unit}
-        value={unit}
-        onChange={(e) => setUnit(e.target.value)}
-      />
-      <label className="app-text">
-        {S.trial.owner.role}
-        <select value={role} onChange={(e) => setRole(e.target.value as TrialRole)}>
-          {ROLES.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <TextField
-        label={S.trial.owner.consent}
-        type="date"
-        value={consent}
-        onChange={(e) => setConsent(e.target.value)}
-      />
+      <Fields v={v} set={set} />
       {act.error === undefined ? null : <Notice kind="error">{act.error.message}</Notice>}
       {result === undefined ? null : <Notice kind="info">{result}</Notice>}
       <Button block type="submit" disabled={act.busy}>

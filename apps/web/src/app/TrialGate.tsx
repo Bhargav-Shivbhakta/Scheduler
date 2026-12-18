@@ -55,15 +55,19 @@ export function TrialGate({ api, vars, phone, onSignOut, children }: Props) {
       />
     );
   if (gate === 'phone') return <PhoneSetup port={phone} onSignOut={onSignOut} />;
+  return <Waiting failed={gate === 'failed'} retry={probe} />;
+}
+
+function Waiting({ failed, retry }: { readonly failed: boolean; readonly retry: () => void }) {
   return (
     <>
       <NavBar title={S.app.name} />
       <main id="main" className="sc-page">
         <div className="app-content">
-          {gate === 'failed' ? (
+          {failed ? (
             <>
               <Notice kind="error">{S.errors.NETWORK}</Notice>
-              <Button block onClick={probe}>
+              <Button block onClick={retry}>
                 {S.signin.signInAgain}
               </Button>
             </>
