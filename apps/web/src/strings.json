@@ -383,6 +383,18 @@
     "confirm": "I'm not enrolled — claim spot",
     "cancel": "Cancel"
   },
+  "enrolPage": {
+    "title": "Confirm you're not enrolled in {course} this semester",
+    "sheetTitle": "Confirm you're not enrolled in {course} this semester",
+    "confirm": "I'm not enrolled in {course}",
+    "working": "Saving",
+    "done": "Thank you. Your answer for {course} is saved. Your department coordinator can now decide on the walk-in record.",
+    "already": "You already confirmed that you're not enrolled in {course} this semester. Nothing more to do.",
+    "taking": "If you are taking {course}, don't confirm. Tell your department coordinator instead.",
+    "offline": "You are offline. Connect to the internet to confirm.",
+    "bad": "This link is not valid. Open it again from your notice.",
+    "back": "Back to exams"
+  },
   "filters": {
     "label": "Filter exams",
     "units": "Department",

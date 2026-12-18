@@ -1,6 +1,8 @@
 import { AdminScreen } from '../screens/admin/AdminScreen';
 import { Busy } from '../screens/Busy';
 import { Calendar } from '../screens/Calendar';
+import { confirmTarget } from '../screens/confirm-model';
+import { ConfirmEnrolment } from '../screens/ConfirmEnrolment';
 import { ChangeNotice } from '../screens/ChangeNotice';
 import { CheckIn } from '../screens/CheckIn';
 import { Hours } from '../screens/Hours';
@@ -22,6 +24,8 @@ export function Screen({ path }: { readonly path: string }) {
   const notice = /^\/notices\/([\w-]+)\/([\w-]+)$/.exec(path);
   if (notice?.[1] !== undefined && notice[2] !== undefined)
     return <ChangeNotice key={path} unitId={notice[1]} eventId={notice[2]} />;
+  const target = confirmTarget(path);
+  if (target !== undefined) return <ConfirmEnrolment key={path} target={target} />;
   if (isLegalPath(path)) return <LegalPage path={path} />;
   switch (path) {
     case '/slots':

@@ -52,7 +52,7 @@ async function changesOf(w: World, steps: Step[]): Promise<[SlotState, SlotState
 }
 
 describe('slot lifecycle through the real functions', () => {
-  it('[R-EXM-025] every state change Booking makes follows the table', async () => {
+  it('[R-EXM-041] every state change Booking makes follows the table', async () => {
     const w = makeWorld(['w1', 'w2'], 3);
     w.store.seed(slotPath(3), { ...w.store.at(slotPath(3)), state: 'closed' });
     const claim = (who: string, n: number) => () => claimSlot(ctxOf(who), slotPath(n), w.runtime);

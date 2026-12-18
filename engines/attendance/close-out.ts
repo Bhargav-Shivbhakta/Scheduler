@@ -2,15 +2,14 @@ import { noteCloseOutFailure } from '../booking';
 import type { BookingRuntime } from '../booking';
 import { recordNoCheckIn } from './no-check-in';
 import { withRetry } from './retry';
-import { CLOSE_OUT_DELAY_MS } from './types';
 
-/** The close-out job runs every 5 minutes (R-CHK-015). */
-export const CLOSE_OUT_SCHEDULE = 'every 5 minutes';
+/** The close-out job runs every minute, since check-in closes 10 minutes after the start (R-CHK-033). */
+export const CLOSE_OUT_SCHEDULE = 'every 1 minutes';
 export const PAGE_SIZE = 100;
 /** Pages read per run; a run that hits it reports `truncated` and the next run goes on. */
 export const MAX_PAGES = 20;
 
-/** A worker whose slot is still `assigned` in an event that ended. */
+/** A worker whose slot is still `assigned` after check-in closed for it. */
 export interface DueWorker {
   readonly eventPath: string;
   readonly personId: string;
@@ -26,14 +25,14 @@ export interface DuePage {
 
 /**
  * Where the job looks. The platform adapter implements it with one bounded, ordered query over
- * slots that are still `assigned` and whose end is at or before `endedBy`, read outside any
+ * slots that are still `assigned` and whose `checkInClosesAt` is at or before `closedBy`, read outside any
  * transaction (hints only; each worker is checked again inside `recordNoCheckIn`). A slot that
  * was closed out, confirmed or cancelled is no longer `assigned`, so it never comes back: there
  * is no look-back limit, and a run that crashed is simply finished by the next one.
  */
 export interface CloseOutSource {
   /** Leaves out slots flagged `closeOutBlocked`, so stuck rows cannot starve new events (T-48). */
-  dueWorkers(endedBy: string, after: string | undefined, limit: number): Promise<DuePage>;
+  dueWorkers(closedBy: string, after: string | undefined, limit: number): Promise<DuePage>;
   /** How many `assigned` slots are flagged `closeOutBlocked` (for the alert). */
   blockedCount(): Promise<number>;
 }
@@ -64,13 +63,13 @@ const codeOf = (error: unknown): string => {
 };
 
 /**
- * Records a missing check-in for every worker still `assigned` in an event that ended at least
- * 15 minutes ago, however long ago (R-CHK-015). Each worker is handled in their own transaction
+ * Closes out every worker still `assigned` after check-in closed for their slot, however long
+ * ago (R-CHK-033): "No check-in recorded" when check-in ran, "Check-in not run" when it did not. Each worker is handled in their own transaction
  * and a failing one never stops the rest: the failure is counted on the slot and, at the third,
  * the slot is flagged `closeOutBlocked` and left out of the sweep, logged with a fixed code, so
  * stuck rows can never starve new events (T-48). Safe to repeat: nothing is recorded twice.
  */
-// @rule R-CHK-015
+// @rule R-CHK-033
 export async function closeOutAttendance(
   source: CloseOutSource,
   runtime: BookingRuntime,
@@ -78,12 +77,12 @@ export async function closeOutAttendance(
   log: CloseOutLog = defaultLog,
   limits: CloseOutLimits = DEFAULT_LIMITS,
 ): Promise<CloseOutResult> {
-  const endedBy = new Date(now.getTime() - CLOSE_OUT_DELAY_MS).toISOString();
+  const closedBy = now.toISOString();
   const out = { checked: 0, recorded: 0, failed: 0 };
   let after: string | undefined;
   let truncated = true;
   for (let page = 0; page < limits.maxPages && truncated; page += 1) {
-    const { rows, next } = await source.dueWorkers(endedBy, after, limits.pageSize);
+    const { rows, next } = await source.dueWorkers(closedBy, after, limits.pageSize);
     for (const row of rows) await closeOutOne(runtime, row, out, log);
     out.checked += rows.length;
     after = next;

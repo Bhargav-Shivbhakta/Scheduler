@@ -39,3 +39,22 @@ it('[R-UX-056] the last good place wins, and a bad one never replaces it', () =>
   rememberReturn('#/notices/u1/e2');
   expect(takeReturn()).toBe('#/notices/u1/e2');
 });
+
+const CONFIRM = '#/confirm/orgs/o1/units/u1/offerings/off1/t1';
+
+it('[R-UX-056] keeps the walk-in confirm link exactly, and refuses every crafted variant', () => {
+  expect(isInternalReturn(CONFIRM)).toBe(true);
+  for (const bad of [
+    `${CONFIRM}\n`,
+    `${CONFIRM}/extra`,
+    '#/confirm/orgs/o1/units/u1/offerings/../t1',
+    `${CONFIRM}?x=//evil.com`,
+    '#/confirm/orgs/o1/units/u1/offerings/off1/%2F%2Fevil',
+    '#/confirm/orgs/o1/units/u1/offerings/off\u0131/t1',
+    '#/confirm/orgs/o1/units/u1/events/e1/t1',
+    '#/confirm/orgs/o1/units/u1/offerings/off1',
+    `${CONFIRM} `,
+    `${CONFIRM}#x`,
+  ])
+    expect(isInternalReturn(bad), JSON.stringify(bad)).toBe(false);
+});

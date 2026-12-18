@@ -20,6 +20,8 @@ const NO_SHOW_ALLOWED = [
   'engines/booking/host-reads.ts',
   'engines/booking/lifecycle.ts',
   'engines/booking/types.ts',
+  'engines/hours/types.ts',
+  'engines/hours/exclusion.ts',
   'engines/booking/set-attendance.ts',
   'engines/rules/eligibility-input.ts',
   'engines/rules/types.ts',

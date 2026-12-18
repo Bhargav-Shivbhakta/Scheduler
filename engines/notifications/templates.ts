@@ -91,7 +91,7 @@ export const TEMPLATES = {
   access_ended: personal({ required: true, allowInactive: true, fields: ['unitId'] }),
   access_ending_admin: coordinator('unit_admin', { required: true, fields: ['unitId', 'count'] }),
   weekly_summary: personal({ mutable: true, fields: ['weekKey'] }),
-  checkin_by_host: personal({ required: true }),
+  checkin_by_host: personal({ required: true, fields: ['path', 'confirmationId'] }),
   no_checkin_recorded: personal({
     required: true,
     fields: ['path', 'confirmUntil', 'contestUntil'],
@@ -109,6 +109,41 @@ export const TEMPLATES = {
   review_restore_skipped: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_over_soft_limit: coordinator('unit_admin', { required: true, fields: ['unitId'] }),
   review_kept_checked_in: coordinator('unit_admin', { required: true }),
+  // T2-016 (decision T-79): the check-in window, a walk-in, a cleared lateness mark and a
+  // correction that put a week over the limit. Required, so quiet hours never hold them.
+  checkin_open: coordinator('host', { required: true }),
+  checkin_not_run_host: coordinator('host', { required: true }),
+  checkin_not_run_admin: coordinator('unit_admin', { required: true, fields: ['unitId', 'path'] }),
+  late_cleared: personal({ required: true }),
+  late_rejected: personal({ required: true }),
+  walkin_original_absent: personal({ required: true }),
+  walkin_pending_original: personal({ required: true }),
+  walkin_covered_original: personal({ required: true }),
+  walkin_amended_original: personal({ required: true }),
+  walkin_confirm_needed: personal({
+    required: true,
+    fields: ['path', 'expiresAt', 'offeringPath', 'termId'],
+  }),
+  walkin_unresolved_original: personal({ required: true }),
+  walkin_approved: personal({ required: true }),
+  walkin_declined: personal({ required: true }),
+  walkin_expired: personal({ required: true }),
+  walkin_to_decide: coordinator('unit_admin', {
+    required: true,
+    fields: ['unitId', 'path', 'expiresAt'],
+  }),
+  walkin_refused_coordinator: coordinator('unit_admin', {
+    required: true,
+    fields: ['unitId', 'path'],
+  }),
+  review_correction_over_limit: coordinator('unit_admin', {
+    required: true,
+    fields: ['unitId'],
+  }),
+  correction_over_limit_worker: personal({
+    required: true,
+    fields: ['path', 'unitId', 'weekKey'],
+  }),
 } as const satisfies Record<string, Template>;
 
 export type TemplateKind = keyof typeof TEMPLATES;

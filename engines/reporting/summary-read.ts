@@ -96,22 +96,23 @@ async function assemble(
   loaded: Loaded,
   copy: ReportCopy,
   withContest: boolean,
+  withLate = false,
 ): Promise<WeeklySummary> {
   const { env, part, facts, readyAtMs } = loaded;
   const from = Date.parse(part.startsAt);
   const inPart = facts.filter((f) => f.startsAt >= from && f.startsAt < Date.parse(part.endsAt));
   const names = await namesOf(scope, ctx.orgId, [...new Set(inPart.map((f) => f.personId))]);
   const unit = await unitName(scope, input.unitPath);
-  const timeZone = env.timeZone;
   const people = buildPeople({
     facts,
     part,
-    timeZone,
+    timeZone: env.timeZone,
     copy,
     unitName: unit,
     names,
     readyAtMs,
     withContest,
+    withLate,
   });
   const at = nowMs(scope.now);
   return {
@@ -122,9 +123,9 @@ async function assemble(
     endDate: part.endDate,
     notice: copy.notice,
     generatedAt: new Date(at).toISOString(),
-    generatedLabel: copy.generated.replaceAll('{date}', localStamp(at, timeZone)),
+    generatedLabel: copy.generated.replaceAll('{date}', localStamp(at, env.timeZone)),
     readyAt: new Date(readyAtMs).toISOString(),
-    banner: bannerFor(copy, at, readyAtMs, timeZone),
+    banner: bannerFor(copy, at, readyAtMs, env.timeZone),
     people,
   };
 }
@@ -158,7 +159,7 @@ export async function weeklySummary(
   const fetch = (r: { fromMs: number; toMs: number }, n: number) =>
     deps.source.unitShifts(ctx, input.unitPath, r, scope, n);
   const loaded = await loadFacts(input, fetch, scope, ctx.orgId);
-  const value = await assemble(scope, ctx, input, loaded, deps.copy, false);
+  const value = await assemble(scope, ctx, input, loaded, deps.copy, false, via === 'summaries');
   const subjects = value.people.map((p) => p.personId);
   const disclosure = officialDisclosure(ctx, subjects, 'timesheet_review', SUMMARY_CATEGORIES);
   await logRead(scope, ctx, target(input, via), disclosure, {

@@ -1,3 +1,5 @@
+import { CHECKIN_HANDLERS } from './handlers-checkin';
+import { WALKIN_HANDLERS } from './handlers-walkin';
 import { removeAllDevices } from './devices';
 import { startFanOut } from './jobs';
 import { contested, corrected, withdraw } from './handlers-contest';
@@ -6,13 +8,25 @@ import type { Handler, Scope } from './handlers';
 import { invalidInput, recordInvalid } from './errors';
 import { feedPathOf, feedPointerPathOf, parseEventPath, requireId } from './paths';
 
+const NOTICE_DELAY_MS = 15_000;
+
 /** The event path, which every attendance event carries beside the record path. */
 const eventOf = (s: Scope): string => text(s.p['eventPath']);
 
 /** Only a check-in a host recorded is told; the person's own check-in needs no message. */
+// @rule R-CHK-047
 const checkedIn: Handler = async (s) => {
-  if (s.p['method'] !== 'host') return;
-  await toPerson(s, 'checkin_by_host', { path: eventOf(s) }, eventOf(s));
+  if (s.p['method'] !== 'host' && s.p['method'] !== 'admin_confirm') return;
+  // Held until 15 seconds after the confirmation, and checked again when it is sent, so an
+  // undone Mark present is never told, in whatever order the events are consumed (R-CHK-047).
+  const id = s.p['confirmationId'];
+  const at = Date.parse(String(s.p['confirmedAt']));
+  const base = Number.isNaN(at) ? s.d.now().getTime() : at;
+  const sendAfter = new Date(base + NOTICE_DELAY_MS).toISOString();
+  const key = typeof id === 'string' ? id : s.eventId;
+  const opts = { sendAfter, eventId: key };
+  const data = { path: eventOf(s), confirmationId: key };
+  await toPerson(s, 'checkin_by_host', data, eventOf(s), opts);
   // A host's confirmation makes any open contest moot: its reminders and escalation go (L10-13).
   await withdraw(s, unitOf(s, eventOf(s)));
 };
@@ -91,6 +105,8 @@ export const ATTENDANCE_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.noShow': noShow,
   'attendance.contested': contested,
   'attendance.corrected': corrected,
+  ...CHECKIN_HANDLERS,
+  ...WALKIN_HANDLERS,
   'slot.reopened': slotReopened,
   'person.removed': personRemoved,
   'person.shiftsReleased': shiftsReleased,

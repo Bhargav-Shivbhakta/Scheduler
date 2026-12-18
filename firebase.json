@@ -5,7 +5,11 @@
       "pnpm --filter @scheduler/web build:production",
       "pnpm --filter @scheduler/web check:production -- --release"
     ],
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "rewrites": [
       {
         "source": "/api/slots-listOpen",
@@ -227,6 +231,18 @@
         "source": "/api/access-endEarly",
         "function": {
           "functionId": "access-endEarly"
+        }
+      },
+      {
+        "source": "/api/enrolment-confirm",
+        "function": {
+          "functionId": "enrolment-confirm"
+        }
+      },
+      {
+        "source": "/api/enrolment-status",
+        "function": {
+          "functionId": "enrolment-status"
         }
       },
       {

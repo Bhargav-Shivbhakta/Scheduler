@@ -33,6 +33,14 @@ const CONFIG = {
   settingsUrl: 'https://app.test/settings',
 };
 
+const FACTS = {
+  staffing: never('facts'),
+  personal: never('facts'),
+  slots: never('facts'),
+  stands: never('facts'),
+  held: never('facts'),
+};
+
 export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
   const identity = new MemoryRuntime();
   seedRuntime(identity);
@@ -52,7 +60,7 @@ export function makeRuntime(over: Partial<NotificationsRuntime> = {}) {
     retention: { listExpired: () => Promise.resolve([]) },
     holds: { holdsOf: () => Promise.resolve([]) },
     recipients: { resolve: never('recipients') },
-    facts: { staffing: never('facts'), personal: never('facts'), slots: never('facts') },
+    facts: FACTS,
     audience: { eligibleWorkers: never('audience'), activeWorkers: never('audience') },
     directory: {
       hostsOf: never('hosts'),

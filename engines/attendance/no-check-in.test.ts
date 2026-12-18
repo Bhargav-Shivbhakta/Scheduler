@@ -3,8 +3,9 @@ import { checkIn } from './check-in';
 import { codeFor, windowOf } from './code';
 import { recordNoCheckIn } from './no-check-in';
 import {
-  EVENT_PATH,
+  CLOSES,
   END,
+  EVENT_PATH,
   KEY_A,
   MIN,
   START,
@@ -14,19 +15,26 @@ import {
   ctxOf,
   eventDocs,
   iso,
+  ledgerOf,
   makeWorld,
+  markRan,
   slotPath,
 } from './testing.fakes';
 import type { World } from './testing.fakes';
 
-const AFTER = END + 15 * MIN;
+const AFTER = CLOSES;
 const record = (w: World, pid = 'w1') => recordNoCheckIn(w.runtime, EVENT_PATH, pid);
 
 describe('recordNoCheckIn', () => {
-  it('[R-CHK-015] 15 minutes after the end, a worker with no check-in is recorded once, with an event for the notice', async () => {
+  it('[R-CHK-033] when check-in has closed after it ran, a worker with no check-in is recorded once, with an event for the notice and the minutes out of the week', async () => {
     const w = makeWorld();
+    markRan(w);
     w.clock = AFTER;
     expect(await record(w)).toBe('recorded');
+    expect(w.store.at(ledgerOf('w1'))).toMatchObject({
+      workMinutes: 0,
+      entries: [{ minutes: 60, excluded: 'no_show' }],
+    });
     expect(w.store.at(slotPath(1))).toMatchObject({ state: 'no_show', updatedBy: 'system' });
     expect(w.store.at(checkinOf('w1'))).toMatchObject({
       status: 'no_check_in',
@@ -47,20 +55,18 @@ describe('recordNoCheckIn', () => {
         },
       },
     ]);
-    expect(auditDocs(w.store)).toMatchObject([
-      {
-        action: 'attendance.noShow',
-        actorId: 'system',
-        categories: ['attendance'],
-        subjectIds: ['w1'],
-      },
+    expect(auditDocs(w.store).map((a) => a['action'])).toEqual([
+      'ledger.workExcluded',
+      'attendance.noShow',
     ]);
+    expect(auditDocs(w.store).at(-1)).toMatchObject({ actorId: 'system', subjectIds: ['w1'] });
   });
 });
 
 describe('recordNoCheckIn (2)', () => {
-  it('[R-CHK-015] a rerun, a retry or a sweep after a crash records nothing twice', async () => {
+  it('[R-CHK-033] a rerun, a retry or a sweep after a crash records nothing twice', async () => {
     const w = makeWorld();
+    markRan(w);
     w.clock = AFTER;
     await record(w);
     const before = [...w.store.docs.entries()].length;
@@ -72,8 +78,9 @@ describe('recordNoCheckIn (2)', () => {
     expect(w.store.at(slotPath(1))?.['version']).toBe(3);
   });
 
-  it('[R-CHK-015] not before 15 minutes after the end (the exact boundary counts)', async () => {
+  it('[R-CHK-033] not before check-in closes (the exact boundary counts)', async () => {
     const w = makeWorld();
+    markRan(w);
     w.clock = AFTER - 1;
     expect(await record(w)).toBe('skipped');
     expect(w.store.at(slotPath(1))?.['state']).toBe('assigned');
@@ -81,9 +88,10 @@ describe('recordNoCheckIn (2)', () => {
     expect(await record(w)).toBe('recorded');
   });
 
-  it('[R-CHK-015] a worker who checked in, or was marked present by the host, is never recorded', async () => {
+  it('[R-CHK-033] a worker who checked in, or was marked present by the host, is never recorded', async () => {
     const w = makeWorld();
     w.clock = START;
+    markRan(w);
     await checkIn(ctxOf('w1'), EVENT_PATH, codeFor(KEY_A, 'e1', 'w1', windowOf(w.clock)), w.deps);
     w.clock = AFTER;
     expect(await record(w)).toBe('skipped');
@@ -93,7 +101,7 @@ describe('recordNoCheckIn (2)', () => {
 });
 
 describe('recordNoCheckIn (3)', () => {
-  it('[R-CHK-015] a worker with no slot or no booking record is stuck; a slot that is not assigned (cancelled) is skipped', async () => {
+  it('[R-CHK-033] a worker with no slot or no booking record is stuck; a slot that is not assigned (cancelled) is skipped', async () => {
     const w = makeWorld();
     w.clock = AFTER;
     expect(await record(w, 'w9')).toBe('stuck');
@@ -108,6 +116,7 @@ describe('recordNoCheckIn (3)', () => {
 describe('recordNoCheckIn (4)', () => {
   it("keeps the host's first-view time from a pending record, and refuses a bad ID", async () => {
     const w = makeWorld();
+    markRan(w);
     w.store.seed(checkinOf('w1'), {
       eventId: 'e1',
       personId: 'w1',

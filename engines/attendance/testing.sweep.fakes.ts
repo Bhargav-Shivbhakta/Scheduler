@@ -15,6 +15,7 @@ export function storeSource(w: World): CloseOutSource {
         ({ p, slot }) =>
           slot?.['state'] === 'assigned' &&
           slot['closeOutBlocked'] !== true &&
+          Date.parse(slot['checkInClosesAt'] as string) <= Date.parse(_by) &&
           (after === undefined || p > after),
       );
       const page = open.slice(0, limit);

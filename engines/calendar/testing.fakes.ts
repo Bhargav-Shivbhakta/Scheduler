@@ -141,7 +141,7 @@ export function makeWorld(): World {
     },
   };
   store.seed(`orgs/${ORG}/public/profile`, { name: 'Org A', timezone: 'America/Los_Angeles' });
-  store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 30 });
+  store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 15 });
   for (const id of ROOMS) store.seed(`orgs/${ORG}/locations/${id}`, { name: id });
   store.seed(OFFERING, {
     hostIds: ['ph1', 'ph2'],

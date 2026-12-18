@@ -6,11 +6,12 @@ import { AttendanceError, codeInvalid } from './errors';
 import { buildCheckin } from './docs';
 import { checkCtx, notAuthorized } from './guard';
 import { loadKeys } from './keys';
-import { codeWindowOpen, loadEvent } from './load';
+import { loadEvent } from './load';
 import { checkinPathOf, parseEventPath } from './paths';
 import type { EventRef } from './paths';
 import type { AttendanceDeps, CodeKeys } from './ports';
 import { withRetry } from './retry';
+import { loadWindow, requireOpen, windowPathOf } from './window';
 import { loadCheckin, requireAssigned } from './slot';
 import { writeTrail } from './trail';
 import { CODE_WINDOW_MS } from './types';
@@ -39,7 +40,9 @@ async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
   const event = await loadEvent(scope.tx, ref, eventPath);
   requireHostOf(ctx, { path: eventPath, hostIds: event.hostIds });
   if (pid === ctx.pid) throw notAuthorized('You cannot ask for your own code.');
-  if (!codeWindowOpen(event, now)) throw codeInvalid();
+  if (event.status !== 'locked') throw codeInvalid();
+  const loaded = await loadWindow(scope.tx, ref, event, now);
+  requireOpen(loaded.doc, now);
   const slot = await requireAssigned(scope.tx, eventPath, pid);
   if (slot.state === 'checked_in')
     throw new AttendanceError('ALREADY_CHECKED_IN', 'This person is already checked in.');
@@ -50,6 +53,12 @@ async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
     const first = { firstCodeShownAt: iso(now) };
     scope.tx.set(target, buildCheckin(ref, pid, event.hostIds, iso(now), undefined, first));
   }
+  if (loaded.doc.firstCodeShownAt === null)
+    scope.tx.set(windowPathOf(ref), {
+      ...loaded.doc,
+      firstCodeShownAt: iso(now),
+      updatedAt: iso(now),
+    });
   await writeTrail(scope, ref.orgId, {
     actorId: ctx.pid,
     action: 'attendance.codeViewed',
@@ -65,11 +74,13 @@ async function viewOnce(scope: TxScope, v: View): Promise<CodeView> {
 
 /**
  * A host taps one assigned worker's name and sees that worker's code (flow 7). Only the event's
- * own hosts may ask, from 30 minutes before the start until the event ends, and only for a
- * worker who holds a slot and has not checked in. The first view stamps `firstCodeShownAt`; every
+ * own hosts may ask, from 15 minutes before the start until the window closes (start + 10 min,
+ * once extended start + 20, never past the end; the server decides, P-56), and only for a
+ * worker who holds a slot and has not checked in. The first view stamps `firstCodeShownAt` on the
+ * worker's record and, for the first view of the event, on the event's window; every
  * view is audited (a code is never part of the entry). A worker cannot ask for their own code.
  */
-// @rule R-CHK-002
+// @rule R-CHK-030
 // @rule R-CHK-003
 // @rule R-CHK-010
 export async function currentCode(

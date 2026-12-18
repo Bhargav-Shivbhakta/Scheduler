@@ -31,6 +31,8 @@ export function makeHandlers(
     'devices.unregister': (i: never) => other.unregisterDevice(state, i),
     'notices.change': (i: never) => other.changeNotice(state, i),
     'reports.myRecords': () => other.myRecords(),
+    'enrolment.confirm': (i: never) => other.enrolmentConfirm(state, i),
+    'enrolment.status': (i: never) => other.enrolmentStatus(state, i),
     'calendar.revoke': () => {
       state.calendarActive = false;
       return { revoked: true };

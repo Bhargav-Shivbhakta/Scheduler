@@ -1,5 +1,4 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
-
 import type {
   ContestReason,
   ChangeNotice,
@@ -8,8 +7,11 @@ import type {
   OverCapNumbers,
   Unit,
 } from './types-hours';
+import type { PrefType, Prefs } from './types-prefs';
+import type { EnrolmentIn, EnrolmentOut, EnrolmentStatusOut } from './types-enrol';
 
 export * from './types-hours';
+export * from './types-prefs';
 import type { AdminContracts } from './types-admin';
 export * from './types-admin';
 export * from './types-admin2';
@@ -95,25 +97,6 @@ export type BusyInput =
     };
 export type BusyBlock = BusyInput & { readonly id: string };
 
-export const PREF_TYPES = {
-  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
-  required: [
-    'examChanged',
-    'shiftReleased',
-    'overCapDecision',
-    'allocationChange',
-    'checkinRecords',
-    'accessChange',
-    'urgentStaffing',
-    'slotReopened', // required for a worker, never a switch (LR12-2)
-  ],
-} as const;
-export type PrefType = (typeof PREF_TYPES.optional)[number];
-export interface Prefs {
-  readonly muted: readonly PrefType[];
-  readonly calendarFeedActive: boolean;
-}
-
 export interface Contracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
@@ -168,6 +151,8 @@ export interface Contracts {
     out: { url: string; fileName: string; expiresAt: string };
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
+  'enrolment.confirm': { in: EnrolmentIn; out: EnrolmentOut };
+  'enrolment.status': { in: EnrolmentIn; out: EnrolmentStatusOut };
 }
 type AllContracts = Contracts & AdminContracts;
 export type CallableName = keyof AllContracts;
