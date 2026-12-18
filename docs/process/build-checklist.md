@@ -102,3 +102,4 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 77. **"Every function that…" tests find the functions from the code**, not from a hand-kept list (the pepper test walks a call graph). (T2-017 T-86)
 78. **A binding that must not be forgotten is a required, branded argument**, not a test that scans for it; a scan stays as a second guard and has a mutation test that removes the binding and expects failure.
 79. **A deploy job gets the same variables as the build job its predeploy hook repeats**, and a lint test compares the two.
+80. **An empty page still leaves a trace, but Audit will not log a read with no subject.** A read that returns no people writes an ordinary audit entry (action and unit only), never a disclosure with an empty `subjectIds`. Test the empty page and read the audit log. (T2-018)

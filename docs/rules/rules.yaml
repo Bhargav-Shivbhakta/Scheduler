@@ -5413,3 +5413,155 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-API-030
+  rule: "`session.me` returns only what the verified session says: org and kind, roles, the units the person administers (id and name), `needsSecondFactor`, the current term's `termId` and `termEndsOn` (both null when no term is current), and for a trial org `trialEndsOn`; the dates are org-zone dates. A records-only session gets `recordsOnly: true`, no roles and no units, and it is the only read of T2-018 it may use."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["session.me"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-031
+  rule: "`members.list` gives a unit admin of that unit one page (at most 50) of the unit's workers with display name, role, access window, `setBy` as a role and display name, active or records-only, and this unit's future shift count; never an email, employee ID, hours, drops, lateness, check-ins, claim history or busy times."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-4"
+  decision: T-88
+  design: ["members.list"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-032
+  rule: "`overcap.list` and `overcap.get` show a unit admin of the request's unit the worker's display name, the exam title and course, and this unit's numbers; the requesting worker gets the plain view; the list page holds at most 25 rows; the week is the org's Mon-Sun workweek."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["overcap.list", "overcap.get"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-033
+  rule: "`events.listUnit` gives a unit admin the unit's exams in a range of at most 120 days, 50 to a page, with state (draft, locked, frozen, cancelled), times, rooms, required and filled slot counts and no worker names; `from` after `to`, a longer range or a cursor from another unit is INVALID_INPUT and audited."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-12"
+  decision: T-88
+  design: ["events.listUnit"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-034
+  rule: "`imports.get` gives a unit admin of the job's unit the job's kind, state, term, counts, commit counts, issues (codes, rows, column letters, status), refusal, creation time and destruction record; never a staged row of any job, `fileRef`, header text or a cell value; a missing job, another unit and another org answer alike."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-5"
+  decision: T-88
+  design: ["imports.get"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-035
+  rule: "Each `overcap.list` page, `overcap.get` and `members.list` page writes one T-22 disclosure naming the people returned, recipient the caller, labels school_official / legitimate_educational_interest (trial_participant / trial_consent in a trial org), purpose review or staff_management, carrying no minutes, names or titles; `events.listUnit`, `imports.get` and `session.me` write an ordinary audit entry with no subjects; an empty page writes an ordinary entry."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-2"
+  decision: T-88
+  design: ["Audit disclosure", "coord-members", "overcap reads"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-036
+  rule: "The over-20 `numbers` have exactly the keys weekStart, allocatedMinutes, proctoringMinutes, limitMinutes, maxGradingMinutes, approvable; allocated and proctoring minutes are this unit's only, so no field equals the cross-unit total or another unit's minutes."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-1"
+  decision: T-88
+  design: ["Hours.previewForUnit"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-037
+  rule: "In a trial org `imports.get` and `access.addTemporary` are NOT_AUTHORIZED whatever the input, `overcap.list` is an empty page and `overcap.get` is NOT_AUTHORIZED; `members.list` and `events.listUnit` work and are audited with the trial labels; a trial session without its second factor has no unit_admin role."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-6"
+  decision: T-88
+  design: ["coord-imports", "coord-overcap", "access.addTemporary"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-038
+  rule: "An org admin without unit_admin, a host, another unit's admin and a caller from another org get the same NOT_AUTHORIZED from the over-20 reads, `members.list`, `events.listUnit` and `imports.get`, whether or not the unit exists, and each refusal is audited with the caller's own org path only."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-9"
+  decision: T-88
+  design: ["requireUnitAdmin"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-039
+  rule: "Every callable of T2-018 except `session.me` refuses a records-only session with NOT_AUTHORIZED (checklist 61)."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-8"
+  decision: T-88
+  design: ["isUnitAdmin"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-040
+  rule: "`access.addTemporary` takes `gradingMinutesPerWeek` as whole minutes from 0 to 1200 (missing means 0), stores it as the membership default and records it in the audit entry; any other value is INVALID_INPUT."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-10"
+  decision: T-88
+  design: ["Identity.addTemporary"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-API-041
+  rule: "A person with no usable display name shows \"ISA \" plus the last 4 characters of their internal random ID (6 when two rows of one response would match); a name that contains an @ is replaced the same way; a removed trial tester shows \"Removed tester\"."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-7"
+  decision: T-88
+  design: ["displayNames"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-042
+  rule: "Paged reads of T2-018 end with a null cursor, never repeat a row across pages, give an empty page for an empty unit, and refuse (INVALID_INPUT, audited) a cursor issued for another unit or kind."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["encodeCursor", "decodeCursor"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-043
+  rule: "Each T2-018 read is a deployed callable with a same-origin `/api/<id>` Hosting rewrite ahead of the catch-all and a no-store answer."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["firebase.json"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-API-044
+  rule: "`approvable` is computed by the same Hours preview `overcap.decide` uses, so it is false exactly when decide refuses with ALLOCATION_TOO_LOW and true when decide approves."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["Hours.previewForUnit", "Hours.previewApproval"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-API-045
+  rule: "A coordinator's own over-20 request is never approvable by them (`approvable: false`, `needsOtherCoordinator: true`) and reading it is logged as a separate self read, not in the school-official disclosure."
+  source: "docs/legal/reviews/2026-12-17-T2-018-spec-prereview.md#L18-13"
+  decision: T-88
+  design: ["listOverCapRequests"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-046
+  rule: "Every T2-018 read counts as a read under the 60 a minute per-person limit of R-API-011."
+  source: "docs/tasks/T2-018-coordinator-reads.md"
+  decision: T-88
+  design: ["startRead"]
+  verify_by: [integration]
+  severity: minor
+  status: implemented
+- id: R-API-047
+  rule: "A unit admin's weekly summary row carries `lateAt`, the clock time (org zone, plain text) of a check-in made with the ISA's own code after the exam started, only for that unit's rows and only on the summary read. It is never a count, a CSV field, a filter, a status, an attention item or part of the worker's own summary; the CSV export and every other reader omit it (P-66)."
+  source: "docs/decisions/README.md#P-66"
+  decision: T-88
+  design: ["rowOf", "weeklySummary"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-API-048
+  rule: "The facts behind a unit admin's `lateAt` carry it only for a check-in made with the ISA's own code (never Mark present, a substitute or a correction) that was recorded late; the worker's own read and every other reader get none (P-66)."
+  source: "docs/decisions/README.md#P-66"
+  decision: T-88
+  design: ["readEventCheckins", "factOf"]
+  verify_by: [unit]
+  severity: major
+  status: implemented

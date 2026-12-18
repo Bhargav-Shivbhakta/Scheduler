@@ -39,7 +39,7 @@ interface At {
   readonly today: string;
 }
 
-/** The audit entry of an add: dates, unit and the HR yes; never the email. */
+/** The audit entry of an add: dates, unit, the HR yes and the grading minutes; never the email (L18-10). */
 function addedEntry(ctx: Ctx, at: At, path: string, w: Wanted, deps: IdentityDeps) {
   const { startsAt, endsAt } = w.access;
   return {
@@ -47,7 +47,14 @@ function addedEntry(ctx: Ctx, at: At, path: string, w: Wanted, deps: IdentityDep
     action: 'access.temporaryAdded',
     target: path,
     before: null,
-    after: { startsAt, endsAt, kind: 'temporary', unitId: at.unitId, hrAttested: true },
+    after: {
+      startsAt,
+      endsAt,
+      kind: 'temporary',
+      unitId: at.unitId,
+      hrAttested: true,
+      gradingMinutesPerWeek: w.minutes,
+    },
     at: deps.now().toISOString(),
   };
 }

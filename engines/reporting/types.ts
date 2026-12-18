@@ -148,6 +148,8 @@ export interface SummaryRow {
   readonly updatedNote: string | null;
   /** The unit admin's weekly summary only: "Checked in at {time}, after the event started". */
   readonly afterStart?: string;
+  /** The unit admin's weekly summary only: the clock time of that check-in, plain text (R-API-047). */
+  readonly lateAt?: string;
   /** Only on a walk-in's "Walk-in not approved" row: where the real record of the work is. */
   readonly hrNote?: string;
   /** Only on a worker's own summary: what the worker uses to ask for a correction. */

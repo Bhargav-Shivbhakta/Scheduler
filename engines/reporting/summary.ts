@@ -48,6 +48,14 @@ function label(f: ShiftFact, copy: ReportCopy): string {
 const afterStartOf = (f: ShiftFact, b: Pick<BuildInput, 'timeZone' | 'copy'>): string =>
   fill(b.copy.afterStart, 'time', localClock(f.lateAt as number, b.timeZone).time);
 
+/**
+ * The clock time of the check-in after the start, as plain text in the organization's zone
+ * (R-API-047). It is on the unit admin's summary row only: never a count, a CSV field or a filter.
+ */
+// @rule R-API-047
+const lateAtOf = (f: ShiftFact, b: Pick<BuildInput, 'timeZone'>): string =>
+  localClock(f.lateAt as number, b.timeZone).time;
+
 /** One shift as a row: only the listed fields, in the organization's zone (R13-12). */
 export function rowOf(
   f: ShiftFact,
@@ -77,7 +85,7 @@ export function rowOf(
         : null,
   };
   const late = b.withLate === true && f.lateAt != null;
-  const withLate = late ? { ...row, afterStart: afterStartOf(f, b) } : row;
+  const withLate = late ? { ...row, lateAt: lateAtOf(f, b), afterStart: afterStartOf(f, b) } : row;
   if (f.status === 'walk_in_not_approved') return { ...withLate, hrNote: b.copy.hrNote };
   return b.withContest && f.contestRef !== null
     ? { ...withLate, contestRef: f.contestRef }

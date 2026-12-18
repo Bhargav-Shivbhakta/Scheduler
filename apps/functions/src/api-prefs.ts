@@ -48,7 +48,7 @@ const feedPointer = (ctx: Ctx): string => `orgs/${ctx.orgId}/people/${ctx.pid}/f
  * here, on the call the web already makes on load; the web then shows phone setup (R-SEC-068).
  */
 // @rule R-SEC-068
-function secondFactor(ctx: Ctx): { needsSecondFactor?: true; unlocks?: readonly string[] } {
+export function secondFactor(ctx: Ctx): { needsSecondFactor?: true; unlocks?: readonly string[] } {
   const roles = ctx.withheldRoles ?? [];
   return roles.length === 0 ? {} : { needsSecondFactor: true, unlocks: [...roles] };
 }

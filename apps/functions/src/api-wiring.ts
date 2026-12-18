@@ -30,6 +30,17 @@ export function realApiQueries(): ApiQueries {
         .get();
       return rows(snap);
     },
+    // Needs no composite index: one range field ordered by itself, then the document ID.
+    async unitEvents(unitPath, fromIso, toIso, after, limit) {
+      let q = db
+        .collection(`${unitPath}/events`)
+        .where('startsAt', '>=', fromIso)
+        .where('startsAt', '<', toIso)
+        .orderBy('startsAt', 'asc')
+        .orderBy('__name__', 'asc');
+      if (after !== undefined) q = q.startAfter(after[0], after[1]);
+      return rows(await q.limit(limit).get());
+    },
     async firstDocs(collectionPath, limit) {
       return rows(await db.collection(collectionPath).limit(limit).get());
     },
