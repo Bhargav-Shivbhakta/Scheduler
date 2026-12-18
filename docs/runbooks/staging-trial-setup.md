@@ -129,6 +129,21 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
 5. Actions → `deploy-trial-web` publishes the web app to the `trial` channel (expires in 30 days;
    it is refreshed every Monday).
 
+5. **After each add** the app does not send the invite (no mail provider is live). Email the text
+   below yourself, from the `PRIVACY_CONTACT` address (not an SDSU account), one email per tester or
+   BCC, never a visible list. `{link}` is the trial web address. Note the send date in the private ops log.
+
+   > Subject: Invitation to test Quarters (trial)
+   >
+   > You're invited to test Quarters, an app for scheduling exam proctoring, in a small trial at SDSU.
+   > Taking part is your choice. Before you start, you'll see a short notice that says what is stored
+   > and when it is deleted. Sign in with your @sdsu.edu email: {link}. If you don't want to take part,
+   > ignore this email. Your name and email will be deleted in 14 days.
+
+   A consent reply received on the old text (before `trial-v2`) must be asked again on the new text
+   (`docs/tasks/T2-017-trial-copy.md` §5) before that person is added as a host or coordinator.
+   Everyone who agreed to `trial-v1` sees the notice again and must agree to `trial-v2`.
+
 ## H2. Production release step (before the first production deploy)
 
 Production host and admin grants depend on this step; do it before the first deploy there.
@@ -152,6 +167,32 @@ Production host and admin grants depend on this step; do it before the first dep
 Production constraint: `beforeEmailSent` refuses project-level (no tenant) email outside staging
 and any email for a tenant that is not a trial tenant, so production cannot send sign-in links
 until a later task lifts it on purpose.
+
+### End-of-trial email (Legal §10.4)
+
+Send it from the `PRIVACY_CONTACT` address (not an SDSU account), one email per tester or BCC. Send
+it the day the in-app banner starts (14 days before `trialEndsAt`), a one-line reminder 2 days
+before (repeat the first paragraph), and the "purge done" text within 2 days after the purge. Note
+each send date in the private ops log.
+
+> Subject: [Trial] The trial ends on {TRIAL_END_DATE}
+>
+> Hello {first name},
+>
+> The trial ends on {TRIAL_END_DATE}, and your access ends then. Within 7 days after that, all
+> trial data is deleted, including your account, name and email. Download your records first from
+> More → Privacy if you want a copy.
+>
+> If you want your data deleted sooner, or have a question, reply to this email or write to
+> {PRIVACY_CONTACT}.
+>
+> Thank you for taking part.
+
+Purge-done text (send after the purge): "The Quarters trial has ended. All trial data, including your account, was deleted on {date}. Backup copies expire within 30 days."
+
+Note: records exports made in the app are deleted from storage after 24 hours in the trial too; the
+purge also removes any that are left.
+
 
 ## I. End of the trial
 

@@ -158,3 +158,29 @@ test('[R-SEC-068] a professor with no phone factor lands on phone setup and, aft
   await signedIn(page);
   expect(await needs()).toBe(false);
 });
+
+test('[R-PRV-034] in the trial /privacy shows the trial notice and /ferpa says there is no agreement', async ({
+  page,
+}) => {
+  await page.goto('/?mockTrial=1#/privacy');
+  await expect(page.getByRole('heading', { name: S.legal.privacy })).toBeVisible();
+  await expect(page.getByText(S.trial.notice.blocks[7]?.text ?? 'x')).toBeVisible();
+  expect(await page.locator('main').innerText()).not.toContain('education records under FERPA');
+  await page.goto('/?mockTrial=1#/ferpa');
+  await expect(page.getByText(S.legal.ferpaTrial)).toBeVisible();
+});
+
+test('[R-PRV-034] the trial sign-in screen uses the trial sentence and the owner screen says invites are not sent', async ({
+  page,
+}) => {
+  await page.goto('/?mockTrial=1');
+  await expect(page.getByText(S.signin.trialIntro)).toBeVisible();
+  await page.goto('/?mockTrial=1&mockLink=ok#/owner/trial');
+  await page.getByLabel(S.signin.confirmEmail).fill(TESTER);
+  await page.getByRole('button', { name: S.signin.finishButton }).click();
+  await page.getByLabel(S.trial.owner.email).fill('new.tester@sdsu.edu');
+  await page.getByLabel(S.trial.owner.unit).fill('u1');
+  await page.getByLabel(S.trial.owner.consent).fill('2026-12-10');
+  await page.getByRole('button', { name: S.trial.owner.add, exact: true }).click();
+  await expect(page.getByText(S.trial.owner.added)).toBeVisible();
+});

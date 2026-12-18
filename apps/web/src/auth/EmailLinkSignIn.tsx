@@ -17,7 +17,12 @@ interface Props {
 }
 
 /** What the person sees for a failed send: one fixed sentence per code, never the raw error. */
-export const failureText = (f: SignInFailure): string => fmt(S.signin[f], { minutes: 15 });
+export const failureText = (f: SignInFailure): string =>
+  f === 'NOT_ON_ROSTER'
+    ? S.signin.trialNOT_ON_ROSTER
+    : f === 'ORG_INACTIVE'
+      ? S.signin.trialORG_INACTIVE
+      : fmt(S.signin[f], { minutes: 15 });
 
 interface Sender {
   readonly busy: boolean;
@@ -74,7 +79,7 @@ function AddressForm({ s }: { readonly s: Sender }) {
   };
   return (
     <form className="app-stack" onSubmit={submit} noValidate>
-      <p className="app-text">{S.signin.intro}</p>
+      <p className="app-text">{S.signin.trialIntro}</p>
       <TextField
         label={S.signin.emailLabel}
         help={S.signin.trialLine}

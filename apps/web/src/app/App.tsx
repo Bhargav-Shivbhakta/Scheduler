@@ -10,6 +10,7 @@ import { themeFor, type AuthPort, type Mode } from '../auth/session';
 import { AppContext, useApp, type AppContextValue } from './ctx';
 import { noPush, useDeviceRegistration, type PushPort } from './device';
 import { useHashPath } from './hooks';
+import { TrialMode } from './trial-mode';
 import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
 import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
@@ -96,7 +97,9 @@ function DeviceRegistration() {
 export function App({ org, ...deps }: AppDeps) {
   return (
     <OrgProvider org={org}>
-      <AppInner {...deps} />
+      <TrialMode value={deps.auth.emailLink !== undefined}>
+        <AppInner {...deps} />
+      </TrialMode>
     </OrgProvider>
   );
 }

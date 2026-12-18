@@ -52,7 +52,10 @@
     "phoneSend": "Text me a code",
     "phoneCode": "6-digit code",
     "phoneConfirm": "Confirm",
-    "ownerTitle": "Trial owner sign-in"
+    "ownerTitle": "Trial owner sign-in",
+    "trialIntro": "Sign in with your @sdsu.edu email to take part in the trial.",
+    "trialNOT_ON_ROSTER": "This address is not on the trial list. Ask the person who invited you.",
+    "trialORG_INACTIVE": "The trial is not open. It may have ended."
   },
   "exams": {
     "title": "Open exams",
@@ -348,7 +351,8 @@
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
     "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
-    "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way."
+    "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {PRIVACY_CONTACT} and we will help you another way.",
+    "ferpaTrial": "This trial has no agreement with SDSU. The trial notice says what is stored, who can see it and when it is deleted."
   },
   "contest": {
     "title": "Ask for a correction: {title}",
@@ -434,6 +438,14 @@
           "text": "A log of who did what and when, and the devices you turn on notifications for."
         },
         {
+          "type": "li",
+          "text": "If you are a professor or coordinator: your mobile number, used only to text you a sign-in code. It is kept with your account and deleted with it."
+        },
+        {
+          "type": "li",
+          "text": "Our servers' request logs record your IP address for security. They are kept for up to 30 days."
+        },
+        {
           "type": "p",
           "text": "We never store student names, student IDs or grades. We never store any ID number, including your RedID, and never your visa or immigration status, your location or a photo. The trial takes nothing from SDSU systems."
         },
@@ -499,8 +511,8 @@
       "roleHost": "Professor (host)",
       "roleAdmin": "Department coordinator",
       "consent": "Date their written consent was received",
-      "add": "Add and send the invite",
-      "added": "Invite sent.",
+      "add": "Add tester",
+      "added": "Tester added. The app does not send invites yet: email them the invite text yourself.",
       "existing": "That person is already a tester.",
       "gateTitle": "Start checklist dates",
       "chair": "Date the department chair was told",

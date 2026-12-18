@@ -4,6 +4,7 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-17
 
+- **T2-017 round 5 (T-86):** `needsSecondFactor` on `prefs.get` and a mock/server contract test (phone setup now reachable), pepper binding found by a call-graph test, no `access_ended` notice in trials, `/api` rewrites on the trial channel, release proof from `owner-list-verify`, Legal L17-15..18 (`trial-v2`), invite and end-of-trial emails in the runbook.
 - **T2-017 round 4 (T-83):** owner sign-in, import owner pepper, purge of export files, tenant guards, worker access windows for testers, Legal L17-9..14 (no access notices in trials, one combined end notice), owner-list canary (R-ACC-027) with `owner-list-verify` and the release gate variable, pepper bound only to granting functions, web sign-in, notice, phone and owner screens.
 - **Merged:** T2-012 read callables (PR #18) and T2-014 access windows (PR #19). T2-016 round 3, T2-017 round 4, T3-002 and T3-003 builds under way. HANDOFF status updated.
 - **T2-017 round 3 (decision T-78):** Legal L17-1..6 and the verifier's Highs: sign-in method from the event type with real SDK fixtures, MFA by the ID token's phone second factor, owner list provisioned by `bootstrap` and fail-closed in every org, scoped purge with a rehearsal tenant, trial-off refusals on over-20, CSV and claims, full early-leaver erase (Auth user, outbox, audit placeholder), HMAC document IDs, deletion alerts, credential-file project check, runbook fixes. Rules R-ACC-023..025.

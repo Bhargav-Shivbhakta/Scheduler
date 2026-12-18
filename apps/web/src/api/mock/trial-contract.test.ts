@@ -29,7 +29,7 @@ function server(c: Case) {
     scenarios: [],
     failures: [],
   });
-  s.state.trial.ackRequired = c.person === 'fresh';
+  s.state.trial.ackRequired = c.person === 'fresh' || c.person === 'profV1';
   s.state.trial.phoneRequired = ['prof', 'coord', 'ownerTotp'].includes(c.person) && !c.phone;
   return s;
 }

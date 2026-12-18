@@ -26,6 +26,7 @@ const TOKENS: Record<string, string> = {
   isa: 'tIsa',
   ownerTotp: 'tOwnerTotp',
   coord: 'tCoord',
+  profV1: 'tProfOld',
 };
 
 function setup(c: Case) {

@@ -30,7 +30,7 @@ function Plain({ type, text }: { readonly type: string; readonly text: string })
 }
 
 /** The notice's blocks in order, with each run of bullets in one list. */
-function Blocks({
+export function Blocks({
   blocks,
   vars,
 }: {

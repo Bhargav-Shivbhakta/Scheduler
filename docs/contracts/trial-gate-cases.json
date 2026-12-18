@@ -52,6 +52,20 @@
       "phone": false,
       "call": "adminCall",
       "error": "MFA_REQUIRED"
+    },
+    {
+      "name": "a professor who agreed only to trial-v1 must agree to trial-v2 first (prefs.get)",
+      "person": "profV1",
+      "phone": true,
+      "call": "prefs.get",
+      "error": "TRIAL_NOTICE_REQUIRED"
+    },
+    {
+      "name": "a professor who agreed only to trial-v1 is refused a host callable until trial-v2 is agreed",
+      "person": "profV1",
+      "phone": true,
+      "call": "hostCall",
+      "error": "TRIAL_NOTICE_REQUIRED"
     }
   ]
 }

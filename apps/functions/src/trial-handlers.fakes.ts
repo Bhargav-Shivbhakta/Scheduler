@@ -8,7 +8,7 @@ export const cfg = { pepper: PEPPER };
 export const T = 'orgs/orgT';
 export const UNIT = `${T}/units/u1`;
 
-function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean) {
+function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean | 'old') {
   rt.put(`${T}/people/${pid}`, {
     emailLower: email,
     displayName: pid,
@@ -18,7 +18,9 @@ function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean
     orgAdmin: false,
     tokensValidAfter: new Date('2026-01-01T00:00:00Z'),
     lastActiveAt: new Date(AT - 60_000),
-    trialNoticeAck: ack ? { version: 'trial-v2', at: '2026-01-04T00:00:00.000Z' } : null,
+    trialNoticeAck: ack
+      ? { version: ack === 'old' ? 'trial-v1' : 'trial-v2', at: '2026-01-04T00:00:00.000Z' }
+      : null,
     createdAt: 'x',
     updatedAt: 'x',
     updatedBy: 'x',
@@ -90,6 +92,8 @@ function seedPeople(rt: MemoryRuntime): void {
   trialMember(rt, 'coord', ['unit_admin']);
   trialPerson(rt, 'prof', 'prof@sdsu.edu', true);
   trialMember(rt, 'prof', ['host']);
+  trialPerson(rt, 'profold', 'profold@sdsu.edu', 'old');
+  trialMember(rt, 'profold', ['host']);
   trialPerson(rt, 'isa', 'isa@sdsu.edu', true);
   trialMember(rt, 'isa', ['worker']);
   trialPerson(rt, 'fresh', 'fresh@sdsu.edu', false);
@@ -112,6 +116,7 @@ function seedPeople(rt: MemoryRuntime): void {
   for (const [t, p] of [
     ['tCoord', 'coord'],
     ['tProf', 'prof'],
+    ['tProfOld', 'profold'],
     ['tIsa', 'isa'],
     ['tFresh', 'fresh'],
   ] as const)
