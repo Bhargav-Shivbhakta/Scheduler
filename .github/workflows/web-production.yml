@@ -27,6 +27,12 @@ jobs:
       # One value for the functions and the web build; the release gate fails if they differ.
       PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
       VITE_PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+      # Public web settings from repository variables (R-SEC-060). A release uses only these.
+      VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      VITE_TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+      VITE_APPCHECK_SITE_KEY: ${{ vars.APPCHECK_SITE_KEY }}
       OWNER_LIST_VERIFIED: ${{ vars.OWNER_LIST_VERIFIED }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -40,6 +46,17 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # An ordinary branch build only proves the wiring, so it uses obvious test values when the
+      # variables are not set. A release never does: empty values fail the gate.
+      - if: ${{ !inputs.release }}
+        run: |
+          {
+            echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY:-ci-check-only-key}"
+            echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN:-ci-check-only.example}"
+            echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID:-ci-check-only}"
+            echo "VITE_TRIAL_TENANT_ID=${VITE_TRIAL_TENANT_ID:-ci-check-only}"
+            echo "VITE_APPCHECK_SITE_KEY=${VITE_APPCHECK_SITE_KEY:-ci-check-only}"
+          } >> "$GITHUB_ENV"
       - run: pnpm --filter @scheduler/web build:production
       - if: ${{ !inputs.release }}
         run: pnpm --filter @scheduler/web check:production
