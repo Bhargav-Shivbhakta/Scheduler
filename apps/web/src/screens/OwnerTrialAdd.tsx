@@ -34,16 +34,23 @@ function Fields({ v, set }: { v: AddValues; set: (p: Partial<AddValues>) => void
         value={v.unit}
         onChange={(e) => set({ unit: e.target.value })}
       />
-      <label className="app-text">
-        {S.trial.owner.role}
-        <select value={v.role} onChange={(e) => set({ role: e.target.value as TrialRole })}>
+      <div className="sc-field">
+        <label className="sc-label" htmlFor="add-role">
+          {S.trial.owner.role}
+        </label>
+        <select
+          id="add-role"
+          className="sc-input"
+          value={v.role}
+          onChange={(e) => set({ role: e.target.value as TrialRole })}
+        >
           {ROLES.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
         </select>
-      </label>
+      </div>
       <TextField
         label={S.trial.owner.consent}
         type="date"

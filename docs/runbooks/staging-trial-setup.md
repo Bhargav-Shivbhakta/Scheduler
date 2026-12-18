@@ -114,7 +114,9 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
    add the repository variables `TRIAL_REHEARSAL_TENANT_ID`, `TRIAL_ORG_ID` (`sdsu-trial`) and
    `DATA_ACCESS_LOGS_ON` (the date you switched on step A7, e.g. `2026-12-18`). Add the
    repository variables `TRIAL_TENANT_ID` (from step A3), `TRIAL_STARTS`, `TRIAL_ENDS` (ISO times,
-   at most 120 days apart), `OPERATOR_NAME`, `PRIVACY_CONTACT`, `FUNCTIONS_URL`, `UNIVERSITY_NAME`.
+   at most 120 days apart), `OPERATOR_NAME`, `PRIVACY_CONTACT`, `FUNCTIONS_URL`, `UNIVERSITY_NAME`, and the public web
+   settings `FIREBASE_API_KEY` (Project settings → Web app), `FIREBASE_AUTH_DOMAIN` and
+   `APPCHECK_SITE_KEY` (App Check → reCAPTCHA key); the trial web deploy fails without them.
 2. Actions → `trial-admin` → run `bootstrap`, then `seed` (approve `staging-admin` each time). Then
    run `bootstrap`, `seed` with **rehearsal** ticked to make the copy org in the rehearsal tenant, and `purge` with
    **rehearsal** ticked and `confirm` = `DELETE SDSU (trial)` (gate item: purge rehearsed).

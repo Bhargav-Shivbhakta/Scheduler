@@ -51,6 +51,16 @@ jobs:
           VITE_FUNCTIONS_URL: ${{ vars.FUNCTIONS_URL }}
           VITE_TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
           VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
+          # Public web settings (not secrets): the real sign-in and App Check need all of them, and
+          # check:staging fails the build when one is missing (R-SEC-060).
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ env.PROJECT_ID }}
+          VITE_APPCHECK_SITE_KEY: ${{ vars.APPCHECK_SITE_KEY }}
+          # The trial notice shows only with these three filled in.
+          VITE_TRIAL_ENDS: ${{ vars.TRIAL_ENDS }}
+          VITE_OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
+          VITE_PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
         run: >-
           npx --yes firebase-tools@13.29.1 hosting:channel:deploy trial
           --expires 30d
