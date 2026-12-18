@@ -52,7 +52,7 @@ export interface PeriodPart {
 }
 
 export type ShiftStatus = 'present' | 'missing' | 'pending' | 'contested' | 'corrected';
-export type ShiftMethod = 'code' | 'host' | 'admin_correction';
+export type ShiftMethod = 'code' | 'host' | 'admin_correction' | 'walkin';
 export type ConfirmerRole = 'host' | 'admin';
 
 /**

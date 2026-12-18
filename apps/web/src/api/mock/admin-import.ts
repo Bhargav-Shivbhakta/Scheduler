@@ -30,7 +30,44 @@ function makeIssues(kind: string): Job['issues'] {
   return kind === 'roster' ? [blocking, ...many] : [blocking];
 }
 
-const KINDS = ['schedule', 'enrollment', 'roster', 'hosts'];
+const KINDS = ['schedule', 'enrollment', 'roster'];
+const COURSE = [
+  'subject',
+  'catalog',
+  'classNbr',
+  'section',
+  'component',
+  'facultyId',
+  'instructorEmail',
+  'instructorName',
+  'pattern',
+  'timeStart',
+  'timeEnd',
+  'room',
+  'enrollment',
+  'mode',
+];
+const FIELDS: Readonly<Record<string, readonly string[]>> = {
+  schedule: COURSE,
+  enrollment: COURSE,
+  roster: ['displayName', 'email', 'classNbr', 'section', 'pattern', 'timeStart', 'timeEnd'],
+};
+
+/** The server's checks on a start, in its order: kind, term, files, then each column choice (`start-input.ts`). */
+function checkStart(i: Input<'imports.start'>): void {
+  if (typeof i.unitPath !== 'string') fail('INVALID_INPUT');
+  if (!KINDS.includes(i.kind) || typeof i.fileRef !== 'string') fail('INVALID_INPUT');
+  if (typeof i.termId !== 'string' || i.termId === '') fail('INVALID_INPUT');
+  if (i.hostsFileRef !== undefined && (i.kind === 'roster' || typeof i.hostsFileRef !== 'string'))
+    fail('INVALID_INPUT');
+  if (i.mapping === undefined) return;
+  if (typeof i.mapping !== 'object' || i.mapping === null) return fail('INVALID_INPUT');
+  const entries = Object.entries(i.mapping);
+  const valid = FIELDS[i.kind] ?? [];
+  if (entries.length > 80) fail('INVALID_INPUT');
+  for (const [letters, field] of entries)
+    if (!/^[A-Z]{1,3}$/.test(letters) || !valid.includes(field)) fail('INVALID_INPUT');
+}
 
 function job(s: MockState, unitId: string, importId: unknown): Job {
   const j = s.admin.jobs.find((x) => x.importId === importId && x.unitId === unitId);
@@ -53,7 +90,17 @@ export function uploadUrl(s: MockState, i: Input<'imports.uploadUrl'>) {
 export function start(s: MockState, i: Input<'imports.start'>, now: number) {
   refuseInTrial(s, 'imports.start');
   const unitId = requireUnit(s, i.unitPath, 'imports.start');
-  if (!KINDS.includes(i.kind) || typeof i.fileRef !== 'string') return fail('INVALID_INPUT');
+  checkStart(i);
+  if (s.admin.refusedFile) {
+    record(s, 'imports.start', 'refused');
+    return {
+      importId: '',
+      status: 'refused' as const,
+      refusal: 'grades' as const,
+      counts: { rows: 0, staged: 0 },
+      issues: 0,
+    };
+  }
   const busy = s.admin.jobs.find(
     (j) => j.unitId === unitId && j.kind === i.kind && j.status !== 'committed',
   );
@@ -76,7 +123,7 @@ export function start(s: MockState, i: Input<'imports.start'>, now: number) {
   record(s, 'imports.start', i.kind);
   return {
     importId: j.importId,
-    status: 'review',
+    status: 'review' as const,
     refusal: null,
     counts: { rows: ROWS, staged: ROWS - 10, people: j.additions },
     issues: j.issues.length,
@@ -98,12 +145,28 @@ export function issues(s: MockState, i: Input<'imports.issues'>) {
   };
 }
 
+const SIMPLE_FIXES = ['mark_no_events', 'confirm_in_person', 'skip_row', 'accept'];
+
+/** The fix object the server takes: a type, and for two types what they need (`fix.ts`). */
+function checkFix(f: Input<'imports.fix'>['fix'], kind: string): void {
+  if (typeof f !== 'object' || f === null) return fail('INVALID_INPUT');
+  const type: string = f.type;
+  if (f.type === 'map_column') {
+    const ok = /^[A-Z]{1,3}$/.test(f.column) && (FIELDS[kind] ?? []).includes(f.field);
+    if (!ok) fail('INVALID_INPUT');
+  } else if (f.type === 'assign_instructor') {
+    if (typeof f.email !== 'string' || !f.email.includes('@')) fail('INVALID_INPUT');
+  } else if (!SIMPLE_FIXES.includes(type)) fail('INVALID_INPUT');
+}
+
 export function fix(s: MockState, i: Input<'imports.fix'>) {
   refuseInTrial(s, 'imports.fix');
   const j = job(s, requireUnit(s, i.unitPath, 'imports.fix'), i.importId);
   const it = j.issues.find((x) => x.id === i.issueId);
-  if (it === undefined || !it.fixes.includes(i.fix)) return fail('INVALID_INPUT');
-  it.status = i.fix === 'accept' ? 'accepted' : 'fixed';
+  if (it === undefined) return fail('NOT_FOUND');
+  checkFix(i.fix, j.kind);
+  if (!it.fixes.includes(i.fix.type) || it.status !== 'open') return fail('INVALID_INPUT');
+  it.status = i.fix.type === 'accept' ? 'accepted' : 'fixed';
   record(s, 'imports.fix', j.kind);
   return { open: open(j) };
 }
@@ -153,7 +216,7 @@ export function commit(s: MockState, i: Input<'imports.commit'>) {
 
 export function get(s: MockState, i: Input<'imports.get'>) {
   refuseInTrial(s, 'imports.get');
-  const j = s.admin.jobs.find((x) => i.importPath.endsWith(`/imports/${x.importId}`));
+  const j = s.admin.jobs.find((x) => i.jobPath.endsWith(`/imports/${x.importId}`));
   if (j === undefined) return fail('NOT_FOUND');
   requireUnit(s, `orgs/o1/units/${j.unitId}`, 'imports.get');
   if (j.status === 'committing') {

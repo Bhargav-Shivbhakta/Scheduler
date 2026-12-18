@@ -91,6 +91,7 @@ export function seedAdmin(
     trialEndsOn: '2027-03-31',
     gateIncomplete: scenarios.includes('gateIncomplete'),
     slowCommit: scenarios.includes('slowCommit'),
+    refusedFile: scenarios.includes('refusedFile'),
     enrolmentPending: scenarios.includes('enrolmentPending'),
     audit: [],
     disclosures: [],
@@ -122,6 +123,8 @@ export function adminSessionFor(role: string, kind: string): AdminSession | unde
       return { ...base, roles: ['org_admin'], units: [] };
     case 'owner':
       return { ...base, orgKind: 'trial', roles: ['platform_owner'], units: [] };
+    case 'records':
+      return { ...base, roles: [], units: [], recordsOnly: true };
     case 'professor':
       return { ...base, roles: ['host'], units: [] };
     default:

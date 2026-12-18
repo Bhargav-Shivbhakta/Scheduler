@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toApiError, type ApiError } from '../api/errors';
+import { createLatest, dataFor } from './latest';
 
 export interface Loaded<T> {
   readonly data: T | undefined;
@@ -8,23 +9,44 @@ export interface Loaded<T> {
   readonly reload: () => void;
 }
 
-/** Loads data once on mount and again on `reload`. Failures become ApiError. */
+/** Loads data once on mount, again on `reload` and whenever `key` changes. Failures become ApiError. */
 export function useLoad<T>(load: () => Promise<T>, key?: string): Loaded<T> {
-  const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean }>({
-    loading: true,
-  });
+  const [state, setState] = useState<{
+    data?: T;
+    error?: ApiError;
+    loading: boolean;
+    key: string | undefined;
+  }>({ loading: true, key });
   const loadRef = useRef(load);
   loadRef.current = load;
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  const latest = useRef(createLatest());
   const run = useCallback(() => {
+    const ticket = latest.current.next();
+    const asked = keyRef.current;
     setState((s) => ({ ...s, loading: true }));
     loadRef
       .current()
-      .then((data) => setState({ data, loading: false }))
-      .catch((e: unknown) => setState({ error: toApiError(e), loading: false }));
+      .then(
+        (data) =>
+          latest.current.isCurrent(ticket) && setState({ data, loading: false, key: asked }),
+      )
+      .catch(
+        (e: unknown) =>
+          latest.current.isCurrent(ticket) &&
+          setState({ error: toApiError(e), loading: false, key: asked }),
+      );
   }, []);
-  // A new key (for example another week) loads again; the first run is the mount.
+  // A new key (another unit, week or part) loads again; the first run is the mount.
   useEffect(run, [run, key]);
-  return { data: state.data, error: state.error, loading: state.loading, reload: run };
+  // Another key's answer is never shown under this key: data and error are kept for the same key only.
+  return {
+    data: dataFor(state, key),
+    error: state.key === key ? state.error : undefined,
+    loading: state.loading || state.key !== key,
+    reload: run,
+  };
 }
 
 export interface Action {

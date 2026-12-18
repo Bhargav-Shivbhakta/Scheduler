@@ -70,6 +70,7 @@ it('[R-RPT-016] the method and role words are Legal\u2019s plain labels (L13-9)'
     code: 'Check-in code',
     host: 'Confirmed by professor',
     admin_correction: 'Corrected by department admin',
+    walkin: 'Walk-in, approved by department coordinator',
   });
   expect(roleLabels).toEqual({ host: 'Professor', admin: 'Department admin' });
 });

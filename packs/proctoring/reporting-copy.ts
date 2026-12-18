@@ -35,6 +35,8 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       code: 'Check-in code',
       host: 'Confirmed by professor',
       admin_correction: 'Corrected by department admin',
+      // Legal L3C (T3-003): a walk-in the department coordinator approved
+      walkin: 'Walk-in, approved by department coordinator',
     },
     roleLabels: { host: 'Professor', admin: 'Department admin' },
     // Legal L13-5: scheduled credit, never "worked"; "all of" once the part ends the month

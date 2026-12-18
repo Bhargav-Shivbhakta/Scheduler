@@ -74,7 +74,8 @@ function overCapOf(d: Record<string, unknown>): OverCapNumbers | undefined {
 export function detailsOf(error: unknown): { code: unknown; details: ErrorDetails } {
   const e = isRecord(error) ? error : {};
   const d = isRecord(e['details']) ? e['details'] : {};
-  const extra = isRecord(d['details']) ? d['details'] : {};
+  // Booking and import nest the details; the access callables put them beside `appCode`.
+  const extra = isRecord(d['details']) ? d['details'] : d;
   const overCap = overCapOf(extra);
   const details: ErrorDetails = {
     ...(typeof d['reason'] === 'string' ? { reason: d['reason'] } : {}),

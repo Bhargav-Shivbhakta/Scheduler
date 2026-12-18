@@ -22,6 +22,7 @@ export function useAdmin() {
     units: a?.units ?? [],
     zone: session.timeZone,
     trialEndsOn: a?.trialEndsOn,
+    termId: a?.termId,
   };
 }
 

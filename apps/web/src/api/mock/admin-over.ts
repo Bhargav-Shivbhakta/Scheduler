@@ -48,15 +48,18 @@ function checkDecision(d: Input<'overcap.decide'>['decision']): void {
   if (!ok) fail('INVALID_INPUT');
 }
 
-/** `overcap.decide`: approve needs the ticked confirmation, decline a fixed reason; one decision only. */
+/**
+ * `overcap.decide`, in the engine's order (`engines/booking/overcap/decide.ts`): the request, the
+ * person's own request, the version, the state, the expiry, then whether it can be approved.
+ */
 export function decide(s: MockState, input: Input<'overcap.decide'>, now: number) {
-  const { row, unitId } = find(s, input.requestPath);
-  disclose(s, 'overcap.decide', unitId);
   checkDecision(input.decision);
-  if (row.needsOtherCoordinator) fail('NOT_AUTHORIZED');
+  const { row, unitId } = find(s, input.requestPath);
+  if (row.needsOtherCoordinator) fail('SELF_DECISION');
+  disclose(s, 'overcap.decide', unitId);
+  if (row.version !== input.version) return fail('VERSION_CONFLICT');
   if (row.state !== 'pending') return fail('REQUEST_NOT_PENDING');
   if (lapsed(row, now)) return fail('REQUEST_EXPIRED');
-  if (row.version !== input.version) return fail('VERSION_CONFLICT');
   if (input.decision.kind === 'approve' && row.numbers?.approvable !== true)
     return fail('OVER_CAP_NOT_APPROVABLE');
   const state = input.decision.kind === 'approve' ? 'approved' : 'declined';

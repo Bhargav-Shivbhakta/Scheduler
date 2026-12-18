@@ -17,6 +17,10 @@ export interface AdminSession {
   readonly trialEndsOn?: string;
   /** The last day of the current term, for the temporary-access form (P-68). */
   readonly termEndsOn?: string;
+  /** The term new imports belong to (`session.me`, T2-018). */
+  readonly termId?: string;
+  /** A person with records only: no roles, no departments, their own records alone. */
+  readonly recordsOnly?: boolean;
 }
 
 export const unitPathOf = (orgId: string, unitId: string): string =>
@@ -26,6 +30,7 @@ export const DECLINE_REASONS = ['hours_not_reducible', 'staffing', 'other'] as c
 export type DeclineReason = (typeof DECLINE_REASONS)[number];
 export const COORDINATOR_TEXT_VERSION = 'coordinator-v1';
 
+/** This department's numbers only; no total across departments is ever sent (L3C-3). */
 export interface OverCapNumbers2 {
   readonly weekStart: string;
   readonly allocatedMinutes: number;
@@ -124,6 +129,7 @@ export interface UnitTotal {
 }
 
 export interface AdminContracts extends AdminContracts2 {
+  'session.me': { in: Record<string, never>; out: AdminSession };
   'overcap.list': {
     in: { unitPath: string; state: 'pending'; afterId?: string; limit?: number };
     out: { rows: readonly OverCapRow[]; nextAfter: string | null };

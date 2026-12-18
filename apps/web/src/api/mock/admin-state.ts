@@ -15,6 +15,7 @@ export const MOCK_DOMAIN = 'example.edu';
 export const OWNER_TESTER = `owner.tester@${MOCK_DOMAIN}`;
 /** The last day of the current term (P-68): access never goes past it. */
 export const TERM_END = '2027-05-21';
+export const TERM_ID = 'term-2027-spring';
 
 export interface Job {
   readonly importId: string;
@@ -44,6 +45,8 @@ export interface AdminMock {
   gateIncomplete: boolean;
   enrolmentPending: boolean;
   slowCommit: boolean;
+  /** The next import start is refused for holding grades (scenario `refusedFile`). */
+  refusedFile: boolean;
   /** Every audited read and change, as `kind:target` (no names), for tests. */
   audit: string[];
   disclosures: string[];

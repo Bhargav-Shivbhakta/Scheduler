@@ -32,7 +32,12 @@ export const COPY: ReportCopy = {
   updated: 'Updated {date}',
   inUnitOnly: 'in {unit} only',
   generated: 'Generated {date}',
-  methodLabels: { code: 'By code', host: 'By host', admin_correction: 'By admin correction' },
+  methodLabels: {
+    code: 'By code',
+    host: 'By host',
+    admin_correction: 'By admin correction',
+    walkin: 'By walk-in',
+  },
   roleLabels: { host: 'Host', admin: 'Admin' },
   totalLabels: {
     part: 'Scheduled minutes, this part',

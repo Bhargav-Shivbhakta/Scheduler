@@ -1,15 +1,15 @@
-import type { ImportIssue } from '../../api/types';
+import type { ImportFix, ImportIssue, ImportKind } from '../../api/types';
 import { fmt, S } from '../../copy';
-import { Button } from '../../ds';
+import { IssueFix } from './IssueFix';
 import { groupIssues, ISSUES_SHOWN } from './import-model';
 
 const CODES = S.admin.import.codes as Readonly<Record<string, string>>;
-const FIXES = S.admin.import.fixes as Readonly<Record<string, string>>;
 
 function IssueItem(props: {
   readonly issue: ImportIssue;
   readonly busy: boolean;
-  readonly onFix: (issue: ImportIssue, fix: string) => void;
+  readonly kind: ImportKind;
+  readonly onFix: (issue: ImportIssue, fix: ImportFix) => void;
 }) {
   const i = props.issue;
   const line = fmt(S.admin.import.issueLine, { row: i.row ?? '', column: i.column ?? '' });
@@ -22,19 +22,7 @@ function IssueItem(props: {
         {', '}
         {S.admin.import.issueStatus[i.status]}
       </span>
-      {i.status !== 'open'
-        ? null
-        : i.fixes.map((f) => (
-            <Button
-              key={f}
-              variant="secondary"
-              disabled={props.busy}
-              aria-label={`${FIXES[f] ?? f}: ${line}`}
-              onClick={() => props.onFix(i, f)}
-            >
-              {FIXES[f] ?? S.admin.import.otherCode}
-            </Button>
-          ))}
+      {i.status !== 'open' ? null : <IssueFix {...props} issue={i} line={line} />}
     </li>
   );
 }
@@ -42,7 +30,8 @@ function IssueItem(props: {
 function Group(props: {
   readonly group: ReturnType<typeof groupIssues>[number];
   readonly busy: boolean;
-  readonly onFix: (issue: ImportIssue, fix: string) => void;
+  readonly kind: ImportKind;
+  readonly onFix: (issue: ImportIssue, fix: ImportFix) => void;
 }) {
   const g = props.group;
   const name = CODES[g.code] ?? S.admin.import.otherCode;
@@ -52,7 +41,7 @@ function Group(props: {
       {g.total > ISSUES_SHOWN ? <p className="app-muted">{S.admin.import.issueShown}</p> : null}
       <ul className="app-stack app-plain">
         {g.shown.map((i) => (
-          <IssueItem key={i.id} issue={i} busy={props.busy} onFix={props.onFix} />
+          <IssueItem key={i.id} issue={i} busy={props.busy} kind={props.kind} onFix={props.onFix} />
         ))}
       </ul>
     </section>
@@ -63,13 +52,14 @@ function Group(props: {
 export function ImportIssues(props: {
   readonly issues: readonly ImportIssue[];
   readonly busy: boolean;
-  readonly onFix: (issue: ImportIssue, fix: string) => void;
+  readonly kind: ImportKind;
+  readonly onFix: (issue: ImportIssue, fix: ImportFix) => void;
 }) {
   if (props.issues.length === 0) return <p className="app-text">{S.admin.import.noIssues}</p>;
   return (
     <div className="app-stack">
       {groupIssues(props.issues).map((g) => (
-        <Group key={g.code} group={g} busy={props.busy} onFix={props.onFix} />
+        <Group key={g.code} group={g} busy={props.busy} kind={props.kind} onFix={props.onFix} />
       ))}
     </div>
   );

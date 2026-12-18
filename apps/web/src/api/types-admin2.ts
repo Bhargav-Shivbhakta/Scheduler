@@ -58,7 +58,22 @@ export const EXTEND_REASONS = [
 ] as const;
 export const END_EARLY_REASONS = ['dates_changed', 'no_longer_needed', 'correction'] as const;
 
-export type ImportKind = 'schedule' | 'enrollment' | 'roster' | 'hosts';
+export type ImportKind = 'schedule' | 'enrollment' | 'roster';
+/** The facts an import was refused for; nothing from the file was kept (engine refusal categories). */
+export type ImportRefusal =
+  | 'immigration'
+  | 'student_id'
+  | 'grades'
+  | 'demographic'
+  | 'academic_record'
+  | 'student_level';
+/** One fix, as `imports.fix` takes it: the engine's fix types with what each needs. */
+export type ImportFix =
+  | { readonly type: 'map_column'; readonly column: string; readonly field: string }
+  | { readonly type: 'assign_instructor'; readonly email: string; readonly name?: string }
+  | { readonly type: 'mark_no_events' | 'confirm_in_person' | 'skip_row' | 'accept' };
+/** Column letter to field: only letters and field names go to the server, never the file's header text. */
+export type ColumnMapping = Readonly<Record<string, string>>;
 export interface ImportIssue {
   readonly id: string;
   readonly code: string;
@@ -137,16 +152,24 @@ export interface AdminContracts2 extends TrialContracts {
     out: { fileRef: string; url: string; maxBytes: number; contentType: string };
   };
   'imports.start': {
-    in: { unitPath: string; kind: ImportKind; fileRef: string; termId?: string };
+    in: {
+      unitPath: string;
+      kind: ImportKind;
+      fileRef: string;
+      /** A faculty file with a schedule import, linking professors to their sections. */
+      hostsFileRef?: string;
+      termId: string;
+      mapping?: ColumnMapping;
+    };
     out: {
       importId: string;
-      status: string;
-      refusal: string | null;
+      status: 'review' | 'refused';
+      refusal: ImportRefusal | null;
       counts: ImportCounts;
       issues: number;
     };
   };
-  'imports.get': { in: { importPath: string }; out: ImportStatus };
+  'imports.get': { in: { jobPath: string }; out: ImportStatus };
   'imports.issues': {
     in: { unitPath: string; importId: string };
     out: {
@@ -158,7 +181,7 @@ export interface AdminContracts2 extends TrialContracts {
     };
   };
   'imports.fix': {
-    in: { unitPath: string; importId: string; issueId: string; fix: string };
+    in: { unitPath: string; importId: string; issueId: string; fix: ImportFix };
     out: { open: number };
   };
   'imports.previewHosts': {

@@ -3,6 +3,7 @@ import type { CallableName } from '../types';
 import * as imp from './admin-import';
 import * as over from './admin-over';
 import * as people from './admin-people';
+import * as session from './admin-session';
 import * as sum from './admin-summary';
 import * as trial from './admin-trial';
 import type { MockState } from './state';
@@ -13,6 +14,7 @@ type Handlers = Partial<Record<CallableName, (input: never) => unknown>>;
 function raw(state: MockState, clock: () => number): Handlers {
   const tz = 'America/Los_Angeles';
   return {
+    'session.me': () => session.me(state),
     'overcap.list': (i: never) => over.list(state, i, clock()),
     'overcap.get': (i: never) => over.get(state, i, clock()),
     'overcap.decide': (i: never) => over.decide(state, i, clock()),

@@ -318,7 +318,6 @@
     },
     "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot.",
     "ALREADY_DECIDED": "This walk-in has already been decided.",
-    "ACCESS_TOO_LONG": "Access can last at most 12 months. Choose an earlier end date.",
     "DUPLICATE_MEMBER": "This person already has access in {unit}.",
     "EMAIL_DOMAIN_NOT_ALLOWED": "Use the person's @sdsu.edu email address.",
     "NOT_TRIAL_ORG": "Testers can be managed only in a trial organization.",
@@ -327,7 +326,7 @@
     "END_AFTER_TERM": "Access can't go past the last day of the term, {date}.",
     "ALREADY_A_WORKER": "This person already has access in {unit}.",
     "ACCESS_END_UNSET": "Set the date ISA access ends for this term before you commit the roster.",
-    "OWNER_ONLY_WORKER": "This person can only be an ISA.",
+    "OWNER_ONLY_WORKER": "The platform owner can take part only as an ISA.",
     "TRIAL_GATE_INCOMPLETE": "The trial gate is not complete yet, so no one can be invited.",
     "REQUEST_NOT_FOUND": "That request does not exist.",
     "NOT_ACKNOWLEDGED": "Tick the box to create the link.",
@@ -335,8 +334,8 @@
     "AGREEMENT_REQUIRED": "A data agreement has to be in place before files can be uploaded.",
     "DOMAINS_NOT_SET": "The organization's email domains are not set up yet.",
     "BAD_FILE": "That file could not be read. Check that it is a CSV or Excel file.",
-    "FILE_TOO_LARGE": "That file is too large.",
-    "TOO_MANY_ROWS": "That file has too many rows.",
+    "FILE_TOO_LARGE": "That file is too large. Files can be up to 5 MB.",
+    "TOO_MANY_ROWS": "That file has too many rows. Files can have up to 20,000 rows.",
     "TOO_MANY_ISSUES": "That file has too many problems to review. Fix the file and upload it again.",
     "TERM_OVERLAP": "That term overlaps another term.",
     "GRADING_DEFAULT_INVALID": "The default grading hours are not valid.",
@@ -348,7 +347,10 @@
     "TOO_MANY_REMOVALS": "This would remove too many people at once. Check the file.",
     "ATTESTATION_REQUIRED": "Tick the confirmation about the roster file.",
     "ADDITIONS_NOT_CONFIRMED": "Type the number of people being added.",
-    "ENROLMENT_CONFIRMATION_REQUIRED": "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they have been asked. You can approve once they answer, until {decideBy}."
+    "ENROLMENT_CONFIRMATION_REQUIRED": "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they have been asked. You can approve once they answer, until {decideBy}.",
+    "SELF_DECISION": "This is your own request. Another coordinator has to decide it.",
+    "WALKIN_NOT_ELIGIBLE": "This walk-in can only be declined. They can't be approved for this shift.",
+    "SUBSTITUTION_EXISTS": "Someone has already been recorded as the walk-in for this shift."
   },
   "legal": {
     "draftBanner": "Draft — not for use with real data",
@@ -359,7 +361,7 @@
     "contact": "Questions about your data: contact {privacyContact}",
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
-    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
+    "accessibilityText": "We are working to make {product} meet WCAG 2.1 level AA on phones, tablets and computers. It has not yet had a full accessibility audit by a person using a screen reader, so some screens may still have barriers. If something is hard to use, tell {privacyContact}. Say which screen and what got in the way, and we will help you another way. Don't add any personal or health details.",
     "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {privacyContact} and we will help you another way."
   },
   "contest": {
@@ -431,7 +433,7 @@
       "uploads": "Uploads",
       "roster": "Roster",
       "temp": "Temporary proctors",
-      "exams": "Exams of the unit"
+      "exams": "Exams in this department"
     },
     "state": {
       "offline": "Decisions and uploads need a connection.",
@@ -459,7 +461,7 @@
       "trialOff": "Over-20 requests are off in this trial.",
       "open": "Open request",
       "sheetTitle": "Decide this request",
-      "numbers": "{name} would be at {total} this week ({allocated} grading allocated + {proctoring} proctoring). The limit is {limit}.",
+      "numbers": "In {unit} this week, {name} has {allocated} of grading allocated and {proctoring} of proctoring scheduled, including this shift. The weekly limit across all jobs is {limit}.",
       "noNumbers": "The numbers for this request aren't available. Try again.",
       "reason": {
         "no_grading_assigned": "No grading assigned",
@@ -471,7 +473,7 @@
       "declineLegend": "Why are you declining?",
       "ownRequest": "This is your own request. Another coordinator has to decide it.",
       "week": "Week of {date}",
-      "minutes": "{n} in this department",
+      "minutes": "This shift: {n} in this department",
       "approve": "Approve",
       "decline": "Decline",
       "cancel": "Close",
@@ -498,12 +500,12 @@
       "csvTrialOff": "Downloads are off in this trial, so that all trial data can be deleted when it ends.",
       "sorted": "Sorted by name, A to Z. 50 people a page.",
       "caption": "Scheduled proctoring by ISA",
-      "course": "Class",
+      "course": "Exam",
       "dateCol": "Date",
-      "shift": "Shift",
+      "shift": "Scheduled time",
       "checkedIn": "Check-in",
       "statusCol": "Status",
-      "minutesCol": "Minutes",
+      "minutesCol": "Scheduled minutes",
       "notes": "Notes",
       "notFinal": "Not final. This summary is ready on {date}.",
       "generated": "Generated {date}",
@@ -519,7 +521,7 @@
         "code": "Check-in code",
         "host": "Confirmed by professor",
         "admin_correction": "Corrected by department admin",
-        "walkin": "Walk-in, approved by department admin"
+        "walkin": "Walk-in, approved by department coordinator"
       },
       "roleLabels": {
         "host": "Professor",
@@ -541,7 +543,7 @@
       "handling": "This file contains FERPA-protected records of student employees. Keep it only in university-approved storage, share it only with staff who need it for payroll, and delete it when you are done.",
       "ack": "I've read this and will handle the file as described.",
       "make": "Create download link",
-      "ready": "Your link works for 15 minutes.",
+      "ready": "Your link works for 15 minutes. Each download is logged.",
       "download": "Download file",
       "expired": "This download link expired. Create a new one.",
       "again": "Create a new link",
@@ -562,12 +564,12 @@
       },
       "due": "Due {date}",
       "actions": {
-        "checkin_review": "Mark reviewed",
+        "checkin_review": "Review the record",
         "over_cap": "Open requests",
-        "not_run": "Confirm not run",
-        "mismatch": "Mark reviewed",
-        "contest": "Correct the record",
-        "walkin": "Open requests"
+        "not_run": "Confirm who was there",
+        "mismatch": "Review the records",
+        "contest": "Review the request",
+        "walkin": "Open walk-ins"
       },
       "done": "Done."
     },
@@ -584,27 +586,28 @@
         "decline_not_eligible": "Not eligible for this shift",
         "decline_other": "Other reason"
       },
-      "recordedBy": "Recorded by Professor",
+      "recordedBy": "Recorded by the professor",
       "due": "Due {date}",
       "approve": "Approve walk-in",
       "decline": "Decline walk-in",
-      "chooseOne": "Choose one option for the other person to approve.",
+      "chooseOne": "Choose what to record for the assigned ISA before you approve.",
       "declineLegend": "Why are you declining?",
       "notEligible": "Not eligible for this shift",
-      "workedNotApproved": "Worked, not approved",
-      "approved": "Approved. The hours moved to the walk-in.",
+      "workedNotApproved": "Recorded as here, not approved",
+      "approved": "Approved. The shift's scheduled minutes now count for {walkIn}.",
       "walkInLabel": "Walk-in",
-      "otherLabel": "Recorded as here instead"
+      "otherLabel": "Recorded as here instead",
+      "declinedNote": "Not approved in {product}. {walkIn} is told to record the time they actually worked on their HR timesheet. Pay is decided through HR, not in {product}. Handle this case with HR."
     },
     "temp": {
       "intro": "Add someone HR has already hired as an ISA. {product} doesn't hire.",
       "empty": "No temporary ISAs in {unit}.",
       "trialOff": "In this trial, only invited testers can have access.",
       "add": "Add a temporary ISA",
-      "email": "Email address",
+      "email": "SDSU email address",
       "startsOn": "Access starts",
       "endsOn": "Access ends",
-      "endsLimit": "Access ends no later than the last day of the current term.",
+      "endsLimit": "Access can end no later than the last day of the term that the start date is in.",
       "hrAttest": "I confirm SDSU HR has already hired this person to work as an ISA in {unit} for these dates. {product} doesn't hire.",
       "confirm": "Give {email} proctoring access in {unit} from {start} to {end}? Access ends at 11:59 PM {zone} on {end}.",
       "confirmButton": "Give access",
@@ -615,7 +618,7 @@
       "newEnd": "New end date",
       "reasonLegend": "Reason",
       "extendReasons": {
-        "more_work": "More work to do",
+        "more_work": "More exams to proctor",
         "term_extended": "Term extended",
         "dates_changed": "Dates changed",
         "correction": "Correction"
@@ -634,7 +637,11 @@
       "cancel": "Cancel",
       "unitless": "Temporary access",
       "caption": "Temporary ISAs and their access dates",
-      "endsLimitDate": "Access ends no later than the last day of the current term, {date}."
+      "endsLimitDate": "Access can end no later than {date}, the last day of the term.",
+      "endRequired": "An end date is required, no later than the last day of the term.",
+      "endsSoonOne": "Ends in 1 day",
+      "endEarlyConfirmOne": "End {name}'s access on {date}? 1 shift after that date will be released now and offered to other ISAs. {name} is told the new date, not the reason.",
+      "endEarlyConfirmNone": "End {name}'s access on {date}? {name} has no shifts after that date. {name} is told the new date, not the reason."
     },
     "roster": {
       "empty": "No one on the roster yet. Upload the ISA roster.",
@@ -665,8 +672,7 @@
       "kinds": {
         "schedule": "Class schedule",
         "enrollment": "Enrollment",
-        "roster": "ISA roster",
-        "hosts": "Faculty file"
+        "roster": "ISA roster"
       },
       "choose": "Choose a file (CSV or Excel)",
       "start": "Check the file",
@@ -677,13 +683,13 @@
       "issueGroup": "{code}: {n}",
       "issueShown": "The first 200 of each kind are shown.",
       "noIssues": "Nothing to fix.",
-      "hostsTitle": "Hosts this file would use",
+      "hostsTitle": "Professors this file would link",
       "removalsTitle": "People this upload would remove",
       "confirmField": "Type the number",
       "commit": "Save to the app",
       "commitNeeds": "Finish the steps above to save.",
       "done": "Saved. {n} rows are in the app.",
-      "attestBox": "I confirm this",
+      "attestBox": "I confirm the statement above about this file",
       "format": "File type",
       "unitTerm": "Term",
       "close": "Close",
@@ -697,7 +703,21 @@
       },
       "codes": {
         "EMAIL_DOMAIN": "Email address outside the university",
-        "COLUMN_UNMAPPED": "A column is not mapped"
+        "COLUMN_UNMAPPED": "A column is not mapped",
+        "INSTRUCTOR_UNMATCHED": "An instructor is not matched",
+        "NO_INSTRUCTOR": "A course has no instructor",
+        "MISSING_SECTION": "A section is missing",
+        "LARGE_ONLINE": "A large online course",
+        "BAD_TIME": "A time could not be read",
+        "BAD_EMAIL": "An email address could not be read",
+        "MISSING_REQUIRED_COLUMN": "A required column is missing",
+        "COLUMN_IGNORED": "A column is not used",
+        "MISSING_CLASS_NBR": "A class number is missing",
+        "HEADER_ROW_MOVED": "The heading row is not the first row",
+        "DUPLICATE_KEY": "A row appears twice",
+        "BAD_NAME": "A name could not be read",
+        "BAD_COUNT": "A head count could not be read",
+        "TOO_MANY_SECTIONS": "Too many sections"
       },
       "otherCode": "Other problem",
       "issueLine": "Row {row}, column {column}",
@@ -718,7 +738,44 @@
       "committing": "Saving",
       "refused": "The file was refused.",
       "reinstate": "Reinstate",
-      "kindLegend": "Which file is this?"
+      "kindLegend": "Which file is this?",
+      "hostsFile": "Faculty file (optional)",
+      "hostsFileHelp": "A list of professors that links them to their courses. Add it only with a class schedule.",
+      "mapHelp": "Check what each column holds. Leave a column on \"Let the app choose\" if it is already right. Only the column letters and your choices are sent, never the headings.",
+      "mapColumn": "Column {column}: {header}",
+      "mapAuto": "Let the app choose",
+      "mapXlsx": "This is an Excel file. Columns the app cannot place are listed as problems to fix after the check.",
+      "refusedBody": "The file was refused because it seems to hold {category}. Nothing from it was saved. Remove those columns and upload the file again.",
+      "refusalKinds": {
+        "immigration": "immigration information",
+        "student_id": "student ID numbers",
+        "grades": "grades",
+        "demographic": "demographic information",
+        "academic_record": "academic records",
+        "student_level": "students' class level"
+      },
+      "fixField": "Field for column {column}",
+      "fixEmail": "Instructor email",
+      "fixName": "Instructor name (optional)",
+      "fixApply": "Apply",
+      "fields": {
+        "subject": "Subject",
+        "catalog": "Catalog number",
+        "classNbr": "Class number",
+        "section": "Section",
+        "component": "Component",
+        "facultyId": "Faculty ID (used only to match, never shown)",
+        "instructorEmail": "Instructor email",
+        "instructorName": "Instructor name",
+        "pattern": "Meeting days",
+        "timeStart": "Start time",
+        "timeEnd": "End time",
+        "room": "Room",
+        "enrollment": "Enrolled head count",
+        "mode": "Instruction mode",
+        "displayName": "Name",
+        "email": "Email"
+      }
     },
     "exams": {
       "empty": "No exams posted in {unit} yet.",
@@ -726,7 +783,7 @@
       "titleCol": "Exam",
       "whenCol": "When",
       "stateCol": "State",
-      "frozen": "Frozen: check-in is open or past",
+      "frozen": "Can't be changed: check-in has opened",
       "open": "Can change or cancel",
       "editorNote": "Change and cancel use the professor's exam editor."
     },
@@ -758,8 +815,8 @@
       "rolesCol": "Roles",
       "agreementCol": "Agreement",
       "removedName": "Removed tester",
-      "ownerNote": "You test as an ISA only.",
-      "gate": "Gate",
+      "ownerNote": "You can take part in the trial only as an ISA.",
+      "gate": "Trial setup checks",
       "saved": "Saved."
     },
     "units": {
@@ -778,7 +835,8 @@
       "asWorker": "Use the app as an ISA",
       "asCoordinator": "Use the app as a department admin",
       "asOrg": "Use the app as an organization admin",
-      "required": "Required"
+      "required": "Required",
+      "asOwner": "Manage trial testers"
     },
     "errors": {
       "DATE_OUT_OF_RANGE_add": "Choose a start date between today and 90 days from now, and an end date on or after the start date.",
@@ -786,7 +844,8 @@
       "DATE_OUT_OF_RANGE_endEarly": "Choose an end date from today on, earlier than the current end date.",
       "END_AFTER_TERM_none": "There's no term set up for these dates yet, so access can't be set. Ask your organization's administrator.",
       "RATE_LIMITED_add": "You've added the most people allowed for today. Try again tomorrow.",
-      "VERSION_CONFLICT_access": "Someone else just changed this person's access. Here are the current dates."
+      "VERSION_CONFLICT_access": "Someone else just changed this person's access. Here are the current dates.",
+      "OVER_CAP_NOT_APPROVABLE_overcap": "You can't approve this request. Lowering grading in this department would not bring this person within the weekly limit."
     }
   }
 }

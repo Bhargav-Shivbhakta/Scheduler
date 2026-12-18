@@ -66,7 +66,7 @@ it('[R-UX-090] a coordinator never decides their own request', async () => {
     await code(
       s.call('overcap.decide', { requestPath: R3, decision: approve as never, version: 1 }),
     ),
-  ).toBe('NOT_AUTHORIZED');
+  ).toBe('SELF_DECISION');
 });
 
 it('[R-UX-090] a second decision gets REQUEST_NOT_PENDING and a stale version VERSION_CONFLICT', async () => {

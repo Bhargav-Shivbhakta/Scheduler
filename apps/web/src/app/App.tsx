@@ -14,6 +14,7 @@ import { DraftBanner } from './DraftBanner';
 import { Screen } from './routes';
 import { rememberReturn, takeReturn } from './return-to';
 import type { Session } from '../auth/session';
+import { withAdminSession } from '../auth/admin-session';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
 import { landing } from './views';
@@ -152,7 +153,7 @@ function AppInner({
   if (session === null) {
     return (
       <SignIn
-        onSignIn={async () => guard.start(await auth.signIn())}
+        onSignIn={async () => guard.start(await withAdminSession(await auth.signIn(), api))}
         notice={guard.notice}
         onSignOut={() => auth.signOut()}
       />

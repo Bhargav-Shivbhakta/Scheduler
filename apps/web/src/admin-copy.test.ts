@@ -44,6 +44,7 @@ it('[R-UX-094] status, method, role, accuracy, subtotal and not-final labels are
     S.admin.summary.methodLabels.code,
     S.admin.summary.methodLabels.host,
     S.admin.summary.methodLabels.admin_correction,
+    S.admin.summary.methodLabels.walkin,
     S.admin.summary.roleLabels.host,
     S.admin.summary.roleLabels.admin,
     S.admin.summary.canChange,
@@ -53,7 +54,7 @@ it('[R-UX-094] status, method, role, accuracy, subtotal and not-final labels are
     S.admin.summary.notFinal,
     ...Object.values(S.admin.summary.totals),
   ];
-  expect(labels).toHaveLength(21);
+  expect(labels).toHaveLength(22);
   for (const label of labels) expect(pack, label).toContain(`'${label}'`);
 });
 

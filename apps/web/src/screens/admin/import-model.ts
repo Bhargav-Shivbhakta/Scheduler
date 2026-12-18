@@ -1,4 +1,4 @@
-import type { ImportIssue } from '../../api/types';
+import type { ImportIssue, ImportKind } from '../../api/types';
 
 /** The most issues of one kind that are listed (IM-15); the count above them is always the whole count. */
 export const ISSUES_SHOWN = 200;
@@ -48,3 +48,68 @@ export function canCommit(c: CommitState): boolean {
   const addOk = c.additions <= 20 || typedMatches(c.typedAdditions, c.additions);
   return c.attested && removalsOk && secondOk && addOk;
 }
+
+const COURSE_FIELDS = [
+  'subject',
+  'catalog',
+  'classNbr',
+  'section',
+  'component',
+  'facultyId',
+  'instructorEmail',
+  'instructorName',
+  'pattern',
+  'timeStart',
+  'timeEnd',
+  'room',
+  'enrollment',
+  'mode',
+] as const;
+
+/** The fields each kind of file can map a column to (the import engine's own lists). */
+export const FIELDS: Readonly<Record<ImportKind, readonly string[]>> = {
+  schedule: COURSE_FIELDS,
+  enrollment: COURSE_FIELDS,
+  roster: ['displayName', 'email', 'classNbr', 'section', 'pattern', 'timeStart', 'timeEnd'],
+};
+
+/** The server takes at most this many column choices in one start. */
+export const MAX_MAPPED = 80;
+
+/** Spreadsheet column letters: 0 is A, 25 is Z, 26 is AA. */
+export function columnLetter(index: number): string {
+  let n = index;
+  let out = '';
+  do {
+    out = String.fromCharCode(65 + (n % 26)) + out;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return out;
+}
+
+/** The cells of a CSV file's first line, read in the browser to label the column choices only. */
+export function headerCells(text: string): readonly string[] {
+  const line = text.split(/\r?\n/, 1)[0] ?? '';
+  const cells: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (const ch of line) {
+    if (ch === '"') quoted = !quoted;
+    else if (ch === ',' && !quoted) {
+      cells.push(cell);
+      cell = '';
+    } else cell += ch;
+  }
+  cells.push(cell);
+  return cells.slice(0, MAX_MAPPED);
+}
+
+/** What goes to the server: column letter and field name for each column the person chose, nothing else. */
+// @rule R-UX-089
+export function buildMapping(chosen: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(chosen).filter(([, field]) => field !== ''));
+}
+
+/** A file over the server's limit (5 MB) is refused here before it is sent; the server checks it too. */
+// @rule R-UX-089
+export const tooLarge = (bytes: number, maxBytes: number): boolean => bytes > maxBytes;

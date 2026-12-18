@@ -30,6 +30,13 @@ export function adminMessage(e: ApiError, ctx: ErrorContext, vars: ErrorVars): s
         : fmt(S.errors.END_AFTER_TERM, { date: e.details.latest });
     case 'VERSION_CONFLICT':
       return ctx === 'access' ? S.admin.errors.VERSION_CONFLICT_access : e.message;
+    case 'SELF_DECISION':
+      return S.admin.overcap.ownRequest;
+    case 'OVER_CAP_NOT_APPROVABLE':
+      return ctx === 'overcap' ? S.admin.errors.OVER_CAP_NOT_APPROVABLE_overcap : e.message;
+    case 'WALKIN_NOT_ELIGIBLE':
+    case 'SUBSTITUTION_EXISTS':
+      return S.errors[e.code];
     case 'RATE_LIMITED':
       return ctx === 'add' ? S.admin.errors.RATE_LIMITED_add : e.message;
     case 'REQUEST_NOT_PENDING':

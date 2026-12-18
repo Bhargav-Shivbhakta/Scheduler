@@ -6,7 +6,7 @@ export const POLL_MS = 5_000;
 
 /** Saving progress as a polite live region, read from the server at most every 5 seconds (IM-10, IM-11). */
 export function ImportProgress(props: {
-  readonly importPath: string;
+  readonly jobPath: string;
   readonly onDone: () => void;
 }) {
   const { api } = useApp();
@@ -15,7 +15,7 @@ export function ImportProgress(props: {
     let live = true;
     const poll = () =>
       api
-        .call('imports.get', { importPath: props.importPath })
+        .call('imports.get', { jobPath: props.jobPath })
         .then((s) => {
           if (!live) return;
           setAt({ done: s.done, total: s.total });
@@ -28,7 +28,7 @@ export function ImportProgress(props: {
       live = false;
       clearInterval(id);
     };
-  }, [props.importPath]);
+  }, [props.jobPath]);
   return (
     <p className="app-text" role="status" aria-live="polite">
       {at === undefined

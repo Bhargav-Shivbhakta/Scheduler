@@ -3,6 +3,7 @@ import { serverTimeOf } from '../clock';
 import type { Transport } from '../transport';
 import { ERROR_CODES } from '../types';
 import type { CallableName, ErrorCode } from '../types';
+import { CODE_ALIAS } from './code-alias';
 import { FUNCTION_ID } from './function-ids';
 import { ADMIN_FUNCTION_ID } from './function-ids-admin';
 import { detailsOf, fromWire, toWire } from './map';
@@ -22,10 +23,12 @@ export interface HttpOptions {
   readonly online?: () => boolean;
 }
 
-const asCode = (value: unknown): ErrorCode =>
-  typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value)
-    ? (value as ErrorCode)
+const asCode = (value: unknown): ErrorCode => {
+  const code = typeof value === 'string' ? (CODE_ALIAS[value] ?? value) : value;
+  return typeof code === 'string' && (ERROR_CODES as readonly string[]).includes(code)
+    ? (code as ErrorCode)
     : 'UNKNOWN';
+};
 
 interface Answer {
   readonly result?: unknown;

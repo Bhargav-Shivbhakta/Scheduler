@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
 import { useAction, useLoad, type Loaded } from '../../app/hooks';
-import type { AdminContracts2, ImportIssue } from '../../api/types';
+import type { AdminContracts2, ImportFix, ImportIssue } from '../../api/types';
 import { useOnline } from '../../app/online';
 import { fmt, S } from '../../copy';
 import { Button, TextField } from '../../ds';
@@ -46,7 +46,7 @@ function useCommit(props: Props, c: Confirm) {
         setState((await api.call('imports.commit', input)).status);
       } catch (e) {
         // A dropped connection: ask the server where the commit stands instead of guessing (IM-10).
-        const s = await api.call('imports.get', { importPath: path }).catch(() => undefined);
+        const s = await api.call('imports.get', { jobPath: path }).catch(() => undefined);
         if (s === undefined || s.status === 'review') throw e;
         setState(s.status === 'committed' ? 'committed' : 'committing');
       }
@@ -60,7 +60,7 @@ function IssuesPart(
   const { api } = useApp();
   const online = useOnline();
   const fixing = useAction();
-  const fix = (issue: ImportIssue, how: string) =>
+  const fix = (issue: ImportIssue, how: ImportFix) =>
     void fixing.run(async () => {
       await api.call('imports.fix', {
         unitPath: props.unitPath,
@@ -78,7 +78,12 @@ function IssuesPart(
             {fmt(S.admin.import.counts, { rows: i.counts.rows, staged: i.counts.staged })}
           </p>
           <h3 className="sc-heading">{S.admin.import.issuesTitle}</h3>
-          <ImportIssues issues={i.issues} busy={fixing.busy || !online} onFix={fix} />
+          <ImportIssues
+            issues={i.issues}
+            kind={props.kind}
+            busy={fixing.busy || !online}
+            onFix={fix}
+          />
         </>
       )}
     </LoadState>
@@ -115,7 +120,7 @@ function Finish(props: {
 }) {
   if (props.state === 'committed')
     return <Notice kind="ok">{fmt(S.admin.import.done, { n: props.staged })}</Notice>;
-  return <ImportProgress importPath={props.path} onDone={props.onDone} />;
+  return <ImportProgress jobPath={props.path} onDone={props.onDone} />;
 }
 
 function Roster(
