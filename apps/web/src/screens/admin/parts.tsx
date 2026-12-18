@@ -117,7 +117,7 @@ export function Table(props: {
   readonly children: ReactNode;
 }) {
   return (
-    <div className="app-tablewrap">
+    <div className="app-tablewrap" tabIndex={0} role="region" aria-label={props.caption}>
       <table className="app-table">
         <caption>{props.caption}</caption>
         <thead>
