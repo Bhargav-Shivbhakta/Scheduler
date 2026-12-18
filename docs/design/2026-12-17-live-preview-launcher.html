@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quarters live preview</title>
+<meta name="claude:search" content="A live, clickable preview of the Quarters exam-proctoring scheduler on made-up demo data. Pick a person (ISA, professor, coordinator, org admin, platform owner) and a device size to try every screen. Works like a device emulator for the app.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#151715);--panel:light-dark(#ffffff,#1f221f);--ink:light-dark(#161a17,#e8ebe7);--muted:light-dark(#5b625c,#a3aba4);--line:light-dark(#d9ddd7,#343934);--accent:#1f4d3a;--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:16px 20px 8px;max-width:1400px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.note{color:var(--muted);font-size:13px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 20px;max-width:1400px;margin:0 auto}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group>span{font-size:13px;color:var(--muted);margin-right:2px}
+button,select{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<header>
+<h1>Quarters live preview</h1>
+<p class="note">Made-up demo data at "Demo University". Nothing you do here is saved or sent anywhere. Pick a person and a device, then tap around.</p>
+</header>
+<div class="bar">
+<div class="group" id="people"><span>Person</span></div>
+<div class="group"><span>Device</span><select id="device" aria-label="Device"></select><button id="turn" type="button">Rotate</button></div>
+<div class="group"><button id="reload" type="button">Start over</button></div>
+</div>
+<style>
+.stage{display:flex;justify-content:center;padding:8px 20px 32px}
+.frame{border:1px solid var(--line);border-radius:18px;background:#000;padding:10px;box-shadow:none}
+.frame iframe{display:block;border:0;background:#fff;border-radius:10px;transform-origin:top left}
+.size{text-align:center;color:var(--muted);font-size:13px;margin:6px 0 0}
+</style>
+<div class="stage"><div><div class="frame" id="frame"><div id="clip"><iframe id="app" title="Quarters app preview"></iframe></div></div><p class="size" id="size"></p></div></div>
+<script>
+{
+const people=[
+ ['ISA','a/index.html?mockRole=worker&mockOrg=default'],
+ ['Professor','p/index.html?mockRole=host&mockOrg=default'],
+ ['Coordinator','a/index.html?mockRole=coordinator&mockOrg=default'],
+ ['Coordinator, 2 departments','a/index.html?mockRole=coordinator2&mockOrg=default'],
+ ['Org admin','a/index.html?mockRole=orgadmin&mockOrg=default'],
+ ['Platform owner (trial)','a/index.html?mockRole=owner&mockKind=trial&mockOrg=default']
+];
+const devices=[
+ ['Small phone',360,740],['iPhone',393,852],['Large phone',430,932],
+ ['Galaxy Fold, closed',344,882],['Galaxy Fold, open',884,1104],
+ ['Surface Duo, one screen',540,720],['Surface Duo, spanned',1114,720],
+ ['Tri-fold, open',1000,900],
+ ['iPad',768,1024],['iPad Pro',1024,1366],
+ ['Laptop',1366,768],['Laptop, large',1440,900],['Desktop',1920,1080]
+];
+let person=0,device=1,turned=false;
+const $=i=>document.getElementById(i),app=$('app');
+$('people').insertAdjacentHTML('beforeend',people.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join(''));
+$('device').innerHTML=devices.map((d,i)=>`<option value="${i}">${d[0]} (${d[1]}×${d[2]})</option>`).join('');
+$('device').value=device;
+function size(){
+ const d=devices[device];let w=d[1],h=d[2];if(turned)[w,h]=[h,w];
+ const room=Math.max(280,document.documentElement.clientWidth-62);
+ const s=Math.min(1,room/w);
+ app.style.width=w+'px';app.style.height=h+'px';app.style.transform=`scale(${s})`;
+ const c=$('clip');c.style.width=Math.round(w*s)+'px';c.style.height=Math.round(h*s)+'px';c.style.overflow='hidden';
+ $('size').textContent=`${d[0]}${turned?', turned':''}: ${w}×${h}${s<1?` (shown at ${Math.round(s*100)}%)`:''}`;
+}
+function load(){app.src=people[person][1];document.querySelectorAll('#people button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===person)))}
+$('people').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;person=+b.dataset.i;load()});
+$('device').addEventListener('change',e=>{device=+e.target.value;size()});
+$('turn').addEventListener('click',()=>{turned=!turned;size()});
+$('reload').addEventListener('click',load);
+const ro=new ResizeObserver(size);ro.observe(document.documentElement);
+load();size();
+}
+</script>
+</body>
+</html>

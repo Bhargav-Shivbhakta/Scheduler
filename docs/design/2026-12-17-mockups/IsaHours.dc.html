@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My hours</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3355ff}a:hover{color:#1f3fd6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f6f8; font-family: Inter, system-ui, sans-serif; color: #0e1116; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Quarters</span>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -0.6px">My hours</h1>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: #e9ecf0; padding: 4px; border-radius: 14px">
+      <sc-for list="{{weeks}}" as="w" hint-placeholder-count="4">
+        <button type="button" onClick="{{w.pick}}" style="height: 40px; border: 0; border-radius: 10px; background: {{w.bg}}; color: #0e1116; font: {{w.weight}} 13px Inter, sans-serif; cursor: pointer">{{w.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="flex: 1; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 600; letter-spacing: -1px; line-height: 1">{{total}}</span>
+        <span style="font-size: 15px; color: #4a5260">of 20 h · {{range}}</span>
+      </div>
+      <div style="height: 14px; border-radius: 7px; background: #eef0f3; display: flex; overflow: hidden">
+        <div style="width: {{gradePct}}; background: #0e1116"></div>
+        <div style="width: {{procPct}}; background: #3355ff"></div>
+      </div>
+      <div style="display: flex; gap: 18px; font-size: 14px">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #0e1116"></span>Grading {{grade}}</span>
+        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #3355ff"></span>Proctoring {{proc}}</span>
+      </div>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 6px 16px">
+      <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #eef0f3; font-size: 15px"><span>Computer Science</span><span style="color: #4a5260">{{cs}}</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 12px 0; font-size: 15px"><span>Mathematics</span><span style="color: #4a5260">{{math}}</span></div>
+    </div>
+    <p style="margin: 0 4px; font-size: 13px; color: #4a5260; line-height: 1.45">This is the app's count, not your timesheet. Record the time you actually worked in HR.</p>
+  </div>
+  <nav style="background: #ffffff; border-top: 1px solid #e3e6eb; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px 22px; font-size: 11px">
+    <a href="Main.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Exams</a>
+    <a href="IsaShifts.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Shifts</a>
+    <a href="IsaCheckin.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Check in</a>
+    <a href="IsaHours.dc.html" style="text-align: center; color: #3355ff; font-weight: 600; text-decoration: none; padding: 12px 0">Hours</a>
+    <a href="IsaProfile.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { w: 1 }; }
+  renderVals() {
+    const data = [
+      { label: 'Last', range: 'Jan 12–18', g: 10, p: 4, cs: '8 h', math: '6 h' },
+      { label: 'This week', range: 'Jan 19–25', g: 10, p: 2.25, cs: '7 h 15', math: '5 h' },
+      { label: 'Next', range: 'Jan 26–Feb 1', g: 10, p: 3.25, cs: '8 h 15', math: '5 h' },
+      { label: 'After', range: 'Feb 2–8', g: 10, p: 0, cs: '5 h', math: '5 h' }
+    ];
+    const fmt = (h) => { const m = Math.round(h * 60); return m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`; };
+    const d = data[this.state.w];
+    const weeks = data.map((x, i) => ({ label: x.label, bg: i === this.state.w ? '#ffffff' : 'transparent', weight: i === this.state.w ? 600 : 500, pick: () => this.setState({ w: i }) }));
+    return { weeks, range: d.range, total: fmt(d.g + d.p), grade: fmt(d.g), proc: fmt(d.p), gradePct: (d.g / 20 * 100) + '%', procPct: (d.p / 20 * 100) + '%', cs: d.cs, math: d.math };
+  }
+}
+</script>
+</body>
+</html>

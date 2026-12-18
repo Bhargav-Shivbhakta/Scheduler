@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3355ff}a:hover{color:#1f3fd6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f6f8; font-family: Inter, system-ui, sans-serif; color: #0e1116; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Quarters</span>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -0.6px">Check in</h1>
+  </div>
+  <div style="flex: 1; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="background: #0e1116; color: #ffffff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; color: #b9c0cc">Now · CS 107 Quiz 3 · GMCS 405</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.4px">Check-in is open</span>
+      <span style="font-size: 14px; color: #d7dbe2">Closes at 2:10 PM PST · 7 min left</span>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+      <label for="code" style="font-weight: 600; font-size: 15px">Code from your professor</label>
+      <input id="code" inputmode="numeric" maxlength="6" value="{{code}}" onInput="{{type}}" placeholder="6 digits" style="height: 60px; border-radius: 14px; border: 2px solid #3355ff; padding: 0 16px; font: 600 28px 'Space Grotesk', sans-serif; letter-spacing: 8px; text-align: center; color: #0e1116; background: #ffffff; outline: none">
+      <button type="button" style="height: 52px; border: 0; border-radius: 14px; background: #3355ff; color: #ffffff; font: 600 16px Inter, sans-serif; cursor: pointer">Check in</button>
+      <button type="button" style="height: 48px; border: 1px solid #dfe3e8; border-radius: 14px; background: #ffffff; color: #0e1116; font: 500 15px Inter, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></svg>Scan QR instead</button>
+    </div>
+    <p style="margin: 0 4px; font-size: 13px; color: #4a5260; line-height: 1.45">Phone not working? Ask your professor to mark you present.</p>
+  </div>
+  <nav style="background: #ffffff; border-top: 1px solid #e3e6eb; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px 22px; font-size: 11px">
+    <a href="Main.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Exams</a>
+    <a href="IsaShifts.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Shifts</a>
+    <a href="IsaCheckin.dc.html" style="text-align: center; color: #3355ff; font-weight: 600; text-decoration: none; padding: 12px 0">Check in</a>
+    <a href="IsaHours.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Hours</a>
+    <a href="IsaProfile.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { code: '' }; }
+  renderVals() {
+    return { code: this.state.code, type: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -65,6 +65,50 @@ of each file and record the sync in `docs/CHANGELOG.md`.
 
 ## 4. Status
 
+### Where things stand (2026-12-17, 8:55 PM PST): building is on hold, design review in progress (P-80)
+
+**On main:**
+- the engines;
+- T2-008 over-20 requests, T2-009 imports, T2-010 notifications, T2-011 attendance, T2-012 read callables, T2-013 reporting;
+- T2-014 access windows, T2-016 attendance changes, T2-017 SDSU sign-in and trial org;
+- T3-001 ISA screens;
+- P-69 faster delivery.
+
+**Paused branches.** Each builder pushed its work and stopped; restart only when the CEO says go:
+
+| Task | Branch / PR | State |
+| --- | --- | --- |
+| T2-018 coordinator reads | PR #25 @ f9b0f36 | Round-1 verifier fixes made; needs CI, re-verify, Legal build review |
+| T2-019 host reads and contract | `phase2/t2-019-host-reads` @ d05e811 | Contract and about half the build; Legal pre-review folded as ruling (L19-1..17) |
+| T3-002 professor screens | PR #24 @ 067769f | Round 2 about half done; stale mock tests; waits on T2-019 |
+| T3-003 coordinator screens | PR #23 @ ebfe1d6 | Round 2 items 1–10 done; `NEEDS_WORKER_RECONFIRM` text and T2-018 row shapes left |
+| T2-015 nightly health check | PR #27 @ accfd8d | 4 of 21 checks wired; notices not built; not yet verified |
+
+**Design** (P-77, P-78; see `docs/design/README.md`):
+- the mockup canvas: ISA app on 16 devices, plus first sketches;
+- the live preview of the built screens;
+- the system maps.
+
+Professor, coordinator, org admin and owner screens at every size come next, after CEO feedback.
+
+**New decisions tonight, not built yet:**
+- P-72: no reclaim after a drop.
+- P-73: a drop under 24 hours needs the coordinator.
+- P-74: lock and open N days before, 10 by default, set per department. Code and `docs/rules/rules.yaml` still say 7 days (R-EXM-001, R-CLM-001, R-NOT-003); update both when building.
+- P-75: the grading design.
+- P-76: who sees a profile.
+
+`docs/product/plan-and-spec.md` already states them. Until those tasks are built, **the code and the plan disagree on these points, on purpose.**
+
+**Waiting on the CEO:**
+1. Which time-saving options to take (P-79).
+2. Feedback on the ISA mockups.
+3. The go to restart.
+4. Email provider.
+5. Legal name wording and privacy email.
+6. The setup clicks in `docs/runbooks/staging-trial-setup.md`.
+7. Lawyer items: company formation; the Quarters trademark; the inferred-hours disclosure question; whether future shift counts are FERPA records; whether a declined walk-in must be reported to HR; the minimum count for org totals.
+
 | Phase | Status |
 | --- | --- |
 | Phase 1 — Foundations | **In progress** |

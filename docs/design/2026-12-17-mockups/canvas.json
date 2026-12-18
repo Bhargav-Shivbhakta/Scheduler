@@ -1,0 +1,350 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-18T04:28:01Z"
+},
+"title": "Quarters app mockups",
+"launch": {
+"view": "canvas",
+"page": "isa"
+},
+"pages": [
+{
+"id": "isa",
+"name": "ISA app \u00b7 every device"
+},
+{
+"id": "sketches",
+"name": "First sketches"
+}
+],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 Open exams",
+"is_interactive": true,
+"page": "sketches"
+},
+"IsaExam.dc.html": {
+"x": 470,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 Exam and claim",
+"is_interactive": true,
+"page": "sketches"
+},
+"IsaShifts.dc.html": {
+"x": 940,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 My shifts and drops",
+"is_interactive": true,
+"page": "sketches"
+},
+"IsaCheckin.dc.html": {
+"x": 1410,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 Check in",
+"is_interactive": true,
+"page": "sketches"
+},
+"IsaHours.dc.html": {
+"x": 1880,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 My hours",
+"is_interactive": true,
+"page": "sketches"
+},
+"IsaProfile.dc.html": {
+"x": 2350,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "ISA \u00b7 Profile and grading",
+"is_interactive": true,
+"page": "sketches"
+},
+"ProfHome.dc.html": {
+"x": 0,
+"y": 1190,
+"w": 390,
+"h": 844,
+"title": "Professor \u00b7 Home",
+"page": "sketches"
+},
+"SignIn.dc.html": {
+"x": 0,
+"y": 3700,
+"w": 390,
+"h": 844,
+"title": "Start here \u00b7 Sign in",
+"is_interactive": true,
+"page": "sketches"
+},
+"Prototype.dc.html": {
+"x": -560,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "Clickable app (start here)",
+"is_interactive": true,
+"page": "sketches"
+},
+"Isa-phone.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "iPhone \u00b7 390\u00d7844",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-phone-landscape.dc.html": {
+"x": 470,
+"y": 0,
+"w": 844,
+"h": 390,
+"title": "iPhone, landscape \u00b7 844\u00d7390",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-flip-open.dc.html": {
+"x": 1394,
+"y": 0,
+"w": 412,
+"h": 915,
+"title": "Galaxy Z Flip, open \u00b7 412\u00d7915",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-flip-cover.dc.html": {
+"x": 1886,
+"y": 0,
+"w": 260,
+"h": 340,
+"title": "Galaxy Z Flip, cover screen \u00b7 260\u00d7340",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-fold-closed.dc.html": {
+"x": 2226,
+"y": 0,
+"w": 344,
+"h": 882,
+"title": "Galaxy Z Fold, closed \u00b7 344\u00d7882",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-duo-single.dc.html": {
+"x": 2650,
+"y": 0,
+"w": 540,
+"h": 720,
+"title": "Surface Duo, one screen \u00b7 540\u00d7720",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-fold-open.dc.html": {
+"x": 0,
+"y": 1335,
+"w": 884,
+"h": 1104,
+"title": "Galaxy Z Fold, open \u00b7 884\u00d71104",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-fold-open-landscape.dc.html": {
+"x": 964,
+"y": 1335,
+"w": 1104,
+"h": 884,
+"title": "Galaxy Z Fold, open landscape \u00b7 1104\u00d7884",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-duo-spanned.dc.html": {
+"x": 2148,
+"y": 1335,
+"w": 1114,
+"h": 720,
+"title": "Surface Duo, spanned \u00b7 1114\u00d7720",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-duo-spanned-portrait.dc.html": {
+"x": 3342,
+"y": 1335,
+"w": 720,
+"h": 1114,
+"title": "Surface Duo, spanned portrait \u00b7 720\u00d71114",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-trifold-open.dc.html": {
+"x": 0,
+"y": 2869,
+"w": 1000,
+"h": 900,
+"title": "Tri-fold, open \u00b7 1000\u00d7900",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-trifold-portrait.dc.html": {
+"x": 1080,
+"y": 2869,
+"w": 900,
+"h": 1000,
+"title": "Tri-fold, open portrait \u00b7 900\u00d71000",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-ipad.dc.html": {
+"x": 2060,
+"y": 2869,
+"w": 820,
+"h": 1180,
+"title": "iPad, portrait \u00b7 820\u00d71180",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-ipad-landscape.dc.html": {
+"x": 2960,
+"y": 2869,
+"w": 1180,
+"h": 820,
+"title": "iPad, landscape \u00b7 1180\u00d7820",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-laptop.dc.html": {
+"x": 0,
+"y": 4469,
+"w": 1440,
+"h": 900,
+"title": "Laptop 15 in \u00b7 1440\u00d7900",
+"is_interactive": true,
+"page": "isa"
+},
+"Isa-laptop-small.dc.html": {
+"x": 1520,
+"y": 4469,
+"w": 1280,
+"h": 800,
+"title": "Laptop 13 in \u00b7 1280\u00d7800",
+"is_interactive": true,
+"page": "isa"
+}
+},
+"order": [
+"Prototype.dc.html",
+"Main.dc.html",
+"IsaExam.dc.html",
+"IsaShifts.dc.html",
+"IsaCheckin.dc.html",
+"IsaHours.dc.html",
+"IsaProfile.dc.html",
+"ProfHome.dc.html",
+"SignIn.dc.html",
+"Isa-phone.dc.html",
+"Isa-phone-landscape.dc.html",
+"Isa-flip-open.dc.html",
+"Isa-flip-cover.dc.html",
+"Isa-fold-closed.dc.html",
+"Isa-duo-single.dc.html",
+"Isa-fold-open.dc.html",
+"Isa-fold-open-landscape.dc.html",
+"Isa-duo-spanned.dc.html",
+"Isa-duo-spanned-portrait.dc.html",
+"Isa-trifold-open.dc.html",
+"Isa-trifold-portrait.dc.html",
+"Isa-ipad.dc.html",
+"Isa-ipad-landscape.dc.html",
+"Isa-laptop.dc.html",
+"Isa-laptop-small.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": -260,
+"text": "ISA (phone)",
+"kind": "title1",
+"maxW": 2740,
+"page": "sketches"
+},
+"t2": {
+"x": 0,
+"y": 930,
+"text": "Professor (phone)",
+"kind": "title1",
+"maxW": 390,
+"page": "sketches"
+},
+"t3": {
+"x": -560,
+"y": -260,
+"text": "Try it",
+"kind": "title1",
+"maxW": 420,
+"page": "sketches"
+},
+"t4": {
+"x": 0,
+"y": 3440,
+"text": "Sign in",
+"kind": "title1",
+"maxW": 390,
+"page": "sketches"
+},
+"n1": {
+"x": 2820,
+"y": 0,
+"w": 320,
+"text": "Drop rules shown here (CEO, Dec 17):\n\u2022 Once you drop an exam, you can't claim it again.\n\u2022 More than 24 h before: drop at once.\n\u2022 Less than 24 h before: you can only ask to drop; the coordinator decides. The shift stays yours until she does.",
+"fill": "orange",
+"page": "sketches"
+},
+"r0": {
+"x": 0,
+"y": -260,
+"text": "Phones",
+"kind": "title1",
+"maxW": 3190,
+"page": "isa"
+},
+"r1": {
+"x": 0,
+"y": 1075,
+"text": "Foldables and dual screen",
+"kind": "title1",
+"maxW": 4062,
+"page": "isa"
+},
+"r2": {
+"x": 0,
+"y": 2609,
+"text": "Tri-fold and iPad",
+"kind": "title1",
+"maxW": 4140,
+"page": "isa"
+},
+"r3": {
+"x": 0,
+"y": 4209,
+"text": "Laptops",
+"kind": "title1",
+"maxW": 2800,
+"page": "isa"
+}
+},
+"designSystems": []
+}

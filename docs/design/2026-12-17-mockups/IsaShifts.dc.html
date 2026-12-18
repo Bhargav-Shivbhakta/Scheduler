@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My shifts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3355ff}a:hover{color:#1f3fd6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f6f8; font-family: Inter, system-ui, sans-serif; color: #0e1116; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Quarters</span>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -0.6px">My shifts</h1>
+    <span style="font-size: 14px; color: #4a5260">3 this week</span>
+  </div>
+  <div style="flex: 1; overflow: hidden; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px">
+
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 13px; font-weight: 600; color: #b8460b">Today · in 5 h</span>
+        <span style="font-size: 13px; color: #4a5260">CS 107</span>
+      </div>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Quiz 3</div>
+      <div style="font-size: 14px; color: #4a5260">2:00–3:00 PM PST · GMCS 405</div>
+      <div style="background: #fff7ed; border-radius: 14px; padding: 12px; font-size: 14px; line-height: 1.45; color: #6b2f07">Drop requested at 8:52 AM. Waiting for your coordinator. The shift is still yours until she decides.</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 13px; font-weight: 600; color: #b8460b">Tomorrow · in 21 h</span>
+        <span style="font-size: 13px; color: #4a5260">MATH 150</span>
+      </div>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Midterm 1</div>
+      <div style="font-size: 14px; color: #4a5260">10:00–11:15 AM PST · AL 101</div>
+      <div style="display: flex; gap: 8px">
+        <a href="#" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 12px; background: #f0f1f4; color: #0e1116; font-weight: 500; font-size: 14px; text-decoration: none">Add to calendar</a>
+        <button type="button" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #f0c3a3; background: #ffffff; color: #b8460b; font: 600 14px Inter, sans-serif; cursor: pointer">Ask to drop</button>
+      </div>
+      <span style="font-size: 12px; color: #4a5260">Less than 24 h away, so your coordinator decides.</span>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 13px; font-weight: 600; color: #0e1116; letter-spacing: 0.1px">Tue, Jan 27</span>
+        <span style="font-size: 13px; color: #4a5260">CS 160</span>
+      </div>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Midterm 2</div>
+      <div style="font-size: 14px; color: #4a5260">2:00–3:15 PM PST · GMCS 333</div>
+      <div style="display: flex; gap: 8px">
+        <a href="#" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 12px; background: #f0f1f4; color: #0e1116; font-weight: 500; font-size: 14px; text-decoration: none">Add to calendar</a>
+        <button type="button" style="flex: 1; height: 44px; border-radius: 12px; border: 1px solid #dfe3e8; background: #ffffff; color: #0e1116; font: 600 14px Inter, sans-serif; cursor: pointer">Drop</button>
+      </div>
+      <span style="font-size: 12px; color: #4a5260">After you drop, you can't claim this exam again.</span>
+    </div>
+  </div>
+  <nav style="background: #ffffff; border-top: 1px solid #e3e6eb; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px 22px; font-size: 11px">
+    <a href="Main.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Exams</a>
+    <a href="IsaShifts.dc.html" style="text-align: center; color: #3355ff; font-weight: 600; text-decoration: none; padding: 12px 0">Shifts</a>
+    <a href="IsaCheckin.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Check in</a>
+    <a href="IsaHours.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Hours</a>
+    <a href="IsaProfile.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
