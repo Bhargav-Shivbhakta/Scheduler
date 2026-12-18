@@ -205,3 +205,32 @@ engine's own message ("The walk-in must confirm in the app that they aren't enro
 shown to anyone. The approval screen uses the sentence above. If the walk-in answers that they
 are taking the course, approval is refused with the generic `WALKIN_NOT_ELIGIBLE`, as L16-1
 requires.
+
+## 10. Walk-in confirm page `#/confirm/<offering>/<term>` — HEAD `accb453`, R-EXM-045
+
+I read the code only. No High is open.
+
+The page reuses the approved `enrol.body`, which is right. **One change is required before testers
+are invited.** As built, the strings say "this course" and never name it. The confirmation is the
+ISA's own statement about one course (P-42), and it is the only thing that lets the approval go
+ahead. The ISA must therefore see which course they are confirming. Every string that refers to
+the course carries `{course}`. The page must also fill `{course}` from the offering in the link.
+"Can now approve the time you proctored" is also changed: the coordinator may still decline, and
+the app speaks about its record, never about time worked (L16-8).
+
+| Key | Ruling | Final text |
+| --- | --- | --- |
+| `enrolPage.title` | Changed | "Confirm you're not enrolled in {course} this semester" |
+| `enrolPage.sheetTitle` | Changed | "Confirm you're not enrolled in {course} this semester" |
+| body | Approved (reuse) | `enrol.body`, word for word |
+| `enrolPage.confirm` | Changed | "I'm not enrolled in {course}" |
+| `enrolPage.working` | Approved | "Saving" |
+| `enrolPage.done` | Changed | "Thank you. Your answer for {course} is saved. Your department coordinator can now decide on the walk-in record." |
+| `enrolPage.already` | Changed | "You already confirmed that you're not enrolled in {course} this semester. Nothing more to do." |
+| `enrolPage.taking` | Changed | "If you are taking {course}, don't confirm. Tell your department coordinator instead." |
+| `enrolPage.offline` | Approved | "You are offline. Connect to the internet to confirm." |
+| `enrolPage.bad` | Approved | "This link is not valid. Open it again from your notice." |
+| `enrolPage.back` | Approved | "Back to exams" |
+
+Add a test that the page shows the course code from the link, and that the done and already
+states never mention hours or approval as certain.
