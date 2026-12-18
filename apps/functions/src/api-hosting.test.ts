@@ -11,6 +11,13 @@ const firebase = JSON.parse(readFileSync(resolve(root, 'firebase.json'), 'utf8')
   };
 };
 const idsSource = readFileSync(resolve(root, 'apps/web/src/api/http/function-ids.ts'), 'utf8');
+const adminSource = readFileSync(
+  resolve(root, 'apps/web/src/api/http/function-ids-admin.ts'),
+  'utf8',
+);
+const adminIds = [...adminSource.matchAll(/: '([A-Za-z]+-[A-Za-z]+)',/g)].map(
+  (m) => m[1] as string,
+);
 const webIds = [...idsSource.matchAll(/: '([A-Za-z]+-[A-Za-z]+)',/g)].map((m) => m[1] as string);
 
 /** Every deployed callable id, `group-key` for nested groups (Firebase's naming). */
@@ -53,4 +60,21 @@ it('[R-API-006] same-origin Hosting rewrites: answers every /api response with n
   const value = (key: string) => rule?.headers.find((h) => h.key === key)?.value;
   expect(value('Cache-Control')).toBe('no-store');
   expect(value('Access-Control-Expose-Headers')).toBe('Date');
+});
+
+it('[R-UX-080] the coordinator and admin function table names only functions that exist in apps/functions', () => {
+  const deployed = new Set(deployedIds());
+  expect(adminIds).toHaveLength(17);
+  for (const id of adminIds) expect(deployed.has(id), id).toBe(true);
+});
+
+it('[R-UX-080] the coordinator and admin callables are reached through the same-origin rewrites, ahead of the catch-all', () => {
+  const { rewrites } = firebase.hosting;
+  const catchAll = rewrites.findIndex((r) => r.source === '**');
+  for (const id of adminIds) {
+    const at = rewrites.findIndex((r) => r.source === `/api/${id}`);
+    expect(at, id).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(catchAll);
+    expect(rewrites[at]?.function?.functionId).toBe(id);
+  }
 });

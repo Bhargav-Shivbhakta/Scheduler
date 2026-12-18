@@ -13,7 +13,16 @@
     "slots": "My slots",
     "checkin": "Check-in",
     "hours": "Hours",
-    "more": "More"
+    "more": "More",
+    "adminLabel": "Department menu",
+    "orgLabel": "Organization menu",
+    "ownerLabel": "Platform menu",
+    "home": "Home",
+    "requests": "Requests",
+    "summary": "Summary",
+    "people": "People",
+    "units": "Units",
+    "testers": "Testers"
   },
   "signin": {
     "title": "Sign in",
@@ -307,7 +316,39 @@
       "ALREADY_HOLDING": "You already hold one spot. Finish that claim first.",
       "DAILY_LIMIT": "You have used all 3 holds for today."
     },
-    "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot."
+    "NOT_ENROLLED_CONFIRMATION_REQUIRED": "Confirm that you're not enrolled in this course this semester before you claim a spot.",
+    "ALREADY_DECIDED": "This walk-in has already been decided.",
+    "ACCESS_TOO_LONG": "Access can last at most 12 months. Choose an earlier end date.",
+    "DUPLICATE_MEMBER": "This person already has access in {unit}.",
+    "EMAIL_DOMAIN_NOT_ALLOWED": "Use the person's @sdsu.edu email address.",
+    "NOT_TRIAL_ORG": "Testers can be managed only in a trial organization.",
+    "IMPORT_IN_PROGRESS": "Another import of this kind is in progress (started {time}).",
+    "DATE_OUT_OF_RANGE": "Choose an end date from today on.",
+    "END_AFTER_TERM": "Access can't go past the last day of the term, {date}.",
+    "ALREADY_A_WORKER": "This person already has access in {unit}.",
+    "ACCESS_END_UNSET": "Set the date ISA access ends for this term before you commit the roster.",
+    "OWNER_ONLY_WORKER": "This person can only be an ISA.",
+    "TRIAL_GATE_INCOMPLETE": "The trial gate is not complete yet, so no one can be invited.",
+    "REQUEST_NOT_FOUND": "That request does not exist.",
+    "NOT_ACKNOWLEDGED": "Tick the box to create the link.",
+    "TOO_LARGE": "That summary is too large to show. Choose a shorter part of the week.",
+    "AGREEMENT_REQUIRED": "A data agreement has to be in place before files can be uploaded.",
+    "DOMAINS_NOT_SET": "The organization's email domains are not set up yet.",
+    "BAD_FILE": "That file could not be read. Check that it is a CSV or Excel file.",
+    "FILE_TOO_LARGE": "That file is too large.",
+    "TOO_MANY_ROWS": "That file has too many rows.",
+    "TOO_MANY_ISSUES": "That file has too many problems to review. Fix the file and upload it again.",
+    "TERM_OVERLAP": "That term overlaps another term.",
+    "GRADING_DEFAULT_INVALID": "The default grading hours are not valid.",
+    "NOT_FOUND": "That upload could not be found.",
+    "WRONG_STATE": "That step is not available for this upload now.",
+    "OPEN_ISSUES": "Fix or accept every blocking problem before saving.",
+    "REMOVALS_NOT_CONFIRMED": "Type the number of people who will be removed.",
+    "SECOND_CONFIRMATION_REQUIRED": "This removes many people. Confirm once more.",
+    "TOO_MANY_REMOVALS": "This would remove too many people at once. Check the file.",
+    "ATTESTATION_REQUIRED": "Tick the confirmation about the roster file.",
+    "ADDITIONS_NOT_CONFIRMED": "Type the number of people being added.",
+    "ENROLMENT_CONFIRMATION_REQUIRED": "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they have been asked. You can approve once they answer, until {decideBy}."
   },
   "legal": {
     "draftBanner": "Draft — not for use with real data",
@@ -318,7 +359,8 @@
     "contact": "Questions about your data: contact {privacyContact}",
     "back": "Back",
     "ferpaText": "Your hours, check-in and request records are education records. Only you, your department coordinators and, for their own exams, your professors can see them, and every coordinator view is logged. You can ask your coordinator to see or correct them. {university}'s annual FERPA notice explains your rights.",
-    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details."
+    "accessibilityText": "Scheduler is built to meet WCAG 2.1 level AA on phones, tablets and computers. If something on a screen is hard to use, tell {privacyContact}. Say which screen and what got in the way. Don't add any personal or health details.",
+    "a11y": "Accessibility: we are working to meet WCAG 2.1 AA. If something is hard to use, tell us at {privacyContact} and we will help you another way."
   },
   "contest": {
     "title": "Ask for a correction: {title}",
@@ -372,5 +414,379 @@
     "link": "Download {file}",
     "wait": "You can download your records again in {seconds} seconds.",
     "tooLarge": "Your records are too large to download here. Contact {privacyContact} and we will send them."
+  },
+  "trial": {
+    "banner": "Trial — not official. Departments still assign proctors the usual way. Hours here are not used for pay.",
+    "editorNote": "This is a trial. Keep arranging proctors for this exam the usual way. No exam depends on this app."
+  },
+  "admin": {
+    "title": {
+      "home": "Needs attention",
+      "requests": "Requests",
+      "summary": "Weekly summary",
+      "people": "People",
+      "more": "More",
+      "units": "Units",
+      "testers": "Testers",
+      "uploads": "Uploads",
+      "roster": "Roster",
+      "temp": "Temporary proctors",
+      "exams": "Exams of the unit"
+    },
+    "state": {
+      "offline": "Decisions and uploads need a connection.",
+      "denied": "You don't manage this department.",
+      "deniedHome": "Go to Home",
+      "retry": "Try again",
+      "unitPicker": "Department",
+      "next": "Next page",
+      "previous": "Previous page",
+      "page": "Page {n}",
+      "saving": "Saving"
+    },
+    "overcap": {
+      "section": "Over-20 requests",
+      "empty": "No requests waiting.",
+      "due": "Due in {n} h",
+      "dueMin": "Due in {n} min",
+      "decided": "That request has already been decided.",
+      "expired": "This request expired.",
+      "declineReasons": {
+        "hours_not_reducible": "Grading hours can't be lowered this week",
+        "staffing": "Department staffing needs",
+        "other": "Other reason"
+      },
+      "trialOff": "Over-20 requests are off in this trial.",
+      "open": "Open request",
+      "sheetTitle": "Decide this request",
+      "numbers": "{name} would be at {total} this week ({allocated} grading allocated + {proctoring} proctoring). The limit is {limit}.",
+      "noNumbers": "The numbers for this request aren't available. Try again.",
+      "reason": {
+        "no_grading_assigned": "No grading assigned",
+        "grading_moved_to_other_week": "Grading moved to another week",
+        "supervisor_reduced_grading": "Supervisor reduced grading",
+        "other": "Other reason",
+        "event_moved": "Exam moved"
+      },
+      "declineLegend": "Why are you declining?",
+      "ownRequest": "This is your own request. Another coordinator has to decide it.",
+      "week": "Week of {date}",
+      "minutes": "{n} in this department",
+      "approve": "Approve",
+      "decline": "Decline",
+      "cancel": "Close",
+      "approveDisabled": "Tick the confirmation to approve.",
+      "declineDisabled": "Choose a reason to decline.",
+      "decidedApprove": "Approved.",
+      "decidedDecline": "Declined.",
+      "kept": "The version changed. Your choice is kept below. Check it and decide again."
+    },
+    "due": {
+      "overdue": "Past due since {date}. Nothing changes until you decide."
+    },
+    "coordinatorConfirmation": "I confirm this worker's grading for the week of {date} is reduced to {n} hours, so their total work this week, including any other campus job, will not exceed {limit} hours.",
+    "otherJob": "Has another campus job. Check total hours.",
+    "tooLowCoordinator": "This request can't be approved in this department. Lowering this department's grading hours for the week is not enough to keep the total within {limit} hours, and approvals across departments aren't available yet. You can decline it. Otherwise it expires on {date, time}.",
+    "summary": {
+      "notice": "Scheduled proctoring credit and check-in records from the proctoring scheduling app. This is not a timesheet and not the official record of hours worked; the HR timesheet is. Times can differ for valid reasons (early arrival, an exam that ran over, a late host confirmation). Records may still change while a check-in can be confirmed or contested. Talk to the ISA before acting on any difference.",
+      "afterStart": "Checked in at {time}, after the exam started",
+      "week": "Week",
+      "part": "Part",
+      "partOf": "{start} to {end}",
+      "empty": "No proctoring in {unit} from {start} to {end}.",
+      "csv": "Download CSV",
+      "csvTrialOff": "Downloads are off in this trial, so that all trial data can be deleted when it ends.",
+      "sorted": "Sorted by name, A to Z. 50 people a page.",
+      "caption": "Scheduled proctoring by ISA",
+      "course": "Class",
+      "dateCol": "Date",
+      "shift": "Shift",
+      "checkedIn": "Check-in",
+      "statusCol": "Status",
+      "minutesCol": "Minutes",
+      "notes": "Notes",
+      "notFinal": "Not final. This summary is ready on {date}.",
+      "generated": "Generated {date}",
+      "inUnitOnly": "in {unit} only",
+      "statusLabels": {
+        "present": "Checked in",
+        "missing": "No check-in recorded",
+        "pending": "No check-in recorded yet (not final)",
+        "contested": "Under review (ISA asked for a correction)",
+        "corrected": "Corrected by {role}"
+      },
+      "methodLabels": {
+        "code": "Check-in code",
+        "host": "Confirmed by professor",
+        "admin_correction": "Corrected by department admin",
+        "walkin": "Walk-in, approved by department admin"
+      },
+      "roleLabels": {
+        "host": "Professor",
+        "admin": "Department admin"
+      },
+      "canChange": "Can still change until {date}",
+      "updated": "Updated {date}",
+      "totals": {
+        "part": "Scheduled minutes, this part",
+        "partCheckedIn": "Scheduled minutes of shifts with a check-in, this part",
+        "monthSoFar": "Scheduled minutes, {month} so far",
+        "monthSoFarCheckedIn": "Scheduled minutes of shifts with a check-in, {month} so far",
+        "monthAll": "Scheduled minutes, all of {month}",
+        "monthAllCheckedIn": "Scheduled minutes of shifts with a check-in, all of {month}"
+      }
+    },
+    "csv": {
+      "title": "Download CSV",
+      "handling": "This file contains FERPA-protected records of student employees. Keep it only in university-approved storage, share it only with staff who need it for payroll, and delete it when you are done.",
+      "ack": "I've read this and will handle the file as described.",
+      "make": "Create download link",
+      "ready": "Your link works for 15 minutes.",
+      "download": "Download file",
+      "expired": "This download link expired. Create a new one.",
+      "again": "Create a new link",
+      "trialOff": "Downloads are off in this trial, so that all trial data can be deleted when it ends.",
+      "close": "Close",
+      "ackNeeded": "Tick the box to create the link."
+    },
+    "attention": {
+      "intro": "These need a person to decide. Nothing here changes on its own.",
+      "empty": "Nothing needs your attention.",
+      "kinds": {
+        "checkin_review": "Check-in record to review",
+        "over_cap": "Over-20 request",
+        "not_run": "Check-in not run",
+        "mismatch": "Records that don't match",
+        "contest": "Correction request",
+        "walkin": "Walk-in to approve"
+      },
+      "due": "Due {date}",
+      "actions": {
+        "checkin_review": "Mark reviewed",
+        "over_cap": "Open requests",
+        "not_run": "Confirm not run",
+        "mismatch": "Mark reviewed",
+        "contest": "Correct the record",
+        "walkin": "Open requests"
+      },
+      "done": "Done."
+    },
+    "walkin": {
+      "section": "Walk-ins",
+      "empty": "No walk-ins waiting.",
+      "body": "The professor recorded {walkIn} as here instead of {absent} for {exam}. The professor confirmed they checked a photo ID in person.",
+      "legend": "For {absent}:",
+      "recordAs": "Record as \"No check-in recorded\"",
+      "leave": "Leave as is",
+      "help": "{absent} is told if a missing check-in is recorded, and can ask for a correction.",
+      "declineReasons": {
+        "decline_not_verified": "Couldn't confirm who it was",
+        "decline_not_eligible": "Not eligible for this shift",
+        "decline_other": "Other reason"
+      },
+      "recordedBy": "Recorded by Professor",
+      "due": "Due {date}",
+      "approve": "Approve walk-in",
+      "decline": "Decline walk-in",
+      "chooseOne": "Choose one option for the other person to approve.",
+      "declineLegend": "Why are you declining?",
+      "notEligible": "Not eligible for this shift",
+      "workedNotApproved": "Worked, not approved",
+      "approved": "Approved. The hours moved to the walk-in.",
+      "walkInLabel": "Walk-in",
+      "otherLabel": "Recorded as here instead"
+    },
+    "temp": {
+      "intro": "Add someone HR has already hired as an ISA. {product} doesn't hire.",
+      "empty": "No temporary ISAs in {unit}.",
+      "trialOff": "In this trial, only invited testers can have access.",
+      "add": "Add a temporary ISA",
+      "email": "Email address",
+      "startsOn": "Access starts",
+      "endsOn": "Access ends",
+      "endsLimit": "Access ends no later than the last day of the current term.",
+      "hrAttest": "I confirm SDSU HR has already hired this person to work as an ISA in {unit} for these dates. {product} doesn't hire.",
+      "confirm": "Give {email} proctoring access in {unit} from {start} to {end}? Access ends at 11:59 PM {zone} on {end}.",
+      "confirmButton": "Give access",
+      "endsSoon": "Ends in {n} days",
+      "endsToday": "Ends today",
+      "extend": "Extend",
+      "endEarly": "End early",
+      "newEnd": "New end date",
+      "reasonLegend": "Reason",
+      "extendReasons": {
+        "more_work": "More work to do",
+        "term_extended": "Term extended",
+        "dates_changed": "Dates changed",
+        "correction": "Correction"
+      },
+      "endReasons": {
+        "dates_changed": "Dates changed",
+        "no_longer_needed": "No longer needed",
+        "correction": "Correction"
+      },
+      "endEarlyConfirm": "End {name}'s access on {date}? {n} shifts after that date will be released now and offered to other ISAs. {name} is told the new date, not the reason.",
+      "range": "{start} to {end} ({zone})",
+      "ended": "Ended",
+      "added": "Added.",
+      "saved": "Saved.",
+      "needAttest": "Tick the confirmation to add this person.",
+      "cancel": "Cancel",
+      "unitless": "Temporary access",
+      "caption": "Temporary ISAs and their access dates",
+      "endsLimitDate": "Access ends no later than the last day of the current term, {date}."
+    },
+    "roster": {
+      "empty": "No one on the roster yet. Upload the ISA roster.",
+      "caption": "People with access in this department",
+      "nameCol": "Name",
+      "roleCol": "Role",
+      "endCol": "Access ends",
+      "reinstate": "Reinstate",
+      "reinstated": "Reinstated.",
+      "role": {
+        "worker": "ISA",
+        "host": "Professor",
+        "unit_admin": "Department admin"
+      },
+      "untilTermEnd": "No end date set"
+    },
+    "import": {
+      "title": "Uploads",
+      "empty": "No upload in progress.",
+      "trialOff": "Uploads are off in this trial. The trial uses no files from SDSU systems.",
+      "demo": "Demo University: upload only generated demo files. Never upload real university files.",
+      "rosterAttest": "This file lists student employees (ISAs) hired by HR for this unit, not students enrolled in a class.",
+      "typeCount": "This adds {n} people. Type {n} to confirm.",
+      "removeCount": "This removes {n} people. Type {n} to confirm.",
+      "removeBody": "Removed people lose access, their future shifts are released and re-offered, and they get a notice with no reason. This is not a drop.",
+      "progress": "Saving {done} of {total} rows. You can close this page; saving continues.",
+      "busy": "Another import of this kind is in progress (started {time}).",
+      "kinds": {
+        "schedule": "Class schedule",
+        "enrollment": "Enrollment",
+        "roster": "ISA roster",
+        "hosts": "Faculty file"
+      },
+      "choose": "Choose a file (CSV or Excel)",
+      "start": "Check the file",
+      "mapping": "Columns",
+      "preview": "Preview",
+      "counts": "{rows} rows read, {staged} kept.",
+      "issuesTitle": "Things to check",
+      "issueGroup": "{code}: {n}",
+      "issueShown": "The first 200 of each kind are shown.",
+      "noIssues": "Nothing to fix.",
+      "hostsTitle": "Hosts this file would use",
+      "removalsTitle": "People this upload would remove",
+      "confirmField": "Type the number",
+      "commit": "Save to the app",
+      "commitNeeds": "Finish the steps above to save.",
+      "done": "Saved. {n} rows are in the app.",
+      "attestBox": "I confirm this",
+      "format": "File type",
+      "unitTerm": "Term",
+      "close": "Close",
+      "fixes": {
+        "map_column": "Map the column",
+        "assign_instructor": "Assign an instructor",
+        "mark_no_events": "Mark as no exams",
+        "confirm_in_person": "Confirm in person",
+        "skip_row": "Skip this row",
+        "accept": "Accept"
+      },
+      "codes": {
+        "EMAIL_DOMAIN": "Email address outside the university",
+        "COLUMN_UNMAPPED": "A column is not mapped"
+      },
+      "otherCode": "Other problem",
+      "issueLine": "Row {row}, column {column}",
+      "issueStatus": {
+        "open": "Open",
+        "fixed": "Fixed",
+        "accepted": "Accepted"
+      },
+      "severity": {
+        "blocking": "Must fix",
+        "review": "Check",
+        "info": "For your information"
+      },
+      "hostsLine": "{name}: {n} sections",
+      "removalLine": "{name}",
+      "second": "I confirm removing this many people.",
+      "working": "Checking the file",
+      "committing": "Saving",
+      "refused": "The file was refused.",
+      "reinstate": "Reinstate",
+      "kindLegend": "Which file is this?"
+    },
+    "exams": {
+      "empty": "No exams posted in {unit} yet.",
+      "caption": "Exams in this department",
+      "titleCol": "Exam",
+      "whenCol": "When",
+      "stateCol": "State",
+      "frozen": "Frozen: check-in is open or past",
+      "open": "Can change or cancel",
+      "editorNote": "Change and cancel use the professor's exam editor."
+    },
+    "testers": {
+      "header": "Trial ends {date} ({zone}). All trial data is deleted within 7 days after that.",
+      "notice": "Testers are real SDSU people. Invite only people who have agreed to test. They must agree to the trial notice before they can use the app. When the trial ends, or when you remove someone, their data is deleted within 7 days.",
+      "empty": "No testers yet. Invite one.",
+      "agreed": "Agreed {date}",
+      "notAgreed": "Invited, not yet agreed",
+      "invite": "Invite a tester",
+      "email": "SDSU email address",
+      "consent": "Date they agreed in writing",
+      "unit": "Department",
+      "roles": "Roles",
+      "roleNames": {
+        "worker": "ISA",
+        "host": "Professor",
+        "unit_admin": "Department admin"
+      },
+      "grant": "Save roles",
+      "remove": "Remove tester",
+      "removeConfirm": "Remove {name}? They lose access now. Their shifts are released, and their name, email and account are deleted within 7 days.",
+      "removeYes": "Remove",
+      "invited": "Invited.",
+      "needConsent": "Enter the date they agreed to take part.",
+      "caption": "Testers, their roles and agreement",
+      "nameCol": "Name",
+      "emailCol": "Email",
+      "rolesCol": "Roles",
+      "agreementCol": "Agreement",
+      "removedName": "Removed tester",
+      "ownerNote": "You test as an ISA only.",
+      "gate": "Gate",
+      "saved": "Saved."
+    },
+    "units": {
+      "intro": "Totals by department only. Department coordinators see each ISA's rows.",
+      "empty": "No proctoring in any unit for this period.",
+      "caption": "Totals by department",
+      "unitCol": "Department",
+      "workersCol": "ISAs with proctoring",
+      "minutesCol": "Scheduled minutes",
+      "period": "Period",
+      "periodMonth": "{month}"
+    },
+    "more": {
+      "intro": "Notices for your department are required, so they stay on.",
+      "switch": "Switch role",
+      "asWorker": "Use the app as an ISA",
+      "asCoordinator": "Use the app as a department admin",
+      "asOrg": "Use the app as an organization admin",
+      "required": "Required"
+    },
+    "errors": {
+      "DATE_OUT_OF_RANGE_add": "Choose a start date between today and 90 days from now, and an end date on or after the start date.",
+      "DATE_OUT_OF_RANGE_extend": "Choose an end date later than the current one.",
+      "DATE_OUT_OF_RANGE_endEarly": "Choose an end date from today on, earlier than the current end date.",
+      "END_AFTER_TERM_none": "There's no term set up for these dates yet, so access can't be set. Ask your organization's administrator.",
+      "RATE_LIMITED_add": "You've added the most people allowed for today. Try again tomorrow.",
+      "VERSION_CONFLICT_access": "Someone else just changed this person's access. Here are the current dates."
+    }
   }
 }

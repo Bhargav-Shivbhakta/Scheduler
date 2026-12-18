@@ -128,6 +128,108 @@
         }
       },
       {
+        "source": "/api/overcap-list",
+        "function": {
+          "functionId": "overcap-list"
+        }
+      },
+      {
+        "source": "/api/overcap-get",
+        "function": {
+          "functionId": "overcap-get"
+        }
+      },
+      {
+        "source": "/api/overcap-decide",
+        "function": {
+          "functionId": "overcap-decide"
+        }
+      },
+      {
+        "source": "/api/reports-weeklySummary",
+        "function": {
+          "functionId": "reports-weeklySummary"
+        }
+      },
+      {
+        "source": "/api/reports-weeklySummaryCsv",
+        "function": {
+          "functionId": "reports-weeklySummaryCsv"
+        }
+      },
+      {
+        "source": "/api/reports-hours",
+        "function": {
+          "functionId": "reports-hours"
+        }
+      },
+      {
+        "source": "/api/imports-uploadUrl",
+        "function": {
+          "functionId": "imports-uploadUrl"
+        }
+      },
+      {
+        "source": "/api/imports-start",
+        "function": {
+          "functionId": "imports-start"
+        }
+      },
+      {
+        "source": "/api/imports-issues",
+        "function": {
+          "functionId": "imports-issues"
+        }
+      },
+      {
+        "source": "/api/imports-fix",
+        "function": {
+          "functionId": "imports-fix"
+        }
+      },
+      {
+        "source": "/api/imports-previewHosts",
+        "function": {
+          "functionId": "imports-previewHosts"
+        }
+      },
+      {
+        "source": "/api/imports-previewRemovals",
+        "function": {
+          "functionId": "imports-previewRemovals"
+        }
+      },
+      {
+        "source": "/api/imports-commit",
+        "function": {
+          "functionId": "imports-commit"
+        }
+      },
+      {
+        "source": "/api/imports-reinstate",
+        "function": {
+          "functionId": "imports-reinstate"
+        }
+      },
+      {
+        "source": "/api/access-addTemporary",
+        "function": {
+          "functionId": "access-addTemporary"
+        }
+      },
+      {
+        "source": "/api/access-extend",
+        "function": {
+          "functionId": "access-extend"
+        }
+      },
+      {
+        "source": "/api/access-endEarly",
+        "function": {
+          "functionId": "access-endEarly"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

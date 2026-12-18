@@ -4992,3 +4992,163 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-UX-080
+  rule: "The web names the deployed function behind every coordinator and admin callable that is on main, the same-origin rewrites exist for each, and a callable whose server work is not merged is refused as UNKNOWN without sending anything."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["api/http/function-ids-admin.ts", "firebase.json"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-081
+  rule: "The mock server implements every coordinator and admin contract, can answer each with every error code, refuses people outside the department, and turns malformed input into INVALID_INPUT."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["api/mock/admin*.ts"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-082
+  rule: "Each kind of person (ISA, department admin, organization admin, platform owner) sees only their own views; every other address shows permission denied with a way home, and a person with no ISA role starts on their own home."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["app/views.ts", "AdminScreen"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-083
+  rule: "Every error code a coordinator or admin screen can meet has one fixed sentence of its own, chosen by where it happened; the raw code and server text are never shown."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["admin-errors.ts", "errors.* in strings.json"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-084
+  rule: "Every coordinator and admin screen has loading, empty, error, offline and permission states; nothing is written to web storage; there is no free-text field; every word comes from strings.json."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["parts.tsx", "admin-static.test"]
+  verify_by: [unit, e2e, a11y]
+  severity: major
+  status: implemented
+- id: R-UX-085
+  rule: "Coordinator and admin tables are real tables that stack on narrow screens and at 200% zoom, with no overflow, clipped text, small targets or axe violations at every design-system viewport and theme."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["app-admin.css", "Table"]
+  verify_by: [a11y]
+  severity: major
+  status: implemented
+- id: R-UX-086
+  rule: "A decision that waits for a person shows when it is due, says plainly when it is past due, and is never decided, expired or changed by the app on its own."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["dueText", "Attention", "OverCapList", "WalkIns"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-087
+  rule: "The weekly summary lists people A to Z, 50 a page, in the organization's time zone, shows the not-final notice, splits a week that crosses a month end into parts with their own totals, and is read again each time, never stored."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["Summary", "summary-model.ts", "week.ts"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-088
+  rule: "A temporary proctor is added only after the HR confirmation, with an end date that can never pass the term's last day (the server's latest date is shown), and extended or ended early with a fixed reason and a version check against a second coordinator."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["TempAdd", "TempChange", "temp-model.ts"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-089
+  rule: "An upload asks every confirmation before Save works (attestation, typed counts, second confirmation above 20), lists at most 200 problems of each kind with the full count, shows saving progress in a polite live region, and refuses a second import of the same kind with its start time."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["ImportReview", "import-model.ts"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-090
+  rule: "An over-20 request is approved only with the coordinator's confirmation text, declined only with a fixed reason, never decided by the requester, and a request already decided or changed says so and refreshes."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["DecisionSheet", "OverCapList"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-091
+  rule: "A walk-in is approved only after the coordinator chooses one of two options (neither preselected), an ineligible walk-in can only be declined, and a declined walk-in shows 'Worked, not approved'."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["WalkIns"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-092
+  rule: "In a trial organization over-20 requests, CSV downloads, uploads and temporary access are off and say so in words, by address too, and every screen shows the trial banner."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["admin.trialOff strings", "Shell"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-093
+  rule: "Only the platform owner invites, changes or removes testers; a tester's roles are chosen from a fixed list, the agreement date is required, and removal says what is deleted and when."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["Testers", "TesterForms"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-094
+  rule: "The words the pack and Legal approved (status, method and role labels, notices, confirmations, reasons) appear in the screens exactly as written."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["strings.json admin"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-095
+  rule: "No coordinator or admin text says 'no-show'; the words are 'No check-in recorded' and its variants."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["strings.json admin"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-096
+  rule: "An organization admin sees totals by department only: no person's row, no name and no drill-down."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["UnitTotals"]
+  verify_by: [unit, e2e]
+  severity: critical
+  status: implemented
+- id: R-UX-097
+  rule: "No mock fixture, seed or test case holds a real university address or a real person's name; all data is generated."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["admin-static.test"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-098
+  rule: "A late check-in is shown only for the coordinator's own department, only for a check-in by the ISA's own code, as plain text in the notes cell, with no count, total, filter or sort."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["summary-model.ts lateNote"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-099
+  rule: "The CSV needs the handling acknowledgement, gives a link that works 15 minutes, is limited to 20 files an hour, and each department admin may add at most 50 temporary people a day."
+  source: "docs/tasks/T3-003-coordinator-admin-screens.md"
+  decision: T-85
+  design: ["CsvSheet", "reports.weeklySummaryCsv"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented

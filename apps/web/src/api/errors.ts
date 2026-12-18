@@ -9,6 +9,13 @@ export interface ErrorDetails {
   readonly overCap?: OverCapNumbers;
   /** The weekly limit, for HOUR_CAP_SOFT's sentence. */
   readonly limitMinutes?: number;
+  /** END_AFTER_TERM: the latest allowed end date (P-68). */
+  readonly latest?: string;
+  /** VERSION_CONFLICT on access: the dates as they are now. */
+  /** IMPORT_IN_PROGRESS: when the other import started. */
+  readonly startedAt?: string;
+  readonly currentStart?: string;
+  readonly currentEnd?: string;
 }
 
 /** A typed API refusal. The message is a fixed plain sentence, never the raw code. */

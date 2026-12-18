@@ -1,3 +1,4 @@
+import type { AdminSession } from '../api/types';
 import {
   DEFAULT_INACTIVITY_MS,
   DEFAULT_MAX_MS,
@@ -22,6 +23,8 @@ export function accountFailure(account: string): SignInFailure | undefined {
 }
 
 export interface MockAuthConfig {
+  /** Roles, organization kind and departments of the signed-in person (coordinator and admin screens). */
+  readonly admin?: AdminSession;
   /** The account that signs in through the university. Default: the rostered one. */
   readonly account?: string;
   readonly themeId?: ThemeId;
@@ -64,6 +67,7 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
         lastActiveAt: now(),
         inactivityMs: DEFAULT_INACTIVITY_MS,
         maxMs: DEFAULT_MAX_MS,
+        ...(config.admin === undefined ? {} : { admin: config.admin }),
       };
       write(session);
       return session;

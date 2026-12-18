@@ -55,7 +55,8 @@ it('turns any thrown value into an ApiError', () => {
 
 it('error messages never reveal another person or an amount of hours', () => {
   for (const code of ALL) {
-    const text = errorMessage(code);
+    // The one approved sentence that names the university's address domain (Legal L3 4.2).
+    const text = errorMessage(code).replace('@sdsu.edu', 'the university');
     expect(text).not.toMatch(/@|\d{3,}/);
   }
 });

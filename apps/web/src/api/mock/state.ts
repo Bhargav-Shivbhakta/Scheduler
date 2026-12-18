@@ -1,4 +1,6 @@
+import type { AdminMock } from './admin-state';
 import type {
+  AdminSession,
   BusyBlock,
   ExamLocation,
   HoursSummary,
@@ -50,6 +52,7 @@ export interface ExamRecord {
 }
 
 export interface MockState {
+  admin: AdminMock;
   exams: ExamRecord[];
   mine: MySlot[];
   outcomes: RequestOutcome[];
@@ -70,6 +73,8 @@ export interface MockState {
 }
 
 export interface MockOptions {
+  /** Who the mock server believes is signed in (roles, org kind, departments). */
+  admin?: AdminSession;
   surveys?: boolean;
   /** Extra screen states: `outcomes`, `nocheckin`, `moved`, `changed`, `enrolment` (nothing confirmed yet). */
   scenarios?: readonly string[];

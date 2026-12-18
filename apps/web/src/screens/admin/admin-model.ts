@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react';
+import { fmt, S } from '../../copy';
+import { formatDateTime } from '../../time';
+
+/** "Due in 3 h" or "Due in 20 min", from the server-corrected clock (P-56 (5)); a past time is the caller's case. */
+// @rule R-UX-086
+export function dueIn(expiresAt: string, now: number): string {
+  const ms = Date.parse(expiresAt) - now;
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return fmt(S.admin.overcap.dueMin, { n: minutes });
+  return fmt(S.admin.overcap.due, { n: Math.floor(minutes / 60) });
+}
+
+/** Hours as a plain number for a sentence that already says "hours": 13, or 13.5. */
+export function hoursNumber(minutes: number): string {
+  return String(Math.round((minutes / 60) * 100) / 100);
+}
+
+/** A calendar date (`2026-12-14`) as words, with no time zone shift. */
+export function calendarDate(date: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** Re-draws a screen every `ms` so a time that passes while it is open is noticed (a request that expires). */
+export function useTick(ms = 15_000): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setN((x) => x + 1), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return n;
+}
+
+/** "Past due" once the due time has gone; nothing is decided for the coordinator (P-63, T-69). */
+// @rule R-UX-086
+export function dueText(dueAt: string | null, now: number, tz: string): string | null {
+  if (dueAt === null) return null;
+  const text = formatDateTime(dueAt, tz);
+  return now >= Date.parse(dueAt)
+    ? fmt(S.admin.due.overdue, { date: text })
+    : fmt(S.admin.attention.due, { date: text });
+}

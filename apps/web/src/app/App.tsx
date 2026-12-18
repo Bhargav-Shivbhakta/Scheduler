@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createClient } from '../api/client';
+import { createClient, type UploadFile } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { Transport } from '../api/transport';
 import { NavBar } from '../ds';
@@ -13,14 +13,17 @@ import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
 import { Screen } from './routes';
 import { rememberReturn, takeReturn } from './return-to';
+import type { Session } from '../auth/session';
 import { useSessionGuard, type EndNotice } from './session-guard';
 import { Shell } from './Shell';
+import { landing } from './views';
 
 export interface AppDeps {
   readonly auth: AuthPort;
   readonly transport: Transport;
   readonly now?: () => number;
   readonly push?: PushPort;
+  readonly upload?: UploadFile;
   /** The organization's own configuration, known before sign-in (T-57). */
   readonly org: OrgConfig;
 }
@@ -44,7 +47,12 @@ function useModePreference(): readonly [Mode, (m: Mode) => void] {
 }
 
 /** An expired session on any call sends the person back to sign-in. */
-function useApi(transport: Transport, now: () => number, end: (n: EndNotice) => void) {
+function useApi(
+  transport: Transport,
+  now: () => number,
+  end: (n: EndNotice) => void,
+  upload?: UploadFile,
+) {
   return useMemo(() => {
     const guarded: Transport = {
       call: (name, input) =>
@@ -53,7 +61,7 @@ function useApi(transport: Transport, now: () => number, end: (n: EndNotice) => 
           throw e;
         }),
     };
-    return createClient({ transport: guarded, now });
+    return createClient({ transport: guarded, now, ...(upload === undefined ? {} : { upload }) });
   }, [transport]);
 }
 
@@ -100,16 +108,46 @@ export function App({ org, ...deps }: AppDeps) {
   );
 }
 
-function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDeps, 'org'>) {
+/** A coordinator or admin with no ISA role starts on their own home, not the exam list. */
+function useLanding(session: Session | null, path: string) {
+  useEffect(() => {
+    const to = session === null ? undefined : landing(session, path);
+    if (to !== undefined) window.location.hash = to;
+  }, [session, path]);
+}
+
+function useTheme(session: Session | null, mode: Parameters<typeof themeFor>[1]) {
+  useEffect(() => {
+    document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
+  }, [session, mode]);
+}
+
+function SignedIn({ value, path }: { readonly value: AppContextValue; readonly path: string }) {
+  return (
+    <AppContext.Provider value={value}>
+      <DeviceRegistration />
+      <Shell path={path} org={value.session.orgName}>
+        <Screen path={path} />
+      </Shell>
+    </AppContext.Provider>
+  );
+}
+
+function AppInner({
+  auth,
+  transport,
+  now = Date.now,
+  push = noPush,
+  upload,
+}: Omit<AppDeps, 'org'>) {
   const guard = useSessionGuard(auth, now);
   const [mode, setMode] = useModePreference();
   const path = useHashPath();
   const { session, end } = guard;
-  const api = useApi(transport, now, end);
-  useEffect(() => {
-    document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
-  }, [session, mode]);
+  const api = useApi(transport, now, end, upload);
+  useTheme(session, mode);
   useReturnTo(session !== null);
+  useLanding(session, path);
   if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
   if (session === null) {
     return (
@@ -129,12 +167,5 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
     setMode,
     signOut: () => end(undefined),
   };
-  return (
-    <AppContext.Provider value={value}>
-      <DeviceRegistration />
-      <Shell path={path} org={session.orgName}>
-        <Screen path={path} />
-      </Shell>
-    </AppContext.Provider>
-  );
+  return <SignedIn value={value} path={path} />;
 }

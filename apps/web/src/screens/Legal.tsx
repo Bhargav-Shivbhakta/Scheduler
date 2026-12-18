@@ -29,6 +29,7 @@ export function useLegalText() {
   return {
     notice: fmt(S.signin.notice, vars),
     contact: fmt(S.legal.contact, vars),
+    privacyContact: legal.privacyContact,
     page: {
       '/privacy': fmt(S.signin.notice, vars),
       '/ferpa': fmt(S.legal.ferpaText, vars),

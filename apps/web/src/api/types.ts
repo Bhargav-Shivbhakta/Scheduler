@@ -10,40 +10,14 @@ import type {
 } from './types-hours';
 
 export * from './types-hours';
+import type { AdminContracts } from './types-admin';
+export * from './types-admin';
+export * from './types-admin2';
+export * from './types-trial';
 
-export const ERROR_CODES = [
-  'NOT_AUTHORIZED',
-  'INVALID_INPUT',
-  'VERSION_CONFLICT',
-  'EVENT_LOCKED',
-  'EVENT_NOT_LOCKED',
-  'EVENT_STARTED',
-  'EVENT_CHANGING',
-  'SLOT_TAKEN',
-  'NOT_ELIGIBLE',
-  'NEEDS_HOUR_REASON',
-  'NEEDS_OVER_CAP_REQUEST',
-  'HOUR_CAP_HARD',
-  'HOUR_CAP_SOFT',
-  'OVER_CAP_TOO_LATE',
-  'OVER_CAP_NOT_APPROVABLE',
-  'REQUEST_ALREADY_PENDING',
-  'REQUEST_EXPIRED',
-  'REQUEST_NOT_PENDING',
-  'NEEDS_WORKER_RECONFIRM',
-  'HOLD_NOT_ALLOWED',
-  'CODE_INVALID',
-  'RATE_LIMITED',
-  'EXPORT_TOO_LARGE',
-  'BUSY_RETRY',
-  'SESSION_EXPIRED',
-  'BOOKING_RECORD_MISSING',
-  'SLOT_STATE',
-  'NOT_ENROLLED_CONFIRMATION_REQUIRED',
-  'NOT_CONTESTABLE',
-  'WINDOW_CLOSED',
-] as const;
-export type ErrorCode = (typeof ERROR_CODES)[number] | 'NETWORK' | 'UNKNOWN';
+import { ERROR_CODES } from './types-errors';
+export { ERROR_CODES };
+export type { ErrorCode } from './types-errors';
 
 /** From the organization's locations data, resolved by the server for each exam. */
 export interface ExamLocation {
@@ -195,6 +169,7 @@ export interface Contracts {
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
 }
-export type CallableName = keyof Contracts;
-export type Input<K extends CallableName> = Contracts[K]['in'];
-export type Output<K extends CallableName> = Contracts[K]['out'];
+type AllContracts = Contracts & AdminContracts;
+export type CallableName = keyof AllContracts;
+export type Input<K extends CallableName> = AllContracts[K]['in'];
+export type Output<K extends CallableName> = AllContracts[K]['out'];

@@ -1,5 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { S } from '../copy';
+import { useApp } from './ctx';
+import { areaOf, mayUse, viewsOf } from './views';
 import { NavBar } from '../ds';
 import { DraftBanner } from './DraftBanner';
 import { Notice } from './Notice';
@@ -12,15 +14,33 @@ interface ShellProps {
   readonly children: ReactNode;
 }
 
-/** App frame: sidebar on wide screens, glass tab bar on phones, one h1 per screen. */
-export function Shell({ path, org, children }: ShellProps) {
-  const main = useRef<HTMLElement>(null);
+/** After a screen change, focus moves to the content (not on the first render). */
+function useFocusOnNavigate(main: RefObject<HTMLElement | null>, path: string) {
   const first = useRef(true);
-  const online = useOnline();
   useEffect(() => {
     if (first.current) first.current = false;
     else main.current?.focus({ preventScroll: true });
   }, [path]);
+}
+
+function Banners(props: { readonly trial: boolean; readonly online: boolean }) {
+  return (
+    <>
+      {props.trial ? <p className="app-trial">{S.trial.banner}</p> : null}
+      {props.online ? null : <Notice kind="error">{S.app.offline}</Notice>}
+    </>
+  );
+}
+
+/** App frame: sidebar on wide screens, glass tab bar on phones, one h1 per screen. */
+export function Shell({ path, org, children }: ShellProps) {
+  const main = useRef<HTMLElement>(null);
+  const online = useOnline();
+  const { session } = useApp();
+  const here = areaOf(path);
+  const view = mayUse(session, here) ? here : (viewsOf(session)[0] ?? 'worker');
+  const wide = view !== 'worker' ? ' app-content--wide' : '';
+  useFocusOnNavigate(main, path);
   return (
     <div className="app-shell">
       <a
@@ -33,19 +53,19 @@ export function Shell({ path, org, children }: ShellProps) {
       >
         {S.app.skip}
       </a>
-      <Sidebar path={path} org={org} />
+      <Sidebar path={path} org={org} view={view} />
       <div className="app-main">
         <NavBar title={titleFor(path)} />
         <main id="main" ref={main} tabIndex={-1} className="sc-page">
-          <div className="app-content">
-            {online ? null : <Notice kind="error">{S.app.offline}</Notice>}
+          <div className={`app-content${wide}`}>
+            <Banners trial={session.admin?.orgKind === 'trial'} online={online} />
             {children}
           </div>
         </main>
         <footer className="app-footer">
           <DraftBanner />
         </footer>
-        <TabBar path={path} />
+        <TabBar path={path} view={view} />
       </div>
     </div>
   );

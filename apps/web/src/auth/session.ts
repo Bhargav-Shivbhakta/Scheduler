@@ -1,3 +1,5 @@
+import type { AdminSession } from '../api/types-admin';
+
 export type ThemeId = 'default' | 'sdsu';
 export type Mode = 'light' | 'dark';
 
@@ -10,6 +12,8 @@ export interface Session {
   /** Inactivity and total limits come from the organization (default 12 hours and 7 days). */
   readonly inactivityMs: number;
   readonly maxMs: number;
+  /** Roles, organization kind and managed departments; absent for a plain ISA session. */
+  readonly admin?: AdminSession;
 }
 
 export const DEFAULT_INACTIVITY_MS = 12 * 3_600_000;

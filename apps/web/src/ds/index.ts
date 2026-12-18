@@ -5,6 +5,7 @@ import './tokens.css';
 import './app-base.css';
 import './app-layout.css';
 import './app-small.css';
+import './app-admin.css';
 
 const ds = window.Scheduler;
 

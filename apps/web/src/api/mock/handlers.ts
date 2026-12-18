@@ -1,7 +1,8 @@
-import type { CallableName } from '../types';
+import type { CallableName, Contracts } from '../types';
 import { hoursMine } from './hours';
 import * as other from './other';
 import * as slots from './slots';
+import { adminHandlers } from './admin';
 import type { MockState } from './state';
 
 /** One handler per documented callable. */
@@ -9,7 +10,8 @@ export function makeHandlers(
   state: MockState,
   clock: () => number,
 ): Record<CallableName, (input: never) => unknown> {
-  return {
+  // The admin handlers cover the callables the worker table lacks, and the type check below proves it.
+  const worker: Record<keyof Contracts, (input: never) => unknown> = {
     'slots.listOpen': () => slots.listOpen(state),
     'slots.listMine': () => ({ slots: state.mine, outcomes: state.outcomes }),
     'slots.resolveMove': (i: never) => slots.resolveMove(state, i),
@@ -34,4 +36,8 @@ export function makeHandlers(
       return { revoked: true };
     },
   };
+  return { ...worker, ...adminHandlers(state, clock) } as Record<
+    CallableName,
+    (input: never) => unknown
+  >;
 }

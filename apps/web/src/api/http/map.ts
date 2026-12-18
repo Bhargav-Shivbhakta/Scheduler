@@ -1,5 +1,6 @@
 import type { BusyInput, CallableName, ErrorCode, Input, Output, OverCapNumbers } from '../types';
 import type { ErrorDetails } from '../errors';
+import { adminFromWire } from './map-admin';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -24,6 +25,7 @@ export function toWire(name: CallableName, input: unknown): unknown {
 
 /** The answer the screen reads, built from what the function returned. */
 export function fromWire(name: CallableName, input: unknown, result: unknown): unknown {
+  if (name.startsWith('overcap.')) return adminFromWire(name, input, result);
   const r = isRecord(result) ? result : {};
   switch (name) {
     case 'busy.add':
@@ -79,6 +81,10 @@ export function detailsOf(error: unknown): { code: unknown; details: ErrorDetail
     ...(num(extra['retryAfterMs']) ? { retryAfterMs: extra['retryAfterMs'] } : {}),
     ...(num(extra['limitMinutes']) ? { limitMinutes: extra['limitMinutes'] } : {}),
     ...(overCap === undefined ? {} : { overCap }),
+    ...(typeof extra['startedAt'] === 'string' ? { startedAt: extra['startedAt'] } : {}),
+    ...(typeof extra['latest'] === 'string' ? { latest: extra['latest'] } : {}),
+    ...(typeof extra['startsAt'] === 'string' ? { currentStart: extra['startsAt'] } : {}),
+    ...(typeof extra['endsAt'] === 'string' ? { currentEnd: extra['endsAt'] } : {}),
   };
   return { code: d['appCode'] ?? e['message'], details };
 }

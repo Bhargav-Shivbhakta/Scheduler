@@ -4,15 +4,15 @@ React and Vite PWA. Task spec: `docs/tasks/T3-001-app-shell-and-worker-screens.m
 
 ## Layout
 
-| Path | What |
-| --- | --- |
-| `src/strings.json`, `src/copy.ts` | All user-facing copy, in one file, for Legal review. Screens hold no sentences. |
-| `src/ds/` | Bridge to `design-system/`: loads its bundle and CSS, `tokens.css` (generated: `pnpm --filter @scheduler/web tokens`), `app-*.css` (layout from tokens only). |
-| `src/api/` | Typed callables client (`client.ts`), HTTP transport (`transport.ts`), typed errors and their fixed sentences (`errors.ts`), claim rate limiter, and the mock server (`mock/`). |
-| `src/auth/` | Session rules (12 h inactivity, 7 days total, per-org), theme choice, sign-in screen, mock sign-in. |
-| `src/app/` | App root, shell, navigation, routes, hooks. |
-| `src/screens/` | One file group per worker screen. |
-| `e2e/` | Playwright: screens, every error code, viewports, a11y. |
+| Path                              | What                                                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/strings.json`, `src/copy.ts` | All user-facing copy, in one file, for Legal review. Screens hold no sentences.                                                                                                 |
+| `src/ds/`                         | Bridge to `design-system/`: loads its bundle and CSS, `tokens.css` (generated: `pnpm --filter @scheduler/web tokens`), `app-*.css` (layout from tokens only).                   |
+| `src/api/`                        | Typed callables client (`client.ts`), HTTP transport (`transport.ts`), typed errors and their fixed sentences (`errors.ts`), claim rate limiter, and the mock server (`mock/`). |
+| `src/auth/`                       | Session rules (12 h inactivity, 7 days total, per-org), theme choice, sign-in screen, mock sign-in.                                                                             |
+| `src/app/`                        | App root, shell, navigation, routes, hooks.                                                                                                                                     |
+| `src/screens/`                    | One file group per worker screen.                                                                                                                                               |
+| `e2e/`                            | Playwright: screens, every error code, viewports, a11y.                                                                                                                         |
 
 The browser never writes to Firestore. Every call is a callable through `api/client.ts`.
 
@@ -20,12 +20,12 @@ The browser never writes to Firestore. Every call is a callable through `api/cli
 
 `VITE_API_MODE=mock` is the default. Switches in the page address (mock only):
 
-| Switch | Effect |
-| --- | --- |
+| Switch                                       | Effect                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `mockFail=slots.claim:SLOT_TAKEN:1[:reason]` | Fail the next calls of a callable with a typed code (repeat the parameter for more). |
-| `mockOrg=default` | Product theme instead of the SDSU theme. |
-| `mockSurveys=1` | Survey switch on and one survey pending (shows the hold). |
-| `mockSignIn=NOT_ON_ROSTER` | Sign-in refusal (`ORG_INACTIVE`, `FAILED` too). |
+| `mockOrg=default`                            | Product theme instead of the SDSU theme.                                             |
+| `mockSurveys=1`                              | Survey switch on and one survey pending (shows the hold).                            |
+| `mockSignIn=NOT_ON_ROSTER`                   | Sign-in refusal (`ORG_INACTIVE`, `FAILED` too).                                      |
 
 In tests, `window.__schedulerMock.failNext(name, code)` does the same at run time.
 For the real backend set `VITE_API_MODE=http` and `VITE_FUNCTIONS_URL`. The sign-in provider is still the mock one: the Firebase Auth adapter for the university sign-in needs the Firebase SDK, which this task did not add.
@@ -81,3 +81,15 @@ What the design system's snapshot lacks, and what the app does until it has it (
 - **Scanner:** the QR holds `checkin:v1:<eventId>:<code>`; the event id is the last part of the event path.
 - **Correction:** `attendance.contest` takes `{ checkinPath, reason }`; `CONTEST_REASONS` mirrors the engine's list and a test compares the two files.
 - **Callable conflicts for T2-012:** `docs/tasks/T2-012-read-callables-contract.md`.
+
+## Coordinator, admin and owner screens (T3-003)
+
+Screens are in `src/screens/admin/`; routes in `src/app/admin-nav.ts` (`#/admin/*`, `#/org/*`, `#/owner/*`); who sees what in `src/app/views.ts` (R-UX-082). Types are in `api/types-admin*.ts` and `api/types-trial.ts`.
+
+**Wired to main** (`api/http/function-ids-admin.ts`, rewrites in `firebase.json`): `overcap.list/get/decide`, `reports.weeklySummary/weeklySummaryCsv/hours`, `imports.*`, `access.addTemporary/extend/endEarly`. **Mock only** (HTTP answers UNKNOWN without sending): `walkIns.*`, `attention.*`, `members.list`, `events.listUnit`, `imports.get`, `trialAdmin.*`.
+
+**Mock URL parameters:** `mockRole` (worker, coordinator, coordinator2, multi, orgadmin, owner, professor), `mockKind` (live, demo, trial), `mockNow` (ISO time), `mockScenario=slowCommit|gateIncomplete|enrolmentPending`.
+
+**Gaps the server must close:** `overcap.list/get` need the ISA's display name, exam title, the numbers and `approvable`; summary rows need `lateAt` (T2-016); the sign-in seam must supply `Session.admin`; `Member.futureShifts` is assumed. See decision T-85.
+
+Screenshots (generated data only): `SCREENSHOTS=1 playwright test admin-screenshots` writes `docs/screens/t3-003/`.
