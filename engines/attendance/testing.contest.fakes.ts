@@ -1,14 +1,17 @@
 import { contest, correct } from './contest';
 import { recordNoCheckIn } from './no-check-in';
-import { END, EVENT_PATH, MIN, checkinOf, ctxOf, makeWorld } from './testing.fakes';
+import { CLOSES, EVENT_PATH, MIN, checkinOf, ctxOf, makeWorld, markRan } from './testing.fakes';
 import type { World } from './testing.fakes';
 
 export const DAY = 24 * 60 * MIN;
-export const RECORDED = END + 15 * MIN;
+/** Check-in closes 10 minutes after the start; the close-out records the missing check-in then. */
+export const RECORDED = CLOSES;
 export const path = (pid = 'w1') => checkinOf(pid);
 
 export async function missed(): Promise<World> {
   const w = makeWorld();
+  // A code was shown, so check-in ran and w1's missing check-in is a no-show (P-57).
+  markRan(w);
   w.clock = RECORDED;
   await recordNoCheckIn(w.runtime, EVENT_PATH, 'w1');
   w.clock = RECORDED + DAY;

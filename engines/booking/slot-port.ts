@@ -9,6 +9,8 @@ import { iso, nowMs, requireCount, requireId, requireInstant } from './validate'
 
 const slotPathOf = (eventPath: string, n: number): string => `${slotsOf(eventPath)}/s${n}`;
 const SYSTEM = 'system';
+/** Check-in closes 10 minutes after the start (P-56); Attendance owns the rule, Booking the copy. */
+const CLOSE_AFTER_START_MS = 10 * 60_000;
 
 function checkTemplate(eventPath: string, v: SlotTemplate): void {
   const ref = parseEventPath(eventPath);
@@ -47,7 +49,14 @@ function freshSlot(v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
     updatedAt: at,
     updatedBy: SYSTEM,
     closeOutBlocked: false,
+    checkInClosesAt: closeOf(v.startsAt, v.endsAt),
   };
+}
+
+/** `min(start + 10 min, end)`: when check-in closes before any extension (R-CHK-040, P-56). */
+export function closeOf(startsAt: string, endsAt: string): string {
+  const open = Date.parse(startsAt) + CLOSE_AFTER_START_MS;
+  return iso(Math.min(open, Date.parse(endsAt)));
 }
 
 function refreshed(old: SlotDoc, v: SlotTemplate, state: NewSlotState, at: string): SlotDoc {
@@ -135,7 +144,15 @@ async function copyEventToSlots(
 async function copyOne(tx: CalendarTx, path: string, v: EventCopy, at: string): Promise<void> {
   const slot = parseSlot(await tx.get<unknown>(path));
   const { startsAt, endsAt, creditMinutes } = v;
-  const next = { ...slot, startsAt, endsAt, creditMinutes, locationIds: [...v.locationIds] };
+  const checkInClosesAt = closeOf(startsAt, endsAt);
+  const next = {
+    ...slot,
+    startsAt,
+    endsAt,
+    creditMinutes,
+    checkInClosesAt,
+    locationIds: [...v.locationIds],
+  };
   tx.set(path, { ...next, version: slot.version + 1, updatedAt: at, updatedBy: SYSTEM });
   const raw = await tx.get<unknown>(assignmentPathOf(path));
   if (raw !== undefined)

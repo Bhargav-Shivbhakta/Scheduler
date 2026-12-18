@@ -40,7 +40,7 @@ function withoutSlot(p: BookingState, slotPath: string, at: string, actorId: str
  * Puts one held slot back: the slot, its assignment, the booking record and the ledger change
  * together (R-DRP-004), and the audit entry and event follow in the same transaction. The ledger
  * week is the one of the start the assignment was booked with, so a moved event is released from
- * the week it was counted in (R-HRS-016).
+ * the week it was counted in (R-HRS-070).
  */
 // @rule R-DRP-004
 export async function releaseAssignment(scope: TxScope, r: ReleaseRequest): Promise<SlotResult> {

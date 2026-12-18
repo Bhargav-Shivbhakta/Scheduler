@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { ATTENDANCE_SLOTTED } from './render-attendance';
 import { PERSONAL_BODY, PERSONAL_TITLE, render } from './render';
 import { SLOTS, CONFIG, FACTS } from './testing.ports.fakes';
 import { TEMPLATES, type TemplateKind } from './templates';
@@ -69,7 +70,9 @@ it('[R-NOT-017] a host or coordinator message is fixed text that ignores any fac
       staffing: FACTS,
     });
     const all = `${r.pushTitle} ${r.pushBody} ${r.text}`;
-    for (const hidden of ['CS 160', 'GMCS', 'Allocated', 'Ada'])
+    // The check-in notices of T2-016 name the course and event (Legal 6.1); no other fact leaks.
+    const shown = ATTENDANCE_SLOTTED.has(kind) ? [] : ['CS 160'];
+    for (const hidden of [...shown, 'GMCS', 'Allocated', 'Ada'])
       expect(all, kind).not.toContain(hidden);
     expect(all, kind).not.toMatch(/\bhours?\b|\bminutes?\b/i);
   }

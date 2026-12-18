@@ -5,11 +5,13 @@ import type { TxScope } from '@scheduler/engine-booking';
 import { IdentityError } from '@scheduler/engine-identity';
 import type { Ctx } from '@scheduler/engine-identity';
 import { publishExport, toCsv } from '@scheduler/engine-reporting';
+import { reportCopy } from '@scheduler/pack-proctoring';
 import type { ExportStore } from '@scheduler/engine-reporting';
 import { rec } from './api-docs';
 import { readInput, startRead, workerUnits } from './api-common';
 import type { ApiRuntimes } from './api-common';
 import { ownRequests } from './api-requests';
+import { walkInRows } from './reports-my-records-walkin';
 import { orgPolicyOf } from './api-weeks';
 
 export const MAX_RECORD_ROWS = 10_000;
@@ -99,7 +101,7 @@ async function checkinRows(ctx: Ctx, scope: TxScope, events: readonly string[]):
 }
 
 /** Own records only: confirmations, enrolment-match flags, shifts, hours, check-ins and requests. */
-async function rowsOf(ctx: Ctx, scope: TxScope, rt: ApiRuntimes): Promise<Row[]> {
+async function rowsOf(ctx: Ctx, scope: TxScope, rt: ApiRuntimes, unit: string): Promise<Row[]> {
   const mine = await personalRows(scope, `orgs/${ctx.orgId}/people/${ctx.pid}`);
   const requests = (await ownRequests(ctx, rt)).map((r): Row => [
     'over_20_request',
@@ -109,7 +111,8 @@ async function rowsOf(ctx: Ctx, scope: TxScope, rt: ApiRuntimes): Promise<Row[]>
     r.doc['requestedMinutes'] as number,
     String(r.doc['state']),
   ]);
-  return [...mine.rows, ...(await checkinRows(ctx, scope, mine.events)), ...requests];
+  const walkIns = await walkInRows(ctx, scope, unit);
+  return [...mine.rows, ...(await checkinRows(ctx, scope, mine.events)), ...walkIns, ...requests];
 }
 
 /** One export every 10 minutes per person, counted in their own server-only document. */
@@ -131,7 +134,7 @@ function trialDate(iso: string, timeZone: string): string {
   return `${day} (${timeZone})`;
 }
 
-async function noticeRows(scope: TxScope, ctx: Ctx, now: number): Promise<Row[]> {
+async function noticeRows(scope: TxScope, ctx: Ctx, now: number, hrLine: boolean): Promise<Row[]> {
   const org = await orgPolicyOf(scope.tx, ctx.orgId);
   const created = new Intl.DateTimeFormat('en-US', {
     timeZone: org.timeZone,
@@ -146,6 +149,7 @@ async function noticeRows(scope: TxScope, ctx: Ctx, now: number): Promise<Row[]>
       throw new BookingError('RECORD_INVALID', 'The trial record is not valid.');
     lines.push(TRIAL_LINE.replace('{date}', trialDate(end, org.timeZone)));
   }
+  if (hrLine) lines.push(reportCopy().hrNote);
   return [[lines.join(' ')]];
 }
 
@@ -164,7 +168,7 @@ export async function reportsMyRecords(rawToken: unknown, data: unknown, rt: Rec
   const file = await rt.booking.transact(async (scope) => {
     const now = scope.now().getTime();
     await takeExport(scope, ctx, now);
-    const rows = await rowsOf(ctx, scope, rt);
+    const rows = await rowsOf(ctx, scope, rt, unit);
     if (rows.length > MAX_RECORD_ROWS) throw tooLarge();
     const header: Row = ['record', 'reference', 'starts_at', 'ends_at', 'minutes', 'status'];
     const disclosure = {
@@ -179,7 +183,16 @@ export async function reportsMyRecords(rawToken: unknown, data: unknown, rt: Rec
     return {
       fileName: 'my-records.csv',
       objectName: `exports/${ctx.orgId}/${unit}/${rt.newId()}.csv`,
-      text: toCsv([header, ...(await noticeRows(scope, ctx, now)), ...rows]),
+      text: toCsv([
+        header,
+        ...(await noticeRows(
+          scope,
+          ctx,
+          now,
+          rows.some((r) => r[0] === 'walk_in_not_approved'),
+        )),
+        ...rows,
+      ]),
     };
   });
   return publishExport(file, rt.store, () => new Date());

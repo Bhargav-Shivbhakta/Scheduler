@@ -5,7 +5,7 @@ Keep it current: the Documentation team updates it at the end of every work sess
 
 Last updated: 2026-12-17 (America/Los_Angeles)
 
-T2-018 coordinator and admin reads: built on `phase2/t2-018-coordinator-reads` (draft PR), decision T-88, rules R-API-030..046; awaiting fresh-session verification (Opus) and Legal build review. T3-003 should align its types to T-88 (`jobPath`, `cursor`, `setBy`, `termId`).
+T2-016 Attendance changes: built on `phase2/t2-016-attendance-changes` (decisions T-79, T-81 and T-82), draft PR #20; round 3 (merged with T2-012 and T2-014, see T-82): `myRecords` walk-in row, admin-confirm notice fix, records-only contest allowance, `late_rejected` held until `PRIVACY_CONTACT` is set (T2-017 to write one value to the web gate and Functions), Legal's exact copy; round 2 (verifier and Legal findings) is built, see T-81: undone Mark present is not a mark, `readUnitHours` excludes no-shows, send-time check of the Mark present notice, "Walk-in not approved" in the walk-in's summary, `walkIns.amend` (R-CHK-049), late-mark decide-by 7 days and rejection notice, no notice points to Needs attention. Next: fresh-session Opus verification and Legal's as-built review. Designed, not built: the Needs-attention item (R-CHK-042, T2-015), the `#orig` credit after correcting a substituted record.
 
 T2-013 Reporting: built on `phase2/t2-013-reporting` (draft PR #13). Legal build review done, no High (`docs/legal/reviews/T2-013-reporting.md`); round-2 rulings are decision T-60 and are built. Next: fresh-session verification of round 2. Carried: the send-time recipient check (L13-10) belongs to T2-010; paste `docs/legal/labor-relations-t2-013-section.md` into the packet when T2-008 merges.
 

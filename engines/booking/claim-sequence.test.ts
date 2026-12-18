@@ -11,7 +11,7 @@ describe('claims in sequence', () => {
     expect(w.store.at(ledgerOf('w2'))).toBeUndefined();
   });
 
-  it('[R-HRS-016] after a claim and a drop the ledger equals the sum of the assignments', async () => {
+  it('[R-HRS-070] after a claim and a drop the ledger equals the sum of the assignments', async () => {
     const w = makeWorld(['w1'], 2);
     await claimSlot(ctxOf('w1'), slotPath(1), w.runtime);
     await releaseSlot(ctxOf('w1'), slotPath(1), w.runtime);

@@ -20,6 +20,7 @@ const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) =
 
 /** The stored slot, or RECORD_INVALID. Nothing is defaulted: a missing field fails closed. */
 // @rule R-CHK-023
+// @rule R-CHK-040
 export function parseSlot(raw: unknown): SlotDoc {
   const s = asRecord(raw);
   const ok =
@@ -33,6 +34,7 @@ export function parseSlot(raw: unknown): SlotDoc {
     strings(s['locationIds']) &&
     typeof s['held'] === 'boolean' &&
     typeof s['closeOutBlocked'] === 'boolean' &&
+    isIso(s['checkInClosesAt']) &&
     isCount(s['creditMinutes']) &&
     isCount(s['version']);
   if (!ok) throw recordInvalid('slot');

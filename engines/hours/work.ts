@@ -111,7 +111,7 @@ async function changeMinutes(
  * `newStartsAt` with `newMinutes`, in the caller's transaction (one write when the week stays).
  * Leaving a week restores an approval-lowered allocation (R-HRS-049); a week opened by the move
  * is snapshotted. A retry that finds the entry already moved changes nothing; an entry found
- * nowhere throws WORK_NOT_FOUND, so hours are never lost (R-HRS-016 side).
+ * nowhere throws WORK_NOT_FOUND, so hours are never lost (R-HRS-070 side).
  */
 // @rule R-HRS-042, R-HRS-045, R-HRS-049
 export async function moveWork(

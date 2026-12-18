@@ -14,6 +14,7 @@ const FIELDS: ReadonlySet<string> = new Set([
   'snapshot',
   'snapshot.unitId',
   'snapshot.allocatedMinutes',
+  'workMinutes',
 ]);
 
 /** Audit-visible field names of this engine: minutes, IDs and the fixed reason only. */

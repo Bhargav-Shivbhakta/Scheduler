@@ -16,6 +16,10 @@ const bad: [string, unknown][] = [
   ['a missing field', { allocatedByUnit: {}, workMinutes: 0, entries: [] }],
   ['an extra field', ledgerDoc({ legacyMinutes: 0 })],
   ['work minutes that are not the sum', ledgerDoc({ workMinutes: 30, entries: [entry(1)] })],
+  [
+    'an entry with an unknown exclusion',
+    ledgerDoc({ workMinutes: 0, entries: [{ ...entry(1), excluded: 'sick' }] }),
+  ],
   ['NaN work minutes', ledgerDoc({ workMinutes: Number.NaN })],
   ['negative work minutes', ledgerDoc({ workMinutes: -1 })],
   ['a fractional version', ledgerDoc({ version: 1.5 })],

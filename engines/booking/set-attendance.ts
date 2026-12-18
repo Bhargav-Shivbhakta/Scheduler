@@ -1,13 +1,22 @@
+import { excludeWork, includeWork } from '../hours';
 import { BookingError, invalidInput, recordInvalid } from './errors';
 import { parseAssignment, parseBooking, parseSlot } from './docs';
 import { requireTransition } from './lifecycle';
-import { assignmentPathOf, bookingPathOf, parseEventPath, unitPathOf } from './paths';
-import type { BookingTx } from './ports';
+import {
+  assignmentPathOf,
+  bookingPathOf,
+  parseEventPath,
+  personPathOf,
+  slotsOf,
+  unitPathOf,
+} from './paths';
+import type { BookingTx, TxScope } from './ports';
 import type { SlotDoc, SlotState } from './types';
+import { MAX_ATTENDANCE_SLOTS } from './types';
 import { asRecord, isId, iso, nowMs, requireId } from './validate';
 
-/** The only two states Attendance may move a slot to. */
-export type AttendanceState = 'checked_in' | 'no_show';
+/** The states Attendance may move a slot to (the lifecycle table says from where, R-EXM-041). */
+export type AttendanceState = 'checked_in' | 'no_show' | 'unconfirmed' | 'assigned';
 
 /** One worker's slot in one event, as Attendance needs it. */
 export interface WorkerSlot {
@@ -15,6 +24,9 @@ export interface WorkerSlot {
   readonly state: SlotState;
   readonly version: number;
   readonly slot: SlotDoc;
+  readonly personId: string;
+  /** The start the worker's booking relied on (epoch ms): the ledger week of the slot's minutes. */
+  readonly startsAt: number;
 }
 
 /**
@@ -46,15 +58,23 @@ export async function findWorkerSlot(
   const slot = parseSlot(await tx.get<unknown>(booked.slotPath));
   const holder = parseAssignment(await tx.get<unknown>(assignmentPathOf(booked.slotPath)));
   if (holder.assigneeId !== pid) return undefined;
-  return { slotPath: booked.slotPath, state: slot.state, version: slot.version, slot };
+  const { slotPath } = booked;
+  return {
+    slotPath,
+    state: slot.state,
+    version: slot.version,
+    slot,
+    personId: pid,
+    startsAt: booked.startsAt,
+  };
 }
 
 /**
- * Moves a slot found by `findWorkerSlot` to `checked_in` or `no_show` through the lifecycle
- * table (R-EXM-025), bumping its version; the public slot never names a person (R-SEC-052).
- * A slot already in the target state is left alone (`changed: false`).
+ * Moves a slot found by `findWorkerSlot` through the lifecycle table (R-EXM-041), bumping its
+ * version; the public slot never names a person (R-SEC-052). A slot already in the target state
+ * is left alone (`changed: false`). It touches no ledger; Attendance uses `settleWorkerSlot`.
  */
-// @rule R-EXM-025
+// @rule R-EXM-041
 export function moveWorkerSlot(
   tx: Pick<BookingTx, 'set'>,
   found: WorkerSlot,
@@ -73,4 +93,55 @@ export function moveWorkerSlot(
   };
   tx.set(found.slotPath, slot);
   return { state: to, version: slot.version, changed: true };
+}
+
+/**
+ * `moveWorkerSlot` plus the ledger, in the same transaction (P-52, R-HRS-071): a move into
+ * `no_show` takes the slot's minutes out of the week, and a move out of `no_show` puts them back
+ * (over a limit it flags the week; Hours says so). Both calls are idempotent.
+ */
+// @rule R-HRS-071
+export async function settleWorkerSlot(
+  scope: TxScope,
+  found: WorkerSlot,
+  to: AttendanceState,
+  actorId: string,
+): Promise<{ readonly state: SlotState; readonly version: number; readonly changed: boolean }> {
+  const moved = moveWorkerSlot(scope.tx, found, to, scope.now);
+  if (!moved.changed) return moved;
+  const ref = parseEventPath(found.slotPath.replace(/\/slots\/[^/]+$/, ''));
+  const person = personPathOf(ref.orgId, found.personId);
+  const deps = { auditTx: scope.auditTx, now: scope.now, newId: scope.newId, actorId };
+  if (to === 'no_show') await excludeWork(scope.tx, person, found.slotPath, found.startsAt, deps);
+  else if (found.state === 'no_show')
+    await includeWork(scope.tx, person, found.slotPath, found.startsAt, deps);
+  return moved;
+}
+
+/**
+ * Sets `checkInClosesAt` on every slot of an event in the caller's transaction (the one 10-minute
+ * extension, P-56). More than 100 slots is RECORD_INVALID. The public slot carries no person.
+ */
+// @rule R-CHK-031
+export async function setCheckInClose(
+  tx: Pick<BookingTx, 'list' | 'set'>,
+  eventPath: string,
+  closesAt: string,
+  now: () => Date,
+): Promise<number> {
+  parseEventPath(eventPath);
+  const rows = await tx.list<unknown>(slotsOf(eventPath));
+  if (rows.length > MAX_ATTENDANCE_SLOTS) throw recordInvalid('event');
+  const at = iso(nowMs(now));
+  for (const row of rows) {
+    const slot = parseSlot(row.data);
+    tx.set(`${slotsOf(eventPath)}/${row.id}`, {
+      ...slot,
+      checkInClosesAt: closesAt,
+      version: slot.version + 1,
+      updatedAt: at,
+      updatedBy: 'system',
+    });
+  }
+  return rows.length;
 }

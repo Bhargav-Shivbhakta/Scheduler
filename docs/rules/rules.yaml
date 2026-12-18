@@ -757,7 +757,8 @@
   design: ["Slot lifecycle diagram"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: retired
+  superseded_by: R-EXM-041
 - id: R-EXM-026
   rule: "Only the Booking engine writes a slot's state."
   source: "system-design-pack.md#slot-lifecycle"
@@ -1942,7 +1943,8 @@
   design: ["ledger invariants"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: retired
+  superseded_by: R-HRS-070
 - id: R-HRS-017
   rule: "Hours export per unit is available to the unit admin as a short-lived signed URL and the read is audited."
   source: "plan-and-spec.md#roles-and-access"
@@ -2116,7 +2118,8 @@
   design: ["system-design-pack.md#key-data-flows (flow 7 step 1)", "policy.checkInWindow"]
   verify_by: [unit, e2e, integration]
   severity: critical
-  status: designed
+  status: retired
+  superseded_by: R-CHK-030
 - id: R-CHK-002
   rule: "Outside that window (before start minus 30 minutes, or after the exam ends) no code is shown and check-in is rejected."
   source: "system-design-pack.md#key-data-flows"
@@ -2124,7 +2127,8 @@
   design: ["Attendance.currentCode", "CODE_INVALID"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: retired
+  superseded_by: R-CHK-030
 - id: R-CHK-003
   rule: "Only the host of the event can request an ISA's code (attendance.code); other hosts, ISAs and admins are rejected with NOT_AUTHORIZED."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
@@ -2228,7 +2232,8 @@
   design: ["Close out job", "attendance.noShow"]
   verify_by: [unit, integration]
   severity: critical
-  status: implemented
+  status: retired
+  superseded_by: R-CHK-033
 - id: R-CHK-016
   rule: "An ISA can complete check-in in under 10 seconds (effort budget)."
   source: "plan-and-spec.md#design-rules"
@@ -4983,6 +4988,262 @@
   design: ["Reporting.overCapList", "reports.overCap"]
   verify_by: [unit, integration]
   severity: critical
+  status: implemented
+- id: R-CHK-030
+  rule: "Check-in works only from 15 minutes before the start until 10 minutes after it (never past the event's end), as the server's clock reads; before it is CHECKIN_NOT_OPEN, at the close and after it CHECKIN_CLOSED; the closing instant is exclusive and has no grace."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-56
+  design: ["Attendance.requireOpen","window.ts"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-031
+  rule: "A host of the event may extend check-in once, by 10 minutes, only while it is open, never past the event's end; a second call (even from a co-host) gets ALREADY_EXTENDED and changes nothing; the window and every slot's checkInClosesAt change in one transaction."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-56
+  design: ["Attendance.extendWindow"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-CHK-032
+  rule: "When check-in opens the hosts of the event are told once, however often the job runs; a job that runs late but before the close still tells them; one first seen after the close sends nothing."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-56
+  design: ["Attendance.openCheckInWindows","attendance.windowOpened"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-CHK-033
+  rule: "At the close of the window a worker with no check-in is recorded as 'No check-in recorded' (a no-show, minutes out of the week) only when check-in ran (a code was shown or the host used Mark present inside the window and has not undone it, with no other mark standing); the job runs every minute and never touches eligibility, claim order, holds, removal or hiring."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-56, P-57, P-66
+  design: ["Attendance.recordNoCheckIn","closeOutAttendance"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-034
+  rule: "When check-in did not run, nobody is recorded as missing: the record is 'not run', the slot unconfirmed and the minutes kept; hosts confirm until the end plus 24 hours (present, or not here, which only reports to the coordinator) and unit admins who are neither the worker nor a host until 21 days after the close; a host can never create a no-show."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-57, T-69
+  design: ["Attendance.confirmNotRun","attendance.notRun"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-035
+  rule: "'late' is set only by a worker's own code check-in after the start (when the code was first shown before it); a host confirmation is never late; it is a record only, never read by any decision (score, claims, eligibility, caps, holds, removal, hiring, discipline) and never written into an audit entry or event."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-55, P-30, T-55, P-66
+  design: ["Attendance.lateOf"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-036
+  rule: "The host who marked someone present may undo it for 10 seconds plus 2 seconds of grace (11.999 s accepted, 12 s refused); the record and slot go back exactly (after the close, to what the close-out would have made them); a repeat does nothing; the worker's delayed notice is cancelled."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-54
+  design: ["Attendance.unconfirm"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-CHK-037
+  rule: "A walk-in request carries exactly four keys (event, absent person, walk-in, attested = true); the host attests an in-person ID check; no ID number, photo, device or IP is typed, stored or logged; only a host of the event may ask while the event runs."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-59
+  design: ["Attendance.requestSubstitute"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-038
+  rule: "A walk-in must pass the same eligibility as a claim (active worker of the unit, not the course's student, no conflict, caps, hour limits; over the soft limit is refused) at the request and again at the approval; a host's name search returns at most 5 names and IDs, at most 10 searches per host per event, and is logged as a disclosure."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-59
+  design: ["Booking.checkWalkIn","Attendance.walkInCandidates"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-039
+  rule: "A walk-in is decided within 24 hours by a unit admin who is not a party (never the host, the absent worker or the walk-in); hours move only on approval, in one transaction; the original's no-check-in follows only when the coordinator says they were absent; an undecided request expires and leaves the original as 'not run'."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-59
+  design: ["Attendance.decideSubstitution","expireSubstitutions"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-040
+  rule: "Every slot carries checkInClosesAt (the close of its check-in window); a slot without it is rejected as a bad record, and a migration fills older slots with the base close."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-56
+  design: ["Booking.parseSlot","backfillCheckInCloses"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-041
+  rule: "A worker may ask once, within 21 days, for a correction of a late mark (fixed reasons); a unit admin who is neither the worker nor a host decides; upheld clears it, is audited and tells the worker. A rejection tells the worker with the privacy contact from the deployment setting; while that setting is unset or a placeholder the notice stays queued, an ops alert is raised and nothing is sent."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-66, L16-3, T-82
+  design: ["Attendance.contestLate","decideLate"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-CHK-042
+  rule: "When only Mark present ran, each unmarked worker gets the 'no check-in recorded' notice and the coordinator gets one Needs attention item for the event. The engine emits the events (markOnlyRun, notHereReported, walkInRefused); the list item itself belongs to T2-015."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-66, L16-5
+  design: ["attendance.markOnlyRun","attendance.notHereReported"]
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-CHK-043
+  rule: "A walk-in refusal's reason is written to the server audit entry only: the host sees one generic sentence, the event carries no reason, and the coordinator gets a content-free notice."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: L16-1, L3-5
+  design: ["Attendance.requestSubstitute"]
+  verify_by: [unit]
+  severity: critical
+  status: implemented
+- id: R-CHK-044
+  rule: "Summaries show 'Check-in not run', 'Walk-in waiting for approval', 'Covered by another ISA' and 'Walk-in not approved' with Legal's words; a no-show (also while its correction request is undecided), covered or not-approved shift shows 0 minutes and counts in no subtotal; a correction brings the minutes back with its Updated note."
+  source: "plan-and-spec.md#timesheets"
+  decision: P-52, T-79
+  design: ["Reporting.buildPeople","hours.readUnitHours"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-045
+  rule: "The 'Checked in at {time}, after the exam started' line appears only on the weekly summary row of a unit admin reading their own unit; never in a CSV, an org-wide report, another unit or any decision; the plain admin read of check-ins carries no lateness."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-66, T-72
+  design: ["Reporting.rowOf","readEventCheckins afterStart"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-CHK-046
+  rule: "The check-in, walk-in and correction notices use Legal's words (6.1) from the use-case pack; a notice with no sentence fails closed; no notice to a host or coordinator names a worker; the push shows course and exam only for check-in open."
+  source: "docs/legal/reviews/2026-12-17-T2-014-015-016-spec-prereview.md"
+  decision: T-72
+  design: ["ATTENDANCE_COPY","render-attendance.ts"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-047
+  rule: "The notice that a host recorded someone's check-in is held until 15 seconds after the confirmation, and is checked again when it is sent: if the host undid it, nothing is sent, in whatever order the events were consumed."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-54
+  design: ["handlers-attendance.checkedIn","handlers-checkin.confirmUndone","FactsPort.stands"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-048
+  rule: "When a correction puts a person's week over the weekly limit, the unit's coordinators and the person are told, with no name or other-unit field in the coordinators' notice."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-52, L16-10
+  design: ["handlers-checkin.overLimit"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-HRS-070
+  rule: "A week's ledger work minutes equal the sum of its counted entries (those not excluded as a no-show); a ledger whose sum does not match is a bad record."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-52
+  design: ["Hours.countedMinutes","parseLedger"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-HRS-071
+  rule: "A no-show's minutes leave the week at once (exclude); a correction brings them back (include) even over the limits, flagging the week; both are idempotent by slot, and no over-20 request flow runs after the fact."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-52
+  design: ["Hours.excludeWork","includeWork"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-HRS-072
+  rule: "Excluding and including minutes never change an allocation or an approval reduction."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-52
+  design: ["Hours.excludeWork","includeWork"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-HRS-073
+  rule: "A walk-in substitution moves the shift's minutes from the original to the walk-in's week in one transaction with the slot, both booking records and the audit entry."
+  source: "system-design-pack.md#key-data-flows"
+  decision: P-59
+  design: ["Booking.reassignSlot"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-HRS-074
+  rule: "The over-limit-after-correction event carries the person, unit, week and slot only, never minutes or another unit."
+  source: "plan-and-spec.md#hours-ledger-and-the-20-hour-rule"
+  decision: P-52, L16-10
+  design: ["ledger.overLimitAfterCorrection"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-EXM-041
+  rule: "Slot state changes only along the defined eight-state lifecycle, which now includes unconfirmed (assigned, checked_in, no_show and unconfirmed move among each other as the attendance rules allow); only the Booking engine changes a slot's state."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: P-57, P-59
+  design: ["Slot lifecycle diagram"]
+  verify_by: [unit, integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-042
+  rule: "The calendar's no-change freeze starts 15 minutes before the start, matching check-in; a unit policy whose check-in window is not 15 minutes is refused."
+  source: "system-design-pack.md#slot-lifecycle"
+  decision: P-56
+  design: ["Calendar.loadCheckInWindow"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-CHK-049
+  rule: "A department coordinator who is not a party may reverse an 'original ISA was absent' walk-in outcome once, within 21 days of the decision, with a fixed reason: the original's record becomes 'Covered by another ISA' (no no-show), the audit has an entry and the original is told; a request for a correction on such a record stays refused."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: T-81, L16-8
+  design: ["Attendance.amendWalkIn","walkIns.amend"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-EXM-043
+  rule: "A walk-in substitute also passes the access-window check (T2-014) before a request is recorded and again at approval: the same Rules checks as a claim (R-CLM-040), so a person whose access has ended, is records-only, has not started or has no worker role is refused as WALKIN_NOT_ELIGIBLE."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-81
+  design: ["Attendance.requestSubstitute","Booking.checkWalkIn","Rules.accessCheck"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-EXM-044
+  rule: "A walk-in substitute must give their own 'not enrolled' yes for the offering (the confirmation a claim needs, P-42). The host may still record the walk-in, who is then asked to confirm; the coordinator's approval is refused with ENROLMENT_CONFIRMATION_REQUIRED until the yes is on file, and no hours move or count before approval."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.checkWalkIn","Attendance.decideSubstitution","Attendance.askToConfirm"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-EXM-045
+  rule: "A worker can give their own 'not enrolled' yes for an offering and term without a claim (callable enrolment.confirm): the caller must be a worker of the offering's unit and organization, the offering must exist for that term and the term must be the current one; a records-only session is refused; it stores the claim path's document once (a repeat returns existing) with one audit entry. A walk-in's notice links to the page that calls it."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.confirmEnrolmentFor","enrolment.confirm","web #/confirm"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-EXM-046
+  rule: "The confirm page names the course it asks about: callable enrolment.status returns {course, termLabel, confirmed} with the same checks as enrolment.confirm (worker of the offering's unit and organization, offering exists for the current term, records-only refused) and logs a self read; if it fails the page shows an error, never a generic course. The done and already states never present hours or approval as certain."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.enrolmentStatusFor","enrolment.status","web #/confirm"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
+- id: R-EXM-047
+  rule: "A walk-in's own 'not enrolled' yes (enrolment.confirm and enrolment.status) is also accepted for a term whose last day ended less than 24 hours ago, but only when the caller has a pending walk-in request in that offering, so a walk-in on the term's last day can still be approved. The claim path keeps the current term only."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.loadCurrentOffering","Booking.hasPendingWalkIn"]
+  verify_by: [unit]
+  severity: major
   status: implemented
 - id: R-API-020
   rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."

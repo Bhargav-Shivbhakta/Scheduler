@@ -20,6 +20,7 @@ export const slot = (state = 'assigned') => ({
   held: false,
   creditMinutes: 150,
   closeOutBlocked: false,
+  checkInClosesAt: iso(START + 10 * 60_000),
   version: 2,
   createdAt: iso(START - 1e9),
   updatedAt: iso(START - 1e9),
