@@ -48,7 +48,6 @@ jobs:
       # The predeploy in deploy/trial/firebase.json builds (build:staging) and checks (check:staging).
       - name: Deploy the trial channel
         env:
-          VITE_FUNCTIONS_URL: ${{ vars.FUNCTIONS_URL }}
           VITE_TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
           VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
           # Public web settings (not secrets): the real sign-in and App Check need all of them, and

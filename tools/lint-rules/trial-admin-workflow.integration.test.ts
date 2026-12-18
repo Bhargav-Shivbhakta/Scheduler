@@ -13,8 +13,14 @@ const code = (name: string): string =>
 it('[R-PRV-033] only the trial-admin workflow names the trial org or its tool; no other workflow can purge it', () => {
   for (const name of readdirSync(DIR)) {
     if (name === 'trial-admin.yml') continue;
-    expect(code(name), name).not.toMatch(/sdsu-trial|trial-org\/cli|DELETE SDSU/);
+    // The release workflow runs the read-only `owner-list-verify` of the same tool, nothing else.
+    const text =
+      name === 'deploy-web.yml'
+        ? code(name).replaceAll('trial-org/cli.ts owner-list-verify', '')
+        : code(name);
+    expect(text, name).not.toMatch(/sdsu-trial|trial-org\/cli|DELETE SDSU/);
   }
+  expect(code('deploy-web.yml')).not.toMatch(/cli\.ts (purge|bootstrap|seed|owner-list )/);
 });
 
 it('[R-PRV-033] trial-admin runs only in the staging-admin environment, on main, by hand, in the staging project', () => {
@@ -52,7 +58,8 @@ it('[R-SEC-066] the staging check refuses a build that points at another project
     new URL('../../apps/web/scripts/check-staging.ts', import.meta.url),
     'utf8',
   );
-  expect(check).toContain("url.includes('scheduler-9f248')");
+  expect(check).toContain('functionsUrlProblems');
+  expect(check).toContain('rewriteProblems');
   expect(check).toContain('VITE_MICROSOFT_SIGNIN');
 });
 

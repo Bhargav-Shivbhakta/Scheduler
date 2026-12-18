@@ -95,7 +95,8 @@ export function createFirebaseAuth(config: FirebaseWebConfig, now: () => number 
   const parts: Parts = {
     sdk,
     ready: setPersistence(sdk, inMemoryPersistence),
-    tenant: (scope) => void (sdk.tenantId = scope === 'tester' ? config.tenantId : null),
+    tenant: (scope) =>
+      void (sdk.tenantId = scope === 'tester' && config.tenantId !== '' ? config.tenantId : null),
     start: () => (session = sessionOf({ authTime: Math.floor(now() / 1000) }, config, now())),
   };
   const auth: AuthPort = {

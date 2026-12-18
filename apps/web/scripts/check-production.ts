@@ -19,7 +19,16 @@ function read(dir: string, out: Record<string, string> = {}): Record<string, str
   return out;
 }
 
+function proof(): unknown {
+  try {
+    return JSON.parse(process.env['OWNER_LIST_PROOF'] ?? '');
+  } catch {
+    return undefined;
+  }
+}
+
 const result = productionProblems({
+  ownerListProof: proof(),
   legal,
   files: read(process.argv.slice(2).find((a) => !a.startsWith('-')) ?? 'dist'),
   env: process.env,

@@ -18,10 +18,46 @@ env:
   NODE_VERSION: '20'
 
 jobs:
+  # Runs the owner-list check against the release project and keeps its proof for the release gate
+  # (R-ACC-027). The environment secret `TRIAL_LINK_PEPPER` is the production pepper.
+  owner-list-verify:
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      proof: ${{ steps.verify.outputs.proof }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+      - name: Verify the owner list and its canary
+        id: verify
+        env:
+          GCLOUD_PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          GOOGLE_CLOUD_PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          TRIAL_LINK_PEPPER: ${{ secrets.TRIAL_LINK_PEPPER }}
+          OWNER_LIST_PROOF_OUT: ${{ github.workspace }}/proof.json
+        run: |
+          npx tsx tools/trial-org/cli.ts owner-list-verify
+          echo "proof=$(cat "$OWNER_LIST_PROOF_OUT")" >> "$GITHUB_OUTPUT"
+
   web-production:
+    needs: owner-list-verify
     uses: ./.github/workflows/web-production.yml
     with:
       release: true
+      owner_list_proof: ${{ needs.owner-list-verify.outputs.proof }}
 
   deploy:
     needs: web-production

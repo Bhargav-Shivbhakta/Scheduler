@@ -43,13 +43,37 @@ describe('R-PRV-034: one privacy contact', () => {
   });
 });
 
-describe('R-ACC-027: the release needs the owner list and its canary', () => {
-  it('[R-ACC-027] a release without a past OWNER_LIST_VERIFIED date is blocked, and one with it passes', () => {
-    expect(productionProblems(READY).ownerList).toHaveLength(1);
-    const env = (v: string) => ({ ...READY, env: { ...READY.env, OWNER_LIST_VERIFIED: v } });
-    expect(productionProblems(env('2026-12-01')).ownerList).toEqual([]);
-    expect(productionProblems(env('next week')).ownerList).toHaveLength(1);
-    expect(productionProblems(env('2999-01-01')).ownerList).toHaveLength(1);
+describe('R-ACC-027: the release needs proof that owner-list-verify ran', () => {
+  const NOW = Date.parse('2026-12-17T12:00:00Z');
+  const proof = (over: object = {}) => ({
+    ok: true,
+    project: 'prod-1',
+    at: '2026-12-17T11:00:00Z',
+    ...over,
+  });
+  const run = (p: unknown, project = 'prod-1') =>
+    productionProblems({
+      ...READY,
+      env: { ...READY.env, RELEASE_PROJECT_ID: project },
+      ownerListProof: p,
+      now: NOW,
+    }).ownerList;
+
+  it('[R-ACC-027] a fresh passing proof for the release project passes', () => {
+    expect(run(proof())).toEqual([]);
+  });
+
+  it('[R-ACC-027] no proof, a failed one, another project, a stale or a future one, or a typed date all block', () => {
+    expect(run(undefined)).toHaveLength(1);
+    expect(run(proof({ ok: false }))).toHaveLength(1);
+    expect(run(proof({ project: 'other' }))).toHaveLength(1);
+    expect(run(proof({ at: '2026-12-15T11:00:00Z' }))).toHaveLength(1);
+    expect(run(proof({ at: '2026-12-18T11:00:00Z' }))).toHaveLength(1);
+    expect(run(proof(), '')).toHaveLength(1);
+    expect(
+      productionProblems({ ...READY, env: { ...READY.env, OWNER_LIST_VERIFIED: '2026-12-17' } })
+        .ownerList,
+    ).toHaveLength(1);
   });
 });
 
@@ -98,6 +122,11 @@ describe('R-SEC-060: the production gate on built files', () => {
     expect(r.build).toEqual(['VITE_API_MODE is not http: this is not a production build']);
   });
 
+  it('[R-SEC-060] a production build does not need a trial tenant ID', () => {
+    const env = { ...READY.env, VITE_TRIAL_TENANT_ID: '' };
+    expect(productionProblems({ ...READY, env }).build).toEqual([]);
+  });
+
   it.each(['mock-fcm-token', '__schedulerMock', 'isa@example.edu'])(
     '[R-SEC-060] fails a build that holds %s',
     (marker) => {
@@ -126,7 +155,6 @@ it.each([
   'VITE_FIREBASE_API_KEY',
   'VITE_FIREBASE_AUTH_DOMAIN',
   'VITE_FIREBASE_PROJECT_ID',
-  'VITE_TRIAL_TENANT_ID',
   'VITE_APPCHECK_SITE_KEY',
 ])(
   '[R-SEC-060] a real build fails while %s is missing (the stand-in sign-in would be used)',

@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import legal from '../src/legal-config.json';
 import { productionProblems } from '../src/production-gate';
+import { functionsUrlProblems, rewriteProblems, type HostingConfig } from '../src/staging-gate';
 
 /**
  * Staging build for the `trial` Hosting channel (deploy/trial/firebase.json). It is the real
@@ -27,9 +29,18 @@ if (!Object.values(files).some((f) => f.includes('Draft — not for use with rea
   problems.push('draft banner missing');
 // The build must point at the staging project, and "Sign in with Microsoft" stays off (TR-8)
 // until SDSU IT's written approval is a decision row.
-const url = process.env['VITE_FUNCTIONS_URL'] ?? '';
-if (!url.includes('scheduler-9f248'))
-  problems.push('VITE_FUNCTIONS_URL is not the staging project');
+// Calls go to `/api` on the same origin (Hosting rewrites to the functions), so the `Date` header
+// is readable (P-56). A cross-origin functions address is refused, and every `/api` rewrite of the
+// main config must be in the trial config.
+const hosting = (rel: string) =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8')) as HostingConfig;
+problems.push(...functionsUrlProblems(process.env['VITE_FUNCTIONS_URL']));
+problems.push(
+  ...rewriteProblems(
+    hosting('../../../firebase.json'),
+    hosting('../../../deploy/trial/firebase.json'),
+  ),
+);
 const microsoft = process.env['VITE_MICROSOFT_SIGNIN'] ?? '';
 if (microsoft !== '' && microsoft !== '0') problems.push('VITE_MICROSOFT_SIGNIN must be off');
 for (const p of problems) console.error(`staging check: ${p}`);

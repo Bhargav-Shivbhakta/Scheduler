@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
+import { enrolmentConfirmationPath, releasedByChangePath } from '@scheduler/engine-booking';
 import { REMOVED_TESTER, createTrialErasePort } from './trial-erase-port';
 
 type Doc = { id: string; data: Record<string, unknown>; deleted?: boolean };
@@ -59,20 +60,26 @@ it('[R-ACC-022] scrub deletes the tester outbox, including queued emails, and sw
   expect(audit[2]?.data.target).toBe('orgs/o/people/p2');
 });
 
-it('[R-ACC-022] the early-leaver erase removes the whole person subtree, so the T2-012 and T2-014 per-person collections go with it', async () => {
-  const gone: string[] = [];
+it("[R-ACC-022] the early-leaver erase deletes the T2-012 and T2-014 per-person documents seeded at the paths the code writes, and nobody else's", async () => {
+  const personPath = (p: string) => `orgs/o/people/${p}`;
+  const docs = new Map<string, object>();
+  for (const p of ['p1', 'p2'])
+    for (const sub of [
+      personPath(p),
+      enrolmentConfirmationPath('o', p, 'off1', 't1'),
+      `${personPath(p)}/exportRate/current`,
+      `${personPath(p)}/readRate/current`,
+      releasedByChangePath('o', p, 'e1'),
+    ])
+      docs.set(sub, { n: 1 });
   const db = {
     doc: (path: string) => ({ path }),
-    recursiveDelete: (ref: { path: string }) => Promise.resolve(void gone.push(ref.path)),
+    recursiveDelete: ({ path }: { path: string }) => {
+      for (const k of [...docs.keys()]) if (k === path || k.startsWith(`${path}/`)) docs.delete(k);
+      return Promise.resolve();
+    },
   } as unknown as Firestore;
   await createTrialErasePort(db, 't').deletePersonTree('o', 'p1');
-  expect(gone).toEqual(['orgs/o/people/p1']);
-  // Every per-person collection the app writes lives under that path.
-  const under = [
-    'enrolmentConfirmations/off1__t1',
-    'exportRate/current',
-    'readRate/current',
-    'releasedByChange/e1',
-  ];
-  for (const sub of under) expect(`orgs/o/people/p1/${sub}`.startsWith(gone[0] + '/')).toBe(true);
+  expect([...docs.keys()].filter((k) => k.includes('/p1'))).toEqual([]);
+  expect([...docs.keys()].filter((k) => k.includes('/p2'))).toHaveLength(5);
 });

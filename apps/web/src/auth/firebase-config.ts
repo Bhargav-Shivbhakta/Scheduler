@@ -2,7 +2,7 @@ export interface FirebaseWebConfig {
   readonly apiKey: string;
   readonly authDomain: string;
   readonly projectId: string;
-  /** The Identity Platform tenant of the trial. */
+  /** The Identity Platform tenant of the trial; empty outside the trial (not required). */
   readonly tenantId: string;
   readonly appCheckSiteKey: string;
   readonly orgName: string;
@@ -27,6 +27,7 @@ export function readFirebaseConfig(env: Env): FirebaseWebConfig | undefined {
     orgName: get(env, 'VITE_UNIVERSITY_NAME'),
     timeZone: get(env, 'VITE_ORG_TIMEZONE') || 'America/Los_Angeles',
   };
-  const needed = [config.apiKey, config.authDomain, config.projectId, config.tenantId];
+  // The tenant is the trial's only; a production build has none and signs in at project level.
+  const needed = [config.apiKey, config.authDomain, config.projectId];
   return needed.some((v) => v === '') || config.appCheckSiteKey === '' ? undefined : config;
 }

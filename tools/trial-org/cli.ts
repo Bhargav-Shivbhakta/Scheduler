@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { credentialProject } from './credential';
@@ -40,6 +41,13 @@ async function main(argv: readonly string[], env = process.env): Promise<number>
   }
   if (command === 'owner-list-verify') {
     const ok = await verifyOwnerList(db, env);
+    // The release workflow hands this file to the release gate: proof that the check really ran.
+    const out = env['OWNER_LIST_PROOF_OUT'] ?? '';
+    if (out !== '')
+      writeFileSync(
+        out,
+        JSON.stringify({ ok, project: guardEnv.credentialProjectId, at: new Date().toISOString() }),
+      );
     return ok
       ? done({ ownerList: 'ok' })
       : fail('the owner list or its canary is missing or wrong');

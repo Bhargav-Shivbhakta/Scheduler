@@ -55,8 +55,11 @@ describe('failures of the sign-in steps', () => {
 describe('the build settings and the session', () => {
   it('[R-SEC-060] settings are complete only when every one is present', () => {
     expect(readFirebaseConfig(ENV)?.tenantId).toBe('t-1');
-    for (const key of Object.keys(ENV).filter((k) => k !== 'VITE_UNIVERSITY_NAME'))
+    for (const key of Object.keys(ENV).filter(
+      (k) => !['VITE_UNIVERSITY_NAME', 'VITE_TRIAL_TENANT_ID'].includes(k),
+    ))
       expect(readFirebaseConfig({ ...ENV, [key]: '  ' })).toBeUndefined();
+    expect(readFirebaseConfig({ ...ENV, VITE_TRIAL_TENANT_ID: '' })?.tenantId).toBe('');
     expect(readFirebaseConfig({})).toBeUndefined();
   });
 

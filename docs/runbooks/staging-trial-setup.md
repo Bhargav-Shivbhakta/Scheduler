@@ -136,11 +136,13 @@ Production host and admin grants depend on this step; do it before the first dep
 1. Create the secret `TRIAL_LINK_PEPPER` in the production project (same rules as step A8).
 2. Run the `owner-list` action. It writes the HMAC of your SDSU address and the canary
    (`pepperCanary`) next to it. Until both exist, every role other than worker is refused.
-3. Run `owner-list-verify`. It fails unless the list exists and the canary matches the pepper in
-   that environment.
-4. Set the repository variable `OWNER_LIST_VERIFIED` to today's date. `check:production --
-   --release` fails without a valid past date.
-5. If the pepper is ever changed, run steps 2 to 4 again; until then every non-worker grant and the
+3. Nothing to type: the release workflow (`deploy-web.yml`) runs `owner-list-verify` against the
+   release project first (environment `production`: secret `TRIAL_LINK_PEPPER`, variables
+   `FIREBASE_PROJECT_ID`, `WIF_PROVIDER`, `WIF_SERVICE_ACCOUNT`). It fails unless the list exists and the
+   canary matches the pepper there, and hands its proof (`ok`, project, time) to the release gate.
+4. `check:production -- --release` fails unless that proof is for the release project, passed, and
+   is under 24 hours old. A typed date is not accepted.
+5. If the pepper is ever changed, run step 2 again (step 2); until then every non-worker grant and the
    owner sign-in refuse and the log line `OWNER_LIST_UNHEALTHY` fires (set an alert on it).
 
 6. The privacy contact has one source: the repository variable `PRIVACY_CONTACT`. The same text

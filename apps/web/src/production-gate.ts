@@ -12,6 +12,9 @@ export interface GateInput {
   /** The text of every built file, by path. */
   readonly files: Readonly<Record<string, string>>;
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** The JSON `owner-list-verify` wrote in the release workflow, when it ran. */
+  readonly ownerListProof?: unknown;
+  readonly now?: number;
 }
 
 /** University names that are stand-ins (CI used to fall back to the first one). */
@@ -75,18 +78,22 @@ function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
 
 /**
  * Production host and admin grants depend on the owner list and its canary (R-ACC-023, R-ACC-027).
- * The build cannot read Firestore, so the release step runs `owner-list` then `owner-list-verify`
- * and records the date it passed in `OWNER_LIST_VERIFIED`; a release without a valid past date
- * fails.
+ * The build cannot read Firestore, so the release workflow runs `owner-list-verify` against the
+ * release project and hands the gate its proof file (`ok`, `project`, `at`); a release without a
+ * passing proof for `RELEASE_PROJECT_ID` made within 24 hours * fails.
  */
 // @rule R-ACC-027
-function ownerListProblems(env: GateInput['env']): string[] {
-  const at = Date.parse((env['OWNER_LIST_VERIFIED'] ?? '').trim());
-  if (Number.isNaN(at) || at > Date.now())
-    return [
-      'OWNER_LIST_VERIFIED is missing or not a past date: run owner-list, then owner-list-verify (the owner list and its canary must exist) before a release',
-    ];
-  return [];
+function ownerListProblems(input: GateInput): string[] {
+  const proof = input.ownerListProof as
+    { ok?: unknown; project?: unknown; at?: unknown } | null | undefined;
+  const project = (input.env['RELEASE_PROJECT_ID'] ?? '').trim();
+  const at = typeof proof?.at === 'string' ? Date.parse(proof.at) : Number.NaN;
+  const now = input.now ?? Date.now();
+  const fresh = !Number.isNaN(at) && at <= now && now - at <= 24 * 3_600_000;
+  if (proof?.ok === true && project !== '' && proof.project === project && fresh) return [];
+  return [
+    'the owner-list-verify proof is missing, failed, for another project or older than 24 hours: the release workflow must run it against the release project before the check',
+  ];
 }
 
 /**
@@ -99,7 +106,7 @@ function signInProblems(files: GateInput['files'], env: GateInput['env']): strin
   const config = readFirebaseConfig(env);
   if (config === undefined)
     return [
-      'the Firebase sign-in settings are incomplete (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_TRIAL_TENANT_ID, VITE_APPCHECK_SITE_KEY): this build cannot sign anyone in',
+      'the Firebase sign-in settings are incomplete (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_APPCHECK_SITE_KEY): this build cannot sign anyone in',
     ];
   if (!Object.values(files).some((text) => text.includes(config.apiKey)))
     return ['the Firebase settings are not in the built files: this build cannot sign anyone in'];
@@ -127,7 +134,7 @@ export function productionProblems(input: GateInput): GateResult {
   return {
     build,
     legal: legalProblems(input.legal, input.env),
-    ownerList: ownerListProblems(input.env),
+    ownerList: ownerListProblems(input),
     contact: contactProblems(input.legal, input.env),
   };
 }

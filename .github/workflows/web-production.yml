@@ -9,6 +9,10 @@ on:
         description: 'Also fail while the legal notices are drafts or a placeholder is left'
         type: boolean
         default: false
+      owner_list_proof:
+        description: 'Proof JSON from owner-list-verify (release only)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -23,7 +27,6 @@ jobs:
       VITE_API_MODE: http
       # Set as a repository variable. There is deliberately no fallback: empty fails a release.
       VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
-      # The date the owner-list and owner-list-verify steps passed (runbook H1); empty fails a release.
       # One value for the functions and the web build; the release gate fails if they differ.
       PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
       VITE_PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
@@ -31,9 +34,10 @@ jobs:
       VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
       VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
       VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
-      VITE_TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
       VITE_APPCHECK_SITE_KEY: ${{ vars.APPCHECK_SITE_KEY }}
-      OWNER_LIST_VERIFIED: ${{ vars.OWNER_LIST_VERIFIED }}
+      RELEASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      # The JSON `owner-list-verify` printed in the release workflow (empty on an ordinary build).
+      OWNER_LIST_PROOF: ${{ inputs.owner_list_proof }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -54,7 +58,6 @@ jobs:
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY:-ci-check-only-key}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN:-ci-check-only.example}"
             echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID:-ci-check-only}"
-            echo "VITE_TRIAL_TENANT_ID=${VITE_TRIAL_TENANT_ID:-ci-check-only}"
             echo "VITE_APPCHECK_SITE_KEY=${VITE_APPCHECK_SITE_KEY:-ci-check-only}"
           } >> "$GITHUB_ENV"
       - run: pnpm --filter @scheduler/web build:production

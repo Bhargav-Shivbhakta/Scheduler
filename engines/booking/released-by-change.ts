@@ -9,7 +9,7 @@ export interface ReleasedNote {
   readonly releasedAt: string;
 }
 
-const markerOf = (orgId: string, pid: string, eventId: string): string =>
+export const markerOf = (orgId: string, pid: string, eventId: string): string =>
   `orgs/${orgId}/people/${pid}/releasedByChange/${eventId}`;
 
 /**
