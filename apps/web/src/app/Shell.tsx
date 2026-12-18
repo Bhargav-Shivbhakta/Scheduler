@@ -3,7 +3,7 @@ import { S } from '../copy';
 import { useApp } from './ctx';
 import { areaOf, mayUse, viewsOf } from './views';
 import { NavBar } from '../ds';
-import { DraftBanner } from './DraftBanner';
+import { bannerFor, DraftBanner, isDraft } from './DraftBanner';
 import { Notice } from './Notice';
 import { Sidebar, TabBar, titleFor } from './nav';
 import { useOnline } from './online';
@@ -37,6 +37,7 @@ export function Shell({ path, org, children }: ShellProps) {
   const main = useRef<HTMLElement>(null);
   const online = useOnline();
   const { session } = useApp();
+  const trial = session.admin?.orgKind === 'trial';
   const here = areaOf(path);
   const view = mayUse(session, here) ? here : (viewsOf(session)[0] ?? 'worker');
   const wide = view !== 'worker' ? ' app-content--wide' : '';
@@ -58,12 +59,12 @@ export function Shell({ path, org, children }: ShellProps) {
         <NavBar title={titleFor(path)} />
         <main id="main" ref={main} tabIndex={-1} className="sc-page">
           <div className={`app-content${wide}`}>
-            <Banners trial={session.admin?.orgKind === 'trial'} online={online} />
+            <Banners trial={trial} online={online} />
             {children}
           </div>
         </main>
         <footer className="app-footer">
-          <DraftBanner />
+          {bannerFor(trial, isDraft()) === 'draft' ? <DraftBanner /> : null}
         </footer>
         <TabBar path={path} view={view} />
       </div>

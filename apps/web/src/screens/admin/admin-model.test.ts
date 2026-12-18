@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { PersonSummary, SummaryRow } from '../../api/types';
 import { calendarDate, dueIn, dueText, hoursNumber } from './admin-model';
 import { groupIssues, typedMatches, canCommit, ISSUES_SHOWN } from './import-model';
+import { endEarlyText, endsSoonText } from './temp-model';
 import { lateNote, pageCount, pageOf, PAGE_SIZE, totalLines } from './summary-model';
 import { daysLeft } from './temp-model';
 
@@ -59,15 +60,14 @@ const row = (over: Partial<SummaryRow> = {}): SummaryRow => ({
   ...over,
 });
 
-it('[R-UX-098] the late note shows for a code check-in in the own department and nowhere else', () => {
-  expect(lateNote(row(), true)).toBe('Checked in at 9:07 AM, after the exam started');
-  expect(lateNote(row(), false)).toBeNull();
-  expect(lateNote(row({ method: 'Confirmed by professor' }), true)).toBeNull();
-  expect(lateNote(row({ method: 'Walk-in, approved by department admin' }), true)).toBeNull();
-  expect(lateNote(row({ method: 'Corrected by department admin' }), true)).toBeNull();
+it('[R-UX-098] the late note shows exactly when the server sent lateAt, and for no other reason', () => {
+  expect(lateNote(row())).toBe('Checked in at 9:07 AM, after the exam started');
+  expect(lateNote(row({ method: 'Confirmed by professor' }))).toBe(
+    'Checked in at 9:07 AM, after the exam started',
+  );
   const { lateAt: _gone, ...none } = row();
   void _gone;
-  expect(lateNote(none, true)).toBeNull();
+  expect(lateNote(none)).toBeNull();
 });
 
 const person = (n: number): PersonSummary => ({
@@ -164,4 +164,14 @@ it('[R-UX-088] days left count calendar days in the organization zone, also over
   expect(daysLeft('2027-03-10T07:59:59.999Z', Date.parse('2027-03-09T20:00:00Z'), la)).toBe(0);
   expect(daysLeft('2027-03-08T07:59:59.999Z', now, la)).toBe(-1);
   expect(daysLeft('2027-11-09T07:59:59.999Z', Date.parse('2027-11-02T18:00:00Z'), la)).toBe(6);
+});
+
+it('[R-UX-088] the end-early confirmation has its own words for 0 shifts, 1 shift and 2 or more', () => {
+  expect(endEarlyText('Pat', 'May 1', 0)).toBe(
+    "End Pat's access on May 1? Pat has no shifts after that date. Pat is told the new date, not the reason.",
+  );
+  expect(endEarlyText('Pat', 'May 1', 1)).toContain('1 shift after that date will be released');
+  expect(endEarlyText('Pat', 'May 1', 2)).toContain('2 shifts after that date will be released');
+  expect(endsSoonText(1)).toBe('Ends in 1 day');
+  expect(endsSoonText(3)).toBe('Ends in 3 days');
 });

@@ -14,3 +14,11 @@ export function DraftBanner() {
     </p>
   );
 }
+
+/**
+ * Which one banner a signed-in screen shows: in a trial organization only the trial banner, never
+ * the draft banner as well (L3C-10); elsewhere the draft banner while it is still a draft.
+ */
+// @rule R-UX-092
+export const bannerFor = (trial: boolean, draft: boolean): 'trial' | 'draft' | null =>
+  trial ? 'trial' : draft ? 'draft' : null;

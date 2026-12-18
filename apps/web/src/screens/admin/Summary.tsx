@@ -65,7 +65,6 @@ function emptyText(d: Week, unit: string): string | null {
 function Body(props: {
   readonly d: Week;
   readonly unit: string;
-  readonly own: boolean;
   readonly trial: boolean;
   readonly onCsv: () => void;
 }) {
@@ -85,13 +84,7 @@ function Body(props: {
         </Button>
       )}
       {pageOf(d.people, page).map((p) => (
-        <PersonTable
-          key={p.personId}
-          person={p}
-          unit={props.unit}
-          month={monthName(d.monthKey)}
-          own={props.own}
-        />
+        <PersonTable key={p.personId} person={p} unit={props.unit} month={monthName(d.monthKey)} />
       ))}
       <Pager page={page} next={page + 1 < pageCount(d.people) ? page + 1 : null} onPage={setPage} />
     </>
@@ -118,11 +111,10 @@ function useWeek(unitPath: string) {
 
 /** A3: one department, one week part at a time. Never stored: it is read again each time (R13-9). */
 export function Summary() {
-  const { trial, units } = useAdmin();
+  const { trial } = useAdmin();
   const { unit, unitPath, picker } = useUnit();
   const w = useWeek(unitPath);
   const [csv, setCsv] = useState(false);
-  const own = units.some((u) => u.id === w.load.data?.unitId);
   return (
     <div className="app-stack">
       {picker}
@@ -133,7 +125,6 @@ export function Summary() {
             key={w.key}
             d={d}
             unit={unit?.name ?? ''}
-            own={own}
             trial={trial}
             onCsv={() => setCsv(true)}
           />

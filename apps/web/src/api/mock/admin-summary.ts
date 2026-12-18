@@ -138,7 +138,8 @@ export function unitTotals(s: MockState, input: Input<'reports.hours'>, now: num
     ? UNIT_NAMES.map(([unitId, name], i) => ({
         unitId,
         name,
-        workers: 12 - i * 3,
+        // The last department has two ISAs, so the screen's "Fewer than 3" is exercised (R-UX-100).
+        workers: i === UNIT_NAMES.length - 1 ? 2 : 12 - i * 3,
         events: 8 - i * 2,
         slots: 20 - i * 5,
         scheduledMinutes: 3600 - i * 900,

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { UnitTotal } from '../../api/types';
-import { addDays, todayIn } from '../../api/week';
 import { useApp } from '../../app/ctx';
 import { useLoad } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { calendarDate } from './admin-model';
+import { periodOf, totalCells } from './unit-totals-model';
 import { LoadState, Pager, Table, useAdmin } from './parts';
 
 function UnitTable({ rows }: { readonly rows: readonly UnitTotal[] }) {
@@ -14,8 +14,8 @@ function UnitTable({ rows }: { readonly rows: readonly UnitTotal[] }) {
       {rows.map((u) => (
         <tr key={u.unitId}>
           <th scope="row">{u.name}</th>
-          <td data-label={H.workersCol}>{u.workers}</td>
-          <td data-label={H.minutesCol}>{u.scheduledMinutes}</td>
+          <td data-label={H.workersCol}>{totalCells(u).workers}</td>
+          <td data-label={H.minutesCol}>{totalCells(u).minutes}</td>
         </tr>
       ))}
     </Table>
@@ -27,9 +27,7 @@ export function UnitTotals() {
   const { api, now } = useApp();
   const { orgId, zone } = useAdmin();
   const [page, setPage] = useState<readonly string[]>([]);
-  const today = todayIn(now(), zone);
-  const from = `${today.slice(0, 7)}-01T00:00:00.000Z`;
-  const to = `${addDays(today, 0)}T23:59:59.999Z`;
+  const { first, today, from, to } = periodOf(now(), zone);
   const cursor = page[page.length - 1];
   const input = {
     orgPath: `orgs/${orgId}`,
@@ -42,8 +40,7 @@ export function UnitTotals() {
     <div className="app-stack">
       <p className="app-text">{S.admin.units.intro}</p>
       <p className="app-muted">
-        {fmt(S.admin.units.period, {})}: {calendarDate(from.slice(0, 10))} {'–'}{' '}
-        {calendarDate(today)}
+        {fmt(S.admin.units.periodLine, { start: calendarDate(first), end: calendarDate(today) })}
       </p>
       <LoadState load={load} empty={(d) => (d.rows.length === 0 ? S.admin.units.empty : null)}>
         {(d) => (

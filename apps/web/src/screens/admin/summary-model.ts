@@ -19,14 +19,14 @@ export const partLabel = (start: string, end: string): string =>
   fmt(S.admin.summary.partOf, { start: calendarDate(start), end: calendarDate(end) });
 
 /**
- * "Checked in at 9:07, after the exam started" only for the coordinator's own department, only
- * for a check-in by the ISA's own code (never Mark present, a walk-in or a not-run confirmation),
- * and as plain text: no count, total, column, sort or filter (L3-8, P-66 (2), R-CHK-035).
+ * "Checked in at 9:07, after the exam started" only when the server sent `lateAt`: it does so for
+ * the coordinator's own department and a check-in by the ISA's own code only (never Mark present,
+ * a walk-in or a not-run confirmation). Plain text: no count, total, column, sort or filter
+ * (L3-8, P-66 (2), R-CHK-035). The screen decides nothing about whose it is.
  */
 // @rule R-UX-098
-export function lateNote(row: SummaryRow, own: boolean): string | null {
-  if (!own || row.lateAt === undefined) return null;
-  if (row.method !== S.admin.summary.methodLabels.code) return null;
+export function lateNote(row: SummaryRow): string | null {
+  if (row.lateAt === undefined) return null;
   return fmt(S.admin.summary.afterStart, { time: row.lateAt });
 }
 

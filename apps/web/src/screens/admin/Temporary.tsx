@@ -5,7 +5,7 @@ import { useLoad } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { nextPageOf, useCursors } from './cursors';
-import { daysLeft, lastDayText } from './temp-model';
+import { daysLeft, endsSoonText, lastDayText } from './temp-model';
 import { TempAdd } from './TempAdd';
 import { TempChange } from './TempChange';
 import { LoadState, Pager, Table, useAdmin, useUnit } from './parts';
@@ -24,13 +24,7 @@ function TempRow(props: {
   const { m } = props;
   const left = m.endsAt === null ? null : daysLeft(m.endsAt, now(), zone);
   const badge =
-    left === null || left > 7
-      ? null
-      : left <= 0
-        ? S.admin.temp.endsToday
-        : left === 1
-          ? S.admin.temp.endsSoonOne
-          : fmt(S.admin.temp.endsSoon, { n: left });
+    left === null || left > 7 ? null : left <= 0 ? S.admin.temp.endsToday : endsSoonText(left);
   return (
     <tr>
       <th scope="row">

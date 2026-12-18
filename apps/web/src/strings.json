@@ -846,8 +846,8 @@
       "unitCol": "Department",
       "workersCol": "ISAs with proctoring",
       "minutesCol": "Scheduled minutes",
-      "period": "Period",
-      "periodMonth": "{month}"
+      "fewer": "Fewer than 3",
+      "periodLine": "Period: {start} to {end}"
     },
     "more": {
       "intro": "Notices for your department are required, so they stay on.",

@@ -12,7 +12,7 @@ import { formatDateTime } from '../../time';
 import { lastDayOf } from '../../api/access-time';
 import { adminMessage } from './admin-errors';
 import { calendarDate } from './admin-model';
-import { lastDayText } from './temp-model';
+import { endEarlyText, lastDayText } from './temp-model';
 import { useAdmin } from './parts';
 import { Choice } from '../Choice';
 import { DateField } from './TempFields';
@@ -53,16 +53,9 @@ function Current({ error }: { readonly error: ApiError | undefined }) {
 }
 
 function EndNote({ member, date }: { readonly member: Member; readonly date: string }) {
-  const n = member.futureShifts ?? 0;
-  const text =
-    n === 0
-      ? S.admin.temp.endEarlyConfirmNone
-      : n === 1
-        ? S.admin.temp.endEarlyConfirmOne
-        : S.admin.temp.endEarlyConfirm;
   return (
     <p className="app-text">
-      {fmt(text, { name: member.displayName, date: calendarDate(date), n })}
+      {endEarlyText(member.displayName, calendarDate(date), member.futureShifts ?? 0)}
     </p>
   );
 }

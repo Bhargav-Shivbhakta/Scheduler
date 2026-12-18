@@ -17,8 +17,8 @@ const HEAD = [H.course, H.dateCol, H.shift, H.checkedIn, H.statusCol, H.minutesC
 
 type ShiftLine = PersonSummary['rows'][number];
 
-function ShiftRow({ r, own }: { readonly r: ShiftLine; readonly own: boolean }) {
-  const notes = [r.canChangeNote, r.updatedNote, lateNote(r, own)].filter(
+function ShiftRow({ r }: { readonly r: ShiftLine }) {
+  const notes = [r.canChangeNote, r.updatedNote, lateNote(r)].filter(
     (x): x is string => x !== null,
   );
   return (
@@ -51,14 +51,13 @@ export function PersonTable(props: {
   readonly person: PersonSummary;
   readonly unit: string;
   readonly month: string;
-  readonly own: boolean;
 }) {
   const { person: p } = props;
   return (
     <section className="app-stack" aria-label={p.displayName}>
       <Table caption={p.displayName} head={HEAD}>
         {p.rows.map((r) => (
-          <ShiftRow key={`${r.date}-${r.scheduledStart}-${r.title}`} r={r} own={props.own} />
+          <ShiftRow key={`${r.date}-${r.scheduledStart}-${r.title}`} r={r} />
         ))}
       </Table>
       <ul className="app-stack app-plain">
