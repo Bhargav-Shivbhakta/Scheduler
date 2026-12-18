@@ -12,6 +12,7 @@
     { "path": "../../engines/audit" },
     { "path": "../../engines/booking" },
     { "path": "../../engines/calendar" },
+    { "path": "../../engines/health" },
     { "path": "../../engines/hours" },
     { "path": "../../engines/identity" },
     { "path": "../../engines/import" },

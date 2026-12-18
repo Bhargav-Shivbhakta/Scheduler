@@ -8,6 +8,7 @@
     { "path": "./engines/calendar" },
     { "path": "./engines/attendance" },
     { "path": "./engines/booking" },
+    { "path": "./engines/health" },
     { "path": "./engines/hours" },
     { "path": "./engines/import" },
     { "path": "./engines/notifications" },
