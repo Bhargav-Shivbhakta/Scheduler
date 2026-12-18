@@ -33,4 +33,6 @@ export const FUNCTION_ID: Readonly<Record<CallableName, string>> = {
   'trialAdmin.remove': 'trialAdmin-remove',
   'trialAdmin.setRoles': 'trialAdmin-setRoles',
   'trialAdmin.setGateDate': 'trialAdmin-setGateDate',
+  'enrolment.confirm': 'enrolment-confirm',
+  'enrolment.status': 'enrolment-status',
 };

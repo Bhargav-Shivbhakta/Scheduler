@@ -22,7 +22,7 @@ it('[R-SEC-066] check:staging fails when a /api rewrite is missing or all are, a
   };
   expect(rewriteProblems(main, without)).toHaveLength(1);
   expect(rewriteProblems(main, { hosting: { rewrites: [{ source: '**' }] } })[0]).toMatch(
-    /lacks 26/,
+    /lacks 28/,
   );
   expect(
     functionsUrlProblems('https://us-central1-scheduler-9f248.cloudfunctions.net'),

@@ -4,6 +4,8 @@ export { HoursError, isHoursError } from './errors';
 export type { HoursErrorCode } from './errors';
 export { addWork, moveWork, removeWork, restoreApprovalAllocation } from './work';
 export type { MoveResult, WorkResult } from './work';
+export { excludeWork, includeWork } from './exclusion';
+export type { ExclusionResult } from './exclusion';
 export { allocationFor, setAllocation } from './allocation';
 export type { AllocationResult } from './allocation';
 export { lowerAllocationForApproval } from './approval';

@@ -19,9 +19,19 @@ export interface BuildInput {
   readonly readyAtMs: number;
   /** Add the field a worker uses to ask for a correction (own summary only). */
   readonly withContest: boolean;
+  /** Show the after-start line (the unit admin's weekly summary, never an export): R-CHK-045. */
+  readonly withLate?: boolean;
 }
 
 const CHECKED = new Set(['present', 'corrected']);
+/**
+ * A no-show and a shift another person covered carry no minutes: the row shows 0 and no subtotal
+ * counts it. A correction brings them back, with its `Updated` note (R-CHK-044, P-52). "Check-in
+ * not run" and a walk-in waiting for approval keep their minutes.
+ */
+// @rule R-CHK-044
+const NO_MINUTES = new Set(['missing', 'contested', 'substituted', 'walk_in_not_approved']);
+const creditOf = (f: ShiftFact): number => (NO_MINUTES.has(f.status) ? 0 : f.creditMinutes);
 
 const fill = (template: string, key: string, value: string) =>
   template.replaceAll(`{${key}}`, value);
@@ -33,10 +43,15 @@ function label(f: ShiftFact, copy: ReportCopy): string {
   return fill(text, 'role', role.charAt(0).toLowerCase() + role.slice(1));
 }
 
+/** "Checked in at {time}, after the event started" (Legal 6.1, same words as the worker's line). */
+// @rule R-CHK-045
+const afterStartOf = (f: ShiftFact, b: Pick<BuildInput, 'timeZone' | 'copy'>): string =>
+  fill(b.copy.afterStart, 'time', localClock(f.lateAt as number, b.timeZone).time);
+
 /** One shift as a row: only the listed fields, in the organization's zone (R13-12). */
 export function rowOf(
   f: ShiftFact,
-  b: Pick<BuildInput, 'timeZone' | 'copy' | 'readyAtMs' | 'withContest'>,
+  b: Pick<BuildInput, 'timeZone' | 'copy' | 'readyAtMs' | 'withContest' | 'withLate'>,
 ): SummaryRow {
   const a = localClock(f.startsAt, b.timeZone);
   const e = localClock(f.endsAt, b.timeZone);
@@ -52,7 +67,7 @@ export function rowOf(
     confirmedBy: f.confirmedByRole === null ? null : b.copy.roleLabels[f.confirmedByRole],
     status: f.status,
     statusLabel: label(f, b.copy),
-    minutes: f.creditMinutes,
+    minutes: creditOf(f),
     canChangeNote: open
       ? fill(b.copy.canChange, 'date', localStamp(f.changeableUntil as number, b.timeZone))
       : null,
@@ -61,7 +76,12 @@ export function rowOf(
         ? fill(b.copy.updated, 'date', localStamp(f.changedAt, b.timeZone))
         : null,
   };
-  return b.withContest && f.contestRef !== null ? { ...row, contestRef: f.contestRef } : row;
+  const late = b.withLate === true && f.lateAt != null;
+  const withLate = late ? { ...row, afterStart: afterStartOf(f, b) } : row;
+  if (f.status === 'walk_in_not_approved') return { ...withLate, hrNote: b.copy.hrNote };
+  return b.withContest && f.contestRef !== null
+    ? { ...withLate, contestRef: f.contestRef }
+    : withLate;
 }
 
 const MONTH_NAMES = [
@@ -101,10 +121,10 @@ function headings(copy: ReportCopy, part: PeriodPart) {
 export function subtotal(facts: readonly ShiftFact[]): Subtotal {
   return {
     shifts: facts.length,
-    scheduledMinutes: facts.reduce((n, f) => n + f.creditMinutes, 0),
+    scheduledMinutes: facts.reduce((n, f) => n + creditOf(f), 0),
     checkedInMinutes: facts
       .filter((f) => CHECKED.has(f.status))
-      .reduce((n, f) => n + f.creditMinutes, 0),
+      .reduce((n, f) => n + creditOf(f), 0),
   };
 }
 

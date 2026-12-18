@@ -1,8 +1,9 @@
+import type { Ctx } from '../identity';
 import { checkCtx, requireUnitRole } from './guard';
 import { BookingError, invalidInput, recordInvalid } from './errors';
 import type { Env } from './load';
 import { parseEventPath, personPathOf, unitPathOf } from './paths';
-import type { BookingRuntime, ReadOnlyTx } from './ports';
+import type { BookingRuntime, ReadOnlyTx, TxScope } from './ports';
 import { withRetry } from './retry';
 import { writeAuditOnly } from './trail';
 import { asRecord, isId, iso, nowMs } from './validate';
@@ -83,24 +84,34 @@ export async function confirmEnrolment(
     );
     const termId = offering?.['termId'];
     if (!isId(termId)) throw invalidInput('The offering does not exist.');
-    const path = confirmationPathOf(ref.orgId, ctx.pid, offeringId, termId);
-    if ((await scope.tx.get<unknown>(path)) !== undefined) return { path, existing: true };
-    const at = iso(nowMs(scope.now));
-    scope.tx.set(path, {
-      offeringId,
-      termId,
-      confirmedAt: at,
-      textVersion: ENROL_TEXT_VERSION,
-      category: ENROL_CATEGORY,
-    });
-    await writeAuditOnly(scope, ref.orgId, {
-      actorId: ctx.pid,
-      action: 'enrolment.confirmed',
-      target: path,
-      subjectId: ctx.pid,
-      categories: [ENROL_CATEGORY],
-      after: { offeringId, termId },
-    });
-    return { path, existing: false };
+    return storeConfirmation(scope, ctx, { orgId: ref.orgId, offeringId, termId });
   });
+}
+
+/** Writes the caller's own yes once, with its one audit entry; a repeat writes nothing. */
+export async function storeConfirmation(
+  scope: TxScope,
+  ctx: Ctx,
+  k: { readonly orgId: string; readonly offeringId: string; readonly termId: string },
+): Promise<ConfirmResult> {
+  const { orgId, offeringId, termId } = k;
+  const path = confirmationPathOf(orgId, ctx.pid, offeringId, termId);
+  if ((await scope.tx.get<unknown>(path)) !== undefined) return { path, existing: true };
+  const at = iso(nowMs(scope.now));
+  scope.tx.set(path, {
+    offeringId,
+    termId,
+    confirmedAt: at,
+    textVersion: ENROL_TEXT_VERSION,
+    category: ENROL_CATEGORY,
+  });
+  await writeAuditOnly(scope, orgId, {
+    actorId: ctx.pid,
+    action: 'enrolment.confirmed',
+    target: path,
+    subjectId: ctx.pid,
+    categories: [ENROL_CATEGORY],
+    after: { offeringId, termId },
+  });
+  return { path, existing: false };
 }

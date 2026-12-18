@@ -165,6 +165,18 @@
         }
       },
       {
+        "source": "/api/enrolment-confirm",
+        "function": {
+          "functionId": "enrolment-confirm"
+        }
+      },
+      {
+        "source": "/api/enrolment-status",
+        "function": {
+          "functionId": "enrolment-status"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

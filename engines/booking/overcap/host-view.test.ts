@@ -56,6 +56,7 @@ it('[R-PRV-031] a host sees only open, assigned and checked_in; closed and cance
     open: 'open',
     assigned: 'assigned',
     no_show: 'assigned',
+    unconfirmed: 'assigned',
     checked_in: 'checked_in',
     completed: 'checked_in',
   });

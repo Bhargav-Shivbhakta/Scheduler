@@ -26,9 +26,9 @@ import {
   signIn,
   unitsCreate,
 } from './identity-handlers';
-export { attendance, closeOutAttendance } from './attendance-functions';
+export { attendance, closeOutAttendance, expireWalkIns, openCheckIn } from './attendance-functions';
 export { beforeEmail, trial, trialAdmin, trialDaily } from './trial-functions';
-export { busy, hours, notices } from './api-functions';
+export { busy, enrolment, hours, notices } from './api-functions';
 export { slots } from './slots-functions';
 export { reports, reportsConsumer, reportsExportCleanup, reportsReady } from './reports-functions';
 import { pingHandler } from './ping';

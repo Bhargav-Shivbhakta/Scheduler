@@ -7,6 +7,11 @@ export const ATTENDANCE_FILES = [
   'attendance-functions.ts',
   'attendance-handlers.ts',
   'attendance-keys.ts',
+  // The T2-016 callables and the walk-in name search: thin wiring over Attendance's own functions
+  'attendance-handlers-window.ts',
+  'attendance-request.ts',
+  'attendance-walkin-directory.ts',
+  'attendance-confirmation-stands.ts',
   'attendance-source.ts',
   // Reporting's adapter: Attendance's own audited and own-record reads only (no direct documents)
   'attendance-summary-facts.ts',
@@ -16,4 +21,6 @@ export const ATTENDANCE_FILES = [
   'api-slots-mine.ts',
   'api-errors.ts',
   'reports-my-records.ts',
+  // The walk-in's own not-approved rows (R-CHK-039): Attendance's own-record read only
+  'reports-my-records-walkin.ts',
 ];

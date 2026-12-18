@@ -2,7 +2,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { expect, it } from 'vitest';
 import { enrolmentConfirmationPath, releasedByChangePath } from '@scheduler/engine-booking';
 import { readRatePath } from './api-common';
-import { exportRatePath } from './reports-my-records';
+import { exportRatePath } from './reports-export-rate';
 import { REMOVED_TESTER, createTrialErasePort } from './trial-erase-port';
 
 type Doc = { id: string; data: Record<string, unknown>; deleted?: boolean };

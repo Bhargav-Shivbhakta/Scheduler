@@ -108,6 +108,10 @@ export function createClient(deps: ClientDeps) {
     trialRemove: (email: string) => call('trialAdmin.remove', { email, erase: true }),
     trialGateDate: (input: Input<'trialAdmin.setGateDate'>) =>
       call('trialAdmin.setGateDate', input),
+    confirmEnrolment: (offeringPath: string, termId: string) =>
+      call('enrolment.confirm', { offeringPath, termId }),
+    enrolmentStatus: (offeringPath: string, termId: string) =>
+      call('enrolment.status', { offeringPath, termId }),
   };
 }
 

@@ -1,5 +1,4 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
-
 import type {
   ContestReason,
   ChangeNotice,
@@ -7,6 +6,8 @@ import type {
   OverCapConfirm,
   OverCapNumbers,
 } from './types-hours';
+import type { PrefType, Prefs } from './types-prefs';
+import type { EnrolmentIn, EnrolmentOut, EnrolmentStatusOut } from './types-enrol';
 
 import type { TrialContracts } from './types-trial';
 
@@ -15,6 +16,7 @@ export * from './types-trial';
 export * from './types-exams';
 import type { ExamLocation, ListOpenResult } from './types-exams';
 
+export * from './types-prefs';
 export const ERROR_CODES = [
   'NOT_AUTHORIZED',
   'INVALID_INPUT',
@@ -101,28 +103,6 @@ export type BusyInput =
     };
 export type BusyBlock = BusyInput & { readonly id: string };
 
-export const PREF_TYPES = {
-  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
-  required: [
-    'examChanged',
-    'shiftReleased',
-    'overCapDecision',
-    'allocationChange',
-    'checkinRecords',
-    'accessChange',
-    'urgentStaffing',
-    'slotReopened', // required for a worker, never a switch (LR12-2)
-  ],
-} as const;
-export type PrefType = (typeof PREF_TYPES.optional)[number];
-export interface Prefs {
-  readonly muted: readonly PrefType[];
-  readonly calendarFeedActive: boolean;
-  /** A trial host or coordinator whose role is withheld until a phone code is set up (R-SEC-068). */
-  readonly needsSecondFactor?: true;
-  readonly unlocks?: readonly string[];
-}
-
 export interface Contracts extends TrialContracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
@@ -177,6 +157,8 @@ export interface Contracts extends TrialContracts {
     out: { url: string; fileName: string; expiresAt: string };
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
+  'enrolment.confirm': { in: EnrolmentIn; out: EnrolmentOut };
+  'enrolment.status': { in: EnrolmentIn; out: EnrolmentStatusOut };
 }
 export type CallableName = keyof Contracts;
 export type Input<K extends CallableName> = Contracts[K]['in'];

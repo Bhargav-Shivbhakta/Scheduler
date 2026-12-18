@@ -3,7 +3,7 @@ import { matchesCatalog } from '../audit';
 import type { CatalogEventType } from '../audit';
 import { checkIn, closeOutAttendance, contest, correct, currentCode, hostConfirm } from './index';
 import {
-  END,
+  ledgerOf,
   EVENT_PATH,
   MIN,
   START,
@@ -66,14 +66,14 @@ describe('check-in flow (integration)', () => {
 });
 
 describe('check-in flow (integration) (2)', () => {
-  it('[R-CHK-002] no code is shown before the window opens or after the event ends, and a code from inside the window is refused outside it', async () => {
+  it('[R-CHK-030] no code is shown before the window opens or after it closes, and a code from inside the window is refused outside it', async () => {
     const w = makeWorld();
     const view = await show(w, 'w1');
-    w.clock = END;
-    expect(await codeOf(show(w, 'w1'))).toBe('CODE_INVALID');
-    expect(await codeOf(enter(w, 'w1', view.code))).toBe('CODE_INVALID');
-    w.clock = START - 31 * MIN;
-    expect(await codeOf(show(w, 'w1'))).toBe('CODE_INVALID');
+    w.clock = START + 10 * MIN;
+    expect(await codeOf(show(w, 'w1'))).toBe('CHECKIN_CLOSED');
+    expect(await codeOf(enter(w, 'w1', view.code))).toBe('CHECKIN_CLOSED');
+    w.clock = START - 16 * MIN;
+    expect(await codeOf(show(w, 'w1'))).toBe('CHECKIN_NOT_OPEN');
   });
 
   it('[R-CHK-003] only a host of this event can ask for a code', async () => {
@@ -115,10 +115,10 @@ describe('check-in flow (integration, 2)', () => {
 });
 
 describe('check-in flow (integration, 2) (2)', () => {
-  it('[R-CHK-015] after the event, a worker with no check-in becomes no_show once, and the present are untouched', async () => {
+  it('[R-CHK-033] after check-in closes, a worker with no check-in becomes no_show once (minutes out of the week), and the present are untouched', async () => {
     const w = makeWorld();
     await enter(w, 'w1', (await show(w, 'w1')).code);
-    w.clock = END + 15 * MIN;
+    w.clock = START + 10 * MIN;
     const source = {
       dueWorkers: () =>
         Promise.resolve({
@@ -134,6 +134,8 @@ describe('check-in flow (integration, 2) (2)', () => {
     expect(await run()).toMatchObject({ recorded: 0, failed: 0 });
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
     expect(w.store.at(slotPath(2))?.['state']).toBe('no_show');
+    expect(w.store.at(ledgerOf('w2'))).toMatchObject({ workMinutes: 0 });
+    expect(w.store.at(ledgerOf('w1'))).toMatchObject({ workMinutes: 60 });
     expect(eventDocs(w.store).filter((e) => e['type'] === 'attendance.noShow')).toHaveLength(1);
     expect(inCatalog(w, 'attendance.noShow')).toBe(true);
   });
@@ -142,7 +144,8 @@ describe('check-in flow (integration, 2) (2)', () => {
 describe('correction flow (integration)', () => {
   it('[R-CHK-021] a recorded missing check-in is contested by the worker and corrected by an admin, and Hours hears of it by event', async () => {
     const w = makeWorld();
-    w.clock = END + 15 * MIN;
+    await show(w, 'w2');
+    w.clock = START + 10 * MIN;
     const source = {
       dueWorkers: () =>
         Promise.resolve({
@@ -155,6 +158,7 @@ describe('correction flow (integration)', () => {
     await contest(ctxOf('w1'), checkinOf('w1'), 'was_present', w.deps);
     await correct(ctxOf('a1', 'unit_admin'), checkinOf('w1'), 'present', 'record_error', w.deps);
     expect(w.store.at(slotPath(1))?.['state']).toBe('checked_in');
+    expect(w.store.at(ledgerOf('w1'))).toMatchObject({ workMinutes: 60 });
     expect(eventDocs(w.store).map((e) => e['type'])).toContain('attendance.corrected');
     for (const type of ['attendance.contested', 'attendance.corrected'] as const)
       expect(inCatalog(w, type), type).toBe(true);
