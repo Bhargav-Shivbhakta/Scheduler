@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { closeOutAttendance } from './close-out';
-import { END, MIN, makeWorld, slotPath } from './testing.fakes';
+import { CLOSES, makeWorld, markRan, slotPath } from './testing.fakes';
 import type { World } from './testing.fakes';
 import { storeSource } from './testing.sweep.fakes';
 
-const AFTER = END + 15 * MIN;
+const AFTER = CLOSES;
 const LIMITS = { pageSize: 2, maxPages: 2 };
 const STUCK = ['w1', 'w2', 'w3', 'w4', 'w5'];
 const WORKERS = [...STUCK, 'w6', 'w7'];
 
 function stuckWorld(): World {
   const w = makeWorld(WORKERS);
+  markRan(w);
   w.clock = AFTER;
   for (const p of STUCK) w.store.seed(`orgs/o1/people/${p}/booking/t1`, { broken: true });
   return w;
 }
 
 describe('stuck rows in the close-out sweep (T-48)', () => {
-  it('[R-CHK-015] more stuck rows than one run can read cannot starve a later event', async () => {
+  it('[R-CHK-033] more stuck rows than one run can read cannot starve a later event', async () => {
     const w = stuckWorld();
     const logged: [string, Record<string, string>][] = [];
     const log = (m: string, d: Record<string, string>) => void logged.push([m, d]);
@@ -36,7 +37,7 @@ describe('stuck rows in the close-out sweep (T-48)', () => {
     expect(logged.at(-1)).toEqual(['close-out: rows blocked', { count: '4' }]);
   });
 
-  it('[R-CHK-015] a blocked row is never read again, and a failure to count it is logged', async () => {
+  it('[R-CHK-033] a blocked row is never read again, and a failure to count it is logged', async () => {
     const w = stuckWorld();
     const logged: string[] = [];
     const log = (m: string) => void logged.push(m);

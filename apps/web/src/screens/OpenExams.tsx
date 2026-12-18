@@ -31,7 +31,8 @@ function Panels({ flow, tz }: { readonly flow: ClaimFlow; readonly tz: string })
     <>
       {flow.enrolment === undefined ? null : (
         <EnrolmentSheet
-          exam={flow.enrolment}
+          title={fmt(S.enrol.title, { course: flow.enrolment.courseCode })}
+          confirmLabel={S.enrol.confirm}
           onConfirm={flow.confirmEnrolment}
           onCancel={flow.cancelEnrolment}
         />

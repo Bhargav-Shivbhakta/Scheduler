@@ -63,6 +63,7 @@ async function seedSlot(put: Put): Promise<void> {
     held: false,
     creditMinutes: 150,
     closeOutBlocked: false,
+    checkInClosesAt: iso(START + 600_000),
     version: 3,
     createdAt: iso(START),
     updatedAt: iso(START),

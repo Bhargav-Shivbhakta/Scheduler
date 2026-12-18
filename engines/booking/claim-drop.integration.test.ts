@@ -34,7 +34,7 @@ describe('claim then drop, through the real functions in one fake store', () => 
     expect(w.store.commits.length).toBe(commits);
   });
 
-  it('[R-DRP-004] [R-DRP-010] [R-HRS-016] a drop reduces booking and ledger and stores one drop record', async () => {
+  it('[R-DRP-004] [R-DRP-010] [R-HRS-070] a drop reduces booking and ledger and stores one drop record', async () => {
     const w = makeWorld(['w1'], 1);
     await claimSlot(w1, slotPath(1), w.runtime);
     expect(w.store.at(ledgerOf('w1'))).toMatchObject({ workMinutes: 90 });

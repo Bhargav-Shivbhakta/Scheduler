@@ -13,6 +13,22 @@ const realKeys = {
 async function missed() {
   const w = makeApi();
   await slotsClaim('t', { eventPath: EVENT_PATH }, w.rt);
+  // Check-in ran (a code was shown), so a worker without a check-in is a no-show (R-CHK-033).
+  w.store.seed('orgs/o1/units/u1/checkinWindows/e1', {
+    eventId: 'e1',
+    unitId: 'u1',
+    opensAt: new Date(START - 15 * 60_000).toISOString(),
+    closesAt: new Date(START + 10 * 60_000).toISOString(),
+    extended: false,
+    extendedAt: null,
+    firstCodeShownAt: new Date(START - 5 * 60_000).toISOString(),
+    firstHostConfirmAt: null,
+    state: 'closed',
+    openNotified: true,
+    hostIds: ['h1'],
+    updatedAt: new Date(START).toISOString(),
+    updatedBy: 'system',
+  });
   w.clock = END + 15 * 60_000;
   await recordNoCheckIn(w.rt.booking, EVENT_PATH, 'w1');
   w.clock += 60_000;

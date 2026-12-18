@@ -6,6 +6,7 @@ import { allocationFor, setAllocation } from './allocation';
 import { lowerAllocationForApproval } from './approval';
 import { readOwnWeek, readUnitHours } from './reads';
 import { ledgerView } from './view';
+import { excludeWork } from './exclusion';
 import { addWork, moveWork, removeWork } from './work';
 import {
   DAY,
@@ -175,4 +176,15 @@ it('[R-HRS-043] only the unit admin changes an allocation, with a fixed code and
     ]),
   );
   expect(trail).toHaveLength(2);
+});
+
+it('[R-HRS-070] every reader of the week agrees on an excluded no-show: ledger, own week and unit hours', async () => {
+  const w = makeWorld();
+  await w.run((tx, deps) => addWork(tx, PERSON, slotOf(1), 'u1', START, 60, deps));
+  await w.run((tx, deps) => addWork(tx, PERSON, slotOf(2), 'u1', START, 90, deps));
+  await w.run((tx, deps) => excludeWork(tx, PERSON, slotOf(1), START, deps));
+  const own = await w.run((_t, deps) => readOwnWeek(worker, WEEK, deps));
+  const unit = await w.run((_t, deps) => readUnitHours(admin, UNIT_PATH, WEEK, deps));
+  const stored = w.store.at(ledgerAt()) as { workMinutes: number };
+  expect([stored.workMinutes, own.workMinutes, unit.rows[0]?.workMinutes]).toEqual([90, 90, 90]);
 });

@@ -6,6 +6,7 @@ import { requireCtx } from './allocation';
 import { effectiveAllocations, sumOf } from './effective';
 import { invalidInput } from './errors';
 import { requireMembershipIds } from './membership';
+import { countedMinutes } from './ledger';
 import { readLedger } from './store';
 import { ledgerPathOf, parseUnitPath, requireWeekKey } from './paths';
 import type { HoursDeps, HoursListDeps, HoursListTx } from './ports';
@@ -88,9 +89,7 @@ async function rowFor(
     personId: p.personId,
     allocatedMinutes,
     allocationSource: isSet(ledger, p.unitId) ? 'set' : 'default',
-    workMinutes: ledger.entries
-      .filter((e) => e.unitId === p.unitId)
-      .reduce((sum, e) => sum + e.minutes, 0),
+    workMinutes: countedMinutes(ledger.entries.filter((e) => e.unitId === p.unitId)),
     overSoftLimitAcrossUnits: sumOf(all) + ledger.workMinutes > p.soft,
   };
 }

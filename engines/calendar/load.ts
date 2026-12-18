@@ -5,6 +5,8 @@ import { policyPathOf, profilePathOf } from './paths';
 import type { CalendarTx } from './ports';
 import type { EventDoc, OfferingDoc } from './types';
 
+/** Check-in opens, and the event freezes, this many minutes before the start (P-56). */
+export const CHECKIN_FREEZE_MINUTES = 15;
 const STATUSES = ['scheduled', 'locked', 'changing', 'cancelled', 'completed'];
 const POLICY_KEYS = Object.keys(DEFAULT_UNIT_POLICY);
 
@@ -32,8 +34,8 @@ export async function loadCheckInWindow(
 ): Promise<number> {
   const doc = await tx.get<Record<string, unknown>>(policyPathOf(orgId, unitId));
   const w = doc?.['checkInWindow'];
-  if (typeof w !== 'number' || !Number.isSafeInteger(w) || w < 0)
-    throw invalidInput('This unit has no valid check-in window.');
+  // Fixed by the product (P-56): the freeze starts 15 minutes before the start (R-EXM-042).
+  if (w !== CHECKIN_FREEZE_MINUTES) throw invalidInput('This unit has no valid check-in window.');
   return w;
 }
 

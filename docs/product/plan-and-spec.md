@@ -166,10 +166,10 @@ Attendance is proved with a rotating code, both sides fill a survey after every 
 
 **Check-in**
 
-- From 30 minutes before the exam until it ends, the professor's exam page lists the assigned ISAs. When an ISA arrives, the professor taps their name and the page shows that ISA's own 6-digit code (and QR code), which changes every 60 seconds.
+- Check-in runs by itself on a server-enforced window: it opens 15 minutes before the exam and closes 10 minutes after the start (never past the end). The professor can extend it once, by 10 minutes (decision P-56, T-79). While it is open the professor's exam page lists the assigned ISAs. When an ISA arrives, the professor taps their name and the page shows that ISA's own 6-digit code (and QR code), which changes every 60 seconds.
 - The ISA enters or scans their own code, and the check-in is saved with a timestamp. Each code works only for that ISA, and the professor hands it out in person, so an absent ISA can never check in.
 - Backup: if an ISA's phone fails, the professor taps "Mark present" next to their name.
-- A claimed slot with no check-in and no professor confirmation is recorded as a no-show.
+- When the window closes, a claimed slot with no check-in is recorded as a no-show only if check-in ran (a code was shown, or the professor used Mark present). If it never ran, the exam shows "Check-in not run", nobody is recorded as missing and the minutes stay, until the professor or the coordinator confirms who was there (P-57). A no-show's minutes leave the 20-hour week and come back on correction (P-52). A Mark present can be undone for 10 seconds (P-54). A walk-in who proctored in an absent ISA's place is recorded by the professor and approved by the department coordinator (P-59). "Late" is only a record: it comes from an ISA's own code check-in after the start and is never used in any decision (P-55).
 
 **Surveys** (questions to be decided later)
 

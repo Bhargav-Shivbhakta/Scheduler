@@ -1,6 +1,7 @@
 import { invalidInput, ledgerInvalid } from './errors';
 import { isId, parseSlotPath } from './paths';
 import {
+  EXCLUDED_NO_SHOW,
   MAX_ENTRIES,
   MAX_ENTRY_MINUTES,
   MAX_UNITS_PER_WEEK,
@@ -12,6 +13,7 @@ import {
 const DOC_KEYS = ['allocatedByUnit', 'workMinutes', 'entries', 'version'];
 const DOC_OPTIONAL = ['adminSetAt', 'overSoftLimit'];
 const ENTRY_KEYS = ['slotPath', 'unitId', 'minutes'];
+const ENTRY_OPTIONAL = ['approval', 'excluded'];
 const APPROVAL_KEYS = ['reducedByMinutes', 'priorMinutes', 'approvedAt'];
 
 /** An object with exactly the required keys plus any of the optional ones, nothing else. */
@@ -74,7 +76,9 @@ function parseAdminSetAt(raw: unknown): Record<string, number> {
 }
 
 function parseEntry(raw: unknown, orgId: string): LedgerEntry {
-  const e = plain(raw, ENTRY_KEYS, 'ledger entry', ['approval']);
+  const e = plain(raw, ENTRY_KEYS, 'ledger entry', ENTRY_OPTIONAL);
+  if (Object.hasOwn(e, 'excluded') && e['excluded'] !== EXCLUDED_NO_SHOW)
+    throw ledgerInvalid('An entry exclusion is not valid.');
   const slot = typeof e['slotPath'] === 'string' ? e['slotPath'] : '';
   const unitId = e['unitId'];
   let ref: { orgId: string; unitId: string } | undefined;
@@ -88,13 +92,18 @@ function parseEntry(raw: unknown, orgId: string): LedgerEntry {
   const minutes = whole(e['minutes'], 1, 'entry minutes');
   if (minutes > MAX_ENTRY_MINUTES) throw ledgerInvalid('An entry is too long.');
   const base = { slotPath: slot, unitId: ref.unitId, minutes };
-  return Object.hasOwn(e, 'approval') ? { ...base, approval: parseApproval(e['approval']) } : base;
+  const withApproval = Object.hasOwn(e, 'approval')
+    ? { ...base, approval: parseApproval(e['approval']) }
+    : base;
+  return Object.hasOwn(e, 'excluded')
+    ? { ...withApproval, excluded: EXCLUDED_NO_SHOW }
+    : withApproval;
 }
 
 /**
  * Validates a ledger document (stored or about to be written) and returns a clean copy. Nothing
  * is defaulted: a wrong shape, a duplicate slot, an entry outside the organization or a
- * `workMinutes` that is not the sum of the entries throws LEDGER_INVALID (R-HRS-016).
+ * `workMinutes` that is not the sum of the entries throws LEDGER_INVALID (R-HRS-070).
  */
 export function parseLedger(raw: unknown, orgId: string): LedgerDoc {
   const doc = plain(raw, DOC_KEYS, 'ledger', DOC_OPTIONAL);
@@ -105,8 +114,8 @@ export function parseLedger(raw: unknown, orgId: string): LedgerDoc {
   if (new Set(entries.map((e) => e.slotPath)).size !== entries.length)
     throw ledgerInvalid('The ledger lists a slot twice.');
   const workMinutes = whole(doc['workMinutes'], 0, 'work minutes');
-  if (workMinutes !== entries.reduce((sum, e) => sum + e.minutes, 0))
-    throw ledgerInvalid('The work minutes are not the sum of the entries.');
+  if (workMinutes !== countedMinutes(entries))
+    throw ledgerInvalid('The work minutes are not the sum of the counted entries.');
   if (Object.hasOwn(doc, 'overSoftLimit') && doc['overSoftLimit'] !== true)
     throw ledgerInvalid('The over-limit flag is not valid.');
   return {
@@ -122,11 +131,28 @@ export function parseLedger(raw: unknown, orgId: string): LedgerDoc {
 export const findEntry = (doc: LedgerDoc, slotPath: string): LedgerEntry | undefined =>
   doc.entries.find((e) => e.slotPath === slotPath);
 
+/** The minutes of the entries that count: an excluded entry is kept but adds nothing (R-HRS-070). */
+// @rule R-HRS-070
+export const countedMinutes = (entries: readonly LedgerEntry[]): number =>
+  entries.reduce((sum, e) => sum + (e.excluded === undefined ? e.minutes : 0), 0);
+
 const bump = (doc: LedgerDoc, entries: readonly LedgerEntry[]): LedgerDoc => ({
   ...doc,
   entries,
-  workMinutes: entries.reduce((sum, e) => sum + e.minutes, 0),
+  workMinutes: countedMinutes(entries),
 });
+
+/** The entry with its exclusion set or cleared; everything else on it stays as it was. */
+export function withExcluded(doc: LedgerDoc, slotPath: string, excluded: boolean): LedgerDoc {
+  return bump(
+    doc,
+    doc.entries.map((e) => {
+      if (e.slotPath !== slotPath) return e;
+      const rest = Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'excluded'));
+      return (excluded ? { ...rest, excluded: EXCLUDED_NO_SHOW } : rest) as LedgerEntry;
+    }),
+  );
+}
 
 export function withEntry(doc: LedgerDoc, entry: LedgerEntry): LedgerDoc {
   if (doc.entries.length >= MAX_ENTRIES)
@@ -161,20 +187,4 @@ export const withAdminSet = (doc: LedgerDoc, unitId: string, at: number): Ledger
 
 export const withOverSoftLimit = (doc: LedgerDoc): LedgerDoc => ({ ...doc, overSoftLimit: true });
 
-/**
- * Carries a released approval's reduction over to the approvals that remain: those made after it
- * (`later`) have their prior value raised by `by`, and `owed` (the part of the reduction that
- * could not be restored) is added to the reduction of the approval on `owedTo`.
- */
-export const withCarry = (
-  doc: LedgerDoc,
-  c: { later: readonly string[]; by: number; owedTo: string | undefined; owed: number },
-): LedgerDoc => ({
-  ...doc,
-  entries: doc.entries.map((e) => {
-    if (e.approval === undefined) return e;
-    const priorMinutes = e.approval.priorMinutes + (c.later.includes(e.slotPath) ? c.by : 0);
-    const reducedByMinutes = e.approval.reducedByMinutes + (e.slotPath === c.owedTo ? c.owed : 0);
-    return { ...e, approval: { ...e.approval, priorMinutes, reducedByMinutes } };
-  }),
-});
+export { withCarry } from './ledger-carry';

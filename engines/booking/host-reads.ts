@@ -27,6 +27,7 @@ export const HOST_VIEW: Readonly<Record<SlotState, HostSlotState | null>> = {
   open: 'open',
   assigned: 'assigned',
   no_show: 'assigned',
+  unconfirmed: 'assigned',
   checked_in: 'checked_in',
   completed: 'checked_in',
 };

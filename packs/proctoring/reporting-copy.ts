@@ -14,7 +14,7 @@ export const PRODUCT_NAME = 'the proctoring scheduling app';
 export const notice = (product: string): string =>
   `Scheduled proctoring credit and check-in records from ${product}. This is not a timesheet and not the official record of hours worked; the HR timesheet is. Times can differ for valid reasons (early arrival, an exam that ran over, a late host confirmation). Records may still change while a check-in can be confirmed or contested. Talk to the ISA before acting on any difference.`;
 
-/** Legal R13-7 and L13-3: no-show is never shown; a row not yet closed out says it is not final. */
+/** Legal R13-7, L13-3 and the T2-016 labels (R-CHK-044): no-show is never shown; a row not yet closed out says it is not final. */
 export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
   return {
     notice: notice(product),
@@ -25,6 +25,12 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       pending: 'No check-in recorded yet (not final)',
       contested: 'Under review (ISA asked for a correction)',
       corrected: 'Corrected by {role}',
+      // Legal 6.1 (T2-014/015/016 pre-review): shown word for word.
+      not_run: 'Check-in not run',
+      substitute_pending: 'Walk-in waiting for approval',
+      substituted: 'Covered by another ISA',
+      // Legal L16-8: never "worked"; the app is not the timesheet.
+      walk_in_not_approved: 'Walk-in not approved',
     },
     canChange: 'Can still change until {date}',
     updated: 'Updated {date}',
@@ -35,6 +41,9 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       code: 'Check-in code',
       host: 'Confirmed by professor',
       admin_correction: 'Corrected by department admin',
+      // Legal L2 (T2-016 build review): nothing was corrected, the coordinator confirmed.
+      admin_confirm: 'Confirmed by department coordinator',
+      walk_in: 'Walk-in, approved by department coordinator',
     },
     roleLabels: { host: 'Professor', admin: 'Department admin' },
     // Legal L13-5: scheduled credit, never "worked"; "all of" once the part ends the month
@@ -46,6 +55,9 @@ export function reportCopy(product: string = PRODUCT_NAME): ReportCopy {
       monthAll: 'Scheduled minutes, all of {month}',
       monthAllCheckedIn: 'Scheduled minutes of shifts with a check-in, all of {month}',
     },
+    // Legal 6.1 (T2-014/015/016 pre-review), same words as `worker.afterStart` (R-CHK-045)
+    afterStart: 'Checked in at {time}, after the exam started',
+    hrNote: `${product.charAt(0).toUpperCase()}${product.slice(1)} isn't your timesheet: record the time you actually worked on your HR timesheet, and talk to your coordinator if you have questions.`,
     // Legal L13-6
     notFinal: 'Not final. This summary is ready on {date}.',
   };

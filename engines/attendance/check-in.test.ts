@@ -3,7 +3,6 @@ import { checkIn } from './check-in';
 import { codeFor, windowOf } from './code';
 import {
   EVENT_PATH,
-  END,
   KEY_A,
   MIN,
   START,
@@ -102,16 +101,6 @@ describe('checkIn (2)', () => {
 });
 
 describe('checkIn (3)', () => {
-  it('[R-CHK-002] rejects check-in before the window opens and from the moment the event ends', async () => {
-    const w = makeWorld();
-    w.clock = START - 30 * MIN - 1;
-    expect(await codeOf(go(w, goodCode(w)))).toBe('CODE_INVALID');
-    w.clock = END;
-    expect(await codeOf(go(w, goodCode(w)))).toBe('CODE_INVALID');
-    w.clock = END - 1;
-    expect(await codeOf(go(w, goodCode(w)))).toBe('OK');
-  });
-
   it('[R-CHK-012] a worker with no slot in the event is rejected, even with a code for themself', async () => {
     const w = makeWorld();
     expect(await codeOf(go(w, goodCode(w, 'w9'), ctxOf('w9')))).toBe('NOT_ASSIGNED');

@@ -10,16 +10,11 @@ import {
   readEventCheckins,
   unwrapRead,
 } from '@scheduler/engine-attendance';
-import type {
-  AttendanceErrorCode,
-  CloseOutSource,
-  CodeKeyPort,
-} from '@scheduler/engine-attendance';
+import type { AttendanceErrorCode, CloseOutSource } from '@scheduler/engine-attendance';
 import type { BookingRuntime } from '@scheduler/engine-booking';
-import { resolveSessionChecked } from '@scheduler/engine-identity';
-import type { Ctx } from '@scheduler/engine-identity';
+import { deps, fields, ownRecordSession, session, text } from './attendance-request';
+import type { AttendanceRuntimes } from './attendance-request';
 import { bookingCallableCode } from './booking-handlers';
-import type { BookingRuntimes } from './booking-handlers';
 
 const CODES = {
   INVALID_INPUT: 'invalid-argument',
@@ -35,6 +30,14 @@ const CODES = {
   DECIDER_UNKNOWN: 'unavailable',
   KEY_INVALID: 'internal',
   BUSY_RETRY: 'aborted',
+  CHECKIN_NOT_OPEN: 'failed-precondition',
+  CHECKIN_CLOSED: 'failed-precondition',
+  ALREADY_EXTENDED: 'failed-precondition',
+  EXTENSION_NOT_POSSIBLE: 'failed-precondition',
+  UNDO_EXPIRED: 'failed-precondition',
+  WALKIN_NOT_ELIGIBLE: 'failed-precondition',
+  ENROLMENT_CONFIRMATION_REQUIRED: 'failed-precondition',
+  SUBSTITUTION_EXISTS: 'already-exists',
 } as const satisfies Record<AttendanceErrorCode, string>;
 
 /**
@@ -50,29 +53,7 @@ export function attendanceCallableCode(error: unknown) {
   return bookingCallableCode(error);
 }
 
-export interface AttendanceRuntimes extends BookingRuntimes {
-  readonly keys: CodeKeyPort;
-}
-
-function session(rawToken: unknown, rt: AttendanceRuntimes): Promise<Ctx> {
-  return rt.identity.transact((deps) => resolveSessionChecked(rawToken, deps));
-}
-
-const invalid = () => new AttendanceError('INVALID_INPUT', 'The request is not valid.');
-
-/** The request must carry exactly these fields, and nothing else. */
-function fields(data: unknown, keys: readonly string[]): Record<string, unknown> {
-  const ok = typeof data === 'object' && data !== null && !Array.isArray(data);
-  const record = ok ? (data as Record<string, unknown>) : {};
-  const names = Object.keys(record);
-  if (!ok || names.length !== keys.length || !keys.every((k) => names.includes(k))) throw invalid();
-  return record;
-}
-const text = (v: unknown): string => {
-  if (typeof v !== 'string') throw invalid();
-  return v;
-};
-const deps = (rt: AttendanceRuntimes) => ({ runtime: rt.booking, keys: rt.keys });
+export type { AttendanceRuntimes } from './attendance-request';
 
 /** Callable `attendance.code`: a host's view of one worker's personal code (R-CHK-003). */
 export async function attendanceCode(rawToken: unknown, data: unknown, rt: AttendanceRuntimes) {
@@ -101,7 +82,7 @@ export async function attendanceConfirm(rawToken: unknown, data: unknown, rt: At
  */
 // @rule R-API-018
 export async function attendanceContest(rawToken: unknown, data: unknown, rt: AttendanceRuntimes) {
-  const ctx = await session(rawToken, rt);
+  const ctx = await ownRecordSession(rawToken, rt);
   const r = fields(data, ['checkinPath', 'reason']);
   const path = text(r['checkinPath']);
   const doc = await contest(ctx, path, r['reason'], deps(rt));

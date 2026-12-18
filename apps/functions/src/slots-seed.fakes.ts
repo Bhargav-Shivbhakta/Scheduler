@@ -39,7 +39,7 @@ export function orgDocs(): Doc[] {
         roundToMinutes: 30,
         lateDropHours: 24,
         surveyGate: true,
-        checkInWindow: 30,
+        checkInWindow: 15,
       },
     ],
     [
@@ -59,6 +59,7 @@ function slotTemplate(times: { startsAt: string; endsAt: string }) {
     locationIds: ['r1'],
     held: false,
     closeOutBlocked: false,
+    checkInClosesAt: iso(Date.parse(times.startsAt) + 600_000),
     creditMinutes: 90,
     version: 1,
     ...stamp(),

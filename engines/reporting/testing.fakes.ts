@@ -27,12 +27,22 @@ export const COPY: ReportCopy = {
     pending: 'Not recorded yet',
     contested: 'Under review (worker asked for a correction)',
     corrected: 'Corrected by {role}',
+    not_run: 'Not run',
+    substitute_pending: 'Walk-in waiting',
+    substituted: 'Covered by another',
+    walk_in_not_approved: 'Walk-in not approved',
   },
   canChange: 'Can still change until {date}',
   updated: 'Updated {date}',
   inUnitOnly: 'in {unit} only',
   generated: 'Generated {date}',
-  methodLabels: { code: 'By code', host: 'By host', admin_correction: 'By admin correction' },
+  methodLabels: {
+    code: 'By code',
+    host: 'By host',
+    admin_confirm: 'Confirmed by coordinator',
+    admin_correction: 'By admin correction',
+    walk_in: 'Walk-in',
+  },
   roleLabels: { host: 'Host', admin: 'Admin' },
   totalLabels: {
     part: 'Scheduled minutes, this part',
@@ -42,6 +52,8 @@ export const COPY: ReportCopy = {
     monthAll: 'Scheduled minutes, all of {month}',
     monthAllCheckedIn: 'Scheduled minutes of shifts with a check-in, all of {month}',
   },
+  afterStart: 'Checked in at {time}, after the event started',
+  hrNote: 'Not a timesheet: use your HR timesheet.',
   notFinal: 'Not final. Ready on {date}.',
 };
 
