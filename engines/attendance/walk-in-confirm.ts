@@ -10,16 +10,30 @@ import { writeTrail } from './trail';
 export async function askToConfirm(
   scope: TxScope,
   ref: EventRef,
-  personId: string,
+  who: { readonly personId: string; readonly expiresAt: string },
   actorId: string,
 ): Promise<void> {
-  const eventPath = `orgs/${ref.orgId}/units/${ref.unitId}/events/${ref.eventId}`;
+  const unit = `orgs/${ref.orgId}/units/${ref.unitId}`;
+  const eventPath = `${unit}/events/${ref.eventId}`;
+  // `checkWalkIn` has just read and validated both, so these reads cannot be empty.
+  const event = (await scope.tx.get<unknown>(eventPath)) as { offeringId: string };
+  const offeringPath = `${unit}/offerings/${event.offeringId}`;
+  const offering = (await scope.tx.get<unknown>(offeringPath)) as { termId: string };
   await writeTrail(scope, ref.orgId, {
     actorId,
     action: 'attendance.walkInNeedsConfirmation',
     target: eventPath,
-    subjectId: personId,
-    after: { eventPath, personId },
-    event: { type: 'attendance.walkInNeedsConfirmation', payload: { eventPath, personId } },
+    subjectId: who.personId,
+    after: { eventPath, personId: who.personId },
+    event: {
+      type: 'attendance.walkInNeedsConfirmation',
+      payload: {
+        eventPath,
+        personId: who.personId,
+        expiresAt: who.expiresAt,
+        offeringPath,
+        termId: offering.termId,
+      },
+    },
   });
 }

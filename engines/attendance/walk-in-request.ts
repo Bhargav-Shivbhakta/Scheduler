@@ -110,8 +110,8 @@ async function requestOnce(
     );
   const verdict = await checkWalkIn(scope, slot.slotPath, walkIn);
   if (!verdict.ok) return refuse(scope, ctx, ref, verdict.reason);
-  await writePending(scope, { ref, event, slot, subPath, lock, now }, ctx, input);
-  if (!verdict.confirmed) await askToConfirm(scope, ref, walkIn, ctx.pid);
+  const expiresAt = await writePending(scope, { ref, event, slot, subPath, lock, now }, ctx, input);
+  if (!verdict.confirmed) await askToConfirm(scope, ref, { personId: walkIn, expiresAt }, ctx.pid);
   return { substitutionPath: subPath };
 }
 
@@ -129,7 +129,7 @@ async function writePending(
   p: Pending,
   ctx: Ctx,
   i: SubstituteInput,
-): Promise<void> {
+): Promise<string> {
   const at = iso(p.now);
   const doc = newSubstitution(
     { ref: p.ref, slotPath: p.slot.slotPath, now: p.now },
@@ -158,6 +158,7 @@ async function writePending(
       },
     },
   });
+  return doc.expiresAt;
 }
 
 /**

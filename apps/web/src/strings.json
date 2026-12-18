@@ -339,6 +339,18 @@
     "confirm": "I'm not enrolled — claim spot",
     "cancel": "Cancel"
   },
+  "enrolPage": {
+    "title": "Confirm you're not enrolled in this course",
+    "sheetTitle": "Confirm you're not enrolled in this course this semester",
+    "confirm": "I'm not enrolled",
+    "working": "Saving",
+    "done": "Thank you. Your yes is saved. Your department coordinator can now approve the time you proctored.",
+    "already": "You already confirmed this. Nothing more to do.",
+    "offline": "You are offline. Connect to the internet to confirm.",
+    "bad": "This link is not valid. Open it again from your notice.",
+    "taking": "If you are taking this course, do not confirm. Tell your department coordinator instead.",
+    "back": "Back to exams"
+  },
   "filters": {
     "label": "Filter exams",
     "units": "Department",

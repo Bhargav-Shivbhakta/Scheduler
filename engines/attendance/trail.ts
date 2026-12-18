@@ -29,6 +29,8 @@ const FIELDS: ReadonlySet<string> = new Set([
   'count',
   'refusal',
   'expiresAt',
+  'offeringPath',
+  'termId',
   'reasonCode',
 ]);
 export const allowAttendanceField = (path: string): boolean => FIELDS.has(path);

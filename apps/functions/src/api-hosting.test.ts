@@ -26,7 +26,7 @@ function deployedIds(): string[] {
 
 it('[R-UX-053] the web function table: names only functions that exist in apps/functions', () => {
   const deployed = new Set(deployedIds());
-  expect(webIds).toHaveLength(20);
+  expect(webIds).toHaveLength(21);
   for (const id of webIds) expect(deployed.has(id), id).toBe(true);
 });
 

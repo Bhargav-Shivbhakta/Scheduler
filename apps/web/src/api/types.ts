@@ -1,5 +1,4 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
-
 import type {
   ContestReason,
   ChangeNotice,
@@ -8,9 +7,9 @@ import type {
   OverCapNumbers,
   Unit,
 } from './types-hours';
+import type { EnrolmentIn, EnrolmentOut } from './types-enrol';
 
 export * from './types-hours';
-
 export const ERROR_CODES = [
   'NOT_AUTHORIZED',
   'INVALID_INPUT',
@@ -194,6 +193,7 @@ export interface Contracts {
     out: { url: string; fileName: string; expiresAt: string };
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
+  'enrolment.confirm': { in: EnrolmentIn; out: EnrolmentOut };
 }
 export type CallableName = keyof Contracts;
 export type Input<K extends CallableName> = Contracts[K]['in'];

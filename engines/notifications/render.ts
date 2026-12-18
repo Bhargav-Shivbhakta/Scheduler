@@ -1,3 +1,4 @@
+import { linkFor } from './render-link';
 import { DEFAULT_COPY } from './copy-default';
 import { ACCESS_SLOTTED, endedEarlyKey } from './access-copy';
 import { recordInvalid } from './errors';
@@ -147,11 +148,6 @@ function pushLine(i: RenderInput, fallback: string): string {
 
 const footer = (c: MailConfig): string =>
   `\n\n--\nThis is a service message about your scheduled work. Privacy: ${c.privacyUrl}\nNotification settings: ${c.settingsUrl}`;
-
-function linkFor(doc: OutboxDoc, c: MailConfig): string {
-  const path = doc.data['path'];
-  return typeof path === 'string' ? `${c.baseUrl}/go?path=${encodeURIComponent(path)}` : c.baseUrl;
-}
 
 export interface RenderInput {
   readonly doc: OutboxDoc;

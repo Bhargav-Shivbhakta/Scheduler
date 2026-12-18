@@ -5221,6 +5221,14 @@
   verify_by: [integration]
   severity: major
   status: implemented
+- id: R-EXM-045
+  rule: "A worker can give their own 'not enrolled' yes for an offering and term without a claim (callable enrolment.confirm): the caller must be a worker of the offering's unit and organization, the offering must exist for that term and the term must be the current one; a records-only session is refused; it stores the claim path's document once (a repeat returns existing) with one audit entry. A walk-in's notice links to the page that calls it."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.confirmEnrolmentFor","enrolment.confirm","web #/confirm"]
+  verify_by: [unit, integration]
+  severity: major
+  status: implemented
 - id: R-API-020
   rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."
   source: "docs/legal/reviews/2026-12-17-T2-012-read-callables.md"

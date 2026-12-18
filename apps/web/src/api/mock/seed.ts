@@ -103,6 +103,7 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
       limitMinutes: 20 * 60,
     },
     unitHours: seedUnitHours(),
+    confirmedOfferings: new Set<string>(),
     confirmedCourses: new Set(
       scenarios.includes('enrolment') ? [] : exams.map((r) => r.exam.courseCode),
     ),

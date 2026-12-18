@@ -139,3 +139,17 @@ it('[R-CHK-041] the rejection notice carries the real privacy contact, and canno
     privacyContact: 'privacy@sdsu.example',
   });
 });
+
+it('[R-EXM-044] the confirm-by date of the walk-in notice is the request expiry, in the organization zone with its abbreviation', async () => {
+  const { facts } = world();
+  const expiresAt = iso(START + 24 * 3_600_000);
+  const slots = await facts.slots(
+    ORG,
+    'walkin_confirm_needed',
+    { path: EVENT_PATH, expiresAt },
+    'w1',
+  );
+  expect(slots['decideBy']).toMatch(/\b(PST|PDT)$/);
+  expect(slots['decideBy']).not.toBe('');
+  expect(slots['course']).not.toBe('');
+});

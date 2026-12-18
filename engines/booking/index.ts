@@ -87,6 +87,7 @@ export { eligibilityFor, eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } f
 export type { EligibilityAnswer, EligibilityReader } from './eligible';
 export { confirmEnrolment, ENROL_CATEGORY, ENROL_TEXT_VERSION } from './enrol-confirm';
 export type { ConfirmResult } from './enrol-confirm';
+export { confirmEnrolmentFor } from './enrol-confirm-for';
 export {
   findWorkerSlot,
   moveWorkerSlot,

@@ -51,7 +51,8 @@ async function approve(scope: TxScope, c: Ctx, sub: SubstitutionDoc, k: Decide):
   }
   if (!verdict.confirmed) {
     // Nothing moves and no hours count until the walk-in has given their own yes (R-EXM-044).
-    await askToConfirm(scope, k.ref, sub.walkInPersonId, c.pid);
+    const who = { personId: sub.walkInPersonId, expiresAt: sub.expiresAt };
+    await askToConfirm(scope, k.ref, who, c.pid);
     return 'confirm';
   }
   await reassignSlot(scope, sub.slotPath, {

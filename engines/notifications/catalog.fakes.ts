@@ -6,6 +6,7 @@ export const CHECKIN_PATH = `orgs/${ORG}/units/u1/checkins/e1_pw1`;
 const SAMPLE: Readonly<Record<string, unknown>> = {
   path: CHECKIN_PATH,
   eventPath: EVENT_PATH,
+  offeringPath: 'orgs/o1/units/u1/offerings/off1',
   personId: 'pw1',
   method: 'host',
   confirmUntil: '2027-03-11T19:00:00.000Z',

@@ -7,7 +7,7 @@ import {
   type Output,
   type PrefType,
 } from '../types';
-import { MOCK_CODE, type MockState } from './state';
+import { MOCK_CODE, UNITS, type MockState } from './state';
 
 const DAY = 86_400_000;
 const FIELDS = ['kind', 'startsAt', 'endsAt', 'weekday', 'startMinute', 'endMinute'];
@@ -140,4 +140,20 @@ export function myRecords(): Output<'reports.myRecords'> {
     fileName: 'my-records.csv',
     expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
   };
+}
+
+const OFFERING_PATH = /^orgs\/[\w-]+\/units\/([\w-]+)\/offerings\/[\w-]+$/;
+
+/** The mock of R-EXM-045: only the worker's own departments, once; a repeat says `existing`. */
+export function enrolmentConfirm(
+  state: MockState,
+  input: Input<'enrolment.confirm'>,
+): Output<'enrolment.confirm'> {
+  const m = OFFERING_PATH.exec(input.offeringPath);
+  if (m === null || input.termId === '') throw new ApiError('INVALID_INPUT');
+  if (!UNITS.some((u) => u.id === m[1])) throw new ApiError('NOT_AUTHORIZED');
+  const key = `${input.offeringPath}/${input.termId}`;
+  const existing = state.confirmedOfferings.has(key);
+  state.confirmedOfferings.add(key);
+  return { existing };
 }

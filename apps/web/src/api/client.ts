@@ -102,6 +102,8 @@ export function createClient(deps: ClientDeps) {
     unregisterDevice: (token: string) => call('devices.unregister', { token }),
     changeNotice: (eventPath: string) => call('notices.change', { eventPath }),
     myRecords: () => call('reports.myRecords', {}),
+    confirmEnrolment: (offeringPath: string, termId: string) =>
+      call('enrolment.confirm', { offeringPath, termId }),
   };
 }
 

@@ -148,5 +148,8 @@ it('[R-EXM-044] a walk-in who has not given their own "not enrolled" yes is aske
   const ev = payloadOf('attendance.walkInNeedsConfirmation', { personId: 'pw2' });
   emit(w, 'a', 'attendance.walkInNeedsConfirmation', ev);
   expect(await consume(w, 'a')).toBe('applied');
+  emit(w, 'b', 'attendance.walkInNeedsConfirmation', ev);
+  await consume(w, 'b');
   expect(sent(w)).toEqual(['walkin_confirm_needed>pw2']);
+  expect(w.outbox()[0]?.data['expiresAt']).toBe(ev['expiresAt']);
 });

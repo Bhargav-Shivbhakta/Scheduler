@@ -64,6 +64,9 @@ async function unitOnly(db: Firestore, orgId: string, data: Record<string, unkno
   return { unit: str(unit?.['name'], 'your unit') };
 }
 
+/** The notices whose `{decideBy}` is the request's expiry. */
+const DECIDE_KINDS: ReadonlySet<string> = new Set(['walkin_to_decide', 'walkin_confirm_needed']);
+
 /** The sentence values of the T2-016 notices: course, exam, dates, unit; never a person. */
 // @rule R-CHK-046
 export async function checkinSlots(
@@ -74,8 +77,7 @@ export async function checkinSlots(
   legal: LegalSetting = NO_LEGAL,
 ): Promise<Record<string, string>> {
   const privacyContact = privacyContactOf(legal);
-  if (kind === 'late_rejected' && privacyContact === undefined)
-    throw new Error('CONFIG_MISSING: privacy contact');
+  if (kind === 'late_rejected' && privacyContact === undefined) throw new Error('CONFIG_MISSING');
   const zone = str((await read(db, `orgs/${orgId}/public/profile`))?.['timezone'], '');
   if (zone === '') throw new Error('RECORD_INVALID: organization time zone');
   if (kind === 'review_correction_over_limit') return unitOnly(db, orgId, data);
@@ -90,7 +92,6 @@ export async function checkinSlots(
   const win = await read(db, `${unitPath}/checkinWindows/${ref.eventId}`);
   const closes = str(win?.['closesAt'], new Date(Math.min(start + 10 * MINUTE, end)).toISOString());
   const code = `${str(offering?.['subject'], 'Course')} ${str(offering?.['catalog'], '')}`.trim();
-  const product = PRODUCT_NAME;
   return {
     course: code,
     eventKind: str(event['kind'], 'exam'),
@@ -98,11 +99,11 @@ export async function checkinSlots(
     unit: str(unit?.['name'], 'your unit'),
     until: stamp(closes, zone),
     confirmBy: stamp(new Date(end + 24 * HOUR).toISOString(), zone),
-    decideBy: kind === 'walkin_to_decide' ? stamp(data['expiresAt'], zone) : '',
+    decideBy: DECIDE_KINDS.has(kind) ? stamp(data['expiresAt'], zone) : '',
     week: weekStart(String(data['weekKey'] ?? ''), zone),
     privacyContact: privacyContact ?? '',
-    product,
-    productCap: `${product.charAt(0).toUpperCase()}${product.slice(1)}`,
+    product: PRODUCT_NAME,
+    productCap: `${PRODUCT_NAME.charAt(0).toUpperCase()}${PRODUCT_NAME.slice(1)}`,
   };
 }
 

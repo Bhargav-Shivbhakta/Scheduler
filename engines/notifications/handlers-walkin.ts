@@ -64,7 +64,19 @@ const amended: Handler = (s) =>
 /** The walk-in is asked for their own "not enrolled" yes; approval waits for it (R-EXM-044). */
 // @rule R-EXM-044
 const needsConfirmation: Handler = (s) =>
-  toPerson(s, 'walkin_confirm_needed', { path: eventOf(s) }, eventOf(s));
+  // Keyed on the event and the walk-in, so one request sends it once however often approval is tried.
+  toPerson(
+    s,
+    'walkin_confirm_needed',
+    {
+      path: eventOf(s),
+      expiresAt: text(s.p['expiresAt']),
+      offeringPath: text(s.p['offeringPath']),
+      termId: text(s.p['termId']),
+    },
+    eventOf(s),
+    { eventId: `${eventOf(s).split('/').pop() as string}_${text(s.p['personId'])}` },
+  );
 
 export const WALKIN_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.walkInRequested': requested,

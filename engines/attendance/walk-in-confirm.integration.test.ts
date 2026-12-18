@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest';
-import { checkinOf, codeOf, eventDocs, ledgerOf, slotPath } from './testing.fakes';
+import { confirmEnrolmentFor } from '../booking';
+import {
+  bookingOf,
+  checkinOf,
+  codeOf,
+  ctxOf,
+  emptyBooking,
+  eventDocs,
+  ledgerOf,
+  slotPath,
+} from './testing.fakes';
 import { CONFIRMATION, SUB, decide, request, types, world } from './testing.walkin.fakes';
 
 const forget = (w: ReturnType<typeof world>) => w.store.seed(CONFIRMATION, undefined as never);
@@ -63,4 +73,34 @@ it('[R-EXM-044] a stored confirmation that cannot be read is refused, not guesse
   w.store.seed(CONFIRMATION, { broken: true });
   expect(await codeOf(request(w))).toBe('RECORD_INVALID');
   expect(w.store.at(SUB)).toBeUndefined();
+});
+
+it('[R-EXM-044] a walk-in who is taking the course is refused with the general code and no reason is shown', async () => {
+  const w = world();
+  await request(w);
+  w.store.seed(bookingOf('w3'), { ...emptyBooking([]), enrolledOfferingIds: ['off1'] });
+  w.store.seed(CONFIRMATION, undefined as never);
+  expect(await codeOf(decide(w, 'approve', true))).toBe('WALKIN_NOT_ELIGIBLE');
+  expect(w.store.at(ledgerOf('w3'))).toMatchObject({ workMinutes: 0 });
+  expect(w.store.at(SUB)).toMatchObject({ status: 'pending' });
+});
+
+it('[R-EXM-045] end to end: refused without the yes, the walk-in confirms through enrolment.confirm, the same approval credits the hours once', async () => {
+  const w = world();
+  forget(w);
+  w.store.seed('orgs/o1/terms/t1', { startsOn: '2020-01-01', endsOn: '2099-01-01' });
+  await request(w);
+  expect(await codeOf(decide(w, 'approve', true))).toBe('ENROLMENT_CONFIRMATION_REQUIRED');
+  expect(w.store.at(ledgerOf('w3'))).toMatchObject({ workMinutes: 0 });
+  const mine = await confirmEnrolmentFor(
+    ctxOf('w3', 'worker'),
+    'orgs/o1/units/u1/offerings/off1',
+    't1',
+    w.runtime,
+  );
+  expect(mine).toEqual({ path: CONFIRMATION, existing: false });
+  await decide(w, 'approve', true);
+  expect(w.store.at(ledgerOf('w3'))).toMatchObject({ workMinutes: 60 });
+  expect(await codeOf(decide(w, 'approve', true))).toBe('ALREADY_DECIDED');
+  expect(w.store.at(ledgerOf('w3'))).toMatchObject({ workMinutes: 60 });
 });

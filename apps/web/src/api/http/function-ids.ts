@@ -27,4 +27,5 @@ export const FUNCTION_ID: Readonly<Record<CallableName, string>> = {
   'devices.unregister': 'devices-unregister',
   'notices.change': 'notices-change',
   'reports.myRecords': 'reports-myRecords',
+  'enrolment.confirm': 'enrolment-confirm',
 };

@@ -16,6 +16,13 @@ export interface ScreenCase {
 export const SCREENS: readonly ScreenCase[] = [
   { name: 'open exams', hash: '/exams' },
   {
+    name: 'walk-in confirms they are not enrolled',
+    hash: '/confirm/orgs/o1/units/u1/offerings/off1/t1',
+    prepare: async (page) => {
+      await expect(page.getByRole('heading', { name: S.enrolPage.sheetTitle })).toBeVisible();
+    },
+  },
+  {
     name: 'over-20 request',
     hash: '/exams',
     prepare: async (page) => {
