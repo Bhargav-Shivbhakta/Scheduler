@@ -2,7 +2,12 @@ import { endExclusive, lastDayOf } from '../access-time';
 import { zonedToUtc } from '../../time';
 import { addDays, todayIn } from '../week';
 import type { Input, Member } from '../types';
-import { END_EARLY_REASONS, EXTEND_REASONS, WALKIN_DECLINE_REASONS } from '../types';
+import {
+  END_EARLY_REASONS,
+  EVENTS_RANGE_DAYS,
+  EXTEND_REASONS,
+  WALKIN_DECLINE_REASONS,
+} from '../types';
 import { ApiError } from '../errors';
 import { fail, record, refuseInTrial, requireUnit } from './admin-guard';
 import { MOCK_DOMAIN, TERM_END } from './admin-state';
@@ -69,13 +74,25 @@ export function walkInDecide(s: MockState, i: Input<'attendance.decideSubstituti
   return { subPath: i.subPath, state };
 }
 
+const CURSOR = /^\d{1,6}$/;
+const PAGE_50 = 50;
+
+/** A cursor the server gave (here the offset); anything else is INVALID_INPUT. */
+function offsetOf(cursor: unknown): number {
+  if (cursor === undefined) return 0;
+  return typeof cursor === 'string' && CURSOR.test(cursor) ? Number(cursor) : fail('INVALID_INPUT');
+}
+
+/** `members.list`: 50 a page by cursor; this department's shift count only; records only a coordinator may read (T2-018). */
 export function membersList(s: MockState, i: Input<'members.list'>) {
   const unitId = requireUnit(s, i.unitPath, 'members.list');
-  const all = s.admin.members
-    .filter((m) => m.unitId === unitId && (i.kind === undefined || m.kind === i.kind))
-    .map(({ unitId: _u, ...m }) => (void _u, m as Member));
-  const p = paged(all, i.page);
-  return { members: p.rows, nextPage: p.nextPage };
+  const at = offsetOf(i.cursor);
+  const all = s.admin.members.filter(
+    (m) => m.unitId === unitId && (i.kind === undefined || m.kind === i.kind),
+  );
+  const rows = all.slice(at, at + PAGE_50).map(({ unitId: _u, ...m }) => (void _u, m as Member));
+  s.admin.disclosures.push(`members.list:${unitId}`);
+  return { members: rows, next: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -165,10 +182,16 @@ export const extend = (s: MockState, i: Input<'access.extend'>, now: number) =>
 export const endEarly = (s: MockState, i: Input<'access.endEarly'>, now: number) =>
   change(s, i, 'endEarly', now);
 
+/** `events.listUnit`: a range of at most 120 days, 50 a page; states and head counts, never a worker's name (T2-018). */
 export function eventsListUnit(s: MockState, i: Input<'events.listUnit'>) {
   const unitId = requireUnit(s, i.unitPath, 'events.listUnit');
-  const events = s.admin.exams
-    .filter((e) => e.unitId === unitId)
-    .map(({ unitId: _u, ...e }) => (void _u, e));
-  return { events };
+  const from = Date.parse(i.from);
+  const to = Date.parse(i.to);
+  if (!(to > from) || to - from > EVENTS_RANGE_DAYS * 86_400_000) return fail('INVALID_INPUT');
+  const at = offsetOf(i.cursor);
+  const all = s.admin.exams.filter(
+    (e) => e.unitId === unitId && Date.parse(e.endsAt) >= from && Date.parse(e.startsAt) < to,
+  );
+  const events = all.slice(at, at + PAGE_50).map(({ unitId: _u, ...e }) => (void _u, e));
+  return { events, next: at + PAGE_50 < all.length ? String(at + PAGE_50) : null };
 }

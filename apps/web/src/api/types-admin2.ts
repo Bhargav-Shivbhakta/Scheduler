@@ -45,8 +45,13 @@ export interface Member {
   readonly endsAt: string | null;
   readonly active: boolean;
   readonly version: number;
-  /** Shifts from tomorrow on that an early end would release (assumed; T2-014 supplies it with the list). */
+  /** Shifts from tomorrow on that an early end would release: this department's count only (T2-018, L18-1). */
   readonly futureShifts?: number;
+  /** Who set the access window: a role and a display name, never an email or an ID (T2-018). */
+  readonly setBy?: {
+    readonly role: 'unit_admin' | 'org_admin' | 'system';
+    readonly displayName: string;
+  };
   /** For a person removed by an import this term: the term to reinstate them in (T-58). */
   readonly removedInTerm?: string;
 }
@@ -98,13 +103,18 @@ export interface ImportStatus {
   readonly total: number;
   readonly startedAt: string;
 }
+/** One exam of the department (T2-018): its state and head counts, never a worker's name. */
 export interface ExamRow {
   readonly eventPath: string;
   readonly title: string;
   readonly startsAt: string;
   readonly endsAt: string;
-  readonly canEdit: boolean;
+  readonly state: 'draft' | 'locked' | 'frozen' | 'cancelled';
+  readonly required: number;
+  readonly filled: number;
 }
+/** The longest range `events.listUnit` answers, in days (T2-018). */
+export const EVENTS_RANGE_DAYS = 120;
 type Page<T, K extends string> = { readonly nextPage: number | null } & {
   readonly [P in K]: readonly T[];
 };
@@ -127,9 +137,10 @@ export interface AdminContracts2 extends TrialContracts {
     };
     out: { subPath: string; state: 'approved' | 'declined' };
   };
+  /** T2-018: 50 a page by cursor; this department's shift count only, no email, ID or hours. */
   'members.list': {
-    in: { unitPath: string; page: number; kind?: 'temporary' };
-    out: Page<Member, 'members'>;
+    in: { unitPath: string; cursor?: string; kind?: 'temporary' };
+    out: { readonly members: readonly Member[]; readonly next: string | null };
   };
   'access.addTemporary': {
     in: {
@@ -219,7 +230,7 @@ export interface AdminContracts2 extends TrialContracts {
     out: { slotsRestored: false };
   };
   'events.listUnit': {
-    in: { unitPath: string; from: string; to: string };
-    out: { events: readonly ExamRow[] };
+    in: { unitPath: string; from: string; to: string; cursor?: string };
+    out: { events: readonly ExamRow[]; next: string | null };
   };
 }

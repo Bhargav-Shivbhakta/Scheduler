@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { Member } from '../../api/types';
 import { Notice } from '../../app/Notice';
 import { useApp } from '../../app/ctx';
@@ -8,6 +7,7 @@ import { S } from '../../copy';
 import { Button } from '../../ds';
 import { lastDayText } from './temp-model';
 import { adminMessage } from './admin-errors';
+import { nextPageOf, useCursors } from './cursors';
 import { LoadState, Pager, Table, useAdmin, useUnit } from './parts';
 
 const ROLE = S.admin.roster.role as Readonly<Record<string, string>>;
@@ -77,8 +77,12 @@ function MemberRow(props: {
 export function Roster() {
   const { api } = useApp();
   const { unitPath, picker } = useUnit();
-  const [page, setPage] = useState(0);
-  const load = useLoad(() => api.call('members.list', { unitPath, page }), `${unitPath}:${page}`);
+  const paging = useCursors(unitPath);
+  const { cursor } = paging;
+  const load = useLoad(
+    () => api.call('members.list', { unitPath, ...(cursor === undefined ? {} : { cursor }) }),
+    `${unitPath}:${cursor ?? ''}`,
+  );
   return (
     <div className="app-stack">
       {picker}
@@ -93,7 +97,11 @@ export function Roster() {
                 <MemberRow key={m.membershipPath} m={m} unitPath={unitPath} reload={load.reload} />
               ))}
             </Table>
-            <Pager page={page} next={d.nextPage} onPage={setPage} />
+            <Pager
+              page={paging.page}
+              next={nextPageOf(paging.page, d.next)}
+              onPage={(n) => paging.go(n, d.next)}
+            />
           </>
         )}
       </LoadState>

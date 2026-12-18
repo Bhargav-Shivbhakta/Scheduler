@@ -4,6 +4,7 @@ import { useApp } from '../../app/ctx';
 import { useLoad } from '../../app/hooks';
 import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
+import { nextPageOf, useCursors } from './cursors';
 import { daysLeft, lastDayText } from './temp-model';
 import { TempAdd } from './TempAdd';
 import { TempChange } from './TempChange';
@@ -32,7 +33,18 @@ function TempRow(props: {
           : fmt(S.admin.temp.endsSoon, { n: left });
   return (
     <tr>
-      <th scope="row">{m.displayName}</th>
+      <th scope="row">
+        {m.displayName}
+        {m.setBy === undefined ? null : (
+          <span className="app-muted">
+            {' '}
+            {fmt(S.admin.temp.setBy, {
+              role: S.admin.temp.setByRoles[m.setBy.role],
+              name: m.setBy.displayName,
+            })}
+          </span>
+        )}
+      </th>
       <td data-label={S.admin.temp.endsOn}>
         {m.endsAt === null ? '' : lastDayText(m.endsAt, zone)}
         {badge === null ? null : <span className="app-badge">{badge}</span>}
@@ -86,7 +98,7 @@ type Members = AdminContracts2['members.list']['out'];
 function List(props: {
   readonly d: Members;
   readonly page: number;
-  readonly onPage: (n: number) => void;
+  readonly onPage: (n: number, next: string | null) => void;
   readonly onOpen: (k: 'extend' | 'endEarly', m: Member) => void;
 }) {
   return (
@@ -99,24 +111,34 @@ function List(props: {
           <TempRow key={m.membershipPath} m={m} onOpen={(kind) => props.onOpen(kind, m)} />
         ))}
       </Table>
-      <Pager page={props.page} next={props.d.nextPage} onPage={props.onPage} />
+      <Pager
+        page={props.page}
+        next={nextPageOf(props.page, props.d.next)}
+        onPage={(n) => props.onPage(n, props.d.next)}
+      />
     </>
   );
 }
 
 function useTemps(unitPath: string) {
   const { api } = useApp();
-  const [page, setPage] = useState(0);
+  const paging = useCursors(unitPath);
+  const { cursor } = paging;
   const [open, setOpen] = useState<Open>(undefined);
   const load = useLoad(
-    () => api.call('members.list', { unitPath, page, kind: 'temporary' }),
-    `${unitPath}:${page}`,
+    () =>
+      api.call('members.list', {
+        unitPath,
+        kind: 'temporary',
+        ...(cursor === undefined ? {} : { cursor }),
+      }),
+    `${unitPath}:${cursor ?? ''}`,
   );
   const done = () => {
     setOpen(undefined);
     load.reload();
   };
-  return { page, setPage, open, setOpen, load, done };
+  return { page: paging.page, setPage: paging.go, open, setOpen, load, done };
 }
 
 /** A7: temporary proctors and when their access ends. In a trial org it only reads (L3-14). */

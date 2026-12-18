@@ -1,4 +1,5 @@
 import { endExclusive } from '../access-time';
+import type { ExamRow } from '../types';
 import { HOUR, iso } from './state';
 import { ORG_ID, TERM_END, unitPath, type AdminMock } from './admin-state';
 
@@ -57,6 +58,11 @@ function attention(now: number): AdminMock['attention'] {
   ];
 }
 
+const SET_BY = {
+  term: { role: 'system', displayName: 'Import' },
+  temporary: { role: 'unit_admin', displayName: 'Casey Lark' },
+} as const;
+
 function members(now: number): AdminMock['members'] {
   const m = (n: number, name: string, kind: 'term' | 'temporary', endsOn: string | null) => ({
     membershipPath: `orgs/${ORG_ID}/memberships/m${n}`,
@@ -69,6 +75,7 @@ function members(now: number): AdminMock['members'] {
     active: true,
     version: 1,
     futureShifts: 2,
+    setBy: SET_BY[kind],
     unitId: 'u1',
   });
   return [
@@ -82,18 +89,27 @@ function members(now: number): AdminMock['members'] {
 }
 
 function exams(now: number): AdminMock['exams'] {
-  const e = (n: number, title: string, startH: number, canEdit: boolean) => ({
+  const e = (
+    n: number,
+    title: string,
+    startH: number,
+    state: ExamRow['state'],
+    filled: number,
+  ) => ({
     eventPath: `${unitPath('u1')}/events/e${n}`,
     title,
     startsAt: iso(now + startH * HOUR),
     endsAt: iso(now + (startH + 2) * HOUR),
-    canEdit,
+    state,
+    required: 3,
+    filled,
     unitId: 'u1',
   });
   return [
-    e(1, 'Midterm, CS 210', 72, true),
-    e(2, 'Quiz, CS 107', 5, false),
-    e(3, 'Final, CS 096', 300, true),
+    e(1, 'Midterm, CS 210', 72, 'locked', 2),
+    e(2, 'Quiz, CS 107', 5, 'frozen', 3),
+    e(3, 'Final, CS 096', 300, 'draft', 0),
+    e(4, 'Lab practical, CS 096', 100, 'cancelled', 0),
   ];
 }
 
