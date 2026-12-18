@@ -8,6 +8,7 @@ import {
   resolveSessionChecked,
   setGateDate,
   TrialRefusal,
+  notAuthorized,
   IdentityError,
   type OrgDoc,
 } from '@scheduler/engine-identity';
@@ -38,6 +39,8 @@ function exactKeys(data: unknown, keys: readonly string[]): Record<string, unkno
 export function trialAcknowledge(rawToken: unknown, data: unknown, runtime: Runtime) {
   return runtime.transact(async (deps) => {
     const ctx = await resolveSessionChecked(rawToken, deps, { skipTrialNotice: true });
+    // A person-level write: refused in the records-only 30 days (R-ACC-038, checklist 61).
+    if (ctx.recordsOnly === true) throw notAuthorized();
     const input = exactKeys(data, ['textVersion']);
     const written = await acknowledgeTrialNotice(ctx, input.textVersion, deps);
     await writeTrail(deps, ctx.orgId, written);

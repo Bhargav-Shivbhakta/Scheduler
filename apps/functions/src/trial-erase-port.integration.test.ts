@@ -58,3 +58,21 @@ it('[R-ACC-022] scrub deletes the tester outbox, including queued emails, and sw
   expect(audit[1]?.data.actorId).toBe('owner');
   expect(audit[2]?.data.target).toBe('orgs/o/people/p2');
 });
+
+it('[R-ACC-022] the early-leaver erase removes the whole person subtree, so the T2-012 and T2-014 per-person collections go with it', async () => {
+  const gone: string[] = [];
+  const db = {
+    doc: (path: string) => ({ path }),
+    recursiveDelete: (ref: { path: string }) => Promise.resolve(void gone.push(ref.path)),
+  } as unknown as Firestore;
+  await createTrialErasePort(db, 't').deletePersonTree('o', 'p1');
+  expect(gone).toEqual(['orgs/o/people/p1']);
+  // Every per-person collection the app writes lives under that path.
+  const under = [
+    'enrolmentConfirmations/off1__t1',
+    'exportRate/current',
+    'readRate/current',
+    'releasedByChange/e1',
+  ];
+  for (const sub of under) expect(`orgs/o/people/p1/${sub}`.startsWith(gone[0] + '/')).toBe(true);
+});

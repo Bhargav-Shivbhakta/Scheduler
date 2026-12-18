@@ -103,3 +103,19 @@ it('[R-ACC-021] tester admin refuses an org that is not a trial org', async () =
   rt.put(T, { ...(rt.docs.get(T) as object), kind: 'standard' });
   expect(await codeOf(add('tOwner'))).toBe('permission-denied:NOT_TRIAL_ORG');
 });
+
+it('[R-ACC-038] a records-only session cannot acknowledge the notice (a person-level write)', async () => {
+  const path = 'orgs/orgT/units/u1/memberships/fresh';
+  const m = rt.docs.get(path) as { workerAccess: object };
+  rt.put(path, {
+    ...m,
+    workerAccess: {
+      ...m.workerAccess,
+      startsAt: '2025-06-01T00:00:00.000Z',
+      endsAt: '2026-01-01T00:00:00.000Z',
+    },
+  });
+  expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v1' }, rt))).toBe(
+    'permission-denied:NOT_AUTHORIZED',
+  );
+});

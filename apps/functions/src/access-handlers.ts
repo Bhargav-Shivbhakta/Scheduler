@@ -4,11 +4,11 @@ import {
   extendAccess,
   IdentityError,
   isIdentityError,
-  reopenAccess,
   resolveSessionChecked,
+  reopenAccess,
   setTermAccessEnd,
 } from '@scheduler/engine-identity';
-import type { Ctx, Written } from '@scheduler/engine-identity';
+import type { Ctx, TrialOffFeature, Written } from '@scheduler/engine-identity';
 import type { AccessChanged } from '@scheduler/engine-identity';
 import type { BookingRuntime } from '@scheduler/engine-booking';
 import { writeTrail } from './audit-trail';
@@ -19,6 +19,7 @@ import { releaseAndTell } from './access-release';
 import { engineReason } from '@scheduler/pack-proctoring';
 import type { AccessSource } from './access-source';
 import { requireUnitRole, termLimit } from './access-guard';
+import { sessionWithTrialOff } from './trial-features';
 
 export interface AccessRuntimes {
   readonly identity: Runtime;
@@ -72,6 +73,13 @@ type Step<T> = (
   deps: HandlerDeps,
 ) => Promise<Written<T>>;
 
+/** Adding, extending and reopening temporary access are off in a trial org (L14-3, R-PRV-032). */
+const TRIAL_OFF: Readonly<Record<string, TrialOffFeature | undefined>> = {
+  add: 'temporaryWorkers',
+  extend: 'temporaryWorkers',
+  reopen: 'temporaryWorkers',
+};
+
 /** One coordinator action: session, engine change, audit trail and queued notices in one transaction. */
 async function act<T>(
   rt: AccessRuntimes,
@@ -86,7 +94,7 @@ async function act<T>(
   const rest = 'reason' in raw ? { ...raw, reason: engineReason(raw['reason']) } : raw;
   try {
     return await rt.identity.transact(async (deps) => {
-      const ctx = await resolveSessionChecked(rawToken, deps);
+      const ctx = await sessionWithTrialOff(rawToken, deps, TRIAL_OFF[what]);
       requireUnitRole(ctx, unitPath, 'unit_admin');
       const written = await step(ctx, unitPath, rest, deps);
       await writeTrail(deps, ctx.orgId, written);

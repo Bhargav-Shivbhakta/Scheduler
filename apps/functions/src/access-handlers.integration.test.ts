@@ -3,6 +3,7 @@ import {
   accessAddTemporary,
   accessEndEarly,
   accessExtend,
+  accessReopen,
   accessSetTermEnd,
 } from './access-handlers';
 import { accessAnswerEnrollment } from './access-enrollment';
@@ -58,6 +59,18 @@ describe('access.addTemporary', () => {
   it('[R-ACC-037] a trial organization refuses it', async () => {
     w.rt.put('orgs/orgA', { ...(w.docs.get('orgs/orgA') as object), kind: 'trial' });
     expect(await codeOf(add())).toBe('NOT_AUTHORIZED');
+  });
+
+  it('[R-PRV-032] in a trial org add, extend and reopen are all refused in a trial org', async () => {
+    w.rt.put('orgs/orgA', { ...(w.docs.get('orgs/orgA') as object), kind: 'trial' });
+    const body = { unitPath: UNIT, personId: 'workerA', newEndsOn: '2026-05-21', reason: 'x' };
+    for (const call of [
+      add(),
+      accessExtend('tC', body, w.runtimes),
+      accessReopen('tC', body, w.runtimes),
+    ]) {
+      expect(await codeOf(call)).toBe('NOT_AUTHORIZED');
+    }
   });
 
   it('[R-ACC-039] the server refuses an end after the current term, and an add when no term is current', async () => {
