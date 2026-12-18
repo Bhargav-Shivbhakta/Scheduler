@@ -169,3 +169,39 @@ Labour packet: the section 5 edits still stand. In edit 2, keep "the ISA is told
 either way"; it is now true. In edit 4, replace "and they can ask for a correction" with "and,
 if they were there, the coordinator can change the record within 21 days". The walk-in's
 record line can now stay.
+
+## 9. R-EXM-044 copy — HEAD `8d18804`, decision T-82
+
+I read the code only and did not run `pnpm check`. No High is open.
+
+The rule is sound. Asking the walk-in for their own P-42 "yes" keeps the enrollment answer with
+the ISA, and the coordinator never sees an enrollment answer (privacy notice §5, L14-2). The
+builder's text needs three changes:
+
+- The request expires 24 hours after it is made. Without a deadline in the notice, the walk-in
+  can lose the record without knowing why.
+- "The time isn't counted" can be read as a statement about pay. The app only ever speaks about
+  its own record (L16-8).
+- The notice does not say that the walk-in was recorded in another ISA's place.
+
+**`walkin_confirm_needed` (walk-in), final:**
+
+> "You were recorded as proctoring {course} {exam} on {date} in place of another ISA. Before
+> your department coordinator can approve it, confirm in {product} that you aren't taking
+> {course}. Do this by {decideBy}. Until it's approved, it isn't on your record in {product}.
+> {productCap} isn't your timesheet: record the time you actually worked on your HR timesheet."
+
+Build note: the event's data must carry `expiresAt`. In `notifications-facts-checkin.ts`,
+`{decideBy}` must be filled for this kind as well, not only for `walkin_to_decide`. Add a
+tagged test (R-EXM-044) to show the date is in the notice.
+
+**`errors.ENROLMENT_CONFIRMATION_REQUIRED` (coordinator, approval screen), final:**
+
+> "You can't approve this walk-in yet. The ISA hasn't answered the course question, and they
+> have been asked. You can approve once they answer, until {decideBy}."
+
+Neither sentence says or suggests that the ISA is enrolled. A missing answer is not a "yes". The
+engine's own message ("The walk-in must confirm in the app that they aren't enrolled…") is never
+shown to anyone. The approval screen uses the sentence above. If the walk-in answers that they
+are taking the course, approval is refused with the generic `WALKIN_NOT_ELIGIBLE`, as L16-1
+requires.
