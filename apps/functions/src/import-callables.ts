@@ -59,15 +59,18 @@ export const imports = {
   uploadUrl: onCall(options, (req) =>
     importing(() => importsUploadUrl(req.auth?.rawToken, req.data, runtimes())),
   ),
-  reinstate: onCall(options, (req) =>
+  reinstate: onCall({ ...options, secrets: [trialPepper] }, (req) =>
     importing(() => importsReinstate(req.auth?.rawToken, req.data, runtimes())),
   ),
 };
 
 /** Deletes abandoned imports and left-over raw files; skips organizations whose holds can't be read. */
-export const importSweep = onSchedule(IMPORT_SWEEP_SCHEDULE, async () => {
-  await runImportSweep(realImportDeps(), realJobQuery(), new Date());
-});
+export const importSweep = onSchedule(
+  { schedule: IMPORT_SWEEP_SCHEDULE, secrets: [trialPepper] },
+  async () => {
+    await runImportSweep(realImportDeps(), realJobQuery(), new Date());
+  },
+);
 
 /** Finishes roster removals that waited for their term to start (T-46). */
 export const importDueRemovals = onSchedule(DUE_REMOVALS_SCHEDULE, async () => {

@@ -75,7 +75,7 @@ export const orgAdmins = {
   grant: onCall(grantOptions, (req) =>
     guard(() => orgAdminsGrant(req.auth?.rawToken, req.data, realRuntime())),
   ),
-  revoke: onCall(options, (req) =>
+  revoke: onCall(grantOptions, (req) =>
     guard(() => orgAdminsRevoke(req.auth?.rawToken, req.data, realRuntime())),
   ),
 };
