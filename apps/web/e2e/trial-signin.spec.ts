@@ -124,3 +124,37 @@ test('[R-ACC-020] the trial notice shows every approved block word for word', as
     expect(text, line).toContain(line);
   }
 });
+
+test('[R-SEC-068] a professor with no phone factor lands on phone setup and, after enrolling and signing in again, has the host role', async ({
+  page,
+}) => {
+  await finishWith(page, '&mockScenario=trialphone', TESTER);
+  await expect(page.getByRole('heading', { name: S.phone.title })).toBeVisible();
+  const needs = () =>
+    page.evaluate(
+      async () =>
+        (
+          await (
+            window as unknown as {
+              __schedulerMock: {
+                call: (n: string, i: object) => Promise<{ needsSecondFactor?: true }>;
+              };
+            }
+          ).__schedulerMock.call('prefs.get', {})
+        ).needsSecondFactor === true,
+    );
+  expect(await needs()).toBe(true);
+  await page.getByLabel(S.phone.number).fill('+1 555 0100');
+  await page.getByRole('button', { name: S.phone.send }).click();
+  await page.getByLabel(S.phone.code).fill('123456');
+  await page.getByRole('button', { name: S.phone.confirm }).click();
+  // Open the sign-in link again (the page keeps the mock server's state), then sign in.
+  await page.evaluate(() =>
+    window.history.replaceState(null, '', '/?mockTrial=1&mockLink=ok#/exams'),
+  );
+  await page.getByRole('button', { name: S.phone.signInAgain }).click();
+  await page.getByLabel(S.signin.confirmEmail).fill(TESTER);
+  await page.getByRole('button', { name: S.signin.finishButton }).click();
+  await signedIn(page);
+  expect(await needs()).toBe(false);
+});

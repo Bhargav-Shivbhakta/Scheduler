@@ -50,13 +50,17 @@ export const withoutPrivileged = (roles: readonly UnitRole[]): UnitRole[] =>
 export function withoutTrialPrivileged(units: Readonly<Record<string, readonly UnitRole[]>>): {
   units: Record<string, readonly UnitRole[]>;
   removed: boolean;
+  /** The distinct roles taken out. */
+  withheld: UnitRole[];
 } {
   const out: Record<string, readonly UnitRole[]> = {};
   let removed = false;
+  const withheld = new Set<UnitRole>();
   for (const [unitId, roles] of Object.entries(units)) {
     const kept = withoutPrivileged(roles);
     removed ||= kept.length !== roles.length;
+    roles.filter(isPrivileged).forEach((r) => withheld.add(r));
     if (kept.length > 0) out[unitId] = kept;
   }
-  return { units: out, removed };
+  return { units: out, removed, withheld: [...withheld] };
 }

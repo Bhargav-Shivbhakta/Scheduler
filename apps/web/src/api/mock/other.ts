@@ -61,7 +61,10 @@ export function checkIn(
 }
 
 export function prefsOut(state: MockState): Output<'prefs.get'> {
-  return { muted: state.muted, calendarFeedActive: state.calendarActive };
+  const phone = state.trial.phoneRequired
+    ? { needsSecondFactor: true as const, unlocks: ['host'] }
+    : {};
+  return { muted: state.muted, calendarFeedActive: state.calendarActive, ...phone };
 }
 
 export function prefsUpdate(

@@ -23,7 +23,6 @@ interface Props {
 export function gateOf(error: unknown): Gate {
   if (!(error instanceof ApiError)) return 'open';
   if (error.code === 'TRIAL_NOTICE_REQUIRED') return 'notice';
-  if (error.code === 'MFA_REQUIRED') return 'phone';
   return error.code === 'NETWORK' ? 'failed' : 'open';
 }
 
@@ -39,7 +38,7 @@ export function TrialGate({ api, vars, phone, onSignOut, children }: Props) {
   const probe = useCallback(() => {
     setGate('checking');
     api.prefs().then(
-      () => setGate('open'),
+      (p) => setGate(p.needsSecondFactor === true ? 'phone' : 'open'),
       (e: unknown) => setGate(gateOf(e)),
     );
   }, [api]);

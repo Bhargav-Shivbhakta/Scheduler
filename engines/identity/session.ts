@@ -92,9 +92,25 @@ async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOpti
   }
   if (recordsOnly) return { orgId, pid, oa: false, units: {}, recordsOnly: true };
   if (hasSessionMfa(org, token)) return { orgId, pid, oa: person.orgAdmin, units };
-  const stripped = org.kind === 'trial' ? withoutTrialPrivileged(units) : withoutAdminRoles(units);
-  const mfaRequired = stripped.removed || person.orgAdmin;
-  return { orgId, pid, oa: false, units: stripped.units, mfaRequired };
+  if (org.kind === 'trial') {
+    const t = withoutTrialPrivileged(units);
+    const base = {
+      orgId,
+      pid,
+      oa: false,
+      units: t.units,
+      mfaRequired: t.removed || person.orgAdmin,
+    };
+    return t.removed ? { ...base, withheldRoles: t.withheld } : base;
+  }
+  const stripped = withoutAdminRoles(units);
+  return {
+    orgId,
+    pid,
+    oa: false,
+    units: stripped.units,
+    mfaRequired: stripped.removed || person.orgAdmin,
+  };
 }
 
 /**

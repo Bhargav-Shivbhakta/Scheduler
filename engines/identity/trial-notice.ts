@@ -4,7 +4,7 @@ import type { IdentityDeps } from './ports';
 import type { Ctx, OrgDoc, PersonDoc, Written } from './types';
 
 /** The current notice text version; a new version asks everyone again. */
-export const TRIAL_NOTICE_VERSION = 'trial-v1';
+export const TRIAL_NOTICE_VERSION = 'trial-v2';
 
 /**
  * In a trial org every callable except `trial.acknowledge`, `devices.unregister` and `ping`

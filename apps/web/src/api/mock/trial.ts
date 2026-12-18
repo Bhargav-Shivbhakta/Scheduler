@@ -2,8 +2,8 @@ import { ApiError } from '../errors';
 import type { CallableName, Input, Output, TesterRow } from '../types';
 import type { MockState } from './state';
 
-/** The trial notice version the mock server accepts (the real one is `trial-v1`). */
-export const MOCK_NOTICE_VERSION = 'trial-v1';
+/** The trial notice version the mock server accepts (the real one is `trial-v2`). */
+export const MOCK_NOTICE_VERSION = 'trial-v2';
 
 /** Generated test people only (example.edu-style, never a real address). */
 export function seedTesters(now: number): TesterRow[] {
@@ -20,13 +20,29 @@ export function seedTesters(now: number): TesterRow[] {
   return [row(1, true), row(2, false)];
 }
 
+/** Callables only a host or coordinator may call; none exist in this build yet. */
+export const HOST_ONLY: readonly string[] = ['trial.addClass'];
+
+/** Unit-admin callables answer MFA_REQUIRED; the real guard is `requireRole` (none in this build yet). */
+export const ADMIN_ONLY: readonly string[] = ['trial.adminCall'];
+
 const EXEMPT: readonly CallableName[] = ['trial.acknowledge', 'devices.unregister'];
 
-/** What the real server does before any callable: the notice first, then the phone code (R-ACC-020). */
+/**
+ * What the real server does before any callable (R-ACC-020, R-SEC-068): the notice first. With no
+ * phone factor the host role is simply not in the session, so a host-only callable and the
+ * owner's `trialAdmin.*` answer NOT_AUTHORIZED; only a unit-admin callable answers MFA_REQUIRED. `prefs.get` also says
+ * `needsSecondFactor` (see `prefsOut`). The contract test runs the same cases on the real handlers.
+ */
 export function trialGuard(state: MockState, name: CallableName): void {
-  if (name.startsWith('trialAdmin.') || EXEMPT.includes(name)) return;
-  if (state.trial.ackRequired) throw new ApiError('TRIAL_NOTICE_REQUIRED');
-  if (state.trial.phoneRequired) throw new ApiError('MFA_REQUIRED');
+  if (EXEMPT.includes(name)) return;
+  if (!name.startsWith('trialAdmin.') && state.trial.ackRequired)
+    throw new ApiError('TRIAL_NOTICE_REQUIRED');
+  if (state.trial.phoneRequired) {
+    if (name.startsWith('trialAdmin.') || HOST_ONLY.includes(name))
+      throw new ApiError('NOT_AUTHORIZED');
+    if (ADMIN_ONLY.includes(name)) throw new ApiError('MFA_REQUIRED');
+  }
 }
 
 export function acknowledge(state: MockState, input: Input<'trial.acknowledge'>) {

@@ -12,6 +12,8 @@ export interface MockLinkConfig {
   readonly phone?: boolean;
   /** An address the send step answers with a typed refusal (RATE_LIMITED, WRONG_ACCOUNT, FAILED). */
   readonly sendFails?: 'RATE_LIMITED' | 'FAILED';
+  /** Called when a phone factor has been set up (the mock server then gives the host role). */
+  readonly onPhoneEnrolled?: () => void;
 }
 
 /** A stand-in for the email link, used in mock builds and the browser tests. */
@@ -45,6 +47,7 @@ export function createMockEmailLink(
       sendCode: () => Promise.resolve(),
       confirm: async (code) => {
         if (code !== MOCK_PHONE_CODE) throw new SignInError('FAILED');
+        config.onPhoneEnrolled?.();
       },
     },
   };

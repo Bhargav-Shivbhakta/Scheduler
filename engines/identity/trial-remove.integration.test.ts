@@ -61,7 +61,7 @@ it('[R-ACC-022] an invite not agreed to is lapsed at exactly 14 days and not at 
   expect(await w.run((d) => lapsedInvites(ORG, d))).toEqual([{ email: 'friend.one@sdsu.edu' }]);
   w.store.seed(
     `orgs/${ORG}/people/p1`,
-    p({ createdAt: created(30 * DAY), trialNoticeAck: { version: 'trial-v1', at: T0 } }),
+    p({ createdAt: created(30 * DAY), trialNoticeAck: { version: 'trial-v2', at: T0 } }),
   );
   expect(await w.run((d) => lapsedInvites(ORG, d))).toEqual([]);
 });

@@ -18,7 +18,7 @@ function trialPerson(rt: MemoryRuntime, pid: string, email: string, ack: boolean
     orgAdmin: false,
     tokensValidAfter: new Date('2026-01-01T00:00:00Z'),
     lastActiveAt: new Date(AT - 60_000),
-    trialNoticeAck: ack ? { version: 'trial-v1', at: '2026-01-04T00:00:00.000Z' } : null,
+    trialNoticeAck: ack ? { version: 'trial-v2', at: '2026-01-04T00:00:00.000Z' } : null,
     createdAt: 'x',
     updatedAt: 'x',
     updatedBy: 'x',

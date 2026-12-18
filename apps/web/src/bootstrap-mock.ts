@@ -4,6 +4,7 @@ import { createClock } from './api/clock';
 import { createMockServer } from './api/mock/server';
 import { mockPush } from './app/device-mock';
 import type { Deps } from './bootstrap';
+import type { MockState } from './api/mock/state';
 
 const mockUniversity = (params: URLSearchParams): string =>
   (params.get('mockOrg') ?? 'sdsu') === 'sdsu'
@@ -21,6 +22,12 @@ export const mockClock = (): (() => number) => {
   return Number.isFinite(start) ? () => start + (Date.now() - origin) : Date.now;
 };
 
+/** The mock server gives the host role once a phone factor exists (the real one reads the ID token). */
+function phoneEnrolled(): void {
+  const mock = (window as unknown as { __schedulerMock?: { state: MockState } }).__schedulerMock;
+  if (mock !== undefined) mock.state.trial.phoneRequired = false;
+}
+
 /** The mock sign-in with this page address's test switches (`mockAccount`, `mockTrial`, ...). */
 function mockAuthOf(params: URLSearchParams): ReturnType<typeof createMockAuth> {
   const account = params.get('mockAccount');
@@ -34,6 +41,7 @@ function mockAuthOf(params: URLSearchParams): ReturnType<typeof createMockAuth> 
           trial: {
             ...(params.get('mockLink') === null ? {} : { link: params.get('mockLink') as string }),
             ...(params.get('mockPhone') === '1' ? { phone: true } : {}),
+            onPhoneEnrolled: phoneEnrolled,
             ...(params.get('mockSend') === null
               ? {}
               : { sendFails: params.get('mockSend') as 'RATE_LIMITED' | 'FAILED' }),

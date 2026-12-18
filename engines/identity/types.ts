@@ -117,6 +117,8 @@ export interface Ctx {
   readonly units: Readonly<Record<string, readonly UnitRole[]>>;
   /** True when admin roles were withheld because the token shows no multi-factor sign-in. */
   readonly mfaRequired?: boolean;
+  /** In a trial org: the roles withheld for want of a phone second factor (R-SEC-068). */
+  readonly withheldRoles?: readonly UnitRole[];
   /**
    * True when the person's only access is the 30-day records-only view after worker access
    * ended (R-ACC-038): no unit roles, own records only.

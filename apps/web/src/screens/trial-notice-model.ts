@@ -1,7 +1,7 @@
 import { zoneAbbr } from '../time';
 
 /** The version of the trial notice a person agrees to; the server asks again when it changes. */
-export const TRIAL_NOTICE_VERSION = 'trial-v1';
+export const TRIAL_NOTICE_VERSION = 'trial-v2';
 /** Backup copies expire within this many days (TR-5), part of the notice text. */
 export const BACKUP_DAYS = 30;
 

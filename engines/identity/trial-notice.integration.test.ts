@@ -60,7 +60,7 @@ it('[R-ACC-020] acknowledging twice writes one audit entry, and a wrong version 
   expect([first.audit.length, second.audit.length]).toEqual([1, 0]);
   expect(first.audit[0]).toMatchObject({
     action: 'trial.acknowledge',
-    after: { version: 'trial-v1' },
+    after: { version: 'trial-v2' },
   });
   expect(await codeOf(w.run((d) => acknowledgeTrialNotice(ctx, 'trial-v0', d)))).toBe(
     'INVALID_INPUT',

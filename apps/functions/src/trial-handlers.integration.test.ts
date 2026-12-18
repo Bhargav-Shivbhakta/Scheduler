@@ -41,10 +41,10 @@ it('[R-ACC-020] a trial person who has not agreed is refused by an ordinary call
   expect(await codeOf(unitsCreate('tFresh', { name: 'X' }, rt))).toBe(
     'permission-denied:TRIAL_NOTICE_REQUIRED',
   );
-  expect(await trialAcknowledge('tFresh', { textVersion: 'trial-v1' }, rt)).toEqual({
-    version: 'trial-v1',
+  expect(await trialAcknowledge('tFresh', { textVersion: 'trial-v2' }, rt)).toEqual({
+    version: 'trial-v2',
   });
-  await trialAcknowledge('tFresh', { textVersion: 'trial-v1' }, rt);
+  await trialAcknowledge('tFresh', { textVersion: 'trial-v2' }, rt);
   expect(audits('trial.acknowledge')).toHaveLength(1);
   expect(await codeOf(unitsCreate('tFresh', { name: 'X' }, rt))).toBe(
     'permission-denied:NOT_AUTHORIZED',
@@ -52,7 +52,7 @@ it('[R-ACC-020] a trial person who has not agreed is refused by an ordinary call
   expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v0' }, rt))).toBe(
     'invalid-argument:INVALID_INPUT',
   );
-  expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v1', extra: 1 }, rt))).toBe(
+  expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v2', extra: 1 }, rt))).toBe(
     'invalid-argument:INVALID_INPUT',
   );
 });
@@ -115,7 +115,7 @@ it('[R-ACC-038] a records-only session cannot acknowledge the notice (a person-l
       endsAt: '2026-01-01T00:00:00.000Z',
     },
   });
-  expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v1' }, rt))).toBe(
+  expect(await codeOf(trialAcknowledge('tFresh', { textVersion: 'trial-v2' }, rt))).toBe(
     'permission-denied:NOT_AUTHORIZED',
   );
 });
