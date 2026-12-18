@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quarters prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3355ff}a:hover{color:#1f3fd6}
+.card{background:#fff;border:1px solid #e9ecf0;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.btn{height:50px;border:0;border-radius:14px;font:600 15px Inter,sans-serif;cursor:pointer;width:100%}
+.btn:focus-visible,.tab:focus-visible{outline:2px solid #3355ff;outline-offset:2px}
+.h1{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:30px;line-height:1.05;letter-spacing:-.6px}
+.h2{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:20px;letter-spacing:-.3px}
+.muted{font-size:14px;color:#4a5260;line-height:1.45}
+.tab{background:none;border:0;font:500 12px Inter,sans-serif;padding:12px 0;cursor:pointer;min-height:44px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.screen{animation:rise .22s ease-out}
+@media (prefers-reduced-motion:reduce){.screen{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f6f8; font-family: Inter, system-ui, sans-serif; color: #0e1116; display: flex; flex-direction: column; overflow: hidden; position: relative">
+
+<sc-if value="{{isSignin}}" hint-placeholder-val="{{true}}">
+  <div class="screen" style="flex: 1; display: flex; flex-direction: column; background: #ffffff">
+    <div style="flex: 1; background: #0e1116; color: #ffffff; padding: 28px 24px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
+      <span style="display: flex; align-items: center; gap: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="2.5" fill="#ffffff"/><rect x="13" y="2" width="9" height="9" rx="2.5" fill="#3355ff"/><rect x="2" y="13" width="9" height="9" rx="2.5" fill="#ffffff"/><rect x="13" y="13" width="9" height="9" rx="2.5" fill="#ffffff"/></svg>Quarters</span>
+      <div aria-hidden="true" style="margin: auto 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="28"><div style="aspect-ratio: 1; border-radius: 8px; background: {{c.bg}}"></div></sc-for>
+      </div>
+      <h1 class="h1" style="font-size: 40px; letter-spacing: -1px">Exam shifts,<br>sorted.</h1>
+      <p style="margin: 0; font-size: 16px; color: #c4cad4; line-height: 1.45">Claim proctoring shifts, check in, and see your hours in one place.</p>
+    </div>
+    <div style="padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{notSent}}" hint-placeholder-val="{{true}}">
+        <label for="em" style="font-weight: 600; font-size: 15px">Your SDSU email</label>
+        <input id="em" type="email" value="alex@sdsu.edu" style="height: 52px; border-radius: 14px; border: 1px solid #cfd4db; padding: 0 16px; font: 16px Inter, sans-serif">
+        <button type="button" class="btn" onClick="{{sendLink}}" style="background: #3355ff; color: #ffffff">Email me a sign-in link</button>
+      </sc-if>
+      <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+        <p style="margin: 0; font-size: 15px; line-height: 1.45">Link sent to <b>alex@sdsu.edu</b>. For this demo, open it as:</p>
+        <button type="button" class="btn" onClick="{{asIsa}}" style="background: #0e1116; color: #ffffff">ISA</button>
+        <button type="button" class="btn" onClick="{{asProf}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">Professor</button>
+        <button type="button" class="btn" onClick="{{asCoord}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">Coordinator</button>
+      </sc-if>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{inApp}}" hint-placeholder-val="{{false}}">
+  <div style="padding: 18px 20px 4px" class="row">
+    <span style="display: flex; align-items: center; gap: 8px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 17px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="2.5" fill="#0e1116"/><rect x="13" y="2" width="9" height="9" rx="2.5" fill="#3355ff"/><rect x="2" y="13" width="9" height="9" rx="2.5" fill="#0e1116"/><rect x="13" y="13" width="9" height="9" rx="2.5" fill="#0e1116"/></svg>Quarters</span>
+    <button type="button" onClick="{{signOut}}" style="background: none; border: 0; font: 500 13px Inter, sans-serif; color: #4a5260; cursor: pointer; min-height: 44px">{{roleName}} · Switch</button>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 6px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+  <sc-if value="{{isExams}}" hint-placeholder-val="{{true}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <div class="row"><h1 class="h1">Open exams</h1><span class="muted">{{weekLine}}</span></div>
+      <sc-for list="{{openList}}" as="e" hint-placeholder-count="3">
+        <div class="card">
+          <div class="row"><span style="font-size: 13px; font-weight: 600">{{e.course}}</span><span class="muted" style="font-size: 13px">{{e.spotsLine}}</span></div>
+          <span class="h2">{{e.title}}</span>
+          <span class="muted">{{e.when}}<br>{{e.room}}</span>
+          <sc-if value="{{e.canClaim}}" hint-placeholder-val="{{true}}">
+            <button type="button" class="btn" onClick="{{e.open}}" style="background: #0e1116; color: #ffffff">Claim a spot</button>
+          </sc-if>
+          <sc-if value="{{e.isMine}}" hint-placeholder-val="{{false}}">
+            <span style="font-size: 14px; font-weight: 600; color: #0b7a4b; padding: 6px 0">You have a spot</span>
+          </sc-if>
+          <sc-if value="{{e.wasDropped}}" hint-placeholder-val="{{false}}">
+            <span class="muted" style="padding: 6px 0">You dropped this exam, so you can't claim it again.</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isShifts}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">My shifts</h1>
+      <sc-for list="{{myList}}" as="s" hint-placeholder-count="2">
+        <div class="card">
+          <div class="row"><span style="font-size: 13px; font-weight: 600; color: {{s.whenInk}}">{{s.soon}}</span><span class="muted" style="font-size: 13px">{{s.course}}</span></div>
+          <span class="h2">{{s.title}}</span>
+          <span class="muted">{{s.when}} · {{s.room}}</span>
+          <sc-if value="{{s.pending}}" hint-placeholder-val="{{false}}">
+            <span style="font-size: 14px; line-height: 1.45; color: #6b2f07; background: #fff7ed; border-radius: 12px; padding: 12px">Drop requested. Your coordinator decides. The shift is still yours until then.</span>
+          </sc-if>
+          <sc-if value="{{s.canDrop}}" hint-placeholder-val="{{true}}">
+            <button type="button" class="btn" onClick="{{s.drop}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">Drop</button>
+            <span class="muted" style="font-size: 12px">After you drop, you can't claim this exam again.</span>
+          </sc-if>
+          <sc-if value="{{s.canAsk}}" hint-placeholder-val="{{false}}">
+            <button type="button" class="btn" onClick="{{s.ask}}" style="background: #ffffff; color: #b8460b; border: 1px solid #f0c3a3">Ask to drop</button>
+            <span class="muted" style="font-size: 12px">Less than 24 h away, so your coordinator decides.</span>
+          </sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{noShifts}}" hint-placeholder-val="{{false}}"><p class="muted">No shifts yet. Claim one from Open exams.</p></sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isCheckin}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">Check in</h1>
+      <div style="background: #0e1116; color: #ffffff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #b9c0cc">CS 107 Quiz 3 · GMCS 405</span>
+        <span class="h2" style="font-size: 24px">{{checkTitle}}</span>
+        <span style="font-size: 14px; color: #d7dbe2">{{checkSub}}</span>
+      </div>
+      <sc-if value="{{notChecked}}" hint-placeholder-val="{{true}}">
+        <div class="card" style="gap: 12px">
+          <label for="code" style="font-weight: 600; font-size: 15px">Code from your professor</label>
+          <input id="code" inputmode="numeric" maxlength="6" value="{{code}}" onInput="{{typeCode}}" placeholder="• • • • • •" style="height: 60px; border-radius: 14px; border: 2px solid #3355ff; font: 600 28px 'Space Grotesk', sans-serif; letter-spacing: 8px; text-align: center">
+          <sc-if value="{{codeWrong}}" hint-placeholder-val="{{false}}"><span style="font-size: 14px; color: #b42318">That code doesn't match. Try 482913 in this demo.</span></sc-if>
+          <button type="button" class="btn" onClick="{{checkIn}}" style="background: #3355ff; color: #ffffff">Check in</button>
+        </div>
+        <p class="muted" style="margin: 0 4px; font-size: 13px">Phone not working? Ask your professor to mark you present.</p>
+      </sc-if>
+      <h2 class="h2" style="padding-top: 6px">Your shifts today</h2>
+      <div class="card" style="gap: 0; padding: 4px 16px">
+        <div class="row" style="padding: 14px 0; border-bottom: 1px solid #eef0f3"><span><b style="font-weight: 600">CS 107 Quiz 3</b><br><span class="muted" style="font-size: 13px">2:00–3:00 PM · GMCS 405 · Prof. Kim</span></span><span style="font-size: 13px; font-weight: 600; color: {{todayInk}}">{{todayState}}</span></div>
+        <div class="row" style="padding: 14px 0"><span><b style="font-weight: 600">MATH 150 Midterm 1</b><br><span class="muted" style="font-size: 13px">Tomorrow 10:00 AM · AL 101</span></span><span class="muted" style="font-size: 13px">Opens 9:45 AM</span></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isHours}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">My hours</h1>
+      <div class="card" style="gap: 14px; border-radius: 24px; padding: 20px">
+        <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 600; line-height: 1">{{totalH}}</span><span class="muted">of 20 h this week</span></div>
+        <div style="height: 14px; border-radius: 7px; background: #eef0f3; display: flex; overflow: hidden"><div style="width: 50%; background: #0e1116"></div><div style="width: {{procPct}}; background: #3355ff"></div></div>
+        <div style="display: flex; gap: 18px; font-size: 14px"><span>Grading 10 h</span><span style="color: #1f3fd6">Proctoring {{procH}}</span></div>
+      </div>
+      <p class="muted" style="margin: 0 4px; font-size: 13px">This is the app's count, not your timesheet. Record the time you actually worked in HR.</p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isProfile}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">Alex Rivera</h1>
+      <span class="muted">ISA · Computer Science, Mathematics</span>
+      <div class="card">
+        <span style="font-weight: 600">Grading · CS 160 · Prof. Kim</span>
+        <span class="muted">{{gradeLine}}</span>
+        <div style="height: 10px; border-radius: 5px; background: #eef0f3; overflow: hidden"><div style="width: {{gradePct}}; height: 100%; background: #0e1116"></div></div>
+        <button type="button" class="btn" onClick="{{logGrading}}" style="background: #0e1116; color: #ffffff">Log 2 h for HW 4 (demo)</button>
+        <span class="muted" style="font-size: 12px">Log by Sunday. No grading on weekends.</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isProfHome}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">Good afternoon</h1>
+      <div style="background: #0e1116; color: #ffffff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; color: #b9c0cc">CS 107 Quiz 3 · 2:00 PM · GMCS 405</span>
+        <span class="h2" style="font-size: 24px">Check-in is open</span>
+        <span style="font-size: 14px; color: #d7dbe2">{{hereLine}} · closes 2:10 PM</span>
+        <div style="display: flex; gap: 8px">
+          <button type="button" class="btn" onClick="{{goCode}}" style="background: #3355ff; color: #ffffff">Show code</button>
+          <button type="button" class="btn" onClick="{{goRoster}}" style="background: #262b33; color: #ffffff">Who's here</button>
+        </div>
+      </div>
+      <h2 class="h2" style="padding-top: 6px">Coming up</h2>
+      <div class="card" style="gap: 0; padding: 4px 16px">
+        <div class="row" style="padding: 14px 0; border-bottom: 1px solid #eef0f3"><span><b style="font-weight: 600">CS 160 Midterm 2</b><br><span class="muted" style="font-size: 13px">Tue, Jan 27</span></span><span style="font-size: 13px; font-weight: 600; color: #b8460b">{{midFill}}</span></div>
+        <div class="row" style="padding: 14px 0"><span><b style="font-weight: 600">CS 160 Final</b><br><span class="muted" style="font-size: 13px">Tue, Mar 17</span></span><span class="muted" style="font-size: 13px">Opens to ISAs Mar 7</span></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isProfCode}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center; padding-top: 20px">
+      <span class="muted">Show this to the ISAs in the room</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 64px; font-weight: 600; letter-spacing: 10px">482 913</span>
+      <div aria-hidden="true" style="width: 180px; height: 180px; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 12px; background: #ffffff; border-radius: 16px; border: 1px solid #e9ecf0">
+        <sc-for list="{{qr}}" as="q" hint-placeholder-count="81"><div style="background: {{q.bg}}; border-radius: 2px"></div></sc-for>
+      </div>
+      <span class="muted">New code in 0:42 · {{hereLine}}</span>
+      <button type="button" class="btn" onClick="{{goProfHome}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">Done</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isRoster}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">Who's here</h1>
+      <span class="muted">CS 107 Quiz 3 · {{hereLine}}</span>
+      <div class="card" style="gap: 0; padding: 4px 16px">
+        <sc-for list="{{roster}}" as="r" hint-placeholder-count="3">
+          <div class="row" style="padding: 12px 0; border-bottom: 1px solid #eef0f3">
+            <span><b style="font-weight: 600">{{r.name}}</b><br><span class="muted" style="font-size: 13px; color: {{r.ink}}">{{r.status}}</span></span>
+            <sc-if value="{{r.canMark}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{r.mark}}" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #dfe3e8; background: #ffffff; font: 600 14px Inter, sans-serif; cursor: pointer">Mark present</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <button type="button" class="btn" onClick="{{goProfHome}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">Back</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isCoord}}" hint-placeholder-val="{{false}}">
+    <div class="screen" style="display: flex; flex-direction: column; gap: 12px">
+      <h1 class="h1">To decide</h1>
+      <span class="muted">Computer Science · {{reqCount}}</span>
+      <sc-for list="{{requests}}" as="q" hint-placeholder-count="2">
+        <div class="card">
+          <div class="row"><span style="font-size: 13px; font-weight: 600; color: #b8460b">{{q.kind}}</span><span class="muted" style="font-size: 13px">{{q.due}}</span></div>
+          <span class="h2" style="font-size: 18px">{{q.who}}</span>
+          <span class="muted">{{q.detail}}</span>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="btn" onClick="{{q.yes}}" style="background: #0e1116; color: #ffffff">{{q.yesLabel}}</button>
+            <button type="button" class="btn" onClick="{{q.no}}" style="background: #ffffff; color: #0e1116; border: 1px solid #dfe3e8">{{q.noLabel}}</button>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{noReq}}" hint-placeholder-val="{{false}}"><p class="muted">Nothing to decide right now.</p></sc-if>
+      <h2 class="h2" style="padding-top: 6px">This week</h2>
+      <div class="card" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; gap: 4px">
+        <span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">14</b><br><span class="muted" style="font-size: 12px">shifts</span></span>
+        <span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">2</b><br><span class="muted" style="font-size: 12px">unfilled</span></span>
+        <span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">0</b><br><span class="muted" style="font-size: 12px">over 20 h</span></span>
+      </div>
+    </div>
+  </sc-if>
+  </div>
+
+  <nav style="background: #ffffff; border-top: 1px solid #e3e6eb; display: flex; padding: 4px 6px 20px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+      <button type="button" class="tab" onClick="{{t.go}}" style="flex: 1; color: {{t.ink}}; font-weight: {{t.weight}}; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg>{{t.label}}</button>
+    </sc-for>
+  </nav>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{false}}">
+  <div style="position: absolute; inset: 0; background: rgba(14,17,22,0.35)"></div>
+  <div role="dialog" aria-labelledby="sh" style="position: absolute; left: 0; right: 0; bottom: 0; background: #ffffff; border-radius: 28px 28px 0 0; padding: 22px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+    <h2 id="sh" class="h2" style="font-size: 22px">Claim {{pick.title}}?</h2>
+    <span class="muted">{{pick.course}} · {{pick.when}}</span>
+    <div class="row" style="background: #f5f6f8; border-radius: 16px; padding: 14px"><span class="muted">Your week after this</span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">{{afterLine}}</b></div>
+    <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; cursor: pointer"><input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width: 22px; height: 22px; margin: 1px 0 0; accent-color: #3355ff">I'm not enrolled in {{pick.course}} this semester</label>
+    <button type="button" class="btn" disabled="{{notAgree}}" onClick="{{confirmClaim}}" style="background: {{claimBg}}; color: {{claimInk}}">Claim spot</button>
+    <button type="button" class="btn" onClick="{{closeSheet}}" style="background: #ffffff; color: #0e1116">Not now</button>
+  </div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+  <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 92px; background: #0e1116; color: #ffffff; border-radius: 14px; padding: 14px 16px; font-size: 14px">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      screen: 'signin', sent: false, tab: 'exams', pick: null, agree: false, toast: '',
+      exams: [
+        { id: 'e1', course: 'CS 160', title: 'Midterm 2', when: 'Tue, Jan 27 · 2:00–3:15 PM PST', room: 'GMCS 333', spots: 2, hrs: 1.25, state: 'open' },
+        { id: 'e2', course: 'MATH 150', title: 'Final exam', when: 'Wed, Jan 28 · 8:00–10:00 AM PST', room: 'AL 101', spots: 1, hrs: 2, state: 'open' },
+        { id: 'e3', course: 'CS 210', title: 'Midterm 1', when: 'Thu, Jan 29 · 11:00 AM–12:15 PM PST', room: 'GMCS 214', spots: 3, hrs: 1.25, state: 'open' }
+      ],
+      late: { course: 'CS 107', title: 'Quiz 3', when: 'Today 2:00–3:00 PM', room: 'GMCS 405', state: 'mine' },
+      code: '', wrong: false, checked: false, graded: 6,
+      roster: [{ name: 'Alex Rivera', st: 'in' }, { name: 'Sam Lee', st: 'in' }, { name: 'Priya Nair', st: 'out' }],
+      over: 'open'
+    };
+  }
+  say(t) { this.setState({ toast: t }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  fmt(h) { const m = Math.round(h * 60); return m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`; }
+  renderVals() {
+    const s = this.state, set = (x) => this.setState(x);
+    const proc = 2 + s.exams.filter((e) => e.state === 'mine').reduce((a, e) => a + e.hrs, 0) + (s.late.state === 'dropped' ? -1 : 0);
+    const role = s.screen;
+    const I = {
+      exams: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 13h8M8 17h5',
+      shifts: 'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M4 10h16',
+      checkin: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 12l2 2 4-4',
+      hours: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 8v4l3 2',
+      profile: 'M12 5a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5',
+      profHome: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
+      profCode: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2',
+      roster: 'M9 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM3 20c1-3 3.5-4.5 6-4.5s5 1.5 6 4.5M16 6a3 3 0 0 1 0 6M18 15.5c1.5.5 2.5 2 3 4.5',
+      coord: 'M4 13l3-8h10l3 8v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 13h5l1 2h4l1-2h5'
+    };
+    const isaTabs = [['exams', 'Exams'], ['shifts', 'Shifts'], ['checkin', 'Check in'], ['hours', 'Hours'], ['profile', 'Profile']];
+    const profTabs = [['profHome', 'Home'], ['profCode', 'Code'], ['roster', "Who's here"]];
+    const tabsFor = role === 'isa' ? isaTabs : role === 'prof' ? profTabs : [['coord', 'To decide']];
+    const tabs = tabsFor.map(([k, l]) => ({ label: l, d: I[k], ink: s.tab === k ? '#3355ff' : '#4a5260', weight: s.tab === k ? 600 : 500, go: () => set({ tab: k }) }));
+    const openList = s.exams.map((e) => ({
+      ...e, spotsLine: e.state === 'mine' ? 'Yours' : `${e.spots} spot${e.spots === 1 ? '' : 's'} left`,
+      canClaim: e.state === 'open', isMine: e.state === 'mine', wasDropped: e.state === 'dropped',
+      open: () => set({ pick: e, agree: false })
+    }));
+    const upd = (id, st) => s.exams.map((e) => (e.id === id ? { ...e, state: st, spots: e.spots + (st === 'dropped' ? 1 : 0) } : e));
+    const myList = [];
+    if (s.late.state !== 'dropped') myList.push({ ...s.late, soon: 'Today · in 5 h', whenInk: '#b8460b', pending: s.late.state === 'asked', canDrop: false, canAsk: s.late.state === 'mine', ask: () => { set({ late: { ...s.late, state: 'asked' } }); this.say('Drop request sent to your coordinator.'); } });
+    s.exams.filter((e) => e.state === 'mine').forEach((e) => myList.push({ ...e, soon: e.when.split(' · ')[0], whenInk: '#0e1116', pending: false, canAsk: false, canDrop: true, drop: () => { set({ exams: upd(e.id, 'dropped') }); this.say(`Dropped ${e.course} ${e.title}. The spot is open for others.`); } }));
+    const requests = [];
+    if (s.late.state === 'asked') requests.push({ kind: 'Late drop', due: 'Exam in 5 h', who: 'Alex Rivera · CS 107 Quiz 3', detail: 'Asked to drop less than 24 h before the exam.', yesLabel: 'Allow drop', noLabel: 'Keep shift',
+      yes: () => { set({ late: { ...s.late, state: 'dropped' } }); this.say('Drop allowed. The spot reopens and the professor is told.'); },
+      no: () => { set({ late: { ...s.late, state: 'mine' } }); this.say('Kept. Alex is told the shift is still theirs.'); } });
+    if (s.over === 'open') requests.push({ kind: 'Over 20 h', due: 'Decide by Fri', who: 'Sam Lee · CS 160 Midterm 2', detail: 'Would be 21 h 15 this week. Lowering grading to 8 h 45 keeps it at 20.', yesLabel: 'Approve', noLabel: 'Decline',
+      yes: () => { set({ over: 'done' }); this.say('Approved. Sam is told the new grading hours.'); }, no: () => { set({ over: 'done' }); this.say('Declined. The spot reopens.'); } });
+    const here = s.roster.filter((r) => r.st === 'in').length;
+    const roster = s.roster.map((r, i) => ({ name: r.name, status: r.st === 'in' ? 'Checked in 1:52 PM' : 'Not checked in yet', ink: r.st === 'in' ? '#0b7a4b' : '#4a5260', canMark: r.st !== 'in',
+      mark: () => { const n = s.roster.slice(); n[i] = { ...r, st: 'in' }; set({ roster: n }); this.say(`${r.name} marked present. Undo within 10 s.`); } }));
+    const qr = Array.from({ length: 81 }, (_, i) => ({ bg: [0, 1, 2, 9, 11, 18, 19, 20, 6, 7, 8, 15, 17, 24, 25, 26, 54, 55, 56, 63, 65, 72, 73, 74, 30, 32, 40, 41, 49, 58, 67, 44, 52, 60, 68, 77, 36, 47].includes(i) ? '#0e1116' : '#ffffff' }));
+    const pick = s.pick || { title: '', course: '', when: '', hrs: 0 };
+    const goIsa = (tab) => set({ screen: 'isa', tab });
+    const cells = Array.from({ length: 28 }, (_, i) => ({ bg: [10, 18].includes(i) ? '#3355ff' : [2, 3, 9, 11, 16, 22, 25].includes(i) ? '#2a303a' : '#171b22' }));
+    return {
+      cells,
+      isSignin: role === 'signin', notSent: !s.sent, sent: s.sent, inApp: role !== 'signin',
+      sendLink: () => set({ sent: true }),
+      asIsa: () => goIsa('exams'), asProf: () => set({ screen: 'prof', tab: 'profHome' }), asCoord: () => set({ screen: 'coord', tab: 'coord' }),
+      signOut: () => set({ screen: 'signin', sent: true, pick: null }),
+      roleName: role === 'isa' ? 'ISA' : role === 'prof' ? 'Professor' : 'Coordinator',
+      isExams: role === 'isa' && s.tab === 'exams', isShifts: role === 'isa' && s.tab === 'shifts', isCheckin: role === 'isa' && s.tab === 'checkin',
+      isHours: role === 'isa' && s.tab === 'hours', isProfile: role === 'isa' && s.tab === 'profile',
+      isProfHome: role === 'prof' && s.tab === 'profHome', isProfCode: role === 'prof' && s.tab === 'profCode', isRoster: role === 'prof' && s.tab === 'roster',
+      isCoord: role === 'coord',
+      tabs, openList, myList, noShifts: myList.length === 0, weekLine: `${this.fmt(10 + proc)} of 20 h`,
+      checkTitle: s.checked ? 'You are checked in' : 'Check-in is open', checkSub: s.checked ? 'At 1:53 PM. Thanks.' : 'Closes at 2:10 PM PST · 7 min left',
+      notChecked: !s.checked, code: s.code, codeWrong: s.wrong,
+      todayState: s.checked ? 'Checked in' : 'Open now', todayInk: s.checked ? '#0b7a4b' : '#1f3fd6',
+      typeCode: (e) => set({ code: e.target.value.replace(/\D/g, '').slice(0, 6), wrong: false }),
+      checkIn: () => (s.code === '482913' ? set({ checked: true }) : set({ wrong: true })),
+      totalH: this.fmt(10 + proc), procH: this.fmt(proc), procPct: (proc / 20 * 100) + '%',
+      gradeLine: `${this.fmt(s.graded)} logged of 10 h this week`, gradePct: (s.graded * 10) + '%',
+      logGrading: () => { if (s.graded < 10) { set({ graded: s.graded + 2 }); this.say('Logged 2 h for HW 4. Prof. Kim will review it.'); } },
+      hereLine: `${here} of 3 ISAs in`, midFill: `${3 - s.exams[0].spots} of 3 filled`,
+      goCode: () => set({ tab: 'profCode' }), goRoster: () => set({ tab: 'roster' }), goProfHome: () => set({ tab: 'profHome' }),
+      roster, qr, requests, noReq: requests.length === 0, reqCount: `${requests.length} to decide`,
+      sheet: !!s.pick, pick, agree: s.agree, notAgree: !s.agree,
+      afterLine: `${this.fmt(10 + proc + pick.hrs)} of 20`,
+      claimBg: s.agree ? '#3355ff' : '#e6e9ee', claimInk: s.agree ? '#ffffff' : '#69707c',
+      toggleAgree: () => set({ agree: !s.agree }),
+      closeSheet: () => set({ pick: null }),
+      confirmClaim: () => { const p = s.pick; set({ pick: null, exams: s.exams.map((e) => (e.id === p.id ? { ...e, state: 'mine', spots: e.spots - 1 } : e)) }); this.say(`You have a spot on ${p.course} ${p.title}.`); },
+      hasToast: !!s.toast, toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Professor home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3355ff}a:hover{color:#1f3fd6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f5f6f8; font-family: Inter, system-ui, sans-serif; color: #0e1116; display: flex; flex-direction: column; overflow: hidden">
+  <div style="padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px">Quarters</span>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.05; letter-spacing: -0.6px">Good afternoon</h1>
+  </div>
+  <div style="flex: 1; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: #0e1116; color: #ffffff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 13px; color: #b9c0cc">CS 160 Midterm 2 · starts 2:00 PM · GMCS 333</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.4px">Check-in is open</span>
+      <div style="display: flex; gap: 18px; font-size: 14px; color: #d7dbe2"><span>2 of 3 ISAs in</span><span>Closes 2:10 PM</span></div>
+      <div style="display: flex; gap: 8px">
+        <a href="ProfCode.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: #3355ff; color: #ffffff; font-weight: 600; font-size: 15px; text-decoration: none">Show code</a>
+        <a href="ProfRoster.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; background: #262b33; color: #ffffff; font-weight: 500; font-size: 15px; text-decoration: none">Who's here</a>
+      </div>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 4px 0">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 600">Coming up</h2>
+      <a href="ProfPost.dc.html" style="font-size: 15px; font-weight: 600; text-decoration: none">+ Post exam</a>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #e9ecf0; border-radius: 20px; padding: 4px 16px">
+      <div style="padding: 14px 0; border-bottom: 1px solid #eef0f3; display: flex; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600; font-size: 15px">CS 160 Final</span><span style="font-size: 13px; color: #4a5260">Tue, Mar 17 · 1:00–3:00 PM</span></div>
+        <span style="align-self: center; font-size: 13px; color: #4a5260">Opens to ISAs Mar 7</span>
+      </div>
+      <div style="padding: 14px 0; border-bottom: 1px solid #eef0f3; display: flex; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600; font-size: 15px">CS 160 Quiz 4</span><span style="font-size: 13px; color: #4a5260">Thu, Feb 12 · 2:00–2:30 PM</span></div>
+        <span style="align-self: center; font-size: 13px; font-weight: 600; color: #0b7a4b">3 of 3 filled</span>
+      </div>
+      <div style="padding: 14px 0; display: flex; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600; font-size: 15px">CS 160 Midterm 3</span><span style="font-size: 13px; color: #4a5260">Tue, Feb 24 · 2:00–3:15 PM</span></div>
+        <span style="align-self: center; font-size: 13px; font-weight: 600; color: #b8460b">1 of 3 filled</span>
+      </div>
+    </div>
+  </div>
+  <nav style="background: #ffffff; border-top: 1px solid #e3e6eb; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 6px 22px; font-size: 11px">
+    <a href="ProfHome.dc.html" style="text-align: center; color: #3355ff; font-weight: 600; text-decoration: none; padding: 12px 0">Home</a>
+    <a href="ProfHome.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">My exams</a>
+    <a href="ProfPost.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Post</a>
+    <a href="ProfHome.dc.html" style="text-align: center; color: #4a5260; text-decoration: none; padding: 12px 0">Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

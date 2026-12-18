@@ -4,6 +4,11 @@ Newest first. One line per change; link the file that holds the detail.
 
 ## 2026-12-17
 
+- **Design review and new decisions (evening).**
+  - P-72: no reclaim after a drop. P-73: a drop under 24 hours needs the coordinator. P-74: open N days before, 10 by default, set per department. P-75: grading design. P-76: profile visibility. P-77: every device. P-78: new look and logo. P-79: time-saving options. P-80: building on hold until the design is reviewed. T-93: decisions held on branches.
+  - `docs/product/plan-and-spec.md` updated (drops, lock days, new Grading section).
+  - Mockup source in `docs/design/2026-12-17-mockups/`, maps in `docs/design/2026-12-17-system-maps.md`, live preview launcher, design README rewritten.
+  - HANDOFF status snapshot.
 - **Merged:** T2-017 SDSU sign-in and trial org (PR #17; Opus approve after 6 rounds, Legal no open High; `docs/verification/2026-12-17-T2-017-real-signin-trial.md`). T2-016 attendance changes (PR #20; Opus approve after 3 rounds and 3 follow-ups, Legal no open High; `docs/verification/2026-12-17-T2-016-attendance-changes.md`). CEO decisions P-69 (faster delivery, `docs/process/faster-delivery.md`), P-70 (host-view exception to the R-CHK-019 guard), P-71 (30 days of records-only access).
 - **T2-017 merged with main (T2-016, PR #20):** conflicts resolved keeping both sides; `enrolment-confirm` and `enrolment-status` rewrites added to both Hosting configs; `Prefs` second-factor fields moved into `types-prefs.ts`; checklist items 70–79 renumbered after main's 62–69; trial tests for the two enrolment callables (R-ACC-020).
 - **T2-017 round 6 (T-86 (8)–(12)):** the owner pepper is bound by a branded value only `withOwnerPepper` makes (graph test kept as a second guard with a mutation test); the production `deploy` job gets the release proof and the build variables and signs in with Workload Identity (no `FIREBASE_TOKEN`), with a lint test; trial `/api/**` headers and a `check:staging` header check; phone-enrolment-before-v2 recorded as accepted; scrub test uses the code's rate-path functions; tests build the lists of trial-refused imports, over-20 and CSV callables from the handler exports (T-86 (13)).

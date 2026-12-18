@@ -78,14 +78,14 @@ Each department loads three files per semester using standard templates (CSV or 
 
 ## Exam scheduling and staffing
 
-Professors post exams whenever they like, and each exam locks 7 days before it, which is the same moment its ISA slots open.
+Professors post exams whenever they like (often all of a term's midterms on day 1), and each exam locks N days before it, which is the same moment its ISA slots open. N is a department setting chosen by the department coordinator, 10 days by default (P-74; it was 7). When a coordinator changes N, exams already posted take the new time unless that would lock them at once; those keep their old lock time.
 
 **Posting**
 
-- Professors can post, move or cancel exams at any time up to 7 days before the exam. There is no pre-semester deadline.
+- Professors can post, move or cancel exams at any time up to N days before the exam (10 by default). There is no pre-semester deadline.
 - The usual pattern is 3 midterms and 1 final, but any number is allowed, including a 4th midterm or no final.
 - Date and time, room and length fill in from the class meeting. All of them can be edited, since finals often use a different room and time.
-- An exam posted less than 7 days ahead locks immediately and opens its slots right away, with the note "Short notice, staffing is not guaranteed."
+- An exam posted less than N days ahead locks immediately and opens its slots right away, with the note "Short notice, staffing is not guaranteed."
 - After the lock, only the admin can move or cancel an exam (for example a sick professor or a campus closure). All signed-up ISAs are notified and their hours are released.
 - The admin dashboard lists courses with no exams posted yet, so the department can follow up.
 
@@ -119,7 +119,7 @@ Slots are first come, first served during the exam's final week, with caps so th
 
 **Claiming**
 
-- 7 days before the exam, its slots open and every eligible ISA gets a push notification and an email.
+- N days before the exam (10 by default, set by the department), its slots open and every eligible ISA gets a push notification and an email.
 - Eligible means: on the roster, no clash with their own classes or blocked times, not enrolled in that course, and no unfinished survey (see Check-in, surveys and Proctor Score).
 - Caps (department settings): at most 3 claims per ISA per week and 1 shift per day.
 - A Cloud Function claims each slot inside a Firestore transaction, so two people can never get the same last slot. The one who misses it is shown similar open slots straight away.
@@ -134,9 +134,11 @@ All messages come from the platform. ISAs never email each other, which keeps co
 
 **Drops**
 
-- An ISA can drop a claimed slot at any time. The slot reopens instantly and every eligible ISA is alerted.
+- 24 hours or more before the exam, an ISA can drop a claimed slot. The slot reopens instantly and every eligible ISA is alerted.
+- Less than 24 hours before the exam, an ISA cannot drop: they can only ask to drop, with a reason. The department coordinator decides. The shift stays theirs, and they are still expected, until she allows the drop (P-73). An allowed request is recorded as a late drop.
+- An ISA who dropped an exam can never claim any spot on that exam again (P-72). A release caused by an exam change, cancellation or roster removal is not a drop and does not block a later claim.
 - The professor gets a short notice that a proctor dropped and the slot was reposted.
-- A drop less than 24 hours before the exam is recorded as a late drop and counts against reliability in the Proctor Score.
+- A late drop counts against reliability in the Proctor Score (when the Score is switched on).
 
 ## Hours ledger and the 20-hour rule
 
@@ -433,3 +435,16 @@ The build runs in six phases, and each one ends with a gate that must pass befor
 - [ ] Pricing for the department and university plans, set after the pilot.
 - [ ] Which larger platform this module plugs into, and when.
 - [ ] Which lawyer reviews FERPA, the data agreement and the terms.
+
+
+## Grading (P-75, decided 2026-12-17; designed, not built)
+
+All ISAs are hired at the start of the semester. Grading in Quarters does not involve HR approval.
+
+- **Weekly grading hours.** The department coordinator sets each ISA's grading hours per week (for example 10 h or 5 h) for a professor's course at the start of term. These count toward the 20-hour weekly limit.
+- **Logging.** The ISA logs each piece of grading: the day (Monday to Friday; graders do not work Saturday or Sunday), the hours and what was covered (for example "HW 4, 30 papers"). The week's log is due by Sunday.
+- **Professor review.** Within 3 days the professor signs off, asks a question, or lowers the hours with a reason. The ISA can answer a question, accept a lowered entry, or send it to the coordinator. If the professor does not review in time, or the ISA disputes, the coordinator decides.
+- **Emergency grading.** Extra grading beyond an ISA's weekly hours is for emergencies only. The professor posts it (for example "Midterm 2, 4 h, by Friday"); the coordinator approves the post first; then any eligible ISA can book it, first come. An ISA can never grade, or book grading for, a course they are enrolled in.
+- **The 20-hour limit** uses the weekly grading hours until hours are logged and signed off, then the logged hours.
+- **Not a timesheet.** Logged hours are shown as "reported" and "signed off". The ISA also enters their hours on the HR timesheet, which is the official record. Under US labour law, hours actually worked must be paid even if not approved, so lowering hours in Quarters never decides pay. Legal and the lawyer must review this before it is built.
+- **ISA profile.** Each ISA has a profile with their departments, coordinator, access dates, grading jobs, term totals, proctoring and grading history, and who looked at their record. It is visible to the ISA, their coordinator, the professors they grade for, any professor in their department, and other departments' coordinators (so they can grant access to proctor) (P-76). The fields others see, and the logging of each view, go to Legal before build.
