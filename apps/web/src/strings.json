@@ -813,7 +813,24 @@
       "removedName": "Removed tester",
       "ownerNote": "You can take part in the trial only as an ISA.",
       "gate": "Trial setup checks",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "gateItems": {
+        "chairNotifiedAt": "The department chair has been told about the trial",
+        "shadowConfirmedAt": "The trial runs alongside the usual way of arranging proctors",
+        "purgeRehearsedAt": "Deleting trial data has been practised",
+        "privacyContact": "The privacy contact is set",
+        "logsOwnerList": "The list of people who can read the logs is set"
+      },
+      "gateDate": "Date done",
+      "gateSave": "Save date",
+      "gateDone": "Done {date}",
+      "gateOpen": "Not done yet",
+      "gateMissing": "Still to do before anyone can be invited:",
+      "gateCaption": "Trial setup checks and their dates",
+      "gateCheck": "Check",
+      "gateStatus": "Status",
+      "noUnits": "The trial has no department yet, so no one can be invited.",
+      "existing": "That person was already a tester. Nothing was changed."
     },
     "units": {
       "intro": "Totals by department only. Department coordinators see each ISA's rows.",

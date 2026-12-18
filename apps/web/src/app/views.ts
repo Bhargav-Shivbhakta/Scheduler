@@ -24,7 +24,8 @@ export function viewsOf(session: Session): readonly View[] {
   if (roles.includes('worker') || roles.includes('host')) out.push('worker');
   if (roles.includes('unit_admin')) out.push('coordinator');
   if (roles.includes('org_admin')) out.push('org');
-  if (roles.includes('platform_owner')) out.push('owner');
+  // The platform owner's screens manage trial testers: they exist only in a trial organization.
+  if (roles.includes('platform_owner') && session.admin?.orgKind === 'trial') out.push('owner');
   return out.length === 0 ? ['worker'] : out;
 }
 
@@ -36,6 +37,8 @@ export function areaOf(path: string): View {
 
 /** Where a person lands, or goes back to, when the page is not one of theirs (R-UX-082). */
 export function landing(session: Session, path: string): string | undefined {
+  // A person with records only reaches their own records and nothing else.
+  if (session.admin?.recordsOnly === true) return path === '/records' ? undefined : '/records';
   const views = viewsOf(session);
   const area = areaOf(path);
   const first = views[0] ?? 'worker';

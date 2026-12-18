@@ -8,6 +8,8 @@ import { formatDate } from '../../time';
 import { calendarDate } from './admin-model';
 import { LoadState, Table, useAdmin } from './parts';
 import { Edit, Invite } from './TesterForms';
+import { TrialGate } from './TrialGate';
+import { zoneName } from './admin-model';
 
 const ROLE = S.admin.testers.roleNames as Readonly<Record<string, string>>;
 
@@ -16,19 +18,21 @@ type TesterList = AdminContracts2['trialAdmin.list']['out'];
 function TesterRow(props: { readonly t: Tester; readonly onOpen: () => void }) {
   const { t } = props;
   const agreed =
-    t.agreedAt === null
+    !t.agreed || t.consentRecordedAt === null
       ? S.admin.testers.notAgreed
-      : fmt(S.admin.testers.agreed, { date: formatDate(`${t.agreedAt}T12:00:00Z`, 'UTC') });
+      : fmt(S.admin.testers.agreed, {
+          date: formatDate(`${t.consentRecordedAt}T12:00:00Z`, 'UTC'),
+        });
+  const roles = t.roles.flatMap((r) => r.roles.map((x) => ROLE[x] ?? x));
   return (
     <tr>
-      <th scope="row">{t.name}</th>
-      <td data-label={S.admin.testers.emailCol}>{t.email}</td>
-      <td data-label={S.admin.testers.rolesCol}>{t.roles.map((r) => ROLE[r.role]).join(', ')}</td>
+      <th scope="row">{t.email}</th>
+      <td data-label={S.admin.testers.rolesCol}>{[...new Set(roles)].join(', ')}</td>
       <td data-label={S.admin.testers.agreementCol}>{agreed}</td>
       <td data-label="">
         <Button
           variant="secondary"
-          aria-label={`${S.admin.testers.grant}: ${t.name}`}
+          aria-label={`${S.admin.testers.grant}: ${t.email}`}
           onClick={props.onOpen}
         >
           {S.admin.testers.grant}
@@ -42,7 +46,7 @@ function TesterTable(props: { readonly d: TesterList; readonly onOpen: (t: Teste
   const H = S.admin.testers;
   if (props.d.testers.length === 0) return <p className="app-text">{H.empty}</p>;
   return (
-    <Table caption={H.caption} head={[H.nameCol, H.emailCol, H.rolesCol, H.agreementCol, '']}>
+    <Table caption={H.caption} head={[H.emailCol, H.rolesCol, H.agreementCol, '']}>
       {props.d.testers.map((t) => (
         <TesterRow key={t.email} t={t} onOpen={() => props.onOpen(t)} />
       ))}
@@ -51,12 +55,18 @@ function TesterTable(props: { readonly d: TesterList; readonly onOpen: (t: Teste
 }
 
 function Header({ d }: { readonly d: TesterList }) {
-  const { zone } = useAdmin();
+  const { zone, trialEndsOn } = useAdmin();
+  const ends = d.endsOn ?? trialEndsOn;
   return (
     <>
-      <p className="app-text">
-        {fmt(S.admin.testers.header, { date: calendarDate(d.endsOn), zone: d.zone || zone })}
-      </p>
+      {ends === undefined ? null : (
+        <p className="app-text">
+          {fmt(S.admin.testers.header, {
+            date: calendarDate(ends),
+            zone: zoneName(ends, d.zone ?? zone),
+          })}
+        </p>
+      )}
       <p className="app-text">{S.admin.testers.notice}</p>
       <p className="app-muted">{S.admin.testers.ownerNote}</p>
     </>
@@ -78,14 +88,26 @@ export function Testers() {
         {(d) => (
           <>
             <Header d={d} />
-            <Button onClick={() => setSheet('invite')}>{S.admin.testers.invite}</Button>
+            {d.gate === undefined ? null : <TrialGate gate={d.gate} onDone={load.reload} />}
+            {(d.units ?? []).length === 0 ? (
+              <p className="app-text">{S.admin.testers.noUnits}</p>
+            ) : (
+              <Button onClick={() => setSheet('invite')}>{S.admin.testers.invite}</Button>
+            )}
             <TesterTable d={d} onOpen={setSheet} />
           </>
         )}
       </LoadState>
-      {sheet === 'invite' ? <Invite onClose={() => setSheet(undefined)} onDone={done} /> : null}
+      {sheet === 'invite' ? (
+        <Invite units={load.data?.units ?? []} onClose={() => setSheet(undefined)} onDone={done} />
+      ) : null}
       {typeof sheet === 'object' ? (
-        <Edit t={sheet} onClose={() => setSheet(undefined)} onDone={done} />
+        <Edit
+          t={sheet}
+          units={load.data?.units ?? []}
+          onClose={() => setSheet(undefined)}
+          onDone={done}
+        />
       ) : null}
     </div>
   );

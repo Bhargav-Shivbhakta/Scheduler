@@ -39,7 +39,8 @@ function raw(state: MockState, clock: () => number): Handlers {
     'imports.commit': (i: never) => imp.commit(state, i),
     'imports.reinstate': (i: never) => imp.reinstate(state, i),
     'trialAdmin.list': () => trial.list(state),
-    'trialAdmin.add': (i: never) => trial.add(state, i),
+    'trialAdmin.add': (i: never) => trial.add(state, i, clock()),
+    'trialAdmin.setGateDate': (i: never) => trial.setGateDate(state, i, clock()),
     'trialAdmin.setRoles': (i: never) => trial.setRoles(state, i),
     'trialAdmin.remove': (i: never) => trial.remove(state, i),
   };

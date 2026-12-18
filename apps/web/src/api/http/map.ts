@@ -84,6 +84,9 @@ export function detailsOf(error: unknown): { code: unknown; details: ErrorDetail
     ...(overCap === undefined ? {} : { overCap }),
     ...(typeof extra['startedAt'] === 'string' ? { startedAt: extra['startedAt'] } : {}),
     ...(typeof extra['latest'] === 'string' ? { latest: extra['latest'] } : {}),
+    ...(Array.isArray(extra['missing']) && extra['missing'].every((m) => typeof m === 'string')
+      ? { missing: extra['missing'] as string[] }
+      : {}),
     ...(typeof extra['startsAt'] === 'string' ? { currentStart: extra['startsAt'] } : {}),
     ...(typeof extra['endsAt'] === 'string' ? { currentEnd: extra['endsAt'] } : {}),
   };

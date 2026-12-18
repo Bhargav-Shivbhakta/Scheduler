@@ -8,7 +8,7 @@ import { fmt, S } from '../../copy';
 import { Button } from '../../ds';
 import { todayIn } from '../../api/week';
 import { adminMessage } from './admin-errors';
-import { calendarDate } from './admin-model';
+import { calendarDate, zoneName } from './admin-model';
 import { useAdmin } from './parts';
 import type { ApiError } from '../../api/errors';
 import { Fields, type Form } from './TempFields';
@@ -68,7 +68,7 @@ function Confirm(props: {
     unit,
     start: calendarDate(form.start),
     end: calendarDate(form.end),
-    zone,
+    zone: zoneName(form.end, zone),
   });
   return (
     <>

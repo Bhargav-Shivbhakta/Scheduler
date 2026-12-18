@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fmt, S } from '../../copy';
-import { formatDateTime } from '../../time';
+import { formatDateTime, zoneAbbr, zonedToUtc } from '../../time';
 
 /** "Due in 3 h" or "Due in 20 min", from the server-corrected clock (P-56 (5)); a past time is the caller's case. */
 // @rule R-UX-086
@@ -51,3 +51,7 @@ export function dueText(dueAt: string | null, now: number, tz: string): string |
 export const byExpiry = <T extends { readonly expiresAt: string }>(
   rows: readonly T[],
 ): readonly T[] => [...rows].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
+
+/** The zone's short name on a date ("PST", "PDT"): the abbreviation, never the IANA name (L3C). */
+export const zoneName = (date: string, tz: string): string =>
+  zoneAbbr(zonedToUtc(date, '12:00', tz), tz);

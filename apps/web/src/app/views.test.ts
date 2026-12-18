@@ -56,3 +56,15 @@ it("[R-UX-082] a coordinator of two departments has both, and nobody else's", ()
   expect(s.admin?.units.map((u) => u.id)).toEqual(['u1', 'u2']);
   expect(sessionOf('coordinator').admin?.units.map((u) => u.id)).toEqual(['u1']);
 });
+
+it('[R-UX-082] the owner view exists only in a trial organization, and a records-only person reaches only their records', () => {
+  const live = sessionOf('owner');
+  const admin = { ...(live.admin as NonNullable<Session['admin']>), orgKind: 'live' as const };
+  expect(viewsOf({ ...live, admin })).toEqual(['worker']);
+  expect(viewsOf(sessionOf('owner', 'trial'))).toEqual(['owner']);
+  const records = sessionOf('records');
+  expect(records.admin).toMatchObject({ roles: [], units: [], recordsOnly: true });
+  expect(landing(records, '/admin/home')).toBe('/records');
+  expect(landing(records, '/exams')).toBe('/records');
+  expect(landing(records, '/records')).toBeUndefined();
+});

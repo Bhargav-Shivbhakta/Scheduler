@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Grant, Tester } from '../../api/types';
+import type { Grant, Tester, Unit } from '../../api/types';
 import { Notice } from '../../app/Notice';
 import { Sheet } from '../../app/Sheet';
 import { useApp } from '../../app/ctx';
@@ -7,58 +7,32 @@ import { useAction } from '../../app/hooks';
 import { useOnline } from '../../app/online';
 import { fmt, S } from '../../copy';
 import { Button, TextField } from '../../ds';
-import type { ApiError } from '../../api/errors';
 import { DateField } from './TempFields';
-import { adminMessage } from './admin-errors';
-import { useAdmin } from './parts';
+import { Failure, RolePicker, UnitSelect } from './TesterParts';
 
-const ROLE = S.admin.testers.roleNames as Readonly<Record<string, string>>;
-const ROLES = ['worker', 'host', 'unit_admin'] as const;
 
-/** One role per row of the grid; a tester may hold several, in the trial department. */
-export function RolePicker(props: {
-  readonly value: readonly Grant[];
-  readonly unitId: string;
-  readonly onChange: (g: readonly Grant[]) => void;
+export function Invite(props: {
+  readonly units: readonly Unit[];
+  readonly onClose: () => void;
+  readonly onDone: () => void;
 }) {
-  const has = (r: string) => props.value.some((g) => g.role === r);
-  const toggle = (r: (typeof ROLES)[number]) =>
-    props.onChange(
-      has(r)
-        ? props.value.filter((g) => g.role !== r)
-        : [...props.value, { unitId: props.unitId, role: r }],
-    );
-  return (
-    <fieldset className="app-fieldset">
-      <legend>{S.admin.testers.roles}</legend>
-      {ROLES.map((r) => (
-        <label key={r} className="app-check">
-          <input type="checkbox" checked={has(r)} onChange={() => toggle(r)} />
-          <span>{ROLE[r]}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-function Failure({ error }: { readonly error: ApiError | undefined }) {
-  const { zone } = useAdmin();
-  return error === undefined ? null : (
-    <Notice kind="error">{adminMessage(error, 'default', { tz: zone })}</Notice>
-  );
-}
-
-export function Invite(props: { readonly onClose: () => void; readonly onDone: () => void }) {
   const { api } = useApp();
   const online = useOnline();
   const act = useAction();
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState('');
-  const [grants, setGrants] = useState<readonly Grant[]>([{ unitId: 'u1', role: 'worker' }]);
+  const [unitId, setUnitId] = useState(props.units[0]?.id ?? '');
+  const [grants, setGrants] = useState<readonly Grant[]>([{ unitId, role: 'worker' }]);
+  const [existing, setExisting] = useState(false);
   const go = () =>
     void act.run(async () => {
-      await api.call('trialAdmin.add', { email: email.trim(), grants, consentRecordedAt: consent });
-      props.onDone();
+      const r = await api.call('trialAdmin.add', {
+        email: email.trim(),
+        grants,
+        consentRecordedAt: consent,
+      });
+      if (r.existing) setExisting(true);
+      else props.onDone();
     });
   return (
     <Sheet title={S.admin.testers.invite} onClose={props.onClose}>
@@ -71,8 +45,17 @@ export function Invite(props: { readonly onClose: () => void; readonly onDone: (
       />
       <DateField label={S.admin.testers.consent} value={consent} onChange={setConsent} />
       {consent === '' ? <p className="app-muted">{S.admin.testers.needConsent}</p> : null}
-      <RolePicker value={grants} unitId="u1" onChange={setGrants} />
+      <UnitSelect
+        units={props.units}
+        value={unitId}
+        onChange={(id) => {
+          setUnitId(id);
+          setGrants([]);
+        }}
+      />
+      <RolePicker value={grants} unitId={unitId} onChange={setGrants} />
       <Failure error={act.error} />
+      {existing ? <Notice kind="info">{S.admin.testers.existing}</Notice> : null}
       <Button
         disabled={email === '' || consent === '' || grants.length === 0 || act.busy || !online}
         onClick={go}
@@ -101,15 +84,20 @@ function Remove(props: {
   );
 }
 
+const flat = (t: Tester): readonly Grant[] =>
+  t.roles.flatMap((u) => u.roles.map((role) => ({ unitId: u.unitId, role })));
+
 export function Edit(props: {
   readonly t: Tester;
+  readonly units: readonly Unit[];
   readonly onClose: () => void;
   readonly onDone: () => void;
 }) {
   const { api } = useApp();
   const online = useOnline();
   const act = useAction();
-  const [grants, setGrants] = useState<readonly Grant[]>(props.t.roles);
+  const [grants, setGrants] = useState<readonly Grant[]>(flat(props.t));
+  const [unitId, setUnitId] = useState(props.t.roles[0]?.unitId ?? props.units[0]?.id ?? '');
   const [confirming, setConfirming] = useState(false);
   const email = props.t.email;
   const go = (run: () => Promise<unknown>) =>
@@ -120,14 +108,15 @@ export function Edit(props: {
   const save = () => go(() => api.call('trialAdmin.setRoles', { email, grants }));
   const remove = () => go(() => api.call('trialAdmin.remove', { email, erase: true }));
   return (
-    <Sheet title={props.t.name} onClose={props.onClose}>
-      <RolePicker value={grants} unitId="u1" onChange={setGrants} />
+    <Sheet title={props.t.email} onClose={props.onClose}>
+      <UnitSelect units={props.units} value={unitId} onChange={setUnitId} />
+      <RolePicker value={grants} unitId={unitId} onChange={setGrants} />
       <Failure error={act.error} />
       <Button disabled={act.busy || !online} onClick={save}>
         {S.admin.testers.grant}
       </Button>
       {confirming ? (
-        <Remove name={props.t.name} disabled={act.busy || !online} onRemove={remove} />
+        <Remove name={props.t.email} disabled={act.busy || !online} onRemove={remove} />
       ) : (
         <Button variant="secondary" onClick={() => setConfirming(true)}>
           {S.admin.testers.remove}

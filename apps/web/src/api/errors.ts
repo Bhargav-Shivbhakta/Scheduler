@@ -15,6 +15,8 @@ export interface ErrorDetails {
   /** IMPORT_IN_PROGRESS: when the other import started. */
   readonly startedAt?: string;
   readonly currentStart?: string;
+  /** TRIAL_GATE_INCOMPLETE: the checks still open, by key. */
+  readonly missing?: readonly string[];
   readonly currentEnd?: string;
 }
 

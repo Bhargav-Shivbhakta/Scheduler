@@ -6,6 +6,7 @@ import type {
   ImportIssue,
   Member,
   OverCapRow,
+  GateItem,
   Tester,
   WalkInRow,
 } from '../types';
@@ -41,6 +42,8 @@ export interface AdminMock {
   members: Mutable<Member & { unitId: string }>[];
   exams: (ExamRow & { unitId: string })[];
   testers: Tester[];
+  /** The trial setup checks: two are dated by the owner, the rest are set by operations. */
+  gate: Mutable<GateItem>[];
   jobs: Job[];
   trialEndsOn: string;
   gateIncomplete: boolean;

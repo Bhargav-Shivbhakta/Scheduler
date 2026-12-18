@@ -34,11 +34,46 @@ it('[R-UX-093] an invite needs the consent date, a university address and an ope
   );
   expect(await code(s.call('trialAdmin.add', add))).toBe('OK');
   const out = (await s.call('trialAdmin.list', {})) as {
-    testers: { email: string; agreedAt: string | null }[];
+    testers: { email: string; agreed: boolean; consentRecordedAt: string | null }[];
   };
-  expect(out.testers.find((t) => t.email === add.email)?.agreedAt).toBeNull();
+  const added = out.testers.find((t) => t.email === add.email);
+  expect(added).toMatchObject({ agreed: false, consentRecordedAt: '2026-12-16' });
+  expect(added).not.toHaveProperty('name');
   const closed = as('owner', 'trial', ['gateIncomplete']);
   expect(await code(closed.call('trialAdmin.add', add))).toBe('TRIAL_GATE_INCOMPLETE');
+});
+
+it('[R-UX-093] an invite while setup is open names each open check, and dating the two owner checks opens the gate', async () => {
+  const s = as('owner', 'trial', ['gateIncomplete']);
+  const e = await s.call('trialAdmin.add', add).catch((x: unknown) => x);
+  expect(e).toMatchObject({
+    code: 'TRIAL_GATE_INCOMPLETE',
+    details: { missing: ['chairNotifiedAt', 'shadowConfirmedAt'] },
+  });
+  await s.call('trialAdmin.setGateDate', { item: 3, date: '2026-12-15' });
+  await s.call('trialAdmin.setGateDate', { item: 4, date: '2026-12-15' });
+  expect(await code(s.call('trialAdmin.add', add))).toBe('OK');
+  expect(
+    await code(s.call('trialAdmin.setGateDate', { item: 5 as never, date: '2026-12-15' })),
+  ).toBe('INVALID_INPUT');
+});
+
+it('[R-UX-093] a repeat invite changes nothing and says existing: true', async () => {
+  const s = as('owner', 'trial');
+  const first = (await s.call('trialAdmin.add', add)) as { pid: string; existing: boolean };
+  const again = (await s.call('trialAdmin.add', add)) as { pid: string; existing: boolean };
+  expect(first.existing).toBe(false);
+  expect(again).toEqual({ pid: first.pid, existing: true });
+});
+
+it('[R-UX-093] the list names the trial departments and the setup checks, so no department id is built into a screen', async () => {
+  const out = (await as('owner', 'trial').call('trialAdmin.list', {})) as {
+    units: { id: string }[];
+    gate: { key: string }[];
+  };
+  expect(out.units.length).toBeGreaterThan(1);
+  expect(out.gate.map((g) => g.key)).toContain('chairNotifiedAt');
+  expect(out.gate.map((g) => g.key)).toContain('shadowConfirmedAt');
 });
 
 it('[R-UX-093] the owner can be a worker only: host and department admin are refused', async () => {

@@ -1,5 +1,5 @@
 import { S } from '../../copy';
-import type { AdminSession, OverCapRow } from '../types';
+import { GATE_KEYS, type AdminSession, type OverCapRow } from '../types';
 import { HOUR, iso } from './state';
 import { ORG_ID, TERM_END, unitPath, type AdminMock } from './admin-state';
 import { seedPeople } from './admin-seed-people';
@@ -61,6 +61,13 @@ function seedRequests(now: number): AdminMock['requests'] {
   ];
 }
 
+const seedGate = (open: boolean) =>
+  GATE_KEYS.map((key) => ({
+    key,
+    done: !open || (key !== 'chairNotifiedAt' && key !== 'shadowConfirmedAt'),
+    date: !open && (key === 'chairNotifiedAt' || key === 'shadowConfirmedAt') ? '2026-12-01' : null,
+  }));
+
 const IN_UNIT = (unit: string, name: string) => ({ id: unit, name });
 
 /** The seeded coordinator and admin data: all names, rooms and addresses are generated. */
@@ -75,18 +82,23 @@ export function seedAdmin(
     ...seedPeople(now),
     testers: [
       {
+        pid: 'p-t1',
         email: 'tester.one@example.edu',
-        name: 'Tester One',
-        roles: [{ unitId: 'u1', role: 'worker' }],
-        agreedAt: '2026-12-10',
+        roles: [{ unitId: 'u1', roles: ['worker'] }],
+        agreed: true,
+        consentRecordedAt: '2026-12-10',
+        invitedAt: '2026-12-09T18:00:00.000Z',
       },
       {
+        pid: 'p-t2',
         email: 'tester.two@example.edu',
-        name: 'Tester Two',
-        roles: [{ unitId: 'u1', role: 'host' }],
-        agreedAt: null,
+        roles: [{ unitId: 'u1', roles: ['host'] }],
+        agreed: false,
+        consentRecordedAt: '2026-12-11',
+        invitedAt: '2026-12-11T18:00:00.000Z',
       },
     ],
+    gate: seedGate(scenarios.includes('gateIncomplete')),
     jobs: [],
     trialEndsOn: '2027-03-31',
     gateIncomplete: scenarios.includes('gateIncomplete'),

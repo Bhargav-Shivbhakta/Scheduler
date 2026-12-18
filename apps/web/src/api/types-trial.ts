@@ -1,27 +1,64 @@
-/** The trial organization's tester list (T2-017 section 3, platform owner only). */
-export interface Tester {
-  readonly email: string;
-  readonly name: string;
-  readonly roles: readonly {
-    readonly unitId: string;
-    readonly role: 'worker' | 'host' | 'unit_admin';
-  }[];
-  readonly agreedAt: string | null;
+import type { Unit } from './types-hours';
+
+export type TesterRole = 'worker' | 'host' | 'unit_admin';
+/** One role in one department, as `trialAdmin.add` and `setRoles` take it (T2-017). */
+export interface Grant {
+  readonly unitId: string;
+  readonly role: TesterRole;
 }
-export type Grant = Tester['roles'][number];
+
+/** One tester as `trialAdmin.list` sends them: no name, roles grouped by department (T2-017). */
+export interface Tester {
+  readonly pid: string;
+  readonly email: string;
+  readonly roles: readonly { readonly unitId: string; readonly roles: readonly TesterRole[] }[];
+  readonly agreed: boolean;
+  readonly consentRecordedAt: string | null;
+  readonly invitedAt: string;
+}
+
+/** The trial setup checks that must be done before anyone is invited (`trialGateMissing`). */
+export const GATE_KEYS = [
+  'chairNotifiedAt',
+  'shadowConfirmedAt',
+  'purgeRehearsedAt',
+  'privacyContact',
+  'logsOwnerList',
+] as const;
+export type GateKey = (typeof GATE_KEYS)[number];
+/** The two checks the owner records here; the others are set by operations. */
+export const OWNER_GATE_ITEMS = { chairNotifiedAt: 3, shadowConfirmedAt: 4 } as const;
+
+export interface GateItem {
+  readonly key: GateKey;
+  readonly done: boolean;
+  readonly date: string | null;
+}
 
 export interface TrialContracts {
   'trialAdmin.list': {
     in: Record<string, never>;
-    out: { endsOn: string; zone: string; testers: readonly Tester[] };
+    out: {
+      /** Not in the server's list yet (flagged for T2-017): the web falls back to the session. */
+      endsOn?: string;
+      zone?: string;
+      units?: readonly Unit[];
+      gate?: readonly GateItem[];
+      testers: readonly Tester[];
+    };
   };
   'trialAdmin.add': {
     in: { email: string; grants: readonly Grant[]; consentRecordedAt: string };
-    out: { email: string };
+    /** `existing` is true when the person was already a tester: nothing was changed. */
+    out: { pid: string; existing: boolean };
   };
   'trialAdmin.setRoles': {
     in: { email: string; grants: readonly Grant[] };
-    out: { email: string };
+    out: { changed: boolean };
   };
-  'trialAdmin.remove': { in: { email: string; erase: true }; out: { email: string } };
+  'trialAdmin.remove': { in: { email: string; erase: true }; out: { removed: boolean } };
+  'trialAdmin.setGateDate': {
+    in: { item: 3 | 4; date: string };
+    out: { item: 3 | 4; date: string };
+  };
 }
