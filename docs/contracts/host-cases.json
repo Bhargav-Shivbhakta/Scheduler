@@ -1,0 +1,1566 @@
+{
+  "about": "Cases run against both the mock server (apps/web) and the real handlers (apps/functions), so the mock cannot drift from the server (T-91, P-69). Tokens: @start/@end with an offset (@start-15m, @end+24h, +5s, -1ms), @e1 @e2 @off1 @unit paths, @c1 the check-in path of w1 in e1, @id4 the last 4 characters of the person ID, @absent the key must not exist. Docs: docs/contracts/host.md section 6.",
+  "fixture": {
+    "about": "Org o1 (America/Los_Angeles, school), unit u1 \"Computer Science\", room r1 GMCS 333. Offerings off1 (CS 101, host h1) and off2 (CS 201, host h2). Exams e1 (off1, midterm, locked, 2 slots, host h1) and e2 (off2, host h2), both start 2027-03-10T18:00:00.000Z and end one hour later. ISAs w1 w2 (not assigned until an assign step), unit admin a1, x1 a host in org o2, fresh = a trial-org person who has not agreed to the notice.",
+    "start": "2027-03-10T18:00:00.000Z",
+    "end": "2027-03-10T19:00:00.000Z"
+  },
+  "steps": {
+    "assign": "who claims a slot of e1 through the real claim",
+    "mark": "h1 marks who present at clock through the real Mark present",
+    "checkinDoc": "seed a check-in record: who, status, method, at, late, contest",
+    "window": "seed the window document: state, extended, closesAt, codeShownAt",
+    "name": "set who's display name",
+    "cancel": "e1 becomes cancelled",
+    "hosts": "the hosts of e1 and off1",
+    "event": "override fields of an event",
+    "meeting": "give an offering a weekly meeting",
+    "wrongCodes": "who makes count wrong check-in attempts at clock",
+    "reads": "count reads already used by the caller in the last minute",
+    "manyEvents": "add count more exams of off1, one every hour from the end of e1"
+  },
+  "cases": [
+    {
+      "name": "window is scheduled one millisecond before it opens",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start-15m-1ms",
+      "setup": [],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "scheduled"
+      }
+    },
+    {
+      "name": "window opens exactly 15 minutes before the start",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start-15m",
+      "setup": [],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open",
+        "opensAt": "@start-15m",
+        "closesAt": "@start+10m",
+        "confirmBy": "@end+24h"
+      }
+    },
+    {
+      "name": "window is still open one millisecond before start + 10 min",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start+10m-1ms",
+      "setup": [],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open"
+      }
+    },
+    {
+      "name": "window is closed exactly at start + 10 min, without the close-out job",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start+10m",
+      "setup": [],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "closed"
+      }
+    },
+    {
+      "name": "window extended runs to the exam end and is open before it",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start+59m",
+      "setup": [
+        {
+          "step": "window",
+          "state": "open",
+          "extended": true,
+          "closesAt": "@end"
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open",
+        "closesAt": "@end",
+        "extended": true
+      }
+    },
+    {
+      "name": "window extended is closed exactly at the exam end",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@end",
+      "setup": [
+        {
+          "step": "window",
+          "state": "open",
+          "extended": true,
+          "closesAt": "@end"
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "closed",
+        "extended": true
+      }
+    },
+    {
+      "name": "a stored not_run stays not_run",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@end+1h",
+      "setup": [
+        {
+          "step": "window",
+          "state": "not_run"
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "not_run"
+      }
+    },
+    {
+      "name": "firstCodeShownAt is absent until a code was shown",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start-5m",
+      "setup": [],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open",
+        "firstCodeShownAt": "@absent"
+      }
+    },
+    {
+      "name": "firstCodeShownAt is shown to the host once a code was shown",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start-4m",
+      "setup": [
+        {
+          "step": "window",
+          "state": "open",
+          "codeShownAt": "@start-5m"
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open",
+        "firstCodeShownAt": "@start-5m"
+      }
+    },
+    {
+      "name": "confirmBy is 24 real hours after the end on a DST day",
+      "rule": "R-API-052",
+      "as": "h1",
+      "clock": "@start-1h",
+      "setup": [
+        {
+          "step": "event",
+          "id": "e1",
+          "set": {
+            "startsAt": "2027-03-13T18:00:00.000Z",
+            "endsAt": "2027-03-13T19:00:00.000Z"
+          }
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "confirmBy": "2027-03-14T19:00:00.000Z"
+      }
+    },
+    {
+      "name": "an assigned ISA sees the window without firstCodeShownAt",
+      "rule": "R-API-051",
+      "as": "w1",
+      "clock": "@start-4m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "window",
+          "state": "open",
+          "codeShownAt": "@start-5m"
+        }
+      ],
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "state": "open",
+        "firstCodeShownAt": "@absent",
+        "confirmBy": "@end+24h"
+      }
+    },
+    {
+      "name": "another professor is refused the window",
+      "rule": "R-API-051",
+      "as": "h2",
+      "clock": "@start",
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "an ISA who holds no slot is refused the window",
+      "rule": "R-API-051",
+      "as": "w2",
+      "clock": "@start",
+      "call": "attendance.window",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "a second extend answers ALREADY_EXTENDED with the window",
+      "rule": "R-API-053",
+      "as": "h1",
+      "clock": "@start",
+      "setup": [
+        {
+          "step": "window",
+          "state": "open",
+          "extended": true,
+          "closesAt": "@end"
+        }
+      ],
+      "call": "attendance.extend",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "ALREADY_EXTENDED",
+      "details": {
+        "extended": true,
+        "closesAt": "@end"
+      }
+    },
+    {
+      "name": "code for a person who already checked in answers ALREADY_CHECKED_IN with at",
+      "rule": "R-API-053",
+      "as": "h1",
+      "clock": "@start+3m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+2m"
+        }
+      ],
+      "call": "attendance.code",
+      "input": {
+        "eventPath": "@e1",
+        "personId": "w1"
+      },
+      "error": "ALREADY_CHECKED_IN",
+      "details": {
+        "at": "@start+2m"
+      }
+    },
+    {
+      "name": "the sixth check-in attempt in a minute answers RATE_LIMITED with retryAfterMs",
+      "rule": "R-API-053",
+      "as": "w1",
+      "clock": "@start",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "wrongCodes",
+          "who": "w1",
+          "count": 5,
+          "clock": "@start"
+        }
+      ],
+      "call": "attendance.checkIn",
+      "input": {
+        "eventPath": "@e1",
+        "code": "000000"
+      },
+      "error": "RATE_LIMITED",
+      "details": {
+        "retryAfterMs": 60000
+      }
+    },
+    {
+      "name": "Mark present answers a bare array",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w1"
+        ],
+        "reasonCode": "device_problem"
+      },
+      "ok": [
+        {
+          "status": "present",
+          "method": "host",
+          "at": "@start+1m",
+          "existing": false
+        }
+      ]
+    },
+    {
+      "name": "Mark present twice answers existing true",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w1"
+        ],
+        "reasonCode": "device_problem"
+      },
+      "ok": [
+        {
+          "existing": true
+        }
+      ]
+    },
+    {
+      "name": "Mark present with a free-text reason is INVALID_INPUT",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w1"
+        ],
+        "reasonCode": "my phone"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "Mark present after the confirm deadline is WINDOW_CLOSED",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@end+24h",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w1"
+        ],
+        "reasonCode": "other"
+      },
+      "error": "WINDOW_CLOSED"
+    },
+    {
+      "name": "Mark present for another professor's exam is NOT_AUTHORIZED",
+      "rule": "R-API-050",
+      "as": "h2",
+      "clock": "@start+1m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w1"
+        ],
+        "reasonCode": "other"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "Mark present for a person with no slot is NOT_ASSIGNED",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m",
+      "call": "attendance.confirm",
+      "input": {
+        "eventPath": "@e1",
+        "personIds": [
+          "w2"
+        ],
+        "reasonCode": "other"
+      },
+      "error": "NOT_ASSIGNED"
+    },
+    {
+      "name": "undo within 10 seconds answers undone true",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m+5s",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.unconfirm",
+      "input": {
+        "checkinPath": "@c1"
+      },
+      "ok": {
+        "undone": true
+      }
+    },
+    {
+      "name": "undo after 12 seconds is UNDO_EXPIRED",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m+12s",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.unconfirm",
+      "input": {
+        "checkinPath": "@c1"
+      },
+      "error": "UNDO_EXPIRED"
+    },
+    {
+      "name": "undo with no record answers undone false",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start+1m",
+      "call": "attendance.unconfirm",
+      "input": {
+        "checkinPath": "@c1"
+      },
+      "ok": {
+        "undone": false
+      }
+    },
+    {
+      "name": "extend before the window opens is CHECKIN_NOT_OPEN",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start-16m",
+      "call": "attendance.extend",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "CHECKIN_NOT_OPEN"
+    },
+    {
+      "name": "hostSlots answers a bare array of slot states",
+      "rule": "R-API-050",
+      "as": "h1",
+      "clock": "@start-1d",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "slots.hostSlots",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": [
+        {
+          "state": "assigned"
+        },
+        {
+          "state": "open"
+        }
+      ]
+    },
+    {
+      "name": "hostSlots for another professor's exam is NOT_AUTHORIZED",
+      "rule": "R-API-050",
+      "as": "h2",
+      "clock": "@start-1d",
+      "call": "slots.hostSlots",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "an ISA cannot read host slots",
+      "rule": "R-API-050",
+      "as": "w1",
+      "clock": "@start-1d",
+      "call": "slots.hostSlots",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "listHosted returns the caller's own exam with counts and the window",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start-1d",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": [
+          {
+            "eventPath": "@e1",
+            "offeringPath": "@off1",
+            "courseCode": "CS 101",
+            "kind": "midterm",
+            "state": "locked",
+            "canEdit": false,
+            "filled": 1,
+            "needed": 2,
+            "extraIsas": 0,
+            "checkin": {
+              "state": "scheduled",
+              "confirmBy": "@end+24h"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted does not list another professor's exam",
+      "rule": "R-API-054",
+      "as": "h2",
+      "clock": "@start-1d",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": [
+          {
+            "eventPath": "@e2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted with nothing in range answers an empty page",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start-1d",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start+2d",
+        "to": "@start+3d"
+      },
+      "ok": {
+        "events": []
+      }
+    },
+    {
+      "name": "listHosted shows state checkin_open while the window is open",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": [
+          {
+            "state": "checkin_open"
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted shows state done after the end",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@end",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": [
+          {
+            "state": "done"
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted shows a cancelled exam",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start-1d",
+      "setup": [
+        {
+          "step": "cancel"
+        }
+      ],
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": [
+          {
+            "state": "cancelled",
+            "canEdit": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted refuses a range over 120 days",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+121d"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "listHosted accepts exactly 120 days",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+120d"
+      },
+      "ok": {
+        "events": [
+          {
+            "eventPath": "@e1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "listHosted refuses from after to",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start+1d",
+        "to": "@start"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "listHosted refuses an extra field",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+1d",
+        "unitPath": "@unit"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "listHosted refuses a cursor that is not ours",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+1d",
+        "cursor": "nope"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "listHosted refuses an ISA",
+      "rule": "R-API-054",
+      "as": "w1",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+1d"
+      },
+      "ok": {
+        "events": []
+      }
+    },
+    {
+      "name": "listHosted refuses a records-only session",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start",
+      "session": "recordsOnly",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+1d"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "listHosted before the trial notice is TRIAL_NOTICE_REQUIRED",
+      "rule": "R-API-054",
+      "as": "fresh",
+      "clock": "@start",
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start",
+        "to": "@start+1d"
+      },
+      "error": "TRIAL_NOTICE_REQUIRED"
+    },
+    {
+      "name": "listHosted pages past 50 with no repeats",
+      "rule": "R-API-054",
+      "as": "h1",
+      "clock": "@start-1d",
+      "setup": [
+        {
+          "step": "manyEvents",
+          "count": 100
+        }
+      ],
+      "call": "events.listHosted",
+      "input": {
+        "from": "@start-1d",
+        "to": "@start+100d"
+      },
+      "pages": {
+        "sizes": [
+          50,
+          50,
+          1
+        ],
+        "total": 101
+      }
+    },
+    {
+      "name": "offeringsListHosted lists the caller's offerings and units",
+      "rule": "R-API-055",
+      "as": "h1",
+      "clock": "@start",
+      "setup": [
+        {
+          "step": "meeting",
+          "offering": "off1",
+          "isoWeekday": 3,
+          "startMinute": 600,
+          "endMinute": 650
+        }
+      ],
+      "call": "offerings.listHosted",
+      "input": {},
+      "ok": {
+        "offerings": [
+          {
+            "offeringPath": "@off1",
+            "courseCode": "CS 101",
+            "unit": {
+              "id": "u1",
+              "name": "Computer Science"
+            },
+            "meeting": {
+              "weekday": 3,
+              "startMinute": 600,
+              "endMinute": 650,
+              "room": "GMCS 333"
+            }
+          }
+        ],
+        "units": [
+          {
+            "id": "u1",
+            "name": "Computer Science"
+          }
+        ]
+      }
+    },
+    {
+      "name": "offeringsListHosted has a null meeting for a course with no fixed time",
+      "rule": "R-API-055",
+      "as": "h1",
+      "clock": "@start",
+      "call": "offerings.listHosted",
+      "input": {},
+      "ok": {
+        "offerings": [
+          {
+            "meeting": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "offeringsListHosted refuses extra fields",
+      "rule": "R-API-055",
+      "as": "h1",
+      "clock": "@start",
+      "call": "offerings.listHosted",
+      "input": {
+        "a": 1
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "locations.list answers the rooms to a host",
+      "rule": "R-API-056",
+      "as": "h1",
+      "clock": "@start",
+      "call": "locations.list",
+      "input": {
+        "unitPath": "@unit"
+      },
+      "ok": {
+        "locations": [
+          {
+            "id": "r1",
+            "building": "GMCS",
+            "room": "333",
+            "mapUrl": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "locations.list answers the rooms to a unit admin",
+      "rule": "R-API-056",
+      "as": "a1",
+      "clock": "@start",
+      "call": "locations.list",
+      "input": {
+        "unitPath": "@unit"
+      },
+      "ok": {
+        "locations": [
+          {
+            "id": "r1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "locations.list refuses an ISA",
+      "rule": "R-API-056",
+      "as": "w1",
+      "clock": "@start",
+      "call": "locations.list",
+      "input": {
+        "unitPath": "@unit"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "locations.list refuses another org",
+      "rule": "R-API-056",
+      "as": "x1",
+      "clock": "@start",
+      "call": "locations.list",
+      "input": {
+        "unitPath": "@unit"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "hostView before the window lists assignees as assigned with names",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start-1h",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "name",
+          "who": "w1",
+          "displayName": "Ada Lovelace"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "cancelled": false,
+        "window": {
+          "state": "scheduled"
+        },
+        "assignees": [
+          {
+            "personId": "w1",
+            "displayName": "Ada Lovelace",
+            "status": "assigned",
+            "at": "@absent"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView falls back to ISA plus 4 characters when there is no name",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start-1h",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "personId": "w1",
+            "displayName": "ISA @id4"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView never shows an email as a name",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start-1h",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "name",
+          "who": "w1",
+          "displayName": "ada@sdsu.edu"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "displayName": "ISA @id4"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView during the window shows a check-in with its time",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+3m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "assign",
+          "who": "w2"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "present",
+          "method": "code",
+          "at": "@start+2m"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "window": {
+          "state": "open"
+        },
+        "assignees": [
+          {
+            "personId": "w1",
+            "status": "checked_in",
+            "at": "@start+2m"
+          },
+          {
+            "personId": "w2",
+            "status": "assigned"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView marks afterStart only for the ISA's own code after the start",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+3m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "assign",
+          "who": "w2"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "present",
+          "method": "code",
+          "at": "@start+2m",
+          "late": true
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w2",
+          "status": "present",
+          "method": "host",
+          "at": "@start+2m",
+          "late": null
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "personId": "w1",
+            "afterStart": true
+          },
+          {
+            "personId": "w2",
+            "afterStart": "@absent"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView shows the caller's own undoable Mark present with its undo fields",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+1m+3s",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "personId": "w1",
+            "status": "checked_in",
+            "checkinPath": "@c1",
+            "confirmedAt": "@start+1m"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView drops the undo fields after 12 seconds",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+1m+12s",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "status": "checked_in",
+            "checkinPath": "@absent",
+            "confirmedAt": "@absent"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a second host sees the first host's mark but not its undo fields",
+      "rule": "R-API-058",
+      "as": "h3",
+      "clock": "@start+1m+3s",
+      "setup": [
+        {
+          "step": "hosts",
+          "hosts": [
+            "h1",
+            "h3"
+          ]
+        },
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "mark",
+          "who": "w1",
+          "clock": "@start+1m"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "personId": "w1",
+            "status": "checked_in",
+            "checkinPath": "@absent",
+            "confirmedAt": "@absent"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView after the close shows no_check_in",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+30m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "no_check_in",
+          "at": "@start+12m"
+        },
+        {
+          "step": "window",
+          "state": "closed"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "window": {
+          "state": "closed"
+        },
+        "assignees": [
+          {
+            "personId": "w1",
+            "status": "no_check_in"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView after close-out of a not-run exam shows not_run",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@end+1h",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "not_run",
+          "at": "@start+12m"
+        },
+        {
+          "step": "window",
+          "state": "not_run"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "window": {
+          "state": "not_run"
+        },
+        "assignees": [
+          {
+            "status": "not_run"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView with a walk-in waiting shows substitute_pending",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+20m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "substitute_pending",
+          "at": "@start+15m"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "status": "substitute_pending"
+          }
+        ]
+      }
+    },
+    {
+      "name": "hostView of a cancelled exam says cancelled with no assignees",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start-1h",
+      "setup": [
+        {
+          "step": "cancel"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "cancelled": true,
+        "assignees": []
+      }
+    },
+    {
+      "name": "hostView never carries contest details, hours or email",
+      "rule": "R-API-058",
+      "as": "h1",
+      "clock": "@start+30m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        },
+        {
+          "step": "checkinDoc",
+          "who": "w1",
+          "status": "no_check_in",
+          "at": "@start+12m",
+          "contest": true
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "assignees": [
+          {
+            "personId": "w1"
+          }
+        ]
+      },
+      "noKeys": [
+        "email",
+        "hours",
+        "contest",
+        "correction",
+        "reasonCode",
+        "score"
+      ]
+    },
+    {
+      "name": "another professor gets NOT_AUTHORIZED for this exam",
+      "rule": "R-API-058",
+      "as": "h2",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED",
+      "message": "This exam isn't one of yours."
+    },
+    {
+      "name": "a missing exam answers exactly like another professor's",
+      "rule": "R-API-057",
+      "as": "h1",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "orgs/o1/units/u1/events/nope"
+      },
+      "error": "NOT_AUTHORIZED",
+      "message": "This exam isn't one of yours."
+    },
+    {
+      "name": "another org's path answers NOT_AUTHORIZED",
+      "rule": "R-API-057",
+      "as": "h1",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "orgs/o2/units/u1/events/e1"
+      },
+      "error": "NOT_AUTHORIZED",
+      "message": "This exam isn't one of yours."
+    },
+    {
+      "name": "an ISA cannot use hostView",
+      "rule": "R-API-057",
+      "as": "w1",
+      "clock": "@start",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "a records-only session is refused by hostView",
+      "rule": "R-API-057",
+      "as": "h1",
+      "clock": "@start",
+      "session": "recordsOnly",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED"
+    },
+    {
+      "name": "a trial person before the notice is told so by hostView",
+      "rule": "R-API-057",
+      "as": "fresh",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "TRIAL_NOTICE_REQUIRED"
+    },
+    {
+      "name": "hostView with a path that is not a path is INVALID_INPUT",
+      "rule": "R-API-057",
+      "as": "h1",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "x"
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "hostView with an extra field is INVALID_INPUT",
+      "rule": "R-API-057",
+      "as": "h1",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1",
+        "x": 1
+      },
+      "error": "INVALID_INPUT"
+    },
+    {
+      "name": "a read is audited as a disclosure",
+      "rule": "R-API-059",
+      "as": "h1",
+      "clock": "@start+3m",
+      "setup": [
+        {
+          "step": "assign",
+          "who": "w1"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "ok": {
+        "cancelled": false
+      },
+      "audit": [
+        {
+          "action": "read",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "a refusal is audited",
+      "rule": "R-API-059",
+      "as": "h2",
+      "clock": "@start",
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "NOT_AUTHORIZED",
+      "audit": [
+        {
+          "action": "attendance.hostViewRefused",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "the sixty-first read in a minute is RATE_LIMITED",
+      "rule": "R-API-060",
+      "as": "h1",
+      "clock": "@start",
+      "setup": [
+        {
+          "step": "reads",
+          "count": 60,
+          "clock": "@start"
+        }
+      ],
+      "call": "attendance.hostView",
+      "input": {
+        "eventPath": "@e1"
+      },
+      "error": "RATE_LIMITED",
+      "details": {
+        "retryAfterMs": 1000
+      }
+    }
+  ]
+}
