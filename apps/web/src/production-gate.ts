@@ -27,6 +27,30 @@ export interface GateResult {
   readonly legal: string[];
   /** Fatal when releasing: the owner list and its canary were not confirmed by the deploy step. */
   readonly ownerList: string[];
+  /** Fatal when releasing: the privacy contact is not one real value everywhere. */
+  readonly contact: string[];
+}
+
+/**
+ * One privacy contact (R-PRV-034): the functions read `PRIVACY_CONTACT`, the web build reads
+ * `VITE_PRIVACY_CONTACT` and `legal-config.json`; the release step sets the first two from one
+ * repository variable, and all three must be equal and not a placeholder.
+ */
+// @rule R-PRV-034
+export function contactProblems(legal: LegalConfig, env: GateInput['env']): string[] {
+  const fns = (env['PRIVACY_CONTACT'] ?? '').trim();
+  const web = (env['VITE_PRIVACY_CONTACT'] ?? '').trim();
+  const file = legal.privacyContact.trim();
+  const bad = (v: string) => v === '' || legal.placeholders.includes(v);
+  if ([fns, web, file].some(bad))
+    return [
+      'PRIVACY_CONTACT, VITE_PRIVACY_CONTACT and legal.privacyContact must all be set and not placeholders',
+    ];
+  if (fns !== web || web !== file)
+    return [
+      'the privacy contact differs between PRIVACY_CONTACT, VITE_PRIVACY_CONTACT and legal.privacyContact',
+    ];
+  return [];
 }
 
 /** The legal and placeholder problems (T-57): they block go-live, not an ordinary branch build. */
@@ -104,5 +128,6 @@ export function productionProblems(input: GateInput): GateResult {
     build,
     legal: legalProblems(input.legal, input.env),
     ownerList: ownerListProblems(input.env),
+    contact: contactProblems(input.legal, input.env),
   };
 }

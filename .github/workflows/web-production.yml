@@ -24,6 +24,9 @@ jobs:
       # Set as a repository variable. There is deliberately no fallback: empty fails a release.
       VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
       # The date the owner-list and owner-list-verify steps passed (runbook H1); empty fails a release.
+      # One value for the functions and the web build; the release gate fails if they differ.
+      PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+      VITE_PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
       OWNER_LIST_VERIFIED: ${{ vars.OWNER_LIST_VERIFIED }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

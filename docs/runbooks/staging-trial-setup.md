@@ -143,6 +143,10 @@ Production host and admin grants depend on this step; do it before the first dep
 5. If the pepper is ever changed, run steps 2 to 4 again; until then every non-worker grant and the
    owner sign-in refuse and the log line `OWNER_LIST_UNHEALTHY` fires (set an alert on it).
 
+6. The privacy contact has one source: the repository variable `PRIVACY_CONTACT`. The same text
+   must be committed as `privacyContact` in `apps/web/src/legal-config.json`; the release gate
+   fails if the function setting, the web build setting and that file differ or any is a placeholder.
+
 Production constraint: `beforeEmailSent` refuses project-level (no tenant) email outside staging
 and any email for a tenant that is not a trial tenant, so production cannot send sign-in links
 until a later task lifts it on purpose.

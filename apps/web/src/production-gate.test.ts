@@ -15,6 +15,8 @@ const READY: GateInput = {
   env: {
     VITE_API_MODE: 'http',
     VITE_UNIVERSITY_NAME: 'Real State University',
+    PRIVACY_CONTACT: 'privacy@operator.example',
+    VITE_PRIVACY_CONTACT: 'privacy@operator.example',
     VITE_FIREBASE_API_KEY: 'AIza-test-key',
     VITE_FIREBASE_AUTH_DOMAIN: 'demo.firebaseapp.com',
     VITE_FIREBASE_PROJECT_ID: 'demo',
@@ -22,6 +24,24 @@ const READY: GateInput = {
     VITE_APPCHECK_SITE_KEY: 'site-key',
   },
 };
+
+describe('R-PRV-034: one privacy contact', () => {
+  it('[R-PRV-034] the function setting, the web setting and the legal file must be equal and real', () => {
+    const withEnv = (e: Record<string, string>) => ({ ...READY, env: { ...READY.env, ...e } });
+    expect(productionProblems(READY).contact).toEqual([]);
+    expect(
+      productionProblems(withEnv({ PRIVACY_CONTACT: 'other@operator.example' })).contact,
+    ).toHaveLength(1);
+    expect(
+      productionProblems(withEnv({ VITE_PRIVACY_CONTACT: 'other@operator.example' })).contact,
+    ).toHaveLength(1);
+    expect(productionProblems(withEnv({ PRIVACY_CONTACT: '' })).contact).toHaveLength(1);
+    const ph = legalConfig.placeholders[0] ?? '';
+    expect(
+      productionProblems(withEnv({ PRIVACY_CONTACT: ph, VITE_PRIVACY_CONTACT: ph })).contact,
+    ).toHaveLength(1);
+  });
+});
 
 describe('R-ACC-027: the release needs the owner list and its canary', () => {
   it('[R-ACC-027] a release without a past OWNER_LIST_VERIFIED date is blocked, and one with it passes', () => {

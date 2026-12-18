@@ -1,4 +1,3 @@
-
 import { seedTesters } from './trial';
 import type { MySlot, OpenExam, OverCapNumbers } from '../types';
 import {

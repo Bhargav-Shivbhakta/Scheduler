@@ -28,4 +28,3 @@ export interface ListOpenResult {
   readonly surveysEnabled: boolean;
   readonly pendingSurveys: number;
 }
-

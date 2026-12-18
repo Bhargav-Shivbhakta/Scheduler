@@ -168,15 +168,7 @@
     "needDate": "Choose a date.",
     "needTimes": "Enter a start and an end time.",
     "weekly": "Every {day}, {start} to {end}",
-    "days": [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday"
-    ]
+    "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
   },
   "checkin": {
     "title": "Check-in",
@@ -206,12 +198,7 @@
     "note": "This is scheduled credit the platform can see. It is not a timesheet and does not include other campus jobs. Record every hour you actually work in your employer's timekeeping system, so all of it is paid.",
     "weekOf": "Week of {date}",
     "chooseWeek": "Choose a week",
-    "weeks": [
-      "Last week",
-      "This week",
-      "Next week",
-      "The week after"
-    ],
+    "weeks": ["Last week", "This week", "Next week", "The week after"],
     "grading": "Grading allocated",
     "proctoring": "Proctoring claimed",
     "total": "Total",

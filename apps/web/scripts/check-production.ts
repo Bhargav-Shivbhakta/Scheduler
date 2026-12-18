@@ -27,8 +27,8 @@ const result = productionProblems({
 // On a release (tag) the legal problems are fatal; on an ordinary branch build they are listed.
 const release = process.argv.includes('--release');
 for (const p of result.build) console.error(`production check: ${p}`);
-for (const p of [...result.legal, ...result.ownerList])
+for (const p of [...result.legal, ...result.ownerList, ...result.contact])
   console.error(`production check (blocks go-live): ${p}`);
-const blocked = result.legal.length + result.ownerList.length > 0;
+const blocked = result.legal.length + result.ownerList.length + result.contact.length > 0;
 if (result.build.length > 0 || (release && blocked)) process.exit(1);
 console.log(!blocked ? 'production check: ok' : 'production check: build ok, go-live blocked');
