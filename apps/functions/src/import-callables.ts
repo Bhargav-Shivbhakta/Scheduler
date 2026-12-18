@@ -21,6 +21,7 @@ import {
 } from './import-jobs';
 import { realDueSource, realImportDeps, realJobQuery } from './import-wiring';
 import { realRuntime } from './wiring';
+import { trialPepper } from './trial-pepper';
 
 // Callables require App Check (R-SEC-016). Deployed names: imports-start, imports-commit, ...
 const options = { enforceAppCheck: true } as const;
@@ -46,7 +47,7 @@ export const imports = {
   fix: onCall(options, (req) =>
     importing(() => importsFix(req.auth?.rawToken, req.data, runtimes())),
   ),
-  commit: onCall(options, (req) =>
+  commit: onCall({ ...options, secrets: [trialPepper] }, (req) =>
     importing(() => importsCommit(req.auth?.rawToken, req.data, runtimes())),
   ),
   previewRemovals: onCall(options, (req) =>

@@ -9,7 +9,7 @@ import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import { TRIAL_GATE_PATH, trialGateMissing, type TrialGateDoc } from './trial-gate';
 import { allowPath } from './trial-link';
 import { entry } from './trial-audit';
-import { isOwnerAddress } from './trial-owner';
+import { isOwnerAddress, requireOwnerListHealthy } from './trial-owner';
 import type {
   DomainEvent,
   OrgDoc,
@@ -99,8 +99,10 @@ export async function addTester(
   const consent = parseConsentDate(input.consentRecordedAt, deps.now());
   const hmac = emailHmac(cfg.pepper, email);
   const at = deps.now().toISOString();
+  const nonWorker = grants.some((g) => g.role !== 'worker');
+  if (nonWorker) await requireOwnerListHealthy(deps, cfg.pepper);
   const isOwner = await isOwnerAddress(deps, cfg.pepper, email);
-  if (isOwner && grants.some((g) => g.role !== 'worker')) {
+  if (isOwner && nonWorker) {
     const refused = entry(
       owner,
       'trialAdmin.refuseOwnerRole',

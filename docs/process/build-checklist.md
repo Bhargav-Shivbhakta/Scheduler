@@ -88,3 +88,4 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 65. **No `a && b || c` fallback for a safety setting.** A tenant, project or org that a destructive tool uses comes from its own variable and refuses when empty or equal to the live one. (T2-017 T-83)
 66. **A role stored on a membership needs everything the session reads for it.** The session drops a worker role with no readable access window; every writer of a worker membership (tester admin, imports) writes the window. (T2-017, merge with T2-014)
 
+67. **A stored hash of a secret needs a canary.** Anything keyed by a secret (the owner list under the pepper) is written with an HMAC of a fixed string, checked before each use; a mismatch fails closed and alerts. A secret is bound only to the functions that use it. (T2-017 T-83)

@@ -25,6 +25,8 @@ export interface GateResult {
   readonly build: string[];
   /** Fatal when releasing: draft notices or placeholder operator details remain. */
   readonly legal: string[];
+  /** Fatal when releasing: the owner list and its canary were not confirmed by the deploy step. */
+  readonly ownerList: string[];
 }
 
 /** The legal and placeholder problems (T-57): they block go-live, not an ordinary branch build. */
@@ -45,6 +47,22 @@ function legalProblems(legal: LegalConfig, env: GateInput['env']): string[] {
     out.push('VITE_UNIVERSITY_NAME is empty or a placeholder: set the real university name');
   }
   return out;
+}
+
+/**
+ * Production host and admin grants depend on the owner list and its canary (R-ACC-023, R-ACC-027).
+ * The build cannot read Firestore, so the release step runs `owner-list` then `owner-list-verify`
+ * and records the date it passed in `OWNER_LIST_VERIFIED`; a release without a valid past date
+ * fails.
+ */
+// @rule R-ACC-027
+function ownerListProblems(env: GateInput['env']): string[] {
+  const at = Date.parse((env['OWNER_LIST_VERIFIED'] ?? '').trim());
+  if (Number.isNaN(at) || at > Date.now())
+    return [
+      'OWNER_LIST_VERIFIED is missing or not a past date: run owner-list, then owner-list-verify (the owner list and its canary must exist) before a release',
+    ];
+  return [];
 }
 
 /**
@@ -82,5 +100,9 @@ export function productionProblems(input: GateInput): GateResult {
     }
   }
   build.push(...signInProblems(input.files, input.env));
-  return { build, legal: legalProblems(input.legal, input.env) };
+  return {
+    build,
+    legal: legalProblems(input.legal, input.env),
+    ownerList: ownerListProblems(input.env),
+  };
 }

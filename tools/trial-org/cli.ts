@@ -11,7 +11,7 @@ import {
   type TrialToolEnv,
 } from './guards';
 import { purgeTrialOrg } from './purge';
-import { bootstrapOrg, seedDemo, setOwnerList } from './bootstrap';
+import { bootstrapOrg, seedDemo, setOwnerList, verifyOwnerList } from './bootstrap';
 
 /**
  * `bootstrap`, `seed` and `purge [--rehearsal]` for the trial org. Run only from the
@@ -38,13 +38,19 @@ async function main(argv: readonly string[], env = process.env): Promise<number>
       ? fail(`refused: ${none.join('; ')}`)
       : done(await setOwnerList(db, env));
   }
+  if (command === 'owner-list-verify') {
+    const ok = await verifyOwnerList(db, env);
+    return ok
+      ? done({ ownerList: 'ok' })
+      : fail('the owner list or its canary is missing or wrong');
+  }
   const bad = productionRefusals(guardEnv);
   if (bad.length > 0) return fail(`refused: ${bad.join('; ')}`);
   const { orgId, tenantId } = resolveTarget(env, flags.includes('--rehearsal'));
   if (command === 'bootstrap') return done(await bootstrapOrg(db, { orgId, tenantId, env }));
   if (command === 'seed') return done(await seedDemo(db, orgId));
   if (command === 'purge') return purge(db, { orgId, tenantId, flags, guardEnv, env });
-  return fail('usage: bootstrap | seed | owner-list | purge [--rehearsal]');
+  return fail('usage: bootstrap | seed | owner-list | owner-list-verify | purge [--rehearsal]');
 }
 
 async function purge(

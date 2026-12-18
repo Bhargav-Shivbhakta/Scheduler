@@ -12,7 +12,7 @@ on:
         description: What to run
         required: true
         type: choice
-        options: [bootstrap, seed, owner-list, purge]
+        options: [bootstrap, seed, owner-list, owner-list-verify, purge]
       confirm:
         description: 'For purge only: type DELETE SDSU (trial) exactly'
         required: false

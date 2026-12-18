@@ -5056,6 +5056,14 @@
   verify_by: [integration]
   severity: critical
   status: implemented
+- id: R-ACC-027
+  rule: "The owner list carries a canary, the HMAC of a fixed public string under the pepper; every non-worker grant, every tester-admin grant of one and the owner sign-in recompute it with the server's pepper, and a missing list, a missing canary or a mismatch refuses with OWNER_CHECK_UNAVAILABLE and raises an ops alert. The release gate fails unless the owner list and its canary exist."
+  source: "plan-and-spec.md#security-privacy-and-guardrails"
+  decision: T-83
+  design: ["requireOwnerListHealthy", "pepperCanary", "setOwnerList"]
+  verify_by: [integration]
+  severity: critical
+  status: implemented
 - id: R-ACC-025
   rule: "A missed deletion deadline raises an alert: a failed erase, an erase past its 7-day deadline, and a purge not run 5 days after trialEndsAt."
   source: "plan-and-spec.md#security-privacy-and-guardrails"

@@ -104,7 +104,7 @@ it('[R-ACC-021] the owner can never be given host, unit admin or org admin throu
         appointAdmin(admin, `orgs/${ORG}/units/u1`, 'po', { ...w.deps, ownerPepper: undefined }),
       ),
     ),
-  ).toBe('OWNER_ONLY_WORKER');
+  ).toBe('OWNER_CHECK_UNAVAILABLE');
 });
 it('[R-PRV-032] trial gate: add refuses with TRIAL_GATE_INCOMPLETE and names the missing items until each holds; the owner own worker account is exempt', async () => {
   w.store.seed(`orgs/${ORG}`, trialOrgDoc({ trialGate: {}, operatorName: '{OPERATOR_NAME}' }));
@@ -161,10 +161,10 @@ it('[R-ACC-023] with the owner list missing or empty, every grant other than wor
     w.store.docs.delete(PLATFORM_OWNERS_PATH);
     if (list !== undefined) w.store.seed(PLATFORM_OWNERS_PATH, list);
     expect(await codeOf(w.run(() => appointAdmin(admin, `orgs/${ORG}/units/u1`, 'pf', deps)))).toBe(
-      'OWNER_ONLY_WORKER',
+      'OWNER_CHECK_UNAVAILABLE',
     );
     expect(await codeOf(w.run(() => grantOrgAdmin({ uid: 'owner' }, ORG, 'pf', deps)))).toBe(
-      'OWNER_ONLY_WORKER',
+      'OWNER_CHECK_UNAVAILABLE',
     );
   }
 });

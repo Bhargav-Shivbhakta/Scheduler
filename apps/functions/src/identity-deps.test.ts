@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { appointAdmin, emailHmac } from '@scheduler/engine-identity';
+import { appointAdmin, emailHmac, pepperCanary } from '@scheduler/engine-identity';
 import { identityDepsOf } from './identity-deps';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
 import { PEPPER, codeOf } from './trial-handlers.fakes';
@@ -20,6 +20,7 @@ beforeEach(() => {
   rt.put('system/platformOwners', {
     uids: [],
     testerEmailHmacs: [emailHmac(PEPPER, 'owner.me@sdsu.edu')],
+    pepperCanary: pepperCanary(PEPPER),
   });
 });
 
@@ -37,5 +38,5 @@ it('[R-ACC-023] with the owner list set and the pepper wired, an ordinary person
 
 it('[R-ACC-023] without the pepper the check fails closed for everyone (the case a wiring that forgot it would hit)', async () => {
   rt.env = {};
-  expect(await codeOf(appoint('workerA'))).toBe('permission-denied:OWNER_ONLY_WORKER');
+  expect(await codeOf(appoint('workerA'))).toBe('permission-denied:OWNER_CHECK_UNAVAILABLE');
 });

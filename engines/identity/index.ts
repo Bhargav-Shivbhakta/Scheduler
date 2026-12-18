@@ -73,7 +73,14 @@ export { setGateDate } from './trial-gate-date';
 export type { AddTesterInput, TesterGrant, TrialAdminCfg } from './trial-admin';
 export { removeTester, lapsedInvites, erasePath, ERASE_WITHIN_DAYS } from './trial-remove';
 export type { EraseRecord } from './trial-remove';
-export { requireNotOwnerRole, PLATFORM_OWNERS_PATH } from './trial-owner';
+export {
+  requireNotOwnerRole,
+  requireOwnerListHealthy,
+  pepperCanary,
+  CANARY_INPUT,
+  OWNER_LIST_ALERT,
+  PLATFORM_OWNERS_PATH,
+} from './trial-owner';
 export type { SessionOptions } from './session';
 export { listTesters, setTesterRoles } from './trial-roster';
 export type { TesterRow } from './trial-roster';

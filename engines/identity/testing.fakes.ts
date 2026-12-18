@@ -1,5 +1,9 @@
-import type { AuthPort, DocTx, IdentityDeps, VerifiedToken } from './ports';
+import { pepperCanary } from './trial-owner';
+import { FakeAuth } from './fake-auth.fakes';
+import type { DocTx, IdentityDeps } from './ports';
 import type { MembershipDoc } from './types';
+
+export { FakeAuth };
 
 const clone = <T>(value: T): T => structuredClone(value);
 
@@ -60,31 +64,6 @@ export class FakeStore implements DocTx {
   }
 }
 
-/** Fake auth provider: tokens are registered by the test; revoked users fail checked verification. */
-export class FakeAuth implements AuthPort {
-  readonly tokens = new Map<string, VerifiedToken>();
-  readonly revokedUids = new Set<string>();
-  readonly revokeCalls: string[] = [];
-
-  issue(idToken: string, token: VerifiedToken): void {
-    this.tokens.set(idToken, token);
-  }
-
-  verifyIdToken(idToken: string, checkRevoked: boolean): Promise<VerifiedToken> {
-    const token = this.tokens.get(idToken);
-    if (!token) return Promise.reject(new Error('bad token'));
-    if (checkRevoked && this.revokedUids.has(token.uid))
-      return Promise.reject(new Error('revoked'));
-    return Promise.resolve(token);
-  }
-
-  revokeRefreshTokens(uid: string): Promise<void> {
-    this.revokedUids.add(uid);
-    this.revokeCalls.push(uid);
-    return Promise.resolve();
-  }
-}
-
 export interface World {
   readonly store: FakeStore;
   readonly auth: FakeAuth;
@@ -116,7 +95,11 @@ export function makeWorld(): World {
     ownerPepper: 'fake-owner-pepper',
   };
   // The owner list must exist or every non-worker grant is refused (fails closed, R-ACC-023).
-  store.seed('system/platformOwners', { uids: [], testerEmailHmacs: ['not-anyone'] });
+  store.seed('system/platformOwners', {
+    uids: [],
+    testerEmailHmacs: ['not-anyone'],
+    pepperCanary: pepperCanary('fake-owner-pepper'),
+  });
   const run = async <T>(fn: (d: IdentityDeps) => Promise<T>): Promise<T> => {
     try {
       const result = await fn(deps);

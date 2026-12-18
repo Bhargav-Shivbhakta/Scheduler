@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { emailHmac, isTrialRefusal } from '@scheduler/engine-identity';
+import { emailHmac, isTrialRefusal, pepperCanary } from '@scheduler/engine-identity';
 import type { MemoryRuntime } from './memory-runtime.fakes';
 import { AT, PEPPER, T, trialRuntime } from './trial-handlers.fakes';
 import { signInMethodOf, trialEventOf } from './trial-functions';
@@ -40,7 +40,11 @@ const recordSend = (ageMs: number) =>
 beforeEach(() => {
   rt = trialRuntime();
   rt.put('system/environment', { kind: 'staging' });
-  rt.put('system/platformOwners', { uids: [], testerEmailHmacs: [emailHmac(PEPPER, OWNER)] });
+  rt.put('system/platformOwners', {
+    uids: [],
+    testerEmailHmacs: [emailHmac(PEPPER, OWNER)],
+    pepperCanary: pepperCanary(PEPPER),
+  });
 });
 
 it('[R-ACC-023] a project-level link goes to the owner address only, and two other addresses get the same answer', async () => {
@@ -107,6 +111,7 @@ it('[R-ACC-002] trialAdmin.* needs a phone second factor: the signed-in owner wi
   rt.put('system/platformOwners', {
     uids: ['owner'],
     testerEmailHmacs: [emailHmac(PEPPER, OWNER)],
+    pepperCanary: pepperCanary(PEPPER),
   });
   expect(await codeOf(trialAdminList('tOwner', {}, rt))).toBe('ok');
   expect(await codeOf(trialAdminList('tOwnerTotp', {}, rt))).toBe(

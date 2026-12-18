@@ -1,9 +1,14 @@
-import { emailHmac, normalizeSdsuEmail, trialDatesValid } from '@scheduler/engine-identity';
+import {
+  emailHmac,
+  normalizeSdsuEmail,
+  pepperCanary,
+  trialDatesValid,
+} from '@scheduler/engine-identity';
 
 /** The few Firestore calls the setup commands need, so a test can supply an in-memory one. */
 export interface DocStore {
   doc(path: string): {
-    get(): Promise<{ exists: boolean }>;
+    get(): Promise<{ exists: boolean; data(): object | undefined }>;
     set(data: object, options?: { merge: boolean }): Promise<unknown>;
   };
 }
@@ -79,9 +84,21 @@ export async function setOwnerList(
   const owner = normalizeSdsuEmail(need(env, 'PLATFORM_OWNER_SDSU_EMAIL').trim().toLowerCase());
   if (owner === undefined)
     throw new Error('PLATFORM_OWNER_SDSU_EMAIL must be an @sdsu.edu address');
-  const hmac = emailHmac(need(env, 'TRIAL_LINK_PEPPER'), owner);
-  await db.doc('system/platformOwners').set({ testerEmailHmacs: [hmac] }, { merge: true });
+  const pepper = need(env, 'TRIAL_LINK_PEPPER');
+  const hmac = emailHmac(pepper, owner);
+  await db
+    .doc('system/platformOwners')
+    .set({ testerEmailHmacs: [hmac], pepperCanary: pepperCanary(pepper) }, { merge: true });
   return { owners: 'set' };
+}
+
+/** True only when the list is non-empty and its canary matches the pepper in this environment. */
+// @rule R-ACC-027
+export async function verifyOwnerList(db: DocStore, env: BootstrapInput['env']): Promise<boolean> {
+  const snap = await db.doc('system/platformOwners').get();
+  const doc = snap.data() as { testerEmailHmacs?: unknown; pepperCanary?: unknown } | undefined;
+  const listed = Array.isArray(doc?.testerEmailHmacs) && doc.testerEmailHmacs.length > 0;
+  return listed && doc?.pepperCanary === pepperCanary(need(env, 'TRIAL_LINK_PEPPER'));
 }
 
 /**

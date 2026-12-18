@@ -23,9 +23,20 @@ const READY: GateInput = {
   },
 };
 
+describe('R-ACC-027: the release needs the owner list and its canary', () => {
+  it('[R-ACC-027] a release without a past OWNER_LIST_VERIFIED date is blocked, and one with it passes', () => {
+    expect(productionProblems(READY).ownerList).toHaveLength(1);
+    const env = (v: string) => ({ ...READY, env: { ...READY.env, OWNER_LIST_VERIFIED: v } });
+    expect(productionProblems(env('2026-12-01')).ownerList).toEqual([]);
+    expect(productionProblems(env('next week')).ownerList).toHaveLength(1);
+    expect(productionProblems(env('2999-01-01')).ownerList).toHaveLength(1);
+  });
+});
+
 describe('R-SEC-060: the production gate', () => {
   it('[R-SEC-060] passes a production build with approved legal details', () => {
-    expect(productionProblems(READY)).toEqual({ build: [], legal: [] });
+    expect(productionProblems(READY).build).toEqual([]);
+    expect(productionProblems(READY).legal).toEqual([]);
   });
 
   it('[R-SEC-060] fails while legal.draft is true', () => {
@@ -79,7 +90,9 @@ describe('R-SEC-060: the production gate on built files', () => {
   );
 
   it('[R-SEC-060] the mock window handles are caught by the one marker', () => {
-    const files = { 'dist/a.js': 'window.__schedulerMockAuth=1;window.__schedulerMock=2;"AIza-test-key"' };
+    const files = {
+      'dist/a.js': 'window.__schedulerMockAuth=1;window.__schedulerMock=2;"AIza-test-key"',
+    };
     expect(productionProblems({ ...READY, files }).build).toHaveLength(1);
   });
 
@@ -95,12 +108,15 @@ it.each([
   'VITE_FIREBASE_PROJECT_ID',
   'VITE_TRIAL_TENANT_ID',
   'VITE_APPCHECK_SITE_KEY',
-])('[R-SEC-060] a real build fails while %s is missing (the stand-in sign-in would be used)', (key) => {
-  const env = { ...READY.env, [key]: '' };
-  const r = productionProblems({ ...READY, env });
-  expect(r.build).toHaveLength(1);
-  expect(r.build[0]).toContain('cannot sign anyone in');
-});
+])(
+  '[R-SEC-060] a real build fails while %s is missing (the stand-in sign-in would be used)',
+  (key) => {
+    const env = { ...READY.env, [key]: '' };
+    const r = productionProblems({ ...READY, env });
+    expect(r.build).toHaveLength(1);
+    expect(r.build[0]).toContain('cannot sign anyone in');
+  },
+);
 
 it('[R-SEC-060] a real build fails when the Firebase settings did not reach the built files', () => {
   const files = { 'dist/assets/index.js': 'console.log("clean build")' };

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { emailHmac } from '@scheduler/engine-identity';
-import { bootstrapOrg, seedDemo, setOwnerList, type DocStore } from './bootstrap';
+import { emailHmac, pepperCanary } from '@scheduler/engine-identity';
+import { bootstrapOrg, seedDemo, setOwnerList, verifyOwnerList, type DocStore } from './bootstrap';
 import { ownerListRefusals, resolveTarget } from './guards';
 
 const memory = (): DocStore & { docs: Map<string, object> } => {
@@ -8,7 +8,11 @@ const memory = (): DocStore & { docs: Map<string, object> } => {
   return {
     docs,
     doc: (path) => ({
-      get: () => Promise.resolve({ exists: docs.has(path) }),
+      get: () =>
+        Promise.resolve({
+          exists: docs.has(path),
+          data: () => docs.get(path) as object | undefined,
+        }),
       set: (data, o) =>
         Promise.resolve(void docs.set(path, o?.merge ? { ...docs.get(path), ...data } : data)),
     }),
@@ -67,7 +71,10 @@ it('[R-ACC-023] bootstrap writes only the HMAC of the owner address, lowercased,
   const db = memory();
   await bootstrapOrg(db, { orgId: 'sdsu-trial', tenantId: 'tn-1', env, now });
   const hmac = emailHmac(env.TRIAL_LINK_PEPPER, 'owner.me@sdsu.edu');
-  expect(db.docs.get('system/platformOwners')).toEqual({ testerEmailHmacs: [hmac] });
+  expect(db.docs.get('system/platformOwners')).toEqual({
+    testerEmailHmacs: [hmac],
+    pepperCanary: pepperCanary(env.TRIAL_LINK_PEPPER),
+  });
   expect(db.docs.get('system/trialGate')).toMatchObject({
     dataAccessLogsOnAt: '2027-01-10T00:00:00.000Z',
   });
@@ -95,6 +102,7 @@ it('[R-ACC-023] the owner list is its own step: it writes only the HMAC, keeps t
   expect(db.docs.get('system/platformOwners')).toEqual({
     uids: ['u1'],
     testerEmailHmacs: [emailHmac(env.TRIAL_LINK_PEPPER, 'owner.me@sdsu.edu')],
+    pepperCanary: pepperCanary(env.TRIAL_LINK_PEPPER),
   });
   expect([...db.docs.keys()]).toEqual(['system/platformOwners']);
   await expect(
@@ -103,6 +111,18 @@ it('[R-ACC-023] the owner list is its own step: it writes only the HMAC, keeps t
   expect(ownerListRefusals('any-project', 'any-project')).toEqual([]);
   expect(ownerListRefusals('any-project', 'other')).toHaveLength(1);
   expect(ownerListRefusals('', '')).toHaveLength(1);
+});
+
+it('[R-ACC-027] owner-list-verify passes only with the list and a canary that match this pepper', async () => {
+  const db = memory();
+  expect(await verifyOwnerList(db, env)).toBe(false);
+  await setOwnerList(db, env);
+  expect(await verifyOwnerList(db, env)).toBe(true);
+  expect(
+    await verifyOwnerList(db, { ...env, TRIAL_LINK_PEPPER: 'another-pepper-0123456789' }),
+  ).toBe(false);
+  db.docs.set('system/platformOwners', { testerEmailHmacs: ['x'] });
+  expect(await verifyOwnerList(db, env)).toBe(false);
 });
 
 it('[R-PRV-033] a rehearsal never falls back to the real tenant: unset, equal or missing org settings refuse', () => {

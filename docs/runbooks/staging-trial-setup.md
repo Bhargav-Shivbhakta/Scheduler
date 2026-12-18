@@ -30,7 +30,8 @@ and notice screens, and `#/owner/trial`. See `HANDOFF.md`.
 7. IAM & Admin → **Audit Logs** → filter "Cloud Firestore API" (`datastore.googleapis.com`) → tick
    the row → in the side panel tick **Data Read** and **Data Write** → Save. (Gate item 9, TR-19.)
 8. Secret Manager → **Create secret** `TRIAL_LINK_PEPPER`. Value: 32 random characters from a
-   password generator. Do not write it anywhere else. (Every function binds it; create it by hand.)
+   password generator. The same value goes into the GitHub `staging-admin` secret in step H1 and
+   nowhere else. (Only the functions that grant a role bind it; create it by hand.)
 9. Backups: Firestore → Disaster recovery. Confirm no backup schedule exists for the staging
    database, or that every backup expires within 30 days (the notice promises 30).
 
@@ -105,7 +106,7 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
 ## H. Create the trial org, then add testers
 
 1. GitHub → Settings → Environments → add `staging-admin` with you as required reviewer. In that
-   environment add two **secrets**: `TRIAL_LINK_PEPPER` (the same value as in step A8) and
+   environment add two **secrets**: `TRIAL_LINK_PEPPER` (the identical value as in step A8: it lives only in these two places) and
    `PLATFORM_OWNER_SDSU_EMAIL` (your own @sdsu.edu address). The `bootstrap` run stores only the
    HMAC of that address in `system/platformOwners.testerEmailHmacs`; until it has run, **every**
    role other than worker is refused in every organization, and trial gate item 9 stays shut.
@@ -125,6 +126,24 @@ the Microsoft provider off and leave `VITE_MICROSOFT_SIGNIN` unset.
    address in every organization.
 5. Actions → `deploy-trial-web` publishes the web app to the `trial` channel (expires in 30 days;
    it is refreshed every Monday).
+
+## H2. Production release step (before the first production deploy)
+
+Production host and admin grants depend on this step; do it before the first deploy there.
+
+1. Create the secret `TRIAL_LINK_PEPPER` in the production project (same rules as step A8).
+2. Run the `owner-list` action. It writes the HMAC of your SDSU address and the canary
+   (`pepperCanary`) next to it. Until both exist, every role other than worker is refused.
+3. Run `owner-list-verify`. It fails unless the list exists and the canary matches the pepper in
+   that environment.
+4. Set the repository variable `OWNER_LIST_VERIFIED` to today's date. `check:production --
+   --release` fails without a valid past date.
+5. If the pepper is ever changed, run steps 2 to 4 again; until then every non-worker grant and the
+   owner sign-in refuse and the log line `OWNER_LIST_UNHEALTHY` fires (set an alert on it).
+
+Production constraint: `beforeEmailSent` refuses project-level (no tenant) email outside staging
+and any email for a tenant that is not a trial tenant, so production cannot send sign-in links
+until a later task lifts it on purpose.
 
 ## I. End of the trial
 

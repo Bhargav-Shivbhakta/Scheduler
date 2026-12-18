@@ -3,7 +3,7 @@ import { TrialRefusal } from './trial-errors';
 import { emailHmac, normalizeSdsuEmail } from './trial-email';
 import { OWNER_SCOPE } from './trial-link';
 import { requireFreshLink } from './trial-signin';
-import { PLATFORM_OWNERS_PATH } from './trial-owner';
+import { PLATFORM_OWNERS_PATH, requireOwnerListHealthy } from './trial-owner';
 import type { AuditEntry } from './types';
 
 /** The project-level (no tenant) sign-in the platform owner uses for the tester admin (T-83). */
@@ -39,6 +39,7 @@ export async function beforeOwnerSignIn(
   if (!none || email === undefined || event.emailVerified !== true || !event.authUid)
     throw new TrialRefusal('WRONG_ACCOUNT');
   if (event.signInMethod !== 'emailLink') throw new TrialRefusal('WRONG_ACCOUNT');
+  await requireOwnerListHealthy(deps, cfg.pepper);
   const doc = await deps.tx.get<Record<string, unknown>>(PLATFORM_OWNERS_PATH);
   const list = Array.isArray(doc?.['testerEmailHmacs']) ? doc['testerEmailHmacs'] : [];
   const hmac = emailHmac(cfg.pepper, email);

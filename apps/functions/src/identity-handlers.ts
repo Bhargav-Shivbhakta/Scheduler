@@ -77,6 +77,7 @@ const TRIAL_MESSAGES: Record<TrialRefusalCode, string> = {
   TRIAL_NOTICE_REQUIRED: 'Please read and agree to the trial notice first.',
   TRIAL_GATE_INCOMPLETE: 'The trial gate is not complete.',
   OWNER_ONLY_WORKER: 'The owner may take part only as an ISA.',
+  OWNER_CHECK_UNAVAILABLE: 'This cannot be checked right now. Try again later.',
   NOT_TRIAL_ORG: 'This is only for trial organizations.',
 };
 

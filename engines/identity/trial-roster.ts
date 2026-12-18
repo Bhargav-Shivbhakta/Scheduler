@@ -15,7 +15,7 @@ import {
 } from './trial-admin';
 import { emailIndexPath } from './paths';
 import { entry } from './trial-audit';
-import { isOwnerAddress } from './trial-owner';
+import { isOwnerAddress, requireOwnerListHealthy } from './trial-owner';
 import type { DomainEvent, PersonDoc, PlatformCtx, UnitRole, WorkerAccess, Written } from './types';
 
 export interface TesterRow {
@@ -77,7 +77,9 @@ export async function setTesterRoles(
   if (email === undefined) throw new TrialRefusal('WRONG_ACCOUNT');
   const grants = parseGrants(input.grants);
   const at = deps.now().toISOString();
-  if ((await isOwnerAddress(deps, cfg.pepper, email)) && grants.some((g) => g.role !== 'worker')) {
+  const nonWorker = grants.some((g) => g.role !== 'worker');
+  if (nonWorker) await requireOwnerListHealthy(deps, cfg.pepper);
+  if (nonWorker && (await isOwnerAddress(deps, cfg.pepper, email))) {
     const a = entry(owner, 'trialAdmin.refuseOwnerRole', orgPath(orgId), { role: 'refused' }, at);
     return { value: { changed: false, refused: 'OWNER_ONLY_WORKER' }, audit: [a], events: [] };
   }

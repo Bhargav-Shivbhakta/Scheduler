@@ -1,5 +1,5 @@
 import { identityDepsOf } from './identity-deps';
-import type { VerifiedToken } from '@scheduler/engine-identity';
+import { pepperCanary, type VerifiedToken } from '@scheduler/engine-identity';
 import type { HandlerDeps } from './audit-trail';
 import type { Runtime } from './identity-handlers';
 import { docTx } from './memory-doc-tx.fakes';
@@ -162,6 +162,10 @@ export function seedRuntime(rt: MemoryRuntime): void {
     active: true,
     ...stamp,
   });
-  rt.put('system/platformOwners', { uids: ['owner'], testerEmailHmacs: ['not-anyone'] });
+  rt.put('system/platformOwners', {
+    uids: ['owner'],
+    testerEmailHmacs: ['not-anyone'],
+    pepperCanary: pepperCanary('fake-owner-pepper'),
+  });
   seedTokens(rt);
 }

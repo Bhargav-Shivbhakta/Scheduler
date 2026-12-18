@@ -1,4 +1,3 @@
-import './global-options';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import type { BlockingFunction } from 'firebase-functions/v1';
 import { guardWith } from './guard-with';
@@ -51,6 +50,8 @@ async function guard<T>(work: () => Promise<T>): Promise<T> {
 
 // Callables require App Check (R-SEC-016). Deployed names: units-create, admins-appoint.
 const options = { enforceAppCheck: true } as const;
+/** Only the functions that grant a role bind the pepper: they check the owner list (R-ACC-023). */
+const grantOptions = { enforceAppCheck: true, secrets: [trialPepper] };
 
 export const units = {
   create: onCall(options, (req) =>
@@ -59,7 +60,7 @@ export const units = {
 };
 
 export const admins = {
-  appoint: onCall(options, (req) =>
+  appoint: onCall(grantOptions, (req) =>
     guard(() => adminsAppoint(req.auth?.rawToken, req.data, realRuntime())),
   ),
 };
@@ -71,7 +72,7 @@ export const orgs = {
 };
 
 export const orgAdmins = {
-  grant: onCall(options, (req) =>
+  grant: onCall(grantOptions, (req) =>
     guard(() => orgAdminsGrant(req.auth?.rawToken, req.data, realRuntime())),
   ),
   revoke: onCall(options, (req) =>

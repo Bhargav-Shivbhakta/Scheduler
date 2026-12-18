@@ -1,4 +1,4 @@
-import { emailHmac } from '@scheduler/engine-identity';
+import { emailHmac, pepperCanary } from '@scheduler/engine-identity';
 import { callableCode } from './identity-handlers';
 import { MemoryRuntime, seedRuntime } from './memory-runtime.fakes';
 
@@ -81,6 +81,7 @@ function seedOrg(rt: MemoryRuntime): void {
   rt.put('system/platformOwners', {
     uids: ['owner'],
     testerEmailHmacs: [emailHmac(PEPPER, 'owner.me@sdsu.edu')],
+    pepperCanary: pepperCanary(PEPPER),
   });
 }
 

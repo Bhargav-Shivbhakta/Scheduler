@@ -1,4 +1,5 @@
 import { emailHmac } from './trial-email';
+import { pepperCanary } from './trial-owner';
 import { isTrialRefusal } from './trial-errors';
 import { TRIAL_GATE_PATH } from './trial-gate';
 import { allowPath, linkSendsPath } from './trial-link';
@@ -96,6 +97,7 @@ export function seedOwner(w: World): void {
   w.store.seed('system/platformOwners', {
     uids: ['owner'],
     testerEmailHmacs: [emailHmac(PEPPER, 'owner.me@sdsu.edu')],
+    pepperCanary: pepperCanary(PEPPER),
   });
 }
 
