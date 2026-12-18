@@ -5206,13 +5206,13 @@
   severity: critical
   status: implemented
 - id: R-EXM-043
-  rule: "A walk-in substitute also passes the not-enrolled confirmation (P-42) and the access-window check (T2-014) once those are merged, before a request is recorded and again at approval."
+  rule: "A walk-in substitute also passes the not-enrolled confirmation (P-42) and the access-window check (T2-014) before a request is recorded and again at approval: the same Rules checks as a claim (R-CLM-040), so a person whose access has ended, is records-only, has not started or has no worker role is refused as WALKIN_NOT_ELIGIBLE."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-42, T-81
-  design: ["Attendance.requestSubstitute","Booking.checkWalkIn"]
+  design: ["Attendance.requestSubstitute","Booking.checkWalkIn","Rules.accessCheck"]
   verify_by: [integration]
   severity: major
-  status: designed
+  status: implemented
 - id: R-API-020
   rule: "An organization or unit admin's audit list shows who, what and when of a \"not enrolled\" confirmation entry but never its target or recorded values: those are owner-only (Legal LR12-3)."
   source: "docs/legal/reviews/2026-12-17-T2-012-read-callables.md"
