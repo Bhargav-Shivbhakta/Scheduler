@@ -16,6 +16,8 @@ import {
 import type { World } from './testing.fakes';
 
 export const host = ctxOf('h1', 'host');
+/** The walk-in's own "not enrolled" yes for this course (P-42, R-EXM-044). */
+export const CONFIRMATION = 'orgs/o1/people/w3/enrolmentConfirmations/off1__t1';
 export const SUB = `${UNIT_PATH}/substitutions/e1_s1`;
 
 /** Two assigned workers (w1, w2) and a walk-in w3 who holds no slot in the event. */
@@ -34,6 +36,13 @@ export function world(): World {
     version: 1,
   });
   w.store.seed(bookingOf('w3'), emptyBooking([]));
+  w.store.seed(CONFIRMATION, {
+    offeringId: 'off1',
+    termId: 't1',
+    confirmedAt: new Date(START - 86_400_000).toISOString(),
+    textVersion: 'enrol-v1',
+    category: 'enrolmentConfirmation',
+  });
   w.clock = START + 5 * MIN;
   return w;
 }

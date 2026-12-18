@@ -61,6 +61,9 @@ export const ATTENDANCE_COPY: Readonly<Record<string, string>> = {
     'Your shift for {course} {eventKind} on {date} was covered by another ISA. It is no longer on your record. Nothing else changes.',
   walkin_amended_original:
     "Your record for {course} {eventKind} on {date} now shows that another ISA covered your shift, not that you were missing. {productCap} isn't your timesheet: record the time you actually worked on your HR timesheet.",
+  // New wording (T-82), Legal to confirm.
+  walkin_confirm_needed:
+    "Your proctoring for {course} {eventKind} on {date} was recorded, but it can't be approved until you confirm in {product} that you aren't taking this course. Open {product} and confirm. Until then the time isn't counted.",
   walkin_approved:
     'Your proctoring for {course} {eventKind} on {date} was approved and is on your record.',
   walkin_declined:

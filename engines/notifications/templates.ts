@@ -120,6 +120,7 @@ export const TEMPLATES = {
   walkin_pending_original: personal({ required: true }),
   walkin_covered_original: personal({ required: true }),
   walkin_amended_original: personal({ required: true }),
+  walkin_confirm_needed: personal({ required: true }),
   walkin_unresolved_original: personal({ required: true }),
   walkin_approved: personal({ required: true }),
   walkin_declined: personal({ required: true }),

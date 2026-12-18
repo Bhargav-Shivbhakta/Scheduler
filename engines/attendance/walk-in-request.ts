@@ -18,6 +18,7 @@ import {
   substitutionPathOf,
   walkInLockPathOf,
 } from './substitution';
+import { askToConfirm } from './walk-in-confirm';
 import { writeTrail } from './trail';
 import { iso, nowMs, requireId } from './validate';
 import { loadWindow, phaseOf } from './window';
@@ -110,6 +111,7 @@ async function requestOnce(
   const verdict = await checkWalkIn(scope, slot.slotPath, walkIn);
   if (!verdict.ok) return refuse(scope, ctx, ref, verdict.reason);
   await writePending(scope, { ref, event, slot, subPath, lock, now }, ctx, input);
+  if (!verdict.confirmed) await askToConfirm(scope, ref, walkIn, ctx.pid);
   return { substitutionPath: subPath };
 }
 

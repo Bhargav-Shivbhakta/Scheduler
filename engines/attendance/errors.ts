@@ -19,6 +19,7 @@ export type AttendanceErrorCode =
   | 'EXTENSION_NOT_POSSIBLE'
   | 'UNDO_EXPIRED'
   | 'WALKIN_NOT_ELIGIBLE'
+  | 'ENROLMENT_CONFIRMATION_REQUIRED'
   | 'SUBSTITUTION_EXISTS';
 
 /** Typed error; the message is a plain sentence and never contains a code, a key or a record. */

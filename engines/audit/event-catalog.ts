@@ -28,6 +28,7 @@ export const EVENT_PAYLOAD_FIELDS = {
   'attendance.confirmUndone': ['confirmationId', 'eventPath', 'personId'],
   'attendance.walkInRequested': ['eventPath', 'expiresAt', 'path', 'personId'],
   'attendance.walkInRefused': ['eventPath'],
+  'attendance.walkInNeedsConfirmation': ['eventPath', 'personId'],
   'attendance.walkInDecided': [
     'eventPath',
     'originalAbsent',

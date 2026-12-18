@@ -14,6 +14,7 @@ import { loadCheckin } from './slot';
 import { parseSubstitution, SUBSTITUTION_REASONS, walkInLockPathOf } from './substitution';
 import type { SubstitutionDoc, SubstitutionReason } from './substitution';
 import { closeWithout, decided } from './walk-in-close';
+import { askToConfirm } from './walk-in-confirm';
 import { writeTrail } from './trail';
 import { instantOf, iso, nowMs, requireOneOf } from './validate';
 
@@ -27,19 +28,31 @@ function eventRefOf(subPath: string, sub: SubstitutionDoc): { ref: EventRef; eve
   return { ref: parseEventPath(eventPath), eventPath };
 }
 
-async function approve(scope: TxScope, c: Ctx, sub: SubstitutionDoc, k: Decide): Promise<boolean> {
+type Outcome = 'done' | 'refused' | 'confirm';
+
+async function trailRefused(scope: TxScope, c: Ctx, k: Decide, reason: string): Promise<void> {
+  await writeTrail(scope, k.ref.orgId, {
+    actorId: c.pid,
+    action: 'attendance.walkInRefused',
+    target: k.subPath,
+    subjectId: c.pid,
+    reason,
+    after: { eventPath: k.eventPath },
+  });
+}
+
+// @rule R-EXM-044
+async function approve(scope: TxScope, c: Ctx, sub: SubstitutionDoc, k: Decide): Promise<Outcome> {
   const { ref, now, subPath } = k;
   const verdict = await checkWalkIn(scope, sub.slotPath, sub.walkInPersonId);
   if (!verdict.ok) {
-    await writeTrail(scope, ref.orgId, {
-      actorId: c.pid,
-      action: 'attendance.walkInRefused',
-      target: subPath,
-      subjectId: c.pid,
-      reason: verdict.reason,
-      after: { eventPath: k.eventPath },
-    });
-    return false;
+    await trailRefused(scope, c, k, verdict.reason);
+    return 'refused';
+  }
+  if (!verdict.confirmed) {
+    // Nothing moves and no hours count until the walk-in has given their own yes (R-EXM-044).
+    await askToConfirm(scope, k.ref, sub.walkInPersonId, c.pid);
+    return 'confirm';
   }
   await reassignSlot(scope, sub.slotPath, {
     originalId: sub.absentPersonId,
@@ -65,7 +78,7 @@ async function approve(scope: TxScope, c: Ctx, sub: SubstitutionDoc, k: Decide):
   });
   scope.tx.delete(walkInLockPathOf(ref, sub.walkInPersonId));
   await decided(scope, ref, sub, subPath, 'approved', c.pid, k.originalAbsent);
-  return true;
+  return 'done';
 }
 
 /**
@@ -106,7 +119,7 @@ async function decideOnce(
   ctx: Ctx,
   subPath: string,
   d: { approve: boolean; reason: SubstitutionReason; originalAbsent: boolean },
-): Promise<boolean> {
+): Promise<Outcome> {
   const raw = await scope.tx.get<unknown>(subPath);
   if (raw === undefined) throw new AttendanceError('NOT_CONTESTABLE', 'There is no such record.');
   const sub = parseSubstitution(raw);
@@ -138,7 +151,7 @@ async function decideOnce(
     originalAbsent: d.originalAbsent,
     hostIds: event.hostIds,
   });
-  return true;
+  return 'done';
 }
 
 /**
@@ -166,5 +179,11 @@ export async function decideSubstitution(
   const ok = await withRetry(deps.runtime, (scope) =>
     decideOnce(scope, ctx, subPath, { approve: approveIt, reason, originalAbsent }),
   );
-  if (!ok) throw new AttendanceError('WALKIN_NOT_ELIGIBLE', 'This walk-in cannot be approved.');
+  if (ok === 'confirm')
+    throw new AttendanceError(
+      'ENROLMENT_CONFIRMATION_REQUIRED',
+      "The walk-in must confirm in the app that they aren't enrolled in this course. They have been asked.",
+    );
+  if (ok === 'refused')
+    throw new AttendanceError('WALKIN_NOT_ELIGIBLE', 'This walk-in cannot be approved.');
 }

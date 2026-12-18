@@ -21,6 +21,7 @@ export const ATTENDANCE_PERSONAL: ReadonlySet<string> = new Set([
   'walkin_pending_original',
   'walkin_covered_original',
   'walkin_amended_original',
+  'walkin_confirm_needed',
   'walkin_unresolved_original',
   'walkin_approved',
   'walkin_declined',

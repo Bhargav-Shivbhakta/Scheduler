@@ -1,9 +1,11 @@
 import { addWork, removeWork } from '../hours';
 import { checkEligibility } from '../rules';
+import { requireEnrolConfirmation } from './enrol-confirm';
 import { eligibilityInput } from './eligibility';
 import { BookingError } from './errors';
 import { bookedOf } from './held';
 import { loadBooking, loadEnv, loadPerson } from './load';
+import type { Env } from './load';
 import { assignmentPathOf } from './paths';
 import type { TxScope } from './ports';
 import { moveWorkerSlot } from './set-attendance';
@@ -12,14 +14,30 @@ import type { BookingDoc } from './types';
 import { iso, nowMs, requireId } from './validate';
 
 /** Why a walk-in cannot be recorded. Kept in the server audit entry only (L16-1, R-CHK-043). */
-export type WalkInVerdict = { readonly ok: true } | { readonly ok: false; readonly reason: string };
+export type WalkInVerdict =
+  | { readonly ok: true; readonly confirmed: boolean }
+  | { readonly ok: false; readonly reason: string };
+
+/** The walk-in's own "not enrolled" yes for this offering (P-42, R-EXM-044); false when it is not on file. */
+async function hasConfirmation(scope: TxScope, env: Env, pid: string): Promise<boolean> {
+  try {
+    await requireEnrolConfirmation(scope.tx, env, pid);
+    return true;
+  } catch (error) {
+    if (error instanceof BookingError && error.code === 'NOT_ENROLLED_CONFIRMATION_REQUIRED')
+      return false;
+    throw error;
+  }
+}
 
 /**
  * Whether a walk-in could hold this slot, by the same rules as a claim (P-59, R-CHK-038): active
  * worker of the unit, not enrolled in the course, no time conflict, weekly and daily caps, and
  * the hard and soft hour limits for the slot's week. The survey gate stays off (P-30). Over the
  * soft limit is refused, because no over-20 request is possible after the fact. The event is
- * read as it was at its start, since a claim is refused once an event has started.
+ * read as it was at its start, since a claim is refused once an event has started. The walk-in's
+ * own "not enrolled" yes is reported as `confirmed`: the host may record the walk-in without it,
+ * but approval needs it (R-EXM-044).
  */
 // @rule R-CHK-038
 export async function checkWalkIn(
@@ -48,7 +66,8 @@ export async function checkWalkIn(
     event: { ...input.event, status: 'locked' },
   });
   if (!result.ok) return { ok: false, reason: result.reason };
-  return result.needsOverCapRequest ? { ok: false, reason: 'HOUR_CAP_SOFT' } : { ok: true };
+  if (result.needsOverCapRequest) return { ok: false, reason: 'HOUR_CAP_SOFT' };
+  return { ok: true, confirmed: await hasConfirmation(scope, env, pid) };
 }
 
 const without = (b: BookingDoc, slotPath: string, at: string, by: string): BookingDoc => ({

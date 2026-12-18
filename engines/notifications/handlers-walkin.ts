@@ -61,9 +61,15 @@ const decided: Handler = async (s) => {
 const amended: Handler = (s) =>
   toPerson(s, 'walkin_amended_original', { path: eventOf(s) }, eventOf(s));
 
+/** The walk-in is asked for their own "not enrolled" yes; approval waits for it (R-EXM-044). */
+// @rule R-EXM-044
+const needsConfirmation: Handler = (s) =>
+  toPerson(s, 'walkin_confirm_needed', { path: eventOf(s) }, eventOf(s));
+
 export const WALKIN_HANDLERS: Readonly<Record<string, Handler>> = {
   'attendance.walkInRequested': requested,
   'attendance.walkInRefused': refused,
   'attendance.walkInDecided': decided,
   'attendance.walkInAmended': amended,
+  'attendance.walkInNeedsConfirmation': needsConfirmation,
 };

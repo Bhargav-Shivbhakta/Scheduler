@@ -142,3 +142,11 @@ it('[R-CHK-041] a rejection notice is held while the privacy contact is unset: q
   w.clock += 2 * 60 * 60_000;
   expect(await sendOnce(w)).toMatchObject({ sent: 1 });
 });
+
+it('[R-EXM-044] a walk-in who has not given their own "not enrolled" yes is asked to, once per request', async () => {
+  const w = new World();
+  const ev = payloadOf('attendance.walkInNeedsConfirmation', { personId: 'pw2' });
+  emit(w, 'a', 'attendance.walkInNeedsConfirmation', ev);
+  expect(await consume(w, 'a')).toBe('applied');
+  expect(sent(w)).toEqual(['walkin_confirm_needed>pw2']);
+});

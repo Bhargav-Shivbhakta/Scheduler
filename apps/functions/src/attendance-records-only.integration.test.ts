@@ -5,6 +5,7 @@ import * as h from './attendance-handlers';
 import * as win from './attendance-handlers-window';
 import { END, EVENT_PATH, START, makeApi } from './api-world.fakes';
 
+const ALLOWED = ['attendanceContest', 'attendanceContestLate'];
 const CHECKIN = 'orgs/o1/units/u1/checkins/e1_w1';
 const LATE = 'orgs/o1/units/u1/checkins/e1_w2';
 const keys = { load: () => Promise.reject(new Error('not used')) };
@@ -85,29 +86,13 @@ it('[R-ACC-038] a records-only session can contest its own record, audited, and 
     rt,
   );
   expect(JSON.stringify(w.store.at(LATE))).toContain('lateContest');
-  const sub = 'orgs/o1/units/u1/substitutions/e1_s1';
-  const calls: Promise<unknown>[] = [
-    h.attendanceCode('t', { eventPath: EVENT_PATH, personId: 'w1' }, rt),
-    h.attendanceCheckIn('t', { eventPath: EVENT_PATH, code: '000000' }, rt),
-    h.attendanceConfirm('t', { eventPath: EVENT_PATH, personIds: ['w1'], reasonCode: 'x' }, rt),
-    h.attendanceCorrect('t', { checkinPath: CHECKIN, outcome: 'x', reasonCode: 'x' }, rt),
-    h.attendanceCheckins('t', { eventPath: EVENT_PATH }, rt),
-    win.attendanceExtend('t', { eventPath: EVENT_PATH }, rt),
-    win.attendanceWindow('t', { eventPath: EVENT_PATH }, rt),
-    win.attendanceUnconfirm('t', { checkinPath: CHECKIN }, rt),
-    win.attendanceDecideLate('t', { checkinPath: LATE, outcome: 'upheld' }, rt),
-    win.attendanceConfirmNotRun(
-      't',
-      { eventPath: EVENT_PATH, personIds: ['w1'], outcome: 'present', reasonCode: 'x' },
-      rt,
-    ),
-    win.attendanceRequestSubstitute('t', { eventPath: EVENT_PATH }, rt),
-    win.attendanceDecideSubstitution(
-      't',
-      { subPath: sub, decision: 'approve', originalAbsent: true, reasonCode: 'x' },
-      rt,
-    ),
-    win.attendanceAmendWalkIn('t', { subPath: sub, reasonCode: 'other' }, rt),
-  ];
-  for (const c of calls) expect(await failure(c)).toBe('NOT_AUTHORIZED');
+  // Every exported attendance callable but the two own-record contests, found by name, so a
+  // handler added later is covered without anyone remembering to list it (checklist 66).
+  const handlers = Object.entries({ ...h, ...win }).filter(
+    ([name]) =>
+      name.startsWith('attendance') && !ALLOWED.includes(name) && name !== 'attendanceCallableCode',
+  ) as [string, (t: string, d: unknown, r: typeof rt) => Promise<unknown>][];
+  expect(handlers.length).toBeGreaterThanOrEqual(13);
+  for (const [name, fn] of handlers)
+    expect([name, await failure(fn('t', {}, rt))]).toEqual([name, 'NOT_AUTHORIZED']);
 });

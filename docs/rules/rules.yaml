@@ -5206,10 +5206,18 @@
   severity: critical
   status: implemented
 - id: R-EXM-043
-  rule: "A walk-in substitute also passes the not-enrolled confirmation (P-42) and the access-window check (T2-014) before a request is recorded and again at approval: the same Rules checks as a claim (R-CLM-040), so a person whose access has ended, is records-only, has not started or has no worker role is refused as WALKIN_NOT_ELIGIBLE."
+  rule: "A walk-in substitute also passes the access-window check (T2-014) before a request is recorded and again at approval: the same Rules checks as a claim (R-CLM-040), so a person whose access has ended, is records-only, has not started or has no worker role is refused as WALKIN_NOT_ELIGIBLE."
   source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
   decision: P-42, T-81
   design: ["Attendance.requestSubstitute","Booking.checkWalkIn","Rules.accessCheck"]
+  verify_by: [integration]
+  severity: major
+  status: implemented
+- id: R-EXM-044
+  rule: "A walk-in substitute must give their own 'not enrolled' yes for the offering (the confirmation a claim needs, P-42). The host may still record the walk-in, who is then asked to confirm; the coordinator's approval is refused with ENROLMENT_CONFIRMATION_REQUIRED until the yes is on file, and no hours move or count before approval."
+  source: "plan-and-spec.md#check-in-surveys-and-proctor-score"
+  decision: P-42, T-82
+  design: ["Booking.checkWalkIn","Attendance.decideSubstitution","Attendance.askToConfirm"]
   verify_by: [integration]
   severity: major
   status: implemented

@@ -36,6 +36,7 @@ const CODES = {
   EXTENSION_NOT_POSSIBLE: 'failed-precondition',
   UNDO_EXPIRED: 'failed-precondition',
   WALKIN_NOT_ELIGIBLE: 'failed-precondition',
+  ENROLMENT_CONFIRMATION_REQUIRED: 'failed-precondition',
   SUBSTITUTION_EXISTS: 'already-exists',
 } as const satisfies Record<AttendanceErrorCode, string>;
 

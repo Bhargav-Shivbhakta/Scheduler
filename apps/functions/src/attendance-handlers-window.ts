@@ -33,8 +33,8 @@ export async function attendanceUnconfirm(raw: unknown, data: unknown, rt: Atten
 
 /** Callable `attendance.confirmNotRun`: a host or unit admin settles a not-run event. */
 export async function attendanceConfirmNotRun(raw: unknown, data: unknown, rt: AttendanceRuntimes) {
-  const r = fields(data, ['eventPath', 'personIds', 'outcome', 'reasonCode']);
   const ctx = await session(raw, rt);
+  const r = fields(data, ['eventPath', 'personIds', 'outcome', 'reasonCode']);
   const e = text(r['eventPath']);
   return confirmNotRun(ctx, e, r['personIds'], r['outcome'], r['reasonCode'], deps(rt));
 }
@@ -52,8 +52,9 @@ export async function attendanceContestLate(raw: unknown, data: unknown, rt: Att
 
 /** Callable `attendance.decideLate`: a unit admin decides a late-mark request. */
 export async function attendanceDecideLate(raw: unknown, data: unknown, rt: AttendanceRuntimes) {
+  const ctx = await session(raw, rt);
   const r = fields(data, ['checkinPath', 'outcome']);
-  return decideLate(await session(raw, rt), text(r['checkinPath']), r['outcome'], deps(rt));
+  return decideLate(ctx, text(r['checkinPath']), r['outcome'], deps(rt));
 }
 
 /** Callable `attendance.walkInCandidates`: a host searches the unit's ISAs by name. */
@@ -63,8 +64,8 @@ export async function attendanceWalkInCandidates(
   rt: AttendanceRuntimes,
   directory: WalkInDirectory,
 ) {
-  const r = fields(data, ['eventPath', 'query']);
   const ctx = await session(raw, rt);
+  const r = fields(data, ['eventPath', 'query']);
   return walkInCandidates(ctx, text(r['eventPath']), r['query'], { ...deps(rt), directory });
 }
 
@@ -83,8 +84,8 @@ export async function attendanceDecideSubstitution(
   data: unknown,
   rt: AttendanceRuntimes,
 ) {
-  const r = fields(data, ['subPath', 'decision', 'originalAbsent', 'reasonCode']);
   const ctx = await session(raw, rt);
+  const r = fields(data, ['subPath', 'decision', 'originalAbsent', 'reasonCode']);
   const path = text(r['subPath']);
   return decideSubstitution(
     ctx,
@@ -98,6 +99,7 @@ export async function attendanceDecideSubstitution(
 
 /** Callable `attendance.amendWalkIn` (`walkIns.amend`): the coordinator reverses an "absent" outcome. */
 export async function attendanceAmendWalkIn(raw: unknown, data: unknown, rt: AttendanceRuntimes) {
+  const ctx = await session(raw, rt);
   const r = fields(data, ['subPath', 'reasonCode']);
-  return amendWalkIn(await session(raw, rt), text(r['subPath']), r['reasonCode'], deps(rt));
+  return amendWalkIn(ctx, text(r['subPath']), r['reasonCode'], deps(rt));
 }
