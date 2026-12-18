@@ -223,3 +223,8 @@ From `docs/legal/reviews/2026-12-17-T3-002-003-spec-prereview.md`: L3-3 (M) Priv
 - Legal pre-review and copy review recorded with no open High; every "Legal to approve" string replaced by the approved text word for word.
 - Screenshots attached to the PR; visual polish re-checked once the CEO signs off the design canvas.
 - `HANDOFF.md` and `docs/CHANGELOG.md` updated.
+
+## Carried from the T2-016 build review (T-81)
+
+- A host reads the whole check-in document, so the professor's screens must never show `lateContest` (the reason code or outcome of an ISA's request) or the no-show `contest` (Legal L3). Add a test that no host screen string or field reads them.
+- Screen and error copy (`worker.notRun`, `worker.afterStart`, `worker.lateContest`, `host.walkin.*`, `errors.*`) uses Legal's section 6.1 word for word; Legal reviews it again with the screens (Legal L6).

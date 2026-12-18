@@ -25,7 +25,7 @@ const LATER = START + 7 * DAY;
 
 function calendarWorld(): World {
   const w = makeWorld(['w1']);
-  w.store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 30 });
+  w.store.seed(`${UNIT_PATH}/policies/current`, { ...DEFAULT_UNIT_POLICY, checkInWindow: 15 });
   w.store.seed('orgs/o1/locations/r1', { name: 'r1' });
   return w;
 }

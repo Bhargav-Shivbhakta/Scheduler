@@ -50,7 +50,7 @@ export function createMockServer(config: MockConfig = {}): MockServer {
     },
     async call(name, input) {
       const hit = takeFailure(failures, name);
-      if (hit !== undefined) throw failureError(hit, state);
+      if (hit !== undefined) throw failureError(hit, state, clock());
       const handler = handlers[name] as ((i: unknown) => unknown) | undefined;
       if (handler === undefined) throw new ApiError('INVALID_INPUT');
       return structuredClone(handler(input as never));

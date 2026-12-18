@@ -43,6 +43,16 @@ const writeSession = async (rawToken: unknown, rt: NotificationsRuntime): Promis
 
 const feedPointer = (ctx: Ctx): string => `orgs/${ctx.orgId}/people/${ctx.pid}/feed/current`;
 
+/**
+ * A trial person whose host or coordinator role is withheld for want of a phone factor is told so
+ * here, on the call the web already makes on load; the web then shows phone setup (R-SEC-068).
+ */
+// @rule R-SEC-068
+function secondFactor(ctx: Ctx): { needsSecondFactor?: true; unlocks?: readonly string[] } {
+  const roles = ctx.withheldRoles ?? [];
+  return roles.length === 0 ? {} : { needsSecondFactor: true, unlocks: [...roles] };
+}
+
 /** The screen's view of the preferences: what is muted, and whether a calendar link is live. */
 async function view(ctx: Ctx, rt: NotificationsRuntime) {
   return rt.run(async (tx) => {
@@ -51,7 +61,7 @@ async function view(ctx: Ctx, rt: NotificationsRuntime) {
     const muted = Object.entries(MUTED_KIND)
       .filter(([name, kind]) => nameOk(name, ctx) && prefs.mutedKinds.includes(kind))
       .map(([name]) => name);
-    return { muted, calendarFeedActive: active };
+    return { muted, calendarFeedActive: active, ...secondFactor(ctx) };
   });
 }
 

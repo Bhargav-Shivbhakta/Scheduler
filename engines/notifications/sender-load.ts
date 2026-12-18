@@ -1,5 +1,6 @@
 import { needsSlots } from './render';
-import type { FactsPort, MessageRef } from './ports';
+import { PUSH_COPY_KEYS } from './render-attendance';
+import type { FactsPort, MessageRef, Recipient } from './ports';
 import { TEMPLATES } from './templates';
 import type { OutboxDoc } from './types';
 
@@ -21,8 +22,17 @@ export async function load(
       ? await d.facts.personal(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : [];
   const slots =
-    cls !== 'staffing' && wantsEmail && needsSlots(doc, former)
+    cls !== 'staffing' && (wantsEmail || PUSH_COPY_KEYS.has(doc.kind)) && needsSlots(doc, former)
       ? await d.facts.slots(ref.orgId, doc.kind, doc.data, doc.recipientId)
       : undefined;
   return { staffing, lines, slots };
+}
+
+/**
+ * A notice to a former member goes by email only, to the address saved when it was queued, since
+ * a fully removed person's record no longer gives one (Legal L10-2).
+ */
+export function withSnapshot(found: Recipient, doc: OutboxDoc): Recipient {
+  if (found.member || !TEMPLATES[doc.kind].allowInactive) return found;
+  return { member: false, email: doc.emailSnapshot ?? null, pushTokens: [], trial: found.trial };
 }

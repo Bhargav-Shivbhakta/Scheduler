@@ -23,7 +23,7 @@ async function grantOne(
 ): Promise<{ events: DomainEvent[]; isNew: boolean; roleChanged: boolean }> {
   const { pid, isNew } = await ensurePerson(deps, path.orgId, row, ctx.pid);
   const mPath = membershipPath(path.orgId, path.unitId, pid);
-  const who = { orgId: path.orgId, pid };
+  const who = { orgId: path.orgId, pid, emailLower: row.emailLower };
   const done =
     worker === undefined
       ? await ensureRole(deps, mPath, who, role, ctx.pid)

@@ -46,16 +46,18 @@ describe('currentCode', () => {
     expect(await codeOf(view(w, ctxOf('w1', 'worker'), 'w1'))).toBe('NOT_AUTHORIZED');
   });
 
-  it('[R-CHK-002] shows no code before the window opens or once the event has ended', async () => {
+  it('[R-CHK-030] shows no code before check-in opens (15 minutes before the start) or once it closes (10 minutes after)', async () => {
     const w = makeWorld();
-    w.clock = START - 30 * MIN - 1;
-    expect(await codeOf(view(w))).toBe('CODE_INVALID');
-    w.clock = START - 30 * MIN;
+    w.clock = START - 15 * MIN - 1;
+    expect(await codeOf(view(w))).toBe('CHECKIN_NOT_OPEN');
+    w.clock = START - 15 * MIN;
     expect(await codeOf(view(w))).toBe('OK');
-    w.clock = END - 1;
+    w.clock = START + 10 * MIN - 1;
     expect(await codeOf(view(w))).toBe('OK');
+    w.clock = START + 10 * MIN;
+    expect(await codeOf(view(w))).toBe('CHECKIN_CLOSED');
     w.clock = END;
-    expect(await codeOf(view(w))).toBe('CODE_INVALID');
+    expect(await codeOf(view(w))).toBe('CHECKIN_CLOSED');
   });
 });
 

@@ -19,6 +19,8 @@ const CALLS: readonly CallableName[] = [
   'prefs.update',
   'calendar.rotateToken',
   'calendar.revoke',
+  'enrolment.confirm',
+  'enrolment.status',
 ];
 
 it.each([...ERROR_CODES, 'NETWORK'] as ErrorCode[])(

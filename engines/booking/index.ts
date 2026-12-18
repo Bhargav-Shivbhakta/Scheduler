@@ -85,11 +85,27 @@ export {
 } from './overcap/text';
 export { eligibilityFor, eligibleAmong, MAX_ELIGIBILITY_SLOTS, readOnlyHours } from './eligible';
 export type { EligibilityAnswer, EligibilityReader } from './eligible';
-export { confirmEnrolment, ENROL_CATEGORY, ENROL_TEXT_VERSION } from './enrol-confirm';
+export {
+  confirmEnrolment,
+  confirmationPathOf as enrolmentConfirmationPath,
+  ENROL_CATEGORY,
+  ENROL_TEXT_VERSION,
+} from './enrol-confirm';
 export type { ConfirmResult } from './enrol-confirm';
-export { findWorkerSlot, moveWorkerSlot } from './set-attendance';
+export { confirmEnrolmentFor } from './enrol-confirm-for';
+export { enrolmentStatusFor } from './enrol-status';
+export type { EnrolmentStatus } from './enrol-status';
+export {
+  findWorkerSlot,
+  moveWorkerSlot,
+  setCheckInClose,
+  settleWorkerSlot,
+} from './set-attendance';
+export { backfillCheckInCloses } from './migrate-close';
 export { MAX_CLOSE_OUT_ATTEMPTS, noteCloseOutFailure } from './close-out-block';
 export type { CloseOutNote } from './close-out-block';
 export type { AttendanceState, WorkerSlot } from './set-attendance';
-export { releasedByChange } from './released-by-change';
+export { checkWalkIn, reassignSlot } from './substitute';
+export type { WalkInVerdict } from './substitute';
+export { releasedByChange, markerOf as releasedByChangePath } from './released-by-change';
 export type { ReleasedNote } from './released-by-change';

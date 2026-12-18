@@ -50,6 +50,7 @@ it('[R-IMP-019] every written record is under its organization, and unit records
   await commit(w, r.importId);
   const unitScoped = ['offerings', 'imports', 'rosterSources', 'removals', 'removalsDue'];
   for (const [path, data] of w.db.docs) {
+    if (path === 'system/platformOwners') continue; // the owner list the fake runtime seeds
     expect(path.startsWith(`orgs/${ORG}`), path).toBe(true);
     const d = data as Record<string, unknown>;
     if ('unitId' in d) expect(d['unitId'], path).toBe(UNIT);

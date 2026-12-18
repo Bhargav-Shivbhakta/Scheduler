@@ -1,5 +1,4 @@
 import type { AuditTx } from '../audit';
-import type { Audience } from './templates';
 
 /**
  * Transaction-scoped document access (`FirestoreDocTx` in `platform/firebase` implements it).
@@ -27,19 +26,6 @@ export interface NotifyDeps extends Clock {
   readonly tx: NotificationsTx;
 }
 
-/** Who a message goes to, as seen right now (Legal N10-2). Addresses never leave the sender. */
-export interface Recipient {
-  /** Active person who holds the role the template needs in the message's unit. */
-  readonly member: boolean;
-  /** The university address on record; null when there is none. */
-  readonly email: string | null;
-  readonly pushTokens: readonly string[];
-}
-
-export interface RecipientPort {
-  resolve(orgId: string, pid: string, role: Audience, unitId: string): Promise<Recipient>;
-}
-
 /** Slot facts a staffing message may show (R-ALR-009). Never another person's name. */
 export interface StaffingFacts {
   readonly course: string;
@@ -60,6 +46,15 @@ export interface FactsPort {
     data: Readonly<Record<string, string | number>>,
     pid: string,
   ): Promise<readonly string[]>;
+  /** False when the fact a notice reports no longer holds at send time (an undone Mark present). */
+  stands(
+    orgId: string,
+    kind: string,
+    data: Readonly<Record<string, string | number>>,
+    pid: string,
+  ): Promise<boolean>;
+  /** True when the notice needs a deployment setting that is unset or a placeholder: it is held, never sent. */
+  held(orgId: string, kind: string): Promise<boolean>;
   /** The values for the `{slots}` of a notice's fixed sentence (see `DEFAULT_COPY`). */
   slots(
     orgId: string,
@@ -133,6 +128,7 @@ export interface JobIndex {
 }
 
 export type { AudiencePage, AudiencePort } from './ports-audience';
+export type { Recipient, RecipientPort } from './ports-recipient';
 export type { HoldPort, OutboxHold } from './ports-holds';
 
 export interface DirectoryPort {

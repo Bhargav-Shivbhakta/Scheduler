@@ -13,7 +13,7 @@ import type {
   StaffingFacts,
 } from './ports';
 import type { SenderDeps } from './sender';
-import { SLOTS, slotValues } from './testing.slots.fakes';
+import { ATTENDANCE_TEST_COPY, SLOTS, slotValues } from './testing.slots.fakes';
 
 export { SLOTS };
 import { FakeStore } from './testing.store.fakes';
@@ -33,6 +33,7 @@ export const CONFIG: MailConfig = {
   privacyUrl: 'https://app.test/privacy',
   settingsUrl: 'https://app.test/settings',
   baseUrl: 'https://app.test',
+  copy: ATTENDANCE_TEST_COPY,
 };
 export const FACTS: StaffingFacts = {
   course: 'CS 160',
@@ -62,6 +63,8 @@ export class World {
   readonly emails: EmailRequest[] = [];
   readonly logs: [string, object][] = [];
   failEmail: Error | null = null;
+  stands = true;
+  held = false;
   failPush: Error | null = null;
   readonly deadTokens = new Set<string>();
   staffing: StaffingFacts | undefined = FACTS;
@@ -94,6 +97,8 @@ export class World {
   readonly facts: FactsPort = {
     staffing: () => Promise.resolve(this.staffing),
     personal: () => Promise.resolve(this.lines),
+    stands: () => Promise.resolve(this.stands),
+    held: () => Promise.resolve(this.held),
     slots: (_o, kind) => {
       return slotValues(this.slots, kind);
     },

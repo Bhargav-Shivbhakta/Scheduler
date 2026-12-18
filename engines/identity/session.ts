@@ -1,7 +1,8 @@
 import { effectiveRoles, isRecordsOnly } from './access-window';
-import { mfaEvidenceOf, hasMfa, withoutAdminRoles } from './mfa';
+import { mfaEvidenceOf, hasMfa, withoutAdminRoles, withoutTrialPrivileged } from './mfa';
 import { notAuthorized, sessionExpired } from './errors';
 import { orgPath, personPath } from './paths';
+import { requireTrialNotice } from './trial-notice';
 import type { IdentityDeps, VerifiedToken } from './ports';
 import type { Ctx, OrgDoc, PersonDoc, UnitRole } from './types';
 
@@ -55,7 +56,37 @@ function touch(person: PersonDoc, path: string, deps: IdentityDeps): void {
   if (now.getTime() - last >= TOUCH_MS) deps.tx.set(path, { ...person, lastActiveAt: now });
 }
 
-async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
+export interface SessionOptions {
+  /** Only `trial.acknowledge` and `devices.unregister` set this (R-ACC-020). */
+  readonly skipTrialNotice?: boolean;
+}
+
+/**
+ * In a trial org only an SMS second factor in the ID token counts (`firebase.sign_in_second_factor`
+ * is `phone`); a custom `mfa` claim or an IdP value is never trusted there (R-SEC-068).
+ */
+// @rule R-SEC-068
+function hasSessionMfa(org: OrgDoc, token: VerifiedToken): boolean {
+  return org.kind === 'trial' ? token.secondFactor === 'phone' : hasMfa(org, mfaEvidenceOf(token));
+}
+
+/** The session of someone with no second factor: admin roles (and, in a trial, host) withheld. */
+function withheldCtx(
+  org: OrgDoc,
+  who: { orgId: string; pid: string },
+  orgAdmin: boolean,
+  units: Record<string, readonly UnitRole[]>,
+): Ctx {
+  if (org.kind === 'trial') {
+    const t = withoutTrialPrivileged(units);
+    const base = { ...who, oa: false, units: t.units, mfaRequired: t.removed || orgAdmin };
+    return t.removed ? { ...base, withheldRoles: t.withheld } : base;
+  }
+  const stripped = withoutAdminRoles(units);
+  return { ...who, oa: false, units: stripped.units, mfaRequired: stripped.removed || orgAdmin };
+}
+
+async function build(token: VerifiedToken, deps: IdentityDeps, opts: SessionOptions): Promise<Ctx> {
   const { orgId, pid } = token;
   if (typeof orgId !== 'string' || typeof pid !== 'string')
     throw notAuthorized('Please sign in again.');
@@ -68,6 +99,7 @@ async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
   checkIdentity(token, org, person, recordsOnly);
   if (!org || !person) throw notAuthorized();
   checkExpiry(token, org, person, deps.now());
+  requireTrialNotice(org, person, deps.now(), opts.skipTrialNotice === true);
   touch(person, path, deps);
   const units: Record<string, readonly UnitRole[]> = {};
   for (const m of memberships) {
@@ -75,10 +107,8 @@ async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
     if (roles.length > 0) units[m.unitId] = roles;
   }
   if (recordsOnly) return { orgId, pid, oa: false, units: {}, recordsOnly: true };
-  if (hasMfa(org, mfaEvidenceOf(token))) return { orgId, pid, oa: person.orgAdmin, units };
-  const stripped = withoutAdminRoles(units);
-  const mfaRequired = stripped.removed || person.orgAdmin;
-  return { orgId, pid, oa: false, units: stripped.units, mfaRequired };
+  if (hasSessionMfa(org, token)) return { orgId, pid, oa: person.orgAdmin, units };
+  return withheldCtx(org, { orgId, pid }, person.orgAdmin, units);
 }
 
 /**
@@ -89,12 +119,20 @@ async function build(token: VerifiedToken, deps: IdentityDeps): Promise<Ctx> {
 // @rule R-SEC-009
 // @rule R-SEC-006
 // @rule R-SEC-007
-export async function resolveSession(idToken: unknown, deps: IdentityDeps): Promise<Ctx> {
-  return build(await verify(idToken, deps, false), deps);
+export async function resolveSession(
+  idToken: unknown,
+  deps: IdentityDeps,
+  opts: SessionOptions = {},
+): Promise<Ctx> {
+  return build(await verify(idToken, deps, false), deps, opts);
 }
 
 /** Same as `resolveSession` but also asks the auth provider whether the token was revoked. */
 // @rule R-SEC-009
-export async function resolveSessionChecked(idToken: unknown, deps: IdentityDeps): Promise<Ctx> {
-  return build(await verify(idToken, deps, true), deps);
+export async function resolveSessionChecked(
+  idToken: unknown,
+  deps: IdentityDeps,
+  opts: SessionOptions = {},
+): Promise<Ctx> {
+  return build(await verify(idToken, deps, true), deps, opts);
 }

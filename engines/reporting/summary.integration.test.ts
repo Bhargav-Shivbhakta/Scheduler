@@ -22,7 +22,8 @@ it('[R-RPT-001] groups workers who have a shift in the part, with part and month
   expect(s.people.map((p) => p.personId)).toEqual(['w1', 'w2']);
   const w1 = must(s.people[0]);
   expect(w1.rows).toHaveLength(2);
-  expect(w1.part).toEqual({ shifts: 2, scheduledMinutes: 300, checkedInMinutes: 150 });
+  // The no-check-in shift carries no minutes (R-CHK-044, P-52): only the checked-in shift counts.
+  expect(w1.part).toEqual({ shifts: 2, scheduledMinutes: 150, checkedInMinutes: 150 });
   expect(w1.month).toMatchObject({ shifts: 2, monthKey: '2027-04', monthClosed: false });
   expect(s.startDate).toBe('2027-04-01');
   expect(source.calls[0]?.who).toBe('unit');
@@ -115,7 +116,7 @@ it('[R-RPT-005] never shows another unit\u2019s shifts, totals, names or IDs', a
   const s = unwrapRead(await w.run((sc) => weeklySummary(admin(), IN, sc, { source, copy: COPY })));
   const json = JSON.stringify(s);
   expect(json).not.toMatch(/u2|Chemistry|e9|e8|Casey/);
-  expect(s.people.map((p) => p.part.scheduledMinutes)).toEqual([300, 150]);
+  expect(s.people.map((p) => p.part.scheduledMinutes)).toEqual([150, 150]);
   expect(s.people[0]?.totalsLabel).toBe('in Computer Science only');
   expect(source.calls.every((c) => c.unitPath === UNIT_PATH)).toBe(true);
 });

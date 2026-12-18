@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MOCK_NOW } from './mock-now';
 import { failNext, goTo, openApp, S } from './helpers';
 
 test('lists only the exam whose check-in window is open, and the person enters their own code', async ({
@@ -158,7 +159,7 @@ test('explains missing or backwards times in a sentence', async ({ page }) => {
 
 test('warns when a block overlaps a slot the person holds', async ({ page }) => {
   await openApp(page, '/busy');
-  const day = new Date(Date.now() + 3 * 86_400_000);
+  const day = new Date(MOCK_NOW + 3 * 86_400_000);
   const ymd = (d: Date) =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(d);
   await page.getByRole('radio', { name: S.busy.kindOnce }).check();

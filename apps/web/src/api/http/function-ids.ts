@@ -27,4 +27,12 @@ export const FUNCTION_ID: Readonly<Record<WorkerCallableName, string>> = {
   'devices.unregister': 'devices-unregister',
   'notices.change': 'notices-change',
   'reports.myRecords': 'reports-myRecords',
+  'trial.acknowledge': 'trial-acknowledge',
+  'trialAdmin.list': 'trialAdmin-list',
+  'trialAdmin.add': 'trialAdmin-add',
+  'trialAdmin.remove': 'trialAdmin-remove',
+  'trialAdmin.setRoles': 'trialAdmin-setRoles',
+  'trialAdmin.setGateDate': 'trialAdmin-setGateDate',
+  'enrolment.confirm': 'enrolment-confirm',
+  'enrolment.status': 'enrolment-status',
 };

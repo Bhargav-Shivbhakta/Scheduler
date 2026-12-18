@@ -104,6 +104,16 @@ export function createClient(deps: ClientDeps) {
     changeNotice: (eventPath: string) => call('notices.change', { eventPath }),
     myRecords: () => call('reports.myRecords', {}),
     ...hostApi(call),
+    trialAcknowledge: (textVersion: string) => call('trial.acknowledge', { textVersion }),
+    trialList: () => call('trialAdmin.list', {}),
+    trialAdd: (input: Input<'trialAdmin.add'>) => call('trialAdmin.add', input),
+    trialRemove: (email: string) => call('trialAdmin.remove', { email, erase: true }),
+    trialGateDate: (input: Input<'trialAdmin.setGateDate'>) =>
+      call('trialAdmin.setGateDate', input),
+    confirmEnrolment: (offeringPath: string, termId: string) =>
+      call('enrolment.confirm', { offeringPath, termId }),
+    enrolmentStatus: (offeringPath: string, termId: string) =>
+      call('enrolment.status', { offeringPath, termId }),
   };
 }
 

@@ -2,6 +2,7 @@ import { runReadView } from '@scheduler/platform-firebase';
 import { database, realBookingRuntime } from './booking-wiring';
 import type { ApiQueries, ApiRuntimes } from './api-common';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 
 /** The two bounded, indexed queries of the read callables (checklist 23, 37). */
 export function realApiQueries(): ApiQueries {
@@ -37,7 +38,7 @@ export function realApiQueries(): ApiQueries {
 
 export function realApiRuntimes(): ApiRuntimes {
   return {
-    identity: realRuntime(),
+    identity: realRuntime(UNBOUND),
     booking: realBookingRuntime(),
     queries: realApiQueries(),
     view: (fn) => runReadView(database(), fn),

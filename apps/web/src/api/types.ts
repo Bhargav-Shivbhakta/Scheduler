@@ -1,48 +1,25 @@
 /** Typed callable contracts, from the design pack's API table and error table. */
-
 import type {
   ContestReason,
   ChangeNotice,
   HoursWeek,
   OverCapConfirm,
   OverCapNumbers,
-  Unit,
 } from './types-hours';
+import type { PrefType, Prefs } from './types-prefs';
+import type { EnrolmentIn, EnrolmentOut, EnrolmentStatusOut } from './types-enrol';
+
+import type { TrialContracts } from './types-trial';
 import type { HostContracts } from './types-host';
 
 export * from './types-hours';
+export * from './types-trial';
 export * from './types-host';
+export * from './types-exams';
+import type { ExamLocation, ListOpenResult } from './types-exams';
 
+export * from './types-prefs';
 export { ERROR_CODES, type ErrorCode } from './types-errors';
-
-/** From the organization's locations data, resolved by the server for each exam. */
-export interface ExamLocation {
-  readonly building: string;
-  readonly room: string;
-  readonly mapUrl: string;
-}
-
-export interface OpenExam {
-  readonly eventPath: string;
-  /** A slot of this exam that a survey hold may reserve; null when none can be held. */
-  readonly holdSlotPath: string | null;
-  readonly title: string;
-  readonly startsAt: string;
-  readonly endsAt: string;
-  readonly unit: Unit;
-  readonly courseCode: string;
-  readonly location: ExamLocation;
-  readonly spotsLeft: number;
-  readonly eligibility: { readonly ok: true } | { readonly ok: false; readonly reason: string };
-}
-
-export interface ListOpenResult {
-  /** The worker's own units, even those with nothing open. Never anyone else's. */
-  readonly units: readonly Unit[];
-  readonly exams: readonly OpenExam[];
-  readonly surveysEnabled: boolean;
-  readonly pendingSurveys: number;
-}
 
 export interface MySlot {
   readonly slotPath: string;
@@ -91,26 +68,7 @@ export type BusyInput =
     };
 export type BusyBlock = BusyInput & { readonly id: string };
 
-export const PREF_TYPES = {
-  optional: ['slotsOpen', 'examReminder', 'weeklySummary'],
-  required: [
-    'examChanged',
-    'shiftReleased',
-    'overCapDecision',
-    'allocationChange',
-    'checkinRecords',
-    'accessChange',
-    'urgentStaffing',
-    'slotReopened', // required for a worker, never a switch (LR12-2)
-  ],
-} as const;
-export type PrefType = (typeof PREF_TYPES.optional)[number];
-export interface Prefs {
-  readonly muted: readonly PrefType[];
-  readonly calendarFeedActive: boolean;
-}
-
-export interface Contracts extends HostContracts {
+export interface Contracts extends TrialContracts, HostContracts {
   'slots.listOpen': { in: Record<string, never>; out: ListOpenResult };
   'slots.listMine': {
     in: Record<string, never>;
@@ -164,6 +122,8 @@ export interface Contracts extends HostContracts {
     out: { url: string; fileName: string; expiresAt: string };
   };
   'calendar.revoke': { in: Record<string, never>; out: { revoked: true } };
+  'enrolment.confirm': { in: EnrolmentIn; out: EnrolmentOut };
+  'enrolment.status': { in: EnrolmentIn; out: EnrolmentStatusOut };
 }
 export type CallableName = keyof Contracts;
 export type { HostCallableName, WorkerCallableName } from './types-host';

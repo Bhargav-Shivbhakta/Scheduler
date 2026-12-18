@@ -1,0 +1,68 @@
+name: Deploy trial web app
+
+# Publishes the staging web build to the `trial` Hosting preview channel of the staging project,
+# expiring in 30 days, and refreshes it every Monday. It never deploys the live site: only
+# `hosting:channel:deploy`, never a plain deploy, and only to project scheduler-9f248 in the
+# protected `staging` environment (main only; the CEO approves each run). Identity is Workload
+# Identity Federation: no key file, token or secret (R-SEC-066, R-SEC-067, R-SEC-060).
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-trial-web
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '20'
+  PROJECT_ID: scheduler-9f248
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@cdca7365b2dadb8aad0a33bc7601856ffabcc48e # v4.3.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
+      # The predeploy in deploy/trial/firebase.json builds (build:staging) and checks (check:staging).
+      - name: Deploy the trial channel
+        env:
+          VITE_TRIAL_TENANT_ID: ${{ vars.TRIAL_TENANT_ID }}
+          VITE_UNIVERSITY_NAME: ${{ vars.UNIVERSITY_NAME }}
+          # Public web settings (not secrets): the real sign-in and App Check need all of them, and
+          # check:staging fails the build when one is missing (R-SEC-060).
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ env.PROJECT_ID }}
+          VITE_APPCHECK_SITE_KEY: ${{ vars.APPCHECK_SITE_KEY }}
+          # The trial notice shows only with these three filled in.
+          VITE_TRIAL_ENDS: ${{ vars.TRIAL_ENDS }}
+          VITE_OPERATOR_NAME: ${{ vars.OPERATOR_NAME }}
+          VITE_PRIVACY_CONTACT: ${{ vars.PRIVACY_CONTACT }}
+        run: >-
+          npx --yes firebase-tools@13.29.1 hosting:channel:deploy trial
+          --expires 30d
+          --project "$PROJECT_ID"
+          --config deploy/trial/firebase.json
+          --non-interactive

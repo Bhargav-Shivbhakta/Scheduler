@@ -2,6 +2,7 @@
   "hosting": {
     "public": "apps/web/dist",
     "predeploy": [
+      "node tools/deploy/require-target.mjs",
       "pnpm --filter @scheduler/web build:production",
       "pnpm --filter @scheduler/web check:production -- --release"
     ],
@@ -125,6 +126,54 @@
         "source": "/api/reports-myRecords",
         "function": {
           "functionId": "reports-myRecords"
+        }
+      },
+      {
+        "source": "/api/trial-acknowledge",
+        "function": {
+          "functionId": "trial-acknowledge"
+        }
+      },
+      {
+        "source": "/api/trialAdmin-list",
+        "function": {
+          "functionId": "trialAdmin-list"
+        }
+      },
+      {
+        "source": "/api/trialAdmin-add",
+        "function": {
+          "functionId": "trialAdmin-add"
+        }
+      },
+      {
+        "source": "/api/trialAdmin-remove",
+        "function": {
+          "functionId": "trialAdmin-remove"
+        }
+      },
+      {
+        "source": "/api/trialAdmin-setRoles",
+        "function": {
+          "functionId": "trialAdmin-setRoles"
+        }
+      },
+      {
+        "source": "/api/trialAdmin-setGateDate",
+        "function": {
+          "functionId": "trialAdmin-setGateDate"
+        }
+      },
+      {
+        "source": "/api/enrolment-confirm",
+        "function": {
+          "functionId": "enrolment-confirm"
+        }
+      },
+      {
+        "source": "/api/enrolment-status",
+        "function": {
+          "functionId": "enrolment-status"
         }
       },
       {

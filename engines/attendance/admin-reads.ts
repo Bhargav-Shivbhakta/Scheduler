@@ -26,7 +26,15 @@ export type CheckinRow = Pick<
   | 'firstCodeShownAt'
   | 'contest'
   | 'correction'
->;
+> & {
+  /**
+   * When the worker checked in after the start with their own code (P-55). Present only when the
+   * caller asks for it (the unit admin's weekly summary, R-CHK-045); never in the plain read.
+   */
+  readonly afterStartAt?: string;
+  /** Set when an approved walk-in covered this person who was absent: no in-app correction (M2). */
+  readonly substitutedBy?: true;
+};
 
 export type ReadResult<T> =
   { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: Error };
@@ -71,6 +79,7 @@ export async function readEventCheckins(
   rawCtx: unknown,
   eventPath: string,
   scope: Scope,
+  opts: { readonly afterStart?: boolean } = {},
 ): Promise<ReadResult<readonly CheckinRow[]>> {
   const ctx = checkCtx(rawCtx);
   const ref = parseEventPath(eventPath);
@@ -83,7 +92,9 @@ export async function readEventCheckins(
     where: { field: 'eventId', equals: ref.eventId },
     limit: READ_LIMIT,
   });
-  const rows = listed.map((d) => parseCheckin(d.data)).map(rowOf);
+  const rows = listed
+    .map((d) => parseCheckin(d.data))
+    .map((d) => rowOf(d, opts.afterStart === true));
   if (rows.length > 0)
     await recordRead(
       scope.auditTx,
@@ -98,7 +109,7 @@ export async function readEventCheckins(
   return { ok: true, value: rows };
 }
 
-export function rowOf(d: CheckinDoc): CheckinRow {
+export function rowOf(d: CheckinDoc, withAfterStart = false): CheckinRow {
   const {
     personId,
     status,
@@ -122,5 +133,7 @@ export function rowOf(d: CheckinDoc): CheckinRow {
     firstCodeShownAt,
     contest,
     correction,
+    ...(d.substitutedBy === true ? { substitutedBy: true as const } : {}),
+    ...(withAfterStart && d.late === true && d.at !== null ? { afterStartAt: d.at } : {}),
   };
 }

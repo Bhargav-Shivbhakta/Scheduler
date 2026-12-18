@@ -2,7 +2,12 @@ import type { BookingTx } from '../booking';
 import { invalidInput, recordInvalid } from './errors';
 import { policyPathOf } from './paths';
 import type { EventRef } from './paths';
-import { CLOSE_OUT_DELAY_MS, CONFIRM_WINDOW_MS } from './types';
+import {
+  CHECKIN_CLOSE_AFTER_MIN,
+  CHECKIN_OPEN_BEFORE_MIN,
+  CONFIRM_WINDOW_MS,
+  MINUTE_MS,
+} from './types';
 import { asRecord, instantOf, isId } from './validate';
 
 const STATUSES = ['scheduled', 'locked', 'changing', 'cancelled', 'completed'];
@@ -14,8 +19,10 @@ export interface EventInfo {
   readonly hostIds: readonly string[];
   readonly startsAt: number;
   readonly endsAt: number;
-  /** `startsAt` minus the unit's check-in window. */
+  /** `startsAt` minus 15 minutes (P-56). */
   readonly opensAt: number;
+  /** `min(startsAt + 10 minutes, endsAt)` before any extension; the window document may extend it. */
+  readonly baseClosesAt: number;
 }
 
 /**
@@ -38,27 +45,20 @@ export async function loadEvent(tx: Tx, ref: EventRef, eventPath: string): Promi
     hosts.every(isId);
   if (!ok) throw recordInvalid('event');
   const minutes = asRecord(await tx.get<unknown>(policyPathOf(ref)))?.['checkInWindow'];
-  if (typeof minutes !== 'number' || !Number.isSafeInteger(minutes) || minutes < 0)
-    throw recordInvalid('unit policy');
+  // The window is fixed by the product (P-56): any other stored value fails closed (R-CHK-030).
+  if (minutes !== CHECKIN_OPEN_BEFORE_MIN) throw recordInvalid('unit policy');
   return {
     status: e['status'] as string,
     hostIds: hosts as string[],
     startsAt: starts,
     endsAt: ends,
-    opensAt: starts - minutes * 60_000,
+    opensAt: starts - CHECKIN_OPEN_BEFORE_MIN * MINUTE_MS,
+    baseClosesAt: Math.min(starts + CHECKIN_CLOSE_AFTER_MIN * MINUTE_MS, ends),
   };
 }
-
-/** Codes are shown and accepted from `opensAt` until the event ends (R-CHK-001, R-CHK-002). */
-export const codeWindowOpen = (e: EventInfo, now: number): boolean =>
-  e.status === 'locked' && e.opensAt <= now && now < e.endsAt;
 
 /** A host may mark a worker present from `opensAt` until 24 hours after the end (legal T11-1). */
 export const confirmWindowOpen = (e: EventInfo, now: number): boolean =>
   (e.status === 'locked' || e.status === 'completed') &&
   e.opensAt <= now &&
   now < e.endsAt + CONFIRM_WINDOW_MS;
-
-/** The close-out job may record a missing check-in 15 minutes after the end. */
-export const closeOutDue = (e: EventInfo, now: number): boolean =>
-  now >= e.endsAt + CLOSE_OUT_DELAY_MS;

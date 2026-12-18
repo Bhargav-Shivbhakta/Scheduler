@@ -1,16 +1,18 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "predeploy": ["node ../../tools/deploy/require-target.mjs"]
   },
   "storage": {
-    "rules": "storage.rules"
+    "rules": "storage.rules",
+    "predeploy": ["node ../../tools/deploy/require-target.mjs"]
   },
   "functions": [
     {
       "source": "../../apps/functions",
       "codebase": "default",
-      "predeploy": []
+      "predeploy": ["node ../../tools/deploy/require-target.mjs"]
     }
   ],
   "hosting": {
@@ -22,6 +24,7 @@
       }
     ],
     "predeploy": [
+      "node ../../tools/deploy/require-target.mjs",
       "pnpm --filter @scheduler/web build:production",
       "pnpm --filter @scheduler/web check:production -- --release"
     ]

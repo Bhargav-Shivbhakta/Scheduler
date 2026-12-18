@@ -23,13 +23,14 @@ import { accessApplyTermEnd } from './access-term-apply';
 import { realBookingRuntime } from './booking-wiring';
 import { callableCode } from './identity-handlers';
 import { realRuntime } from './wiring';
+import { UNBOUND } from './pepper-bound';
 
 const options = { enforceAppCheck: true } as const;
 
 function runtimes(): AccessRuntimes {
   if (getApps().length === 0) initializeApp();
   return {
-    identity: realRuntime(),
+    identity: realRuntime(UNBOUND),
     booking: realBookingRuntime(),
     source: firestoreAccessSource(getFirestore()),
   };

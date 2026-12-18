@@ -1,3 +1,4 @@
+import { seedTesters } from './trial';
 import type { MySlot, OpenExam, OverCapNumbers } from '../types';
 import {
   courseOf,
@@ -103,6 +104,7 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
       limitMinutes: 20 * 60,
     },
     unitHours: seedUnitHours(),
+    confirmedOfferings: new Set<string>(),
     confirmedCourses: new Set(
       scenarios.includes('enrolment') ? [] : exams.map((r) => r.exam.courseCode),
     ),
@@ -110,6 +112,11 @@ export function initialState(now: number, options: MockOptions = {}): MockState 
     deviceRegistrations: 0,
     checkInAttempts: [],
     nextId: 1,
+    trial: {
+      ackRequired: scenarios.includes('trialnotice'),
+      phoneRequired: scenarios.includes('trialphone'),
+      testers: seedTesters(now),
+    },
   };
   return withScenarios(state, scenarios, now);
 }
