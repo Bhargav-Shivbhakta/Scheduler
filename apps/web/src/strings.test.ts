@@ -74,6 +74,13 @@ const KNOWN_PLACEHOLDERS = new Set([
   'minutes',
   'hint',
   'zone',
+  'name',
+  'walkIn',
+  'absent',
+  'digits',
+  'status',
+  'filled',
+  'needed',
 ]);
 
 it('uses only known placeholders', () => {

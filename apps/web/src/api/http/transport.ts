@@ -4,6 +4,7 @@ import type { Transport } from '../transport';
 import { ERROR_CODES } from '../types';
 import type { CallableName, ErrorCode } from '../types';
 import { FUNCTION_ID } from './function-ids';
+import { HOST_FUNCTION_ID } from './function-ids-host';
 import { detailsOf, fromWire, toWire } from './map';
 
 export const TIMEOUT_MS = 10_000;
@@ -20,6 +21,11 @@ export interface HttpOptions {
   readonly onServerTime?: (ms: number) => void;
   readonly online?: () => boolean;
 }
+
+const functionId = (name: CallableName): string =>
+  name in HOST_FUNCTION_ID
+    ? HOST_FUNCTION_ID[name as keyof typeof HOST_FUNCTION_ID]
+    : FUNCTION_ID[name as keyof typeof FUNCTION_ID];
 
 const asCode = (value: unknown): ErrorCode =>
   typeof value === 'string' && (ERROR_CODES as readonly string[]).includes(value)
@@ -45,7 +51,7 @@ async function attempt(
   const limit = name === 'slots.claim' ? CLAIM_TIMEOUT_MS : TIMEOUT_MS;
   const timer = setTimeout(() => control.abort(), limit);
   try {
-    const response = await doFetch(`${options.baseUrl}/${FUNCTION_ID[name]}`, {
+    const response = await doFetch(`${options.baseUrl}/${functionId(name)}`, {
       method: 'POST',
       cache: 'no-store',
       signal: control.signal,

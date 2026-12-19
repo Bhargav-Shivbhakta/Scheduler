@@ -102,3 +102,5 @@ Every item on this list cost at least one review round on T2-003 to T2-007. Buil
 77. **"Every function that…" tests find the functions from the code**, not from a hand-kept list (the pepper test walks a call graph). (T2-017 T-86)
 78. **A binding that must not be forgotten is a required, branded argument**, not a test that scans for it; a scan stays as a second guard and has a mutation test that removes the binding and expects failure.
 79. **A deploy job gets the same variables as the build job its predeploy hook repeats**, and a lint test compares the two.
+80. **A button whose accessible name differs from its visible text must start with the visible text.** `aria-label="Keep check-in open 10 more minutes"` on a "+10 min" button fails WCAG 2.5.3 (axe `label-content-name-mismatch`); use "+10 min: Keep check-in open 10 more minutes". (T3-002)
+81. **Playwright reuses a running preview server.** A leftover `vite preview` on the test port serves an old build and hides app-code changes; stop your own server before a run that depends on new code. (T3-002)

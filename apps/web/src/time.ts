@@ -170,3 +170,19 @@ export function formatPunchWhen(startIso: string, endIso: string, tz: string): s
   const range = from === to ? `${start}\u2013${end} ${to}` : `${start} ${from}\u2013${end} ${to}`;
   return `${day24(startIso, tz)} (scheduled ${range})`;
 }
+
+/**
+ * One instant on this device's clock ("8:00 AM"), or undefined when the device reads the same
+ * clock time and day as the organization (P-56). It is the second "your time" line for a single
+ * moment such as when check-in closes.
+ */
+export function deviceClock(
+  iso: string,
+  orgTz: string,
+  device: string = deviceZone(),
+): string | undefined {
+  const same = clockText(iso, device) === clockText(iso, orgTz);
+  return same && dayLabel(iso, device) === dayLabel(iso, orgTz)
+    ? undefined
+    : clockText(iso, device);
+}

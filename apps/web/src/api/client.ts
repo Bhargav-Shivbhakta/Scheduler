@@ -1,3 +1,4 @@
+import { hostApi } from './client-host';
 import { ApiError, toApiError } from './errors';
 import { createLimiter } from './limiter';
 import type { Transport } from './transport';
@@ -102,6 +103,7 @@ export function createClient(deps: ClientDeps) {
     unregisterDevice: (token: string) => call('devices.unregister', { token }),
     changeNotice: (eventPath: string) => call('notices.change', { eventPath }),
     myRecords: () => call('reports.myRecords', {}),
+    ...hostApi(call),
     trialAcknowledge: (textVersion: string) => call('trial.acknowledge', { textVersion }),
     trialList: () => call('trialAdmin.list', {}),
     trialAdd: (input: Input<'trialAdmin.add'>) => call('trialAdmin.add', input),

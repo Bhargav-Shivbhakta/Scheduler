@@ -1,8 +1,8 @@
 import { DraftBanner } from '../app/DraftBanner';
 import { IconLabel } from '../app/IconLabel';
 import { useOrg } from '../app/org';
-import legal from '../legal-config.json';
-import { fmt, S } from '../copy';
+import { S } from '../copy';
+import { legalTexts } from './legal-texts';
 import { useTrialMode } from '../app/trial-mode';
 import { trialNoticeVars } from '../app/trial-vars';
 import { Blocks } from './TrialNotice';
@@ -18,26 +18,8 @@ export const legalTitle: Readonly<Record<LegalPath, string>> = {
   '/accessibility': S.legal.accessibility,
 };
 
-/**
- * The legal texts. The university's name comes from the organization's configuration, the
- * operator and contact from `legal-config.json` (placeholders until Legal supplies them).
- */
 export function useLegalText() {
-  const { universityName } = useOrg();
-  const vars = {
-    operator: legal.operator,
-    university: universityName,
-    privacyContact: legal.privacyContact,
-  };
-  return {
-    notice: fmt(S.signin.notice, vars),
-    contact: fmt(S.legal.contact, vars),
-    page: {
-      '/privacy': fmt(S.signin.notice, vars),
-      '/ferpa': fmt(S.legal.ferpaText, vars),
-      '/accessibility': fmt(S.legal.accessibilityText, vars),
-    } as const satisfies Readonly<Record<LegalPath, string>>,
-  };
+  return legalTexts(useOrg().universityName);
 }
 
 /** Privacy, FERPA and accessibility pages. Drafts show the banner until Legal approves them. */

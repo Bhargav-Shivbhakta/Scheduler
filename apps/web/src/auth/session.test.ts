@@ -15,6 +15,8 @@ const base: Session = {
   timeZone: 'America/Los_Angeles',
   startedAt: 1_000,
   lastActiveAt: 1_000,
+  roles: ['worker'] as const,
+  trial: false,
   inactivityMs: DEFAULT_INACTIVITY_MS,
   maxMs: DEFAULT_MAX_MS,
 };

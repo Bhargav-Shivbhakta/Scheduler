@@ -69,7 +69,7 @@ it('the HTTP adapter: [R-UX-054] reads details.appCode first, then the message; 
     code: 'NOT_ELIGIBLE',
   });
   for (const odd of [
-    { message: 'internal words', details: { appCode: 'RECORD_INVALID' } },
+    { message: 'internal words', details: { appCode: 'MADE_UP_CODE' } },
     { message: 'x', details: 'y' },
     undefined,
   ])

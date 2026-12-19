@@ -3,6 +3,7 @@ import type { SignInFailure, ThemeId } from './auth/session';
 import { createClock } from './api/clock';
 import { createMockServer } from './api/mock/server';
 import { mockPush } from './app/device-mock';
+import type { Role } from './api/types-host';
 import type { Deps } from './bootstrap';
 import type { MockState } from './api/mock/state';
 
@@ -28,11 +29,18 @@ function phoneEnrolled(): void {
   if (mock !== undefined) mock.state.trial.phoneRequired = false;
 }
 
+/** `mockRole=host` (professor only), `both` (professor and ISA); default ISA only. */
+function rolesOf(value: string | null): readonly Role[] {
+  if (value === 'host') return ['host'];
+  return value === 'both' ? ['worker', 'host'] : ['worker'];
+}
+
 /** The mock sign-in with this page address's test switches (`mockAccount`, `mockTrial`, ...). */
 function mockAuthOf(params: URLSearchParams): ReturnType<typeof createMockAuth> {
   const account = params.get('mockAccount');
   return createMockAuth({
     now: mockClock(),
+    roles: rolesOf(params.get('mockRole')),
     ...(account === null ? {} : { account }),
     themeId: (params.get('mockOrg') ?? 'sdsu') as ThemeId,
     ...(params.get('mockTrial') === null
@@ -72,6 +80,8 @@ export function createMockDeps(search: string = window.location.search): Deps {
     surveys: params.get('mockSurveys') === '1',
     scenarios: params.getAll('mockScenario'),
     failures: params.getAll('mockFail'),
+    roles: rolesOf(params.get('mockRole')),
+    trial: params.get('mockTrial') !== null,
   });
   const transport = {
     async call(name: Parameters<typeof server.call>[0], input: unknown) {

@@ -11,6 +11,10 @@ const firebase = JSON.parse(readFileSync(resolve(root, 'firebase.json'), 'utf8')
   };
 };
 const idsSource = readFileSync(resolve(root, 'apps/web/src/api/http/function-ids.ts'), 'utf8');
+const pendingSource = readFileSync(
+  resolve(root, 'apps/web/src/api/http/function-ids-host.ts'),
+  'utf8',
+);
 const webIds = [...idsSource.matchAll(/: '([A-Za-z]+-[A-Za-z]+)',/g)].map((m) => m[1] as string);
 
 /** Every deployed callable id, `group-key` for nested groups (Firebase's naming). */
@@ -26,17 +30,19 @@ function deployedIds(): string[] {
 
 it('[R-UX-053] the web function table: names only functions that exist in apps/functions', () => {
   const deployed = new Set(deployedIds());
-  expect(webIds).toHaveLength(28);
+  expect(webIds).toHaveLength(40);
   for (const id of webIds) expect(deployed.has(id), id).toBe(true);
 });
 
 it('[R-UX-053] the web function table: has one entry for every callable the web contract names', () => {
-  const contract = ['types.ts', 'types-trial.ts']
+  const contract = ['types.ts', 'types-trial.ts', 'types-host.ts']
     .map((f) => readFileSync(resolve(root, 'apps/web/src/api', f), 'utf8'))
     .join('\n');
   const names = [...contract.matchAll(/^ {2}'([a-zA-Z]+\.[a-zA-Z]+)': \{/gm)].map((m) => m[1]);
-  expect(names.length).toBe(webIds.length);
-  for (const name of names) expect(idsSource).toContain(`'${name}':`);
+  // The host reads T2-019 adds have their ids in `function-ids-host.ts` until they are deployed.
+  const pendingIds = [...pendingSource.matchAll(/: '([A-Za-z]+-[A-Za-z]+)',/g)];
+  expect(names.length).toBe(webIds.length + pendingIds.length);
+  for (const name of names) expect(idsSource + pendingSource, name).toContain(`'${name}':`);
 });
 
 it('[R-API-006] same-origin Hosting rewrites: rewrites /api/<id> to the function, ahead of the catch-all', () => {
