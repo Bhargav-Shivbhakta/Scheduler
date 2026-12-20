@@ -6,7 +6,7 @@ Owner decisions from the December 18–20 design discussion, compiled by Codex. 
 
 1. Read this record, [the handoff](../../HANDOFF.md), [decision register](../decisions/README.md), [product spec](../product/plan-and-spec.md), [feature details](../product/feature-details.md), [system maps](../design/2026-12-17-system-maps.md) and [design inventory](../design/README.md). Check the latest applicable decision, including amendments. P numbers refer to repository decisions. Q numbers refer to conversation questions.
 2. **Baseline** means an existing documented rule. **Agreed** means owner direction for the revised design. **Open** and **proposal** carry no authorization. A mockup or code path can lag a decision. Never silently promote an example, a suggested default or a bare option letter into policy.
-3. Check dependencies across roles, hours, eligibility, approvals, notifications and funding before asking. Ask up to five genuinely unresolved questions together. Record answers against stable topics and retire superseded suggestions. Keep the decision record and mockups aligned when revisions are authorized.
+3. Check dependencies across roles, hours, eligibility, approvals, notifications and funding before asking. For this audit, consolidate outstanding decisions in one pass, problems first, with an exception-only reply option. Record answers against stable topics and retire superseded suggestions. Keep the decision record and mockups aligned when revisions are authorized.
 4. P-80 remains in effect. Finish proctoring, regular grading, emergency grading and cross-workflow checks, then review complete role/device mockups and maps before production. This review adds one isolated document. It does not change the canonical rules or imply implementation or legal clearance.
 
 ## Correction to the last question round
@@ -219,7 +219,7 @@ Owner requested resolution of workflow conflicts before design. Keep mockups and
 - **Q81.** Show all conflicting backup commitments. Allow one combined release of both and claim when all releases are permitted. If any step fails, apply none of the proposed switch. Preserve concurrent changes already committed by others.
 - **Q82.** Monitor repeated backup withdrawals in context. Distinguish legitimate switches and scheduling changes from repeated short-notice withdrawals. Escalate patterns for human review without automatic penalties.
 
-### Request behavior • proposals for review, not implementation
+### Request behavior • supporting safeguards, subject to the Q83–87 decisions below
 
 1. A Request action opens in the context of the entry, assignment or appointment. Show the record, recipient, who can see the response and any deadline before submission. Keep a My requests history. A question creates no change in credited hours. An edit requires a proposed value and reason. Route attendance disputes through [T2-016](../tasks/T2-016-attendance-changes.md) and grading responses through [P-75](../product/plan-and-spec.md). Keep confidential reports separate from ordinary questions, professor history and email previews.
 2. In professor review, keep the Changed filter and history collapsed until requested. Show a visible pending count and before/after comparison for decisions. Include original and revised duration, work date, change timestamp, actor, reason, verification and status. A requested change is not a verified change. Allow workers to see their own history.
@@ -228,12 +228,52 @@ Owner requested resolution of workflow conflicts before design. Keep mockups and
 5. Return a question for clarification or give a reason for refusal and a route to independent review. Keep undisputed work moving. For a closed period, notify the departmental payroll contact in parallel, track external resolution separately, and preserve an access-independent route for former workers. Never equate internal approval with payroll processing.
 6. Review scenarios include competing edits, duplicate taps, unauthorized role switches, an absent reviewer, a complaint against the normal reviewer, expiry during a dispute, retroactive overlap and a work-date change between payroll periods. Preserve any earlier filing timestamp when redirecting a request. Do not let a generic question silently replace a formal dispute.
 
-### Open request decisions
+### Q83–87 • all C approved December 20
 
-- Q83. Which records expose Request and where can users follow progress?
-- Q84. What can an ISA correct directly before approval versus after weekly submission?
-- Q85. How should additional evidence or a changed amount affect an open correction?
-- Q86. How should a partially accepted correction be handled?
-- Q87. Should a general question about a record preserve a dispute deadline, or require explicit conversion?
+- Q83. Contextual Request buttons plus one My Requests tracking center. Protected cases stay restricted.
+- Q84. Direct edits before weekly submission retain timestamp history and after-day reasons. A submitted but unapproved report requires a documented amendment and professor notification. An approved record requires a formal correction request.
+- Q85. Revise the same request, keep all proposals and evidence, notify the reviewer, and retain the first submission and escalation deadline.
+- Q86. Give a reason for a counterproposal. Preserve the undisputed portion. Allow acceptance or independent escalation for the difference only. Never count the same adjustment twice.
+- Q87. Warn about dispute deadlines, provide explicit one-click escalation, and retain the original inquiry timestamp for review. A question alone does not file a formal dispute or guarantee an extension.
 
-Q73–77 timing and backup settings remain open. Mockups and production stay on hold.
+## Consolidated audit • December 20, 2026
+
+Design and production remain paused. This pass consolidates the 50 discussion cases, other open choices and [feature review](../product/feature-details.md) into one decision sheet. Read the findings before the proposed defaults. E numbers below are discussion scenarios, not confirmed bugs. No change to canonical policy, deployment or runtime verification is implied.
+
+### Problems and checks
+
+| Area | Problem and result to verify |
+|---|---|
+| Identity and term changes · E01, E02, E08, E19, E41, E44 | Two addresses can split a workload. Test single/dual accounts, lost mailbox, rehire, stale roster reactivation, role end during a shift, and pending disputes after the last appointment. Check eligibility through the full duty and preserve a verified route outside the portal. |
+| Authority and privacy · E03, E04, E06, E42, E46, E48, E50 | A supervisor may also be a worker or complaint subject. Exclude affected reviewers, prevent reassignment loops, keep sensitive details out of email and ordinary history. No automatic permission from a role label. No premature credit release. |
+| Room coverage · E07, E09–E12 | A full roster may lack an authorized supervisor or materials. Confirm section, sitting and room independently. Test last-minute relocation, enrollment changes, online conversion and overrun into class. Retain work evidence even on cancellation. |
+| Capacity · E05, E13, E14, E22, E27–E30 | Check actual overlaps and appointment limits together across units. Two backups can consume all capacity. Unreported TA work cannot create new availability. Check overnight boundaries, daylight saving, overlapping contracts and late corrections. |
+| Backup and withdrawal · E21, E23–E26, E31–E35 | Validate buffered conflicts and both possible activations. A pending withdrawal is no vacancy. Simultaneous release, activation and public claim must produce one assignee. No loss of holds on failed switches. P-73 conflicts with the current direct release path. P-40 can close ordinary over-cap requests before the urgent window. |
+| Attendance and communication · E16, E25, E34, E49 | Test wrong worker, wrong room, duplicate scan, offline check-in/out, missing host, partial attendance, mistaken manual confirmation, stale notifications, shared devices and retry after network loss. Keep PIN/manual fallback and never silently invent presence. |
+| Regular grading and TA work · E13, E35, E36, E42, E47 | An allocation can be counted twice or released before review. A draft can hide late entry. Distinguish contract duties from hourly entries. Recheck approval against the viewed version. |
+| Emergency grading | Reposting partially completed work can duplicate assignments, student material access or pay. Check replacement qualification, budget, remaining scope, deadlines and no eligible candidate. Preserve recorded work. |
+| Corrections and payroll · E14, E36–E45, E47–E49 | Calendar months (P-51) and official periods may differ. P-75's three-day review can miss payroll. Test payroll closing midweek, changes across periods, prior filings, a partial counterproposal, retries, reviewer departure, duplicate tickets and cross-period reconciliation. |
+| Funding and forecasts · E05, E17, E20, E29, E39 | Forecast, booked, pending and approved costs can double count. Test two departments racing for the last available hours or funds, changed rates, simultaneous finals and actual work exceeding the plan. A staffing forecast cannot count volunteers as confirmed. |
+| Data, settings and rollover · E15, E18, E27, E28, E43 | Test stale imports, user corrections, unknown exam dates, room updates, midterm changes to lock windows, out-of-order sync events, and old-term access. Protect existing commitments from silent changes. |
+| Audit and release readiness | Check department-only exports, delivery receipts, offline clocks, calendar refreshes, archived conversations, restricted holds, accessibility and expiry. Validate retention, official calendars, standby terms and authority with the institution. Integration, concurrency and device tests are still required. |
+
+### One-pass decisions • proposed defaults awaiting owner response
+
+The lettered rows consolidate old questions. No new approval is assumed. An answer can approve the whole set with listed exceptions.
+
+| Key | Proposed default |
+|---|---|
+| A • authority, Q58/61/62 | Require an authorized professor or TA per room by default. Allow a certified ISA lead only with explicit institutional authorization, named faculty contact and independent approval. Two extra ISAs alone never grant authority. After the two warnings, seek substitutes, escalate to coordinator then chair, preserve attendance, and leave cancellation and material access to an authorized person. Protect class buffers during overruns. |
+| B • appointment caps, Q59/63/64 | Separate authorized appointments per department, single campus capacity check, charge the sponsoring department. No transfer of unused appointment hours by default. Use the semester model to recommend weekly capacity. Permit additional grading only after coverage, budget and coordinator clearance. No mandatory proctor quota. |
+| C • regular grading and TA, Q65/66 | Log actual work by task, support splitting work across graders with separate scopes, and retain unused allocation until verified release. No automatic banking into next week. TA daily entries optional, weekly duty summary required. Notify professor on missed submission, verify shortfalls without fabricated hours. |
+| D • emergency grading | Professor specifies remaining work, hours and due date. Require coordinator or authorized backup approval before offering to eligible, qualified workers first come. Repost only confirmed remainder, escalate uncovered work before the deadline. Do not expand course access automatically. |
+| E • deadlines, Q73 | Weekly due Sunday 11:59 pm campus time, professor review within 48 hours from submission, earlier partial review for official deadlines. Keep late entry open and alert reviewer immediately. Count distinct late workdays in rolling 30 days, professor pattern alert at three and both reviewers at five. Exclude verified outages. |
+| F • backup numbers, Q74 | One backup per three required proctors, rounded up per simultaneous sitting, allocated to compatible rooms. No more than two active per person campus-wide. Apply the daily/weekly limits to potential promotions. |
+| G • backup timing, Q75–77 | Withdraw freely until 24 hours before start, then require coordinator review with emergency fallback. Automatically promote only with at least six hours remaining. Later openings require explicit acceptance. After 30 minutes without acknowledgement, alert coordinator and prepare cover without a second assignment. Release unused holds at the activation cutoff. |
+| H • data and changes, Q60 | Preview changes before applying them. Preserve published openings and existing commitments by default. Reconfirm material changes. Use the responsible source per field, flag conflicting updates, require an availability declaration for missing personal exam data and recheck when dates arrive. Never collect ISA syllabi. |
+| I • attendance, Q67 | Show selected photo, name and live result with an identity discrepancy action. Preserve PIN/manual fallback. Missing scans create provisional records for review. Retain earned time on an overrun. Do not double-round split intervals. |
+| J • budgeting and emergencies | Protect finals and emergency reserves. Escalate uncovered demand to the authorized budget owner with alternatives. Permit expedited review of actual remaining capacity inside the P-40 cutoff only under explicit authority. Never exceed a hard limit or erase recorded work. |
+| K • privacy and exceptions | Confidential identified reports by default, with anonymous reporting disabled unless explicitly enabled by the institution. Keep case-specific routing and off-portal recovery. Limit sensitive notices to a case reference and secure access instructions. |
+| L • nominations and reporting | Disable professor preselection by default. If enabled, allow one approved nominee only when three or more ISAs are required. Include exceptions, unstaffed rooms, repeated overrides and budget variances in coordinator reports. No automated adverse action from flags. |
+
+No questionnaire is needed for implementation tests. Open institutional dependencies and failed tests remain visible even if the proposed product defaults are accepted.
