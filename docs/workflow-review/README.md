@@ -16,7 +16,7 @@ Owner decisions from the December 18–20 design discussion, compiled by Codex. 
 | 51 • Voluntary proctoring | Revised December 20 | No mandatory proctoring, quota or minimum share. Calculate available hours for planning. ISAs choose eligible exams first come, first served. |
 | 52 • Distribution | Already decided | P-08 and discussion agree on first come, first served. Existing caps apply. Priority windows for ordinary claims were never adopted. Emergency outreach is separate. |
 | 53 • Automation | Already decided in Q44–50 | Detect, explain, recommend, calculate impact, perform authorized steps, monitor and escalate. Retain approval gates and audit history. P-63 limits automatic data repairs. |
-| 54 • Waitlist | Existing reopening rule covers the default | P-11 immediately reopens released slots and alerts eligible ISAs. P-60 protects urgent broadcasts. An exclusive sequential waitlist, automatic assignment and suggested offer timers are unapproved enhancements. |
+| 54 • Replacement | Revised December 20 | Voluntary advance commitments allow automatic promotion after a confirmed vacancy. Fall back to P-11/P-60 for remaining gaps. See backup policy below. |
 | 55 • Withdrawal | Already decided | P-72/73 and the ISA design govern. The proposed 72/48-hour cancellation ladder was never adopted. Do not confuse it with the unfilled-slot alerts or professor removal deadline. |
 
 ### Voluntary work and semester capacity • December 20
@@ -37,7 +37,7 @@ Estimate staffing by exam, sitting, room, seating arrangement, enrollment and du
 ## Claims, coverage and incidents
 
 - **Baseline • P-08/09/25.** Check active appointment, roster, department access, course enrollment, conflicts, enabled gates, live vacancy and workload at claim time. Defaults are one shift per day and three claims per week. Transactional claims protect the final slot. Offer alternatives to someone who loses a race. An over-20 claim is held for a reason and coordinator review of actual capacity. Approval does not raise the work limit.
-- **Baseline • P-10/11/60/72/73.** At least 24 hours before start, allow a drop and immediately reopen and notify eligible ISAs and the professor. Under 24 hours require a reason and coordinator decision. Keep the original assignment until approved. A voluntary drop bars reclaiming that exam. Exam changes, cancellations and roster removal are releases, not voluntary drops. Alert eligible staff at 72, 48 and 24 hours if unfilled, including professor and coordinator at 24. Under 24 hours urgent staffing alerts cannot be muted.
+- **Baseline • P-10/11/60/72/73.** At least 24 hours before start, allow a drop. Apply the revised backup path below before reopening an unfilled position. Under 24 hours require a reason and coordinator decision. Keep the original assignment until approved. A voluntary drop bars reclaiming that exam. Exam changes, cancellations and roster removal are releases, not voluntary drops. Alert eligible staff at 72, 48 and 24 hours if unfilled, including professor and coordinator at 24. Under 24 hours urgent staffing alerts cannot be muted.
 - **Q36/38/50 • supervisor missing or shortage.** Provide a missing-supervisor emergency action with two warnings before activation. Contact the course TA or seek faculty substitutes through the platform, including faculty broadcasts. Permit a request for two extra departmental ISAs without premium compensation. Explicit room authority remains open if neither faculty nor TA attends. Do not silently grant an ISA approval rights.
 - **Escalation.** Recheck eligibility, broadcast in stages, invite eligible volunteers, check qualified TAs, authorized campus workers and coordinator placement, suggest permitted adjustments, compute hiring costs, prepare temporary postings and route approvals. Monitor until covered. A coordinator placement must respect voluntary acceptance and conflicts. Avoid duplicate assignments during concurrent responses.
 - **Q37 • cancellation after arrival.** Preserve attendance and work evidence, mark cancellation, notify affected staff, release only unused commitments and apply the institution's configured employment/compensation policy. Provide a dedicated policy entry area. No universal guaranteed payment amount was selected.
@@ -82,7 +82,7 @@ Estimate staffing by exam, sitting, room, seating arrangement, enrollment and du
 ## Grading, recruitment and funding
 
 - **P-75 + revised workflow.** Track grading directly for an existing assigned grader without public reposting of every assessment. Log date, time and covered work. Show allocated, reported, pending, approved and disputed hours separately. Professor verifies. Coordinator sees summaries, repeated variances and favoritism indicators. Keep a question, response and escalation path. Preserve reported work and the separate official HR record.
-- **Weekly review.** Normal grading Monday–Friday. Discussion requests professor approval by Sunday 11:59 pm with soft hours and reminders on missed review. P-75 currently allows Sunday submission followed by three days for professor review. These deadlines need reconciliation before implementation. Keep pending time in budget and capacity checks without automatically freeing or double-counting it.
+- **Weekly review.** Keep weekly ISA submission and professor review. The previous Sunday target and P-75 timing must be reconciled with the payroll calendar. Accept late entries and immediately route them to the professor. See the December 20 revision below.
 - **Hiring.** Allow initial and midterm or remaining-semester opportunities, defined hours and date range, professor-supplied course information for duties covering assignments, projects and exams, and outreach by platform email. Allow an additional grader where authorized. Preserve P-38 human selection and HR boundaries. Regular recurring work and emergency extra grading have separate workflows. P-75 emergency posts require prior coordinator approval, then eligible first-come booking. Detailed regular and emergency grading reviews remain pending.
 - **Q44 C.** One department budget with configurable grading, proctoring, temporary employment and contingency allocations. Automate calculations, monitoring, forecasts and transfers within delegated authority. Show the downstream cost and availability impact of each scheduling change before commitment.
 - **Q45 C.** Plan backwards from post-final grading and finals, then other mandatory work and contingency. Protect reserves. Hold unaffordable requests, show feasible partial amounts and permitted alternatives, escalate the gap. Preserve work already performed. A 50-hour request with only 30 flexible hours leaves 20 needing review.
@@ -145,4 +145,51 @@ Use a campus title catalogue. Keep the title, department, term, funding, workloa
 | No supervisor or exam overrun | Staffing headcount can be sufficient with no authority to start, or an extension can overlap a worker's class. | Separate room readiness from headcount. Show replacement and escalation actions, preserve attendance, protect the worker's academic buffer and record actual time. |
 | Two departments claim the same capacity | Simultaneous offers, stale enrollment or a change in a room can invalidate a previously feasible shift. | Recheck campus, department, appointment and budget limits together at confirmation. Show an alternative on conflict. Forecast, held, pending and approved amounts must replace one another for the same work. |
 
-Before production, test concurrency, stale imports, access revocation, retry safety, offline attendance corrections and audit history. Do not infer that a scenario passed from a mockup. Open policy items include Q58 and Q60–67. Reuse the existing decisions where applicable.
+Before production, test concurrency, stale imports, access revocation, retry safety, offline attendance corrections and audit history. Do not infer that a scenario passed from a mockup. Open policy items include Q58 and Q60–67 except where superseded below. Reuse the existing decisions where applicable.
+
+## December 20 • approval, time reporting and backup coverage
+
+Owner requested resolution of workflow conflicts before design. Keep mockups and production on hold. This is a design record only.
+
+### Approved governance • Q68–72
+
+- Q68. Universities define employment classifications and assign permitted capabilities.
+- Q69. A department may override only settings the university has delegated.
+- Q70. Coordinators may appoint audited temporary backups with explicit scope and expiry.
+- Q71. One profile can switch between roles. Recheck authorization for each action. Never combine permissions to approve one's own work.
+- Q72. Every approval has a configurable escalation deadline and an independent fallback. An expired or conflicted reviewer must be skipped. Track visited reviewers, prevent circular reassignment and surface an unresolved case to the institution's authorized queue if the chain is exhausted. Escalation alone never means approval.
+
+### Weekly ISA review and payroll close
+
+**Agreed.** ISAs submit weekly and professors review weekly. A missed submission can be entered later. Label it late, retain work date and entry timestamp, and immediately request professor review. No automatic approval. Finish reconciliation for each official payroll period. Weekly review remains due even when final reconciliation is later.
+
+**SDSU reference.** [Student time entry](https://hr.sdsu.edu/pay-and-information/student-time-labor), [TLSS FAQ](https://hr.sdsu.edu/pay-and-information/student-time-labor-faq) and [student payroll calendar](https://hr.sdsu.edu/pay-and-information/student-payroll-calendar). Daily official entry is independent of weekly review. The university's authorized approver has a separate monthly deadline. Load actual calendar rows by institution, appointment type and year. Do not derive work dates from payday. The 2026 November period includes December 1. December begins December 2. Distinguish dated calendar exceptions from generic first-day guidance and surface inconsistent deadlines to payroll administration. Do not extrapolate future dates.
+
+**Recommended safeguards.**
+
+1. Assign each work segment to its original week and payroll period in campus time. A week can span pay periods. A shift crossing a boundary is split for allocation without rounding twice. Keep one source entry and versioned changes. Match potential duplicate QR and manual entries before adding new hours.
+2. When a payroll deadline precedes weekly close, trigger an early partial review and reminders. Route unresolved records to the authorized coordinator before cutoff. Never make timely official reporting wait for Quarters sign-off. The professor and formal payroll approver may differ.
+3. Retain previously approved amounts. Review a late addition or correction separately, preserve reported amounts and count the change once. Reconcile against existing allocations and holds. Recalculate the affected week, flag excess and review future commitments without erasing worked time.
+4. For closed payroll, immediately notify the department payroll contact in parallel with professor review. Track the required external late or adjusted time card through confirmation. Do not imply that a Quarters action submitted it. Maintain the verified external route after access ends.
+5. Acceptance checks include a Sunday 11:58 pm entry, payroll closing midweek, a partial dispute, professor unavailable, expired coordinator delegation, prior-period amendment, a retry, an already-filed official timesheet and an expired employee account.
+
+### Voluntary, binding backup commitments • revises Q54
+
+**Agreed.** Each person can hold at most two extra proctoring commitments. Before joining, explicitly agree that a valid promotion after a drop is binding without another acceptance. A reserve must remain within applicable workload limits. Proposed interpretation is two simultaneously active backups across the university, independent of the number of departments. No per-exam maximum has been chosen.
+
+**Recommended workflow.**
+
+1. On joining, show the exam, room, start, end, arrival time, activation cutoff, withdrawal terms and effect on remaining capacity. Require explicit consent for that version. No duplicate backup or confirmed-plus-backup for the same sitting. Use first eligible volunteer order per sitting and compatible room.
+2. Check and reserve time and capacity on joining, including both possible promotions, buffered conflicts, personal exams and classes, active appointment at shift time, course restrictions, existing work, campus and department limits and daily/weekly caps. Preserve voluntary participation. Show potential coverage separately from confirmed staff and time worked. Budget once for the funded seat, accounting for rate differences and any institution-required standby costs. Standby compensation and availability terms require institutional review before enabling.
+3. A pending late-drop request is not a vacancy. After authorized release, recheck eligibility, version and deadline. In one transaction transfer the vacant seat to one eligible backup, convert that person's reservation to a confirmed assignment and update the ledger once. A duplicate event must not promote someone else. Serialize competing claims, drops and simultaneous promotions. Do not let a public claim take the same seat.
+4. Notify the promoted worker, host and coordinator immediately by app and email. Acknowledgement confirms receipt only. Escalate delivery failure without double assignment. If no eligible backup qualifies or the activation cutoff has passed, invoke urgent coverage and seek explicit acceptance. Continue required urgent alerts for actual vacancies.
+5. Release unused holds on expiry, cancellation, authorized withdrawal or loss of eligibility. Reconfirm materially changed duties before binding the worker to a new time or location. Do not silently remove a confirmed assignment. Record actual attendance independently.
+6. Test two simultaneous vacancies, duplicate delivery, the same worker on two lists, three backup attempts across departments, eligibility changing just before promotion, offline notification, an exam moved into a class and a last-minute drop. A simple independent arithmetic check considered 1,344 combinations of workload, two durations, overlap and event order/retry. Of these, 512 met example capacity and overlap conditions and preserved booked plus held hours on promotion. This is not a test of the repository, database concurrency or notification delivery.
+
+### Decisions still needed before design
+
+- Q73. Weekly submission and review cutoff relative to earlier official deadlines.
+- Q74. Confirm scope of the two-backup limit and whether an exam has a separate maximum.
+- Q75. Minimum notice for binding activation and emergency offers after it.
+- Q76. Withdrawal deadline for an unactivated backup and treatment of emergencies.
+- Q77. Handling missing acknowledgement after automatic assignment without double booking.
