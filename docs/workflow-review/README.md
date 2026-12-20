@@ -189,7 +189,22 @@ Owner requested resolution of workflow conflicts before design. Keep mockups and
 ### Decisions still needed before design
 
 - Q73. Weekly submission and review cutoff relative to earlier official deadlines.
-- Q74. Confirm scope of the two-backup limit and whether an exam has a separate maximum.
+- Q74. Two active backups per person. The separate per-exam maximum remains open.
 - Q75. Minimum notice for binding activation and emergency offers after it.
 - Q76. Withdrawal deadline for an unactivated backup and treatment of emergencies.
 - Q77. Handling missing acknowledgement after automatic assignment without double booking.
+
+## December 20 • daily timestamps and switching from backup to confirmed work
+
+### Agreed direction
+
+- For manually reported ISA work, log the duration and work date on the day worked. Timestamp each action. A first entry on a later day is marked late even if weekly submission is still open. Immediately route late entries for professor verification. Track repeated lateness and notify the professor and department coordinator. Exact thresholds and notification sequence remain open. Keep the weekly and payroll review cycles separate. QR proctoring still records attendance automatically.
+- Maximum two active backup commitments per person. Block overlaps between backups, confirmed shifts, classes, personal exams and other unavailable time. Check buffers and capacity even when fewer than two backups are held.
+- A person with two backups seeking a confirmed shift must choose one backup to release even if the new shift does not overlap. If a backup conflicts, the conflicting one must be released. Show the reason, eligible releases and a combined release-and-claim action in the opportunity screen. Do not require a separate trip to My Shifts. Never silently remove a commitment.
+
+### Proposed safeguards for review
+
+- Store the original work date, initial server receipt, entry versions, weekly submission and reviewer events separately. Classify by campus local date. An edit keeps the original timestamp. A new work entry cannot inherit an earlier timestamp from a blank draft. Retain evidence of offline attempts and route disputed timestamps for review. Avoid counting technical retries, split entries or a single late day multiple times. No automatic discipline or lost hours.
+- Apply [R-CLM-025](../rules/rules.yaml) using each appointment's buffer. At 15 minutes, class-to-exam separation is 15 minutes and exam-to-exam separation is 30 minutes. Avoid adding the same buffer twice. The default one-shift daily and three-claim weekly limits still apply to potential activations. A same-day replacement is possible if the released hold was the only obstacle.
+- Evaluate the post-switch schedule first. Show all blockers, including a second overlapping backup, a hard limit or a confirmed assignment. Under restricted withdrawal, route to approval without promising the new seat. If the change is allowed, commit the release, new claim and ledger updates together. On an unavailable seat, stale consent, promotion racing the release or failed revalidation, preserve all valid commitments and show current state. Send notices after commit only. An already activated backup follows confirmed-shift rules.
+- Exercise zero, one and two backup cases, exactly-at-buffer and one-minute-short boundaries, two invalidated backups, a claimed last seat, simultaneous activation, duplicate taps, approval pending, and a campus midnight boundary before production. This document does not implement these changes.
