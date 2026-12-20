@@ -208,3 +208,32 @@ Owner requested resolution of workflow conflicts before design. Keep mockups and
 - Apply [R-CLM-025](../rules/rules.yaml) using each appointment's buffer. At 15 minutes, class-to-exam separation is 15 minutes and exam-to-exam separation is 30 minutes. Avoid adding the same buffer twice. The default one-shift daily and three-claim weekly limits still apply to potential activations. A same-day replacement is possible if the released hold was the only obstacle.
 - Evaluate the post-switch schedule first. Show all blockers, including a second overlapping backup, a hard limit or a confirmed assignment. Under restricted withdrawal, route to approval without promising the new seat. If the change is allowed, commit the release, new claim and ledger updates together. On an unavailable seat, stale consent, promotion racing the release or failed revalidation, preserve all valid commitments and show current state. Send notices after commit only. An already activated backup follows confirmed-shift rules.
 - Exercise zero, one and two backup cases, exactly-at-buffer and one-minute-short boundaries, two invalidated backups, a claimed last seat, simultaneous activation, duplicate taps, approval pending, and a campus midnight boundary before production. This document does not implement these changes.
+
+## December 20 • Q78–82 and requests from a record
+
+### Owner decisions • all five C options accepted
+
+- **Q78.** Keep the original ISA grading entry and a timestamped history of every revision. Require a reason for edits after the workday. Flag repeated unusual changes for human review. Blank drafts do not establish submission time. Professors can open a normally collapsed Changed view. After approval, the ISA requests a correction instead of overwriting verified time. Provide a Request action on relevant records for questions and corrections.
+- **Q79.** Monitor late reporting over a rolling 30 days and retain semester history. Department sets thresholds. At the escalation threshold notify both the professor and coordinator. A late entry already goes to the professor for immediate review. Do not automatically discipline.
+- **Q80.** First successful transaction wins when backup promotion races a switch. Recheck the second action against committed state and explain the outcome. Once promoted, the normal confirmed withdrawal rules apply.
+- **Q81.** Show all conflicting backup commitments. Allow one combined release of both and claim when all releases are permitted. If any step fails, apply none of the proposed switch. Preserve concurrent changes already committed by others.
+- **Q82.** Monitor repeated backup withdrawals in context. Distinguish legitimate switches and scheduling changes from repeated short-notice withdrawals. Escalate patterns for human review without automatic penalties.
+
+### Request behavior • proposals for review, not implementation
+
+1. A Request action opens in the context of the entry, assignment or appointment. Show the record, recipient, who can see the response and any deadline before submission. Keep a My requests history. A question creates no change in credited hours. An edit requires a proposed value and reason. Route attendance disputes through [T2-016](../tasks/T2-016-attendance-changes.md) and grading responses through [P-75](../product/plan-and-spec.md). Keep confidential reports separate from ordinary questions, professor history and email previews.
+2. In professor review, keep the Changed filter and history collapsed until requested. Show a visible pending count and before/after comparison for decisions. Include original and revised duration, work date, change timestamp, actor, reason, verification and status. A requested change is not a verified change. Allow workers to see their own history.
+3. Bind approval to the exact version viewed. If an ISA edits while the professor reviews, reject stale approval and show the difference. If approval commits first, preserve the attempted edit as a proposed correction for the ISA to submit. Do not silently overwrite either action. Deduplicate retries. Allow one active correction per entry, with independently tracked questions. Do not reset escalation deadlines on every reply.
+4. Keep approved hours unchanged until the correction is accepted. For 3 approved hours changed to 5, account for the additional 2 only once against the original week. Check existing grading allocations before reserving any incremental capacity. Do not release capacity from a proposed decrease early. Apply only the accepted change once, including after retries. Keep evidence of actual reported work even if a cap is exceeded. Do not mark a correction late solely because an on-time entry was edited.
+5. Return a question for clarification or give a reason for refusal and a route to independent review. Keep undisputed work moving. For a closed period, notify the departmental payroll contact in parallel, track external resolution separately, and preserve an access-independent route for former workers. Never equate internal approval with payroll processing.
+6. Review scenarios include competing edits, duplicate taps, unauthorized role switches, an absent reviewer, a complaint against the normal reviewer, expiry during a dispute, retroactive overlap and a work-date change between payroll periods. Preserve any earlier filing timestamp when redirecting a request. Do not let a generic question silently replace a formal dispute.
+
+### Open request decisions
+
+- Q83. Which records expose Request and where can users follow progress?
+- Q84. What can an ISA correct directly before approval versus after weekly submission?
+- Q85. How should additional evidence or a changed amount affect an open correction?
+- Q86. How should a partially accepted correction be handled?
+- Q87. Should a general question about a record preserve a dispute deadline, or require explicit conversion?
+
+Q73–77 timing and backup settings remain open. Mockups and production stay on hold.
