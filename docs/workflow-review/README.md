@@ -1,4 +1,21 @@
-# Quarters workflow review • December 18–20, 2026
+# Quarters workflow review • December 18–21, 2026
+
+## Start here • December 21 owner approval
+
+1. [Complete target architecture, four controls and data flows](architecture.md)
+2. [Screen inventory and role walkthroughs](screen-inventory.md)
+3. [Semester audit, expanded A–L decisions and test limitations](semester-audit.md)
+
+**Decision order.** The December 21 owner approval below supersedes conflicting pending labels in the historical notes. The expanded A–L questionnaire in the semester audit supersedes the earlier compact questionnaire. Product design review is next. Existing specifications, implementation and release hold remain unchanged.
+
+| Decision | Approved starting point | Department setting |
+|---|---|---|
+| A4 exam extension | Authorized professor previews conflict, relief and extra cost before confirmation. Protect academic commitments and retain actual time. | Configure authorized roles, timing, approval and relief within university policy. |
+| B6 workload adjustment | Only unfinished work may move. Worker consent and professor plus coordinator approval by 48 hours before exam. Revalidate both weeks. | Configure the decision cutoff, escalation and hold duration. Never move worked hours. |
+| C10 grading | Weekly per section, nearest whole hour of (enrollment + 15) / 15. Optional explicit pooling. Miscellaneous duties included. | Configure formula, rounding, period, grouping and allocation shares. |
+| F1 backup sizing | One backup per three required proctors rounded up. Later use historical probabilities for recommendations. | Configure ratio, scope, risk target and data sufficiency, subject to eligibility and policy. |
+
+## Earlier review record
 
 Owner decisions from the December 18–20 design discussion, compiled by Codex. Review baseline [8664ce6](https://github.com/Bhargav-Shivbhakta/Scheduler/tree/8664ce6297f34d01b1abddc063281cdcc2b9410e). This is a decision record for mockup planning. It leaves the product specification, rules, mockups, code and release hold unchanged.
 
@@ -257,7 +274,7 @@ Design and production remain paused. This pass consolidates the 50 discussion ca
 | Data, settings and rollover · E15, E18, E27, E28, E43 | Test stale imports, user corrections, unknown exam dates, room updates, midterm changes to lock windows, out-of-order sync events, and old-term access. Protect existing commitments from silent changes. |
 | Audit and release readiness | Check department-only exports, delivery receipts, offline clocks, calendar refreshes, archived conversations, restricted holds, accessibility and expiry. Validate retention, official calendars, standby terms and authority with the institution. Integration, concurrency and device tests are still required. |
 
-### One-pass decisions • proposed defaults awaiting owner response
+### Historical compact proposals • see the approved expanded questionnaire above
 
 The lettered rows consolidate old questions. No new approval is assumed. An answer can approve the whole set with listed exceptions.
 
