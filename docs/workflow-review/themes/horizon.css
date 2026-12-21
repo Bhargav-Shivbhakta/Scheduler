@@ -1,0 +1,54 @@
+/*
+ * Quarters • Horizon • Design A • December 21, 2026
+ * Owner selection: preserve the light color theme only.
+ * The preview navigation was rejected. No layout or component is approved here.
+ * Reference tokens only. This file is not imported by the application.
+ * Original preview values. Verify contrast for each use during design review.
+ */
+[data-quarters-theme="horizon"] {
+  /* Core surfaces and text */
+  --q-background: #f4f6fa;
+  --q-surface: #ffffff;
+  --q-text: #19283e;
+  --q-text-muted: #68778d;
+  --q-border: #e6eaf0;
+  --q-accent: #2763df;
+  --q-accent-soft: #eaf1ff;
+  --q-on-accent: #ffffff;
+  --q-focus: #699aff;
+  --q-success: #087c65;
+  --q-warning: #af5a12;
+  --q-notification: #f16a45;
+
+  /* Complementary foreground and background pairs */
+  --q-mint: #187b5b;
+  --q-mint-soft: #dff4ec;
+  --q-lilac: #8250ba;
+  --q-lilac-soft: #f0e9ff;
+  --q-apricot: #aa651b;
+  --q-apricot-soft: #ffefdd;
+
+  /* Data visualization */
+  --q-series-blue: #3c75e6;
+  --q-series-green: #35b397;
+  --q-series-purple: #aa8be2;
+  --q-series-neutral: #e2e8f0;
+
+  /* Horizon sky and landscape palette */
+  --q-sky: linear-gradient(118deg, #e8f1ff 0%, #dceaff 60%, #bed9f9 100%);
+  --q-sky-ink: #19345b;
+  --q-sky-muted: #426a9c;
+  --q-sunlight: #fff5d4;
+  --q-haze: #e5efff;
+  --q-ridge-far: #c4d9f1;
+  --q-ridge-mid: #a8c9e7;
+  --q-ridge-gradient: linear-gradient(135deg, #8fc3ea, #6598d6);
+  --q-ridge-near: #4d83bd;
+  --q-ridge-deep: #32699f;
+  --q-evergreen: #285882;
+  --q-sky-detail: #507cab;
+  --q-wash: #ffffff83;
+  --q-wash-edge: #ffffffc0;
+  --q-profile-gradient: linear-gradient(145deg, #d8e8ff, #abc8f5);
+  --q-profile-ink: #1e437b;
+}
