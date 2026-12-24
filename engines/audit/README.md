@@ -20,6 +20,7 @@ Only `index.ts` is public; nothing else in this folder may be imported from outs
   | `school_official` | an organization member acting in their role | `legitimate_educational_interest` | none |
   | `self` | a worker viewing their own records | `own_record` | every subject must be the recipient |
   | `contractor` | platform support acting as a school official under the data agreement | `contractor_school_official` | `supportGrantId` required (the approved support access of R-SEC-040); refused on the other kinds. **Refused with NOT_SUPPORTED_YET until the R-SEC-040 grant check exists**; the shape is kept |
+  | `trial_participant` | a coordinator in a trial organization, acting on the testers' consent (T2-018) | `trial_consent` | none |
 
   Each `purpose` stands for one written legitimate-interest statement:
 
@@ -30,6 +31,7 @@ Only `index.ts` is public; nothing else in this folder may be imported from outs
   | `inspection` | Records about one person are gathered so that person, or the administrator acting for them, can inspect their own records. |
   | `export` | An administrator exports records that their role already lets them read, for the organization's own reporting duty. |
   | `support` | Platform support reads a record to fix a problem the organization reported, within the time-limited, approved support access. |
+  | `staff_management` | A unit admin reads the unit's workers, their access windows and their future shift count to manage who has access (T2-018, Legal L18-3). |
   | `timesheet_review` | A unit admin compares a worker's scheduled shifts and check-in records with the worker's HR timesheet, for the pay period being approved (T2-013, Legal R13-3). |
 
   The enums are exported (`RECIPIENT_KINDS`, `DISCLOSURE_BASES`, `BASIS_FOR_KIND`, `DISCLOSURE_PURPOSES`); there is no free text and no `reason` on a read. A basis that does not match the kind is refused. For every kind the `recipient` must equal the person who reads (`ctx.pid`): in-app reads are logged as the reader.

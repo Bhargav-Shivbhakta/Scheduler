@@ -4,14 +4,12 @@ import type { BookingRuntimes } from './booking-handlers';
 import {
   overCapConfirm,
   overCapDecide,
-  overCapGet,
-  overCapList,
   overCapRequest,
   overCapSwitch,
   overCapWithdraw,
 } from './overcap-handlers';
 
-/** The six over-20 callables, built with the shared options, error guard and runtimes of `index.ts`. */
+/** The five over-20 callables of Booking (`get` and `list` are in `coord-overcap.ts`, T2-018), built with the shared options, error guard and runtimes of `index.ts`. */
 export function overcapCallables(
   options: CallableOptions,
   booking: <T>(work: () => Promise<T>) => Promise<T>,
@@ -32,12 +30,6 @@ export function overcapCallables(
     ),
     decide: onCall(options, (req) =>
       booking(() => overCapDecide(req.auth?.rawToken, req.data, runtimes())),
-    ),
-    get: onCall(options, (req) =>
-      booking(() => overCapGet(req.auth?.rawToken, req.data, runtimes())),
-    ),
-    list: onCall(options, (req) =>
-      booking(() => overCapList(req.auth?.rawToken, req.data, runtimes())),
     ),
   };
 }

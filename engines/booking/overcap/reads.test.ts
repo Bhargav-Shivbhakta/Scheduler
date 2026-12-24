@@ -111,6 +111,38 @@ it('[R-PRV-031] a unit admin lists one state, one page at a time, logged with ev
   expect(reads(w)).toHaveLength(2);
 });
 
+it('[R-API-045] a coordinator’s own request is logged as a separate self read, not in the school-official one', async () => {
+  const w = overWorld({ workers: ['a1', 'w2'], slots: 2 });
+  await ask(w, 'a1');
+  await ask(w, 'w2');
+  const self = { orgId: 'o1', pid: 'a1', oa: false, units: { u1: ['worker', 'unit_admin'] } };
+  const page = unwrapRead(await list(w, self, { state: 'pending' }));
+  expect(page.rows.map((r) => [r.personId, r.needsOtherCoordinator]).sort()).toEqual([
+    ['a1', true],
+    ['w2', false],
+  ]);
+  const logged = reads(w).map((r) => [r['recipientKind'], r['subjectIds']]);
+  expect(logged).toEqual([
+    ['school_official', ['w2']],
+    ['self', ['a1']],
+  ]);
+});
+
+it('[R-API-035] in a trial organization the list is logged with the trial labels', async () => {
+  const w = overWorld();
+  await ask(w, 'w1');
+  const out = await w.runtime.transact((s) =>
+    listOverCapRequests(ADMIN, UNIT_PATH, { state: 'pending' }, s, { trial: true }),
+  );
+  expect(unwrapRead(out).rows).toHaveLength(1);
+  expect(reads(w).at(-1)).toMatchObject({
+    recipientKind: 'trial_participant',
+    basis: 'trial_consent',
+    purpose: 'review',
+    subjectIds: ['w1'],
+  });
+});
+
 it('[R-HRS-057] a request past its expiry reads as expired before the job has run', async () => {
   const w = overWorld();
   await ask(w);

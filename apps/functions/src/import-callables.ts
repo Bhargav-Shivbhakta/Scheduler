@@ -20,6 +20,7 @@ import {
   runImportSweep,
 } from './import-jobs';
 import { realDueSource, realImportDeps, realJobQuery } from './import-wiring';
+import { coordReads } from './coord-functions';
 import { realRuntime } from './wiring';
 import { type Binding, UNBOUND, withOwnerPepper } from './pepper-bound';
 
@@ -40,6 +41,7 @@ const runtimes = (b: Binding) => ({ identity: realRuntime(b), imports: realImpor
 const grant = withOwnerPepper(options);
 
 export const imports = {
+  get: coordReads.importsGet,
   start: onCall(options, (req) =>
     importing(() => importsStart(req.auth?.rawToken, req.data, runtimes(UNBOUND))),
   ),

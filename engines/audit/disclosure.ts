@@ -6,13 +6,21 @@ import { copyOwn } from './sanitize';
  * Who received the data (T-24): an organization member acting in their role, a worker viewing
  * their own records, or platform support acting as a school official under the data agreement.
  * Release 1 records no external disclosures; the university discloses outside the platform.
+ * `trial_participant` is a tester's coordinator in a trial organization, who acts on the
+ * tester's consent rather than as a school official (T2-018, L18-2).
  */
-export const RECIPIENT_KINDS = ['school_official', 'self', 'contractor'] as const;
+export const RECIPIENT_KINDS = [
+  'school_official',
+  'self',
+  'contractor',
+  'trial_participant',
+] as const;
 /** The legal basis, as a fixed code (never free text); each kind allows exactly one. */
 export const DISCLOSURE_BASES = [
   'legitimate_educational_interest',
   'own_record',
   'contractor_school_official',
+  'trial_consent',
 ] as const;
 /** Why the data was read, as a fixed code; each maps to a written statement in the README. */
 export const DISCLOSURE_PURPOSES = [
@@ -22,6 +30,7 @@ export const DISCLOSURE_PURPOSES = [
   'support',
   'review',
   'timesheet_review',
+  'staff_management',
 ] as const;
 
 export type RecipientKind = (typeof RECIPIENT_KINDS)[number];
@@ -33,6 +42,7 @@ export const BASIS_FOR_KIND: Readonly<Record<RecipientKind, DisclosureBasis>> = 
   school_official: 'legitimate_educational_interest',
   self: 'own_record',
   contractor: 'contractor_school_official',
+  trial_participant: 'trial_consent',
 };
 
 export const MAX_SUBJECTS = 1000;

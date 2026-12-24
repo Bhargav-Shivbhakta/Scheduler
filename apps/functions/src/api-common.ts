@@ -16,6 +16,17 @@ export interface ApiQueries {
   ownRequests(unitPath: string, pid: string, limit: number): Promise<Rows>;
   /** The first `limit` documents of one collection, read with the limit applied (checklist 23). */
   firstDocs(collectionPath: string, limit: number): Promise<Rows>;
+  /**
+   * Events of one unit starting in [fromIso, toIso), ordered by start then ID, after the cursor
+   * (start, ID) when given, at most `limit` (T2-018).
+   */
+  unitEvents(
+    unitPath: string,
+    fromIso: string,
+    toIso: string,
+    after: readonly [string, string] | undefined,
+    limit: number,
+  ): Promise<Rows>;
 }
 
 export interface ApiRuntimes extends BookingRuntimes {

@@ -24,6 +24,8 @@ interface OrgPolicyLike {
 }
 
 export const MAX_START_AHEAD_DAYS = 90;
+/** Weekly grading minutes a temporary worker may be given: 0 to 20 hours, whole minutes (L18-10). */
+export const MAX_GRADING_MINUTES = 1200;
 const EMAIL = /^[a-z0-9._%+-]{1,64}@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/;
 
 export interface AddedTemporary {
@@ -65,10 +67,15 @@ export function checkDates(
 async function gradingMinutes(deps: IdentityDeps, orgId: string, value: unknown): Promise<number> {
   const policy = await deps.tx.get<OrgPolicyLike>(`${orgPath(orgId)}/policy/current`);
   const soft = policy?.softWeeklyMinutes;
-  const ok = typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-  if (!ok || typeof soft !== 'number' || value > soft)
+  const minutes = value === undefined ? 0 : value;
+  const ok =
+    typeof minutes === 'number' &&
+    Number.isSafeInteger(minutes) &&
+    minutes >= 0 &&
+    minutes <= MAX_GRADING_MINUTES;
+  if (!ok || typeof soft !== 'number' || minutes > soft)
     throw invalidInput('The grading minutes are not valid.');
-  return value;
+  return minutes;
 }
 
 /**

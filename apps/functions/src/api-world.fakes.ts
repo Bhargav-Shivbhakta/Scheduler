@@ -41,6 +41,27 @@ function bookingOf(world: ApiWorld): BookingRuntime {
   };
 }
 
+type FakeRow = { id: string; data: never };
+
+/** Events starting in [from, to) after the cursor (start, ID), ordered by start then ID. */
+function eventsIn(
+  all: FakeRow[],
+  from: string,
+  to: string,
+  after: readonly [string, string] | undefined,
+): FakeRow[] {
+  const start = (r: FakeRow) => (r.data as { startsAt: string }).startsAt;
+  return all
+    .filter((r) => {
+      const s = start(r);
+      const past = after === undefined || s > after[0] || (s === after[0] && r.id > after[1]);
+      return s >= from && s < to && past;
+    })
+    .sort((x, y) =>
+      start(x) === start(y) ? x.id.localeCompare(y.id) : start(x).localeCompare(start(y)),
+    );
+}
+
 function queriesOf(store: FakeStore): ApiRuntimes['queries'] {
   const rows = (prefix: string, depth: number) =>
     store
@@ -70,6 +91,8 @@ function queriesOf(store: FakeStore): ApiRuntimes['queries'] {
           .filter((r) => (r.data as { personId?: string }).personId === pid)
           .slice(0, limit),
       ),
+    unitEvents: (unitPath, from, to, after, limit) =>
+      Promise.resolve(eventsIn(rows(`${unitPath}/events/`, 6), from, to, after).slice(0, limit)),
     firstDocs: (path, limit) =>
       Promise.resolve(rows(`${path}/`, path.split('/').length + 1).slice(0, limit)),
   };
