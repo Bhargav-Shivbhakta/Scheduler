@@ -1,3 +1,4 @@
+import type { Role } from '../api/types-host';
 import type { EmailLinkPort } from './email-link';
 
 export type ThemeId = 'default' | 'sdsu';
@@ -7,6 +8,8 @@ export interface Session {
   readonly orgName: string;
   readonly themeId: ThemeId;
   readonly timeZone: string;
+  /** What this person may open. Never empty. A person with both sees a role switcher (T-69). */
+  readonly roles: readonly Role[];
   readonly startedAt: number;
   readonly lastActiveAt: number;
   /** Inactivity and total limits come from the organization (default 12 hours and 7 days). */

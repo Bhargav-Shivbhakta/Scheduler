@@ -4837,6 +4837,166 @@
   verify_by: [unit]
   severity: major
   status: implemented
+- id: R-UX-060
+  rule: "The professor's check-in card pins itself at start − 15 min and unpins at the window's close, reading the window's own times and the server-corrected clock; Home re-checks every 15 s and when the page returns, and a closed window with an unmarked ISA stays until the exam ends."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["Home card from window"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-061
+  rule: "The code screen fetches an ISA's code at once, again 3 s before it ends, and gets the new one the moment the old one ends; it says \"Code changing…\" until 10 s after, then blanks the digits and QR and shows \"Code expired — Refresh\", retrying every 5 s while online; nothing is fetched while the page is hidden or offline."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["code-machine, useCodeFeed"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-062
+  rule: "The code screen shows one ISA's QR and 6-digit PIN together on a solid surface, reads the PIN digit by digit, hides the QR from screen readers, never announces the countdown each second (only \"New code\" and \"Code expired\"), and moves between ISAs with the arrow keys."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["CodeScreen, CheckInCode"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-063
+  rule: "Mark present takes one person and a fixed reason, never \"Mark all\"; the Undo bar lasts 10 s by the server's time, focus moves to Undo and then back to the person's row, a refused undo says it is too late, and an ISA who checked in first is told \"{name} just checked in\"."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["MarkFlow"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-064
+  rule: "A professor can change or cancel an exam only where the server's `canEdit` says so; the screen never computes it from the device clock, shows \"Locked\" or \"can't be changed once check-in opens\" by the exam's state, and asks a fixed reason to cancel."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["MyExams, exam-rules"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-065
+  rule: "The walk-in sheet has three steps and no ID field: which ISA is not here, a name search of two or more letters (five results, ten searches an exam), and the photo-ID tick; its request has exactly four keys, the server refuses extra keys, and a refusal carries no reason."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["WalkInSheet"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-066
+  rule: "\"Check-in not run\" shows only when the window closed with no code shown and nobody marked present; \"Was here\" marks present, \"Wasn't here\" changes nothing, and answers close at the exam's end + 24 h."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["NotRun"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-067
+  rule: "Professor screens live under `#/host`; a person with both roles gets a role switcher and the last role is the only thing kept on the device; an ISA-only account gets the denied state and the server refuses every host callable."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["role, HostScreens"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-068
+  rule: "\"Checked in at {time}, after the exam started\" shows only on the row of the professor's own exam, in neutral style, for a check-in by the ISA's own code; it is never counted, summed, sorted, filtered or kept per ISA, and the host view carries no hours, hold state, ratings or contest details."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["AttendeeRow"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-069
+  rule: "Host screens use Legal's copy word for word; every host error code has one sentence, never the raw code; no sentence, fixture or test data says no-show, absent, missed, failed or tardy."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["host copy tests"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
+- id: R-UX-070
+  rule: "In a trial organization every screen shows the trial banner below the draft banner, the exam editor shows the trial note above Save, and host disclosures name a trial participant on the trial basis."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["Shell, ExamEditor"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-071
+  rule: "Offline, the host screens show their own line and disable Mark present, walk-in, +10 min and confirmation with a sentence; nothing is queued."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["offline states"]
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-072
+  rule: "The exam editor is pre-filled from the class meeting at its times in the organization's zone, handles an exam across midnight and the clock-change days, and on VERSION_CONFLICT reads the exam again and keeps what was typed."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["ExamEditor, prefill"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-073
+  rule: "The audited host view is polled at most every 15 s while the page is visible and not at all while hidden; codes live in memory only, never in storage, the address or the console."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["usePolled, host-privacy"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-074
+  rule: "\"+10 min\" works once: it disables after the first tap and then shows \"Extended once\"; a second device gets ALREADY_EXTENDED and the same sentence; the button is off when the window already ends with the exam."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["ExtendButton"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-075
+  rule: "The code screen keeps the screen awake while open (and says so when it cannot), moves to the next ISA 3 s after one checks in, and closes to the card after 2 minutes without a tap."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["CodeScreen"]
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-076
+  rule: "Every time on a host screen is shown in the organization's zone with its abbreviation plus a \"your time\" line when the device differs; windows, countdowns and the undo bar use the server-corrected clock, and exam lengths stay real minutes across the clock changes."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["time on host screens"]
+  verify_by: [unit, e2e]
+  severity: major
+  status: implemented
+- id: R-UX-077
+  rule: "Notification settings list the required professor notices as locked (check-in open can never be muted), switch the optional reminder, and show the quiet-hours line."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["HostPrefs"]
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-078
+  rule: "Every professor screen has loading, empty, offline, error (fixed sentence and Try again) and permission-denied states, each with its own sentence."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["StateViews"]
+  verify_by: [e2e]
+  severity: major
+  status: implemented
+- id: R-UX-079
+  rule: "Screenshots and tests of professor screens run on the mock server with generated names only, and no fixture holds an @sdsu.edu address."
+  source: "plan-and-spec.md#design-rules"
+  decision: T-84
+  design: ["host-privacy"]
+  verify_by: [unit]
+  severity: major
+  status: implemented
 - id: R-RPT-001
   rule: "A pay period splits at month end: a Monday–Sunday week crossing a month boundary yields two parts, each summarised and reported separately."
   source: "plan-and-spec.md#timesheets"

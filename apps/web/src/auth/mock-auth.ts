@@ -1,3 +1,4 @@
+import type { Role } from '../api/types-host';
 import { createMockEmailLink, type MockLinkConfig } from './mock-email-link';
 import {
   DEFAULT_INACTIVITY_MS,
@@ -26,6 +27,8 @@ export interface MockAuthConfig {
   /** The account that signs in through the university. Default: the rostered one. */
   readonly account?: string;
   readonly themeId?: ThemeId;
+  /** What the signed-in person may open. Default: an ISA only. */
+  readonly roles?: readonly Role[];
   readonly signInFails?: SignInFailure;
   readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   readonly now?: () => number;
@@ -44,11 +47,18 @@ function memoryStore(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 }
 
 /** A stand-in for the university sign-in, used while no real Identity provider is wired. */
-function sessionAt(now: number, orgName: string, themeId: ThemeId, trial: boolean): Session {
+function sessionAt(
+  now: number,
+  orgName: string,
+  themeId: ThemeId,
+  trial: boolean,
+  roles: readonly Role[],
+): Session {
   return {
     orgName,
     themeId,
     timeZone: 'America/Los_Angeles',
+    roles,
     startedAt: now,
     lastActiveAt: now,
     inactivityMs: DEFAULT_INACTIVITY_MS,
@@ -66,7 +76,7 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
   };
   const write = (s: Session) => store.setItem(KEY, JSON.stringify(s));
   const startTrial = (): Session => {
-    const s = sessionAt(now(), 'SDSU (trial)', 'sdsu', true);
+    const s = sessionAt(now(), 'SDSU (trial)', 'sdsu', true, config.roles ?? ['worker']);
     write(s);
     return s;
   };
@@ -81,7 +91,7 @@ export function createMockAuth(config: MockAuthConfig = {}): AuthPort {
       if (refused !== undefined) throw new SignInError(refused);
       const themeId = config.themeId ?? 'sdsu';
       const name = themeId === 'sdsu' ? 'San Diego State University' : 'Example University';
-      const session = sessionAt(now(), name, themeId, false);
+      const session = sessionAt(now(), name, themeId, false, config.roles ?? ['worker']);
       write(session);
       return session;
     },

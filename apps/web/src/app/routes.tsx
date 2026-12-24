@@ -9,12 +9,17 @@ import { isLegalPath, LegalPage } from '../screens/Legal';
 import { More } from '../screens/More';
 import { MyRecords } from '../screens/MyRecords';
 import { MySlots } from '../screens/MySlots';
+import { HostScreens, ToHostHome } from '../screens/host/HostScreens';
 import { OpenExams } from '../screens/OpenExams';
 import { Prefs } from '../screens/Prefs';
+import { useApp } from './ctx';
 
 /** Hash routes. A notification link is `#/exams/<id>` and shows that exam's claim button. */
 // @rule R-UX-002
 export function Screen({ path }: { readonly path: string }) {
+  const { session } = useApp();
+  if (path.startsWith('/host')) return <HostScreens path={path} />;
+  if (!isLegalPath(path) && !session.roles.includes('worker')) return <ToHostHome />;
   const exam = /^\/exams\/([\w-]+)$/.exec(path);
   if (exam?.[1] !== undefined) return <OpenExams key={path} eventId={exam[1]} />;
   const notice = /^\/notices\/([\w-]+)\/([\w-]+)$/.exec(path);

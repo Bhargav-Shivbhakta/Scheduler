@@ -177,6 +177,78 @@
         }
       },
       {
+        "source": "/api/events-create",
+        "function": {
+          "functionId": "events-create"
+        }
+      },
+      {
+        "source": "/api/events-update",
+        "function": {
+          "functionId": "events-update"
+        }
+      },
+      {
+        "source": "/api/events-cancel",
+        "function": {
+          "functionId": "events-cancel"
+        }
+      },
+      {
+        "source": "/api/slots-hostSlots",
+        "function": {
+          "functionId": "slots-hostSlots"
+        }
+      },
+      {
+        "source": "/api/attendance-window",
+        "function": {
+          "functionId": "attendance-window"
+        }
+      },
+      {
+        "source": "/api/attendance-code",
+        "function": {
+          "functionId": "attendance-code"
+        }
+      },
+      {
+        "source": "/api/attendance-extend",
+        "function": {
+          "functionId": "attendance-extend"
+        }
+      },
+      {
+        "source": "/api/attendance-confirm",
+        "function": {
+          "functionId": "attendance-confirm"
+        }
+      },
+      {
+        "source": "/api/attendance-unconfirm",
+        "function": {
+          "functionId": "attendance-unconfirm"
+        }
+      },
+      {
+        "source": "/api/attendance-walkInCandidates",
+        "function": {
+          "functionId": "attendance-walkInCandidates"
+        }
+      },
+      {
+        "source": "/api/attendance-requestSubstitute",
+        "function": {
+          "functionId": "attendance-requestSubstitute"
+        }
+      },
+      {
+        "source": "/api/attendance-confirmNotRun",
+        "function": {
+          "functionId": "attendance-confirmNotRun"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

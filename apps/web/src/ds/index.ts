@@ -5,6 +5,7 @@ import './tokens.css';
 import './app-base.css';
 import './app-layout.css';
 import './app-small.css';
+import './app-host.css';
 
 const ds = window.Scheduler;
 
@@ -16,7 +17,16 @@ const ds = window.Scheduler;
 // @rule R-UX-030
 // @rule R-UX-037
 
-export const { Button, GlassSurface, NavBar, SlotCard, StatusBadge, TextField, WarningBanner } = ds;
+export const {
+  Button,
+  CheckInCode,
+  GlassSurface,
+  NavBar,
+  SlotCard,
+  StatusBadge,
+  TextField,
+  WarningBanner,
+} = ds;
 export type {
   SlotCardAction,
   SlotStatus,

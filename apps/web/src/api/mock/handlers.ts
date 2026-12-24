@@ -1,4 +1,4 @@
-import type { CallableName } from '../types';
+import type { WorkerCallableName } from '../types';
 import { hoursMine } from './hours';
 import * as other from './other';
 import * as slots from './slots';
@@ -9,10 +9,10 @@ import type { MockState } from './state';
 export function makeHandlers(
   state: MockState,
   clock: () => number,
-): Record<CallableName, (input: never) => unknown> {
+): Record<WorkerCallableName, (input: never) => unknown> {
   const all = base(state, clock);
-  const guarded = {} as Record<CallableName, (input: never) => unknown>;
-  for (const name of Object.keys(all) as CallableName[]) {
+  const guarded = {} as Record<WorkerCallableName, (input: never) => unknown>;
+  for (const name of Object.keys(all) as WorkerCallableName[]) {
     guarded[name] = (i: never) => {
       trial.trialGuard(state, name);
       return all[name](i);
@@ -24,7 +24,7 @@ export function makeHandlers(
 function base(
   state: MockState,
   clock: () => number,
-): Record<CallableName, (input: never) => unknown> {
+): Record<WorkerCallableName, (input: never) => unknown> {
   return {
     'trial.acknowledge': (i: never) => trial.acknowledge(state, i),
     'trialAdmin.list': () => trial.list(state, clock()),

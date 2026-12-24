@@ -17,7 +17,13 @@ export function TrialArea(props: {
 }) {
   const { session, api, auth, now, path } = props;
   const shell = (end?: EndNotice) => (
-    <Shell path={path} org={session.orgName} trial={session.trial === true} end={end}>
+    <Shell
+      path={path}
+      org={session.orgName}
+      roles={session.roles}
+      trial={session.trial === true}
+      end={end}
+    >
       <Screen path={path} />
     </Shell>
   );

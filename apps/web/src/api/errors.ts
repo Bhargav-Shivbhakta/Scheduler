@@ -9,6 +9,8 @@ export interface ErrorDetails {
   readonly overCap?: OverCapNumbers;
   /** The weekly limit, for HOUR_CAP_SOFT's sentence. */
   readonly limitMinutes?: number;
+  /** The time a check-in refusal names: when it opens, or until when Mark present still works. */
+  readonly at?: string;
 }
 
 /** A typed API refusal. The message is a fixed plain sentence, never the raw code. */

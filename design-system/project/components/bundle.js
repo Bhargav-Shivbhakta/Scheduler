@@ -110,10 +110,11 @@
     var label = p.label || (p.isaName ? 'Check-in code for ' + p.isaName : 'Check-in code');
     return h('section', { className: cx('sc-code', p.className), 'aria-label': label },
       h('p', { className: 'sc-code__label' }, label),
-      h('p', { className: 'sc-code__digits', role: 'img', 'aria-label': code.split('').join(' ') }, shown),
+      h('p', { className: 'sc-code__digits', role: 'img', 'aria-label': p.digitsLabel || code.split('').join(' ') }, shown),
+      p.children ? h('div', { className: 'sc-code__extra' }, p.children) : null,
       h('div', { className: 'sc-code__track', role: 'progressbar', 'aria-label': 'Time left', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': Math.max(0, s), 'aria-valuetext': expired ? 'Expired' : s + ' seconds left' },
         h('div', { className: 'sc-code__bar', style: { width: Math.max(0, s) / total * 100 + '%' } })),
-      h('p', { className: 'sc-code__time' }, expired ? 'This code has expired. Get a new one.' : 'This code expires in ' + s + ' seconds.'));
+      h('p', { className: 'sc-code__time' }, p.timeText || (expired ? 'This code has expired. Get a new one.' : 'This code expires in ' + s + ' seconds.')));
   }
 
   window.Scheduler = Object.assign(window.Scheduler || {}, { GlassSurface: GlassSurface, NavBar: NavBar, Button: Button, TextField: TextField, StatusBadge: StatusBadge, SlotCard: SlotCard, WarningBanner: WarningBanner, CheckInCode: CheckInCode });

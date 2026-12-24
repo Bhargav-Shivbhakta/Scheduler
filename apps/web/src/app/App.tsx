@@ -14,6 +14,8 @@ import { TrialMode } from './trial-mode';
 import { isLegalPath, LegalPage, legalTitle, type LegalPath } from '../screens/Legal';
 import { OrgProvider, type OrgConfig } from './org';
 import { DraftBanner } from './DraftBanner';
+import { homeFor, lastRole } from './role';
+import type { Role } from '../api/types';
 import { rememberReturn, takeReturn } from './return-to';
 import { useSessionGuard, type EndNotice, type Guarded } from './session-guard';
 import { TrialArea } from './TrialArea';
@@ -68,6 +70,14 @@ function useReturnTo(signedIn: boolean): void {
     }
     const back = takeReturn();
     if (back !== undefined && window.location.hash !== back) window.location.hash = back;
+  }, [signedIn]);
+}
+
+/** A person with both roles starts where they were last (blank address only; T-69). */
+function useStartRole(signedIn: boolean, roles: readonly Role[] | undefined): void {
+  useEffect(() => {
+    const blank = ['', '#', '#/'].includes(window.location.hash);
+    if (signedIn && roles !== undefined && blank) window.location.hash = homeFor(roles, lastRole());
   }, [signedIn]);
 }
 
@@ -155,6 +165,7 @@ function AppInner({ auth, transport, now = Date.now, push = noPush }: Omit<AppDe
     document.documentElement.dataset['theme'] = themeFor(session?.themeId ?? 'default', mode);
   }, [session, mode]);
   useReturnTo(session !== null);
+  useStartRole(session !== null, session?.roles);
   if (session === null && isLegalPath(path)) return <PublicLegal path={path} />;
   if (session === null) return <SignedOut auth={auth} guard={guard} path={path} now={now} />;
   const value: AppContextValue = {

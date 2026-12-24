@@ -12,7 +12,7 @@ export interface SlotCardProps { variant?: 'solid' | 'glass'; name: string; when
 export declare function SlotCard(props: SlotCardProps): React.ReactElement;
 export interface WarningBannerProps { children: React.ReactNode; checked: boolean; onChange: React.ChangeEventHandler<HTMLInputElement>; onConfirm?: () => void; confirmLabel?: string; actionLabel?: string; id?: string; className?: string }
 export declare function WarningBanner(props: WarningBannerProps): React.ReactElement;
-export interface CheckInCodeProps { isaName: string; code: string; secondsLeft?: number; totalSeconds?: number; label?: string; className?: string }
+export interface CheckInCodeProps { isaName: string; code: string; secondsLeft?: number; totalSeconds?: number; label?: string; digitsLabel?: string; timeText?: string; children?: React.ReactNode; className?: string }
 export declare function CheckInCode(props: CheckInCodeProps): React.ReactElement;
 export interface GlassSurfaceProps extends Omit<React.HTMLAttributes<HTMLElement>, 'className'> { as?: keyof JSX.IntrinsicElements; strength?: 'regular' | 'strong'; className?: string; children?: React.ReactNode }
 export declare function GlassSurface(props: GlassSurfaceProps): React.ReactElement;
