@@ -1,6 +1,6 @@
 // One calendar for everyone: a day on a phone, a week on a big screen, a month anywhere. Drawn from the same data as the lists.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const viewOf = () => { const n = here(); return st.role === 'prof' && n.page === 'courses' && n.tab === 0 ? 'cls' : n.page === 'me' ? 'me' : n.page === 'cal' && n.tab === 0 || st.role === 'coord' && n.page === 'staff' && n.tab === 3 ? 'cal' : ''; };
+const viewOf = () => { const n = here(); return ['prof', 'coord'].includes(st.role) && n.page === 'courses' && n.tab === 0 ? 'cls' : n.page === 'me' ? 'me' : n.page === 'cal' && n.tab === 0 || st.role === 'coord' && n.page === 'staff' && n.tab === 3 ? 'cal' : ''; };
 const cDay = () => st.f.cday || TODAY, setDay = d => { st.f.cday = d < addDays(SEM.start, -7) ? addDays(SEM.start, -7) : d > SEM.finals[1] ? SEM.finals[1] : d; };
 const monday = d => addDays(d, -((dow(d) + 6) % 7)), at12 = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`; };
 const toItem = (page, tab, title) => () => { tree = PEOPLE[st.role].f(); const i = listOf(page, tab).find(q => q.title === title); go(page, tab, i ? i.key : null); here().from = 'cal'; draw(); };

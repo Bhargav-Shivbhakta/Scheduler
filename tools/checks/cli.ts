@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { findOpenRules } from './blocks';
 import { findBadImports } from './borders';
+import { findCopies } from './copies';
+import { findOwnLooks } from './library';
 import { findSchoolWords } from './words';
 import { findSecrets } from './secrets';
 import { findTooLong } from './size';
@@ -18,7 +20,7 @@ export function checkFile(file: RepoFile): Violation[] {
   if (EXAMPLES.test(file.path)) return findTooLong(file);
   if (/\/lib\//.test(file.path) && NOT_APP.test(file.path)) return [];
   const safe = [...findSecrets(file), ...findFacultyIds(file)];
-  return NOT_APP.test(file.path) ? safe : [...safe, ...findTooLong(file), ...findBadImports(file), ...findSchoolWords(file)];
+  return NOT_APP.test(file.path) ? safe : [...safe, ...findTooLong(file), ...findBadImports(file), ...findSchoolWords(file), ...findOwnLooks(file)];
 }
 
 function load(path: string): RepoFile {
@@ -29,7 +31,8 @@ function load(path: string): RepoFile {
 export function run(): Violation[] {
   const paths = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter((p) => p !== '' && !p.startsWith('old/'));
   if (paths.length === 0) throw new Error('No files found. Run this inside the repository');
-  return [...paths.map(load).flatMap(checkFile), ...findOpenRules(readFileSync('docs/rules/rules.yaml', 'utf8'), readFileSync('docs/team/blocks.json', 'utf8'))];
+  const files = paths.map(load);
+  return [...files.flatMap(checkFile), ...findCopies(files), ...findOpenRules(readFileSync('docs/rules/rules.yaml', 'utf8'), readFileSync('docs/team/blocks.json', 'utf8'))];
 }
 
 if (process.argv[1]?.endsWith('checks/cli.ts')) {

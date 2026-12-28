@@ -4,11 +4,12 @@ import type { RepoFile, Violation } from './types';
 
 /** Where a folder may import from. An engine never knows another engine. The screens only know the address of the server. */
 const MAY: readonly (readonly [RegExp, RegExp])[] = [
-  [/^engines\/([^/]+)\//, /^(engines\/$1\/|platform\/)/],
-  [/^packs\/([^/]+)\//, /^(packs\/$1\/|engines\/[^/]+\/index)/],
-  [/^platform\//, /^platform\//],
-  [/^apps\/web\//, /^apps\/web\//],
-  [/^apps\/functions\//, /^(apps\/functions\/|engines\/[^/]+\/index|packs\/[^/]+\/index|platform\/)/],
+  [/^engines\/([^/]+)\//, /^(engines\/$1\/|platform\/|shared\/)/],
+  [/^packs\/([^/]+)\//, /^(packs\/$1\/|engines\/[^/]+\/index|shared\/)/],
+  [/^shared\//, /^shared\//],
+  [/^platform\//, /^(platform\/|shared\/)/],
+  [/^apps\/web\//, /^(apps\/web\/|shared\/)/],
+  [/^apps\/functions\//, /^(apps\/functions\/|engines\/[^/]+\/index|packs\/[^/]+\/index|platform\/|shared\/)/],
   [/^tools\//, /^tools\//],
 ];
 
@@ -36,7 +37,7 @@ export function findBadImports(file: RepoFile): Violation[] {
   const own = rule[0].exec(file.path)?.[1] ?? '';
   const allowed = new RegExp(rule[1].source.replace('$1', own));
   return importsOf(file.path, file.text).flatMap(({ to, line }) => {
-    const local = to.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file.path), to)) : to.startsWith('@quarters/') ? to.slice(10) : /^(old|engines|packs|apps|platform|tools)\//.test(to) ? to : null;
+    const local = to.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file.path), to)) : to.startsWith('@quarters/') ? to.slice(10) : /^(old|engines|packs|apps|platform|shared|tools)\//.test(to) ? to : null;
     return local === null || allowed.test(local) ? [] : [{ check: 'borders', file: file.path, line, message: `may not use ${local}` }];
   });
 }

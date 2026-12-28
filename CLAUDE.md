@@ -26,6 +26,19 @@ If two of these disagree, stop and ask. Don't quietly fix one of them.
 - Whole minutes. World time in the database, the university's time on the screen.
 - A new code file must be on the map (`docs/architecture/files.js`), otherwise `pnpm check` stops.
 
+## No double code
+- **Screens:** only parts from `apps/web/src/parts` and frames from `apps/web/src/frames`. A panel never has its own button, color or style. If something is missing, it is added to the library first.
+- **Panels:** one panel, many pages. `docs/architecture/panels.js` says which pages share it. "Create an exam" exists once, for professor and coordinator.
+- **Pages:** a role is only a list of tabs and panels.
+- **Time, money, input checks, texts:** `shared/`. Phone and server use the same file.
+- **Database:** `platform/postgres/table.ts` reads and writes. Engines only say what their records look like.
+- **Saving:** the gate does login, permission, double tap, locks and history. An action never does this itself.
+- Ten equal lines in two places stop `pnpm check`. Before writing something new, search `docs/files.md`.
+
+## Exactly like the mockup
+- The library takes its sizes, colors and texts from `docs/mockup`, not from memory.
+- Every panel is compared with the mockup picture by picture, on phone, tablet, laptop and one folding phone. A difference is fixed, or shown to the CEO.
+
 ## Tests
 - Every rule has a test with its number in the name: `it('[R-CLM-001] ...')`. Mark the code with `// @rule R-CLM-001`.
 - For critical rules, switch the protection off once and show that the test notices.

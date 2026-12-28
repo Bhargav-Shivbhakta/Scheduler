@@ -8,8 +8,6 @@ Not built yet. Block 17: Messages and inbox.
 |---|---|
 | `index.ts` | The only door: `facts()`, `decide()`, `save()` |
 | `rules.ts` | Yes or no, without the database |
-| `conversation.ts` | Reads and writes: Conversation |
-| `message.ts` | Reads and writes: Message |
-| `messageVersion.ts` | Reads and writes: Message version |
+| `records.ts` | Its records: Conversation, Message, Message version. Reading and writing itself is in `platform/postgres/table.ts` |
 
 It never uses another engine. Used by 4 actions: people.purge, people.closeUniversity, messages.send, messages.edit.

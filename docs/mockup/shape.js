@@ -30,10 +30,10 @@ function planPage(i) {                              // an exam with a date that 
 }
 // ---- one place for each class
 const ownKeys = ['sylc', 'cpc', 'howc', 'cwc', 'course'], bare = i => ({ ...i, dup: 1, b: i.b.map(b => b && b.k === 'I' ? (r => r.length ? { ...b, r } : null)(b.r.filter(x => !(Array.isArray(x) && ownKeys.includes(x[0])))) : b) });
-const isCls = p => /^c\d+$/.test(p), clsAt = (p = here().page) => st.role === 'prof' && isCls(p) ? LIST[+p.slice(1)] : null, clsPage = c => 'c' + LIST.indexOf(c), small1 = () => G0 && ['phone', 'cover'].includes(G0.mode);
+const isCls = p => /^c\d+$/.test(p), clsAt = (p = here().page) => ['prof', 'coord'].includes(st.role) && isCls(p) ? classList()[+p.slice(1)] : null, clsPage = c => 'c' + clsNo(c), small1 = () => G0 && ['phone', 'cover'].includes(G0.mode);
 // Opens a class: the item with that title, or one of its parts
 function goClass(c, title, part = 0) {
-  const p = clsPage(c); if (!tree.pages[p]) tree = PEOPLE.prof.f(); if (title) for (const k of [part, 0, 1, 2, 3, 4]) { const x = listOf(p, k).find(i => i.title === title); if (x) return go(p, k, x.key); } go(p, part);
+  const p = clsPage(c); if (!tree.pages[p]) tree = PEOPLE[st.role].f(); if (title) for (const k of [part, 0, 1, 2, 3, 4]) { const x = listOf(p, k).find(i => i.title === title); if (x) return go(p, k, x.key); } go(p, part);
 }
 const clsKeys = c => { Object.assign(st.f, { sylc: c, cpc: c, howc: c, cwc: c, course: c, bac: c, pxc: c }); }, clsClear = () => ['sylc', 'cpc', 'howc', 'cwc', 'course', 'bac', 'pxc'].forEach(k => delete st.f[k]);
 function shapeProf(t) {
@@ -84,8 +84,8 @@ function classGrid(kind) {
   return `<div class="cgv" data-sc="cg"><div class="lhead">${title()}${tabsBar()}${pageBar()}</div>${onPage() ? pageHits() : st.show === 'empty' ? emptyList() : `<div class="cgr">${on1.map(classCard1).join('')}</div>${off1.length ? `<h2 class="grp">Closed</h2><div class="cgr">${off1.map(classCard1).join('')}</div>` : ''}<p class="cgn">Your classes come from your department. <button type="button" class="lnk" data-a="${act(() => { follow('dm:Sam Ortiz'); here().from = 'courses'; draw(); })}">Missing one? Message Sam</button></p>`}</div>`;
 }
 // The name of the open class is also the way to the next one
-const clsTitle = c => `<div class="lt"><label class="clsw"><span class="sr">Class</span><select id="clsw">${LIST.map(q => `<option${q === c ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select><h1 aria-hidden="true">${esc(c)}${LIST.length > 1 ? svg('M6 9.500l6 6 6-6', 20) : ''}</h1></label>${clsAdd()}</div>`;
-const clsAdd = () => { const a = { 1: ['Create', 'Create work'], 2: ['New exam', 'Create an exam'] }[here().tab], c = clsAt(); return a && !(db.shut || {})[c] ? `<button type="button" class="btn add" data-a="${act(() => { goClass(c, a[1]); draw(); })}">${svg('M12 5v14M5 12h14', 18)}${a[0]}</button>` : ''; };
+const clsTitle = c => `<div class="lt"><label class="clsw"><span class="sr">Class</span><select id="clsw">${classList().map(q => `<option${q === c ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select><h1 aria-hidden="true">${esc(c)}${classList().length > 1 ? svg('M6 9.500l6 6 6-6', 20) : ''}</h1></label>${clsAdd()}</div>`;
+const clsAdd = () => { if (st.role !== 'prof') return ''; const a = { 1: ['Create', 'Create work'], 2: ['New exam', 'Create an exam'] }[here().tab], c = clsAt(); return a && !(db.shut || {})[c] ? `<button type="button" class="btn add" data-a="${act(() => { goClass(c, a[1]); draw(); })}">${svg('M12 5v14M5 12h14', 18)}${a[0]}</button>` : ''; };
 document.addEventListener('change', e => { if (e.target.id === 'clsw') { const k = here().tab; goClass(e.target.value, null, k); draw(); } });
 // On a small screen the steps are the first thing you see in a class
 const clsSteps1 = () => { const c = clsAt(); if (!c || here().tab !== 0 || !small1() || st.show !== 'normal') return ''; const i = listOf(here().page, 0)[0], n = here(); return i ? `<div class="cov">${i.b.filter(Boolean).filter(b => b.k !== 'A' || !/^Next/.test(b.r[0][0]) || b.r.length > 1).map(b => block(b, { id: i.id, key: st.role + n.page + n.tab + i.key })).join('')}</div>` : ''; };
@@ -95,7 +95,7 @@ function syncMine() {
   if (now.length && now.join() !== LIST.join()) LIST.splice(0, LIST.length, ...now);
   LIST.forEach(c => { const l = db.sections.filter(q => q.course === c && q.prof === 'Prof. Chen'); if (!db.courses[c]) db.courses[c] = { st: l.reduce((n, q) => n + q.st, 0), sec: l.length, syl: null }; if (!db.team[c]) db.team[c] = {}; });
 }
-{ const f = draw; draw = function () { syncMine(); if (isCls(here().page) && !LIST[+here().page.slice(1)]) go('courses'); return f(); }; }
+{ const f = draw; draw = function () { syncMine(); if (st.role === 'prof' && isCls(here().page) && !LIST[+here().page.slice(1)]) go('courses'); return f(); }; }
 { const f = PEOPLE.prof.f; PEOPLE.prof.f = () => { syncMine(); return f(); }; }
 clsSteps1.on = i => i.id === 'P03' && !!clsAt() && small1();
 // ---- to see it full: a professor with eight classes

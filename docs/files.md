@@ -1,6 +1,6 @@
 # Every code file
 
-Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 built. The picture of each screen is in `docs/architecture/screens`.
+Made by `pnpm map` from the design. Don't edit by hand. 480 files planned, 0 built. The picture of each screen is in `docs/architecture/screens`.
 
 ## apps/functions/actions/alerts
 
@@ -47,7 +47,7 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 |---|---|---|---|---|---|
 | `acceptLead.ts` | Say yes or no to leading a room | `acceptLead()` | 8 | Professor: Exams, TA: Home, Student worker: Inbox |  |
 | `cancel.ts` | Cancel an exam and free its people | `cancel()` | 15 | Professor: Exams, Coordinator: Staffing |  |
-| `class.ts` | Add or change a class | `class()` | 7 | Coordinator: Setup |  |
+| `class.ts` | Add or change a class | `class()` | 7 | Coordinator: Setup, One class: Setup, Coordinator: Courses |  |
 | `closeDay.ts` | Close a day | `closeDay()` | 15 | Coordinator: Staffing |  |
 | `copy.ts` | Copy last semester | `copy()` | 15 | One class: Setup, Coordinator: Setup |  |
 | `declare.ts` | Say that an exam is online, or that there is none | `declare()` | 15 | Professor: Exams |  |
@@ -210,104 +210,99 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `exams.ts` | Everything the screen Exams shows, in one question | `exams()` | 8 | One class: Exams |  |
-| `overview.ts` | Everything the screen Overview shows, in one question | `overview()` | 12 | One class: Overview |  |
-| `setup.ts` | Everything the screen Setup shows, in one question | `setup()` | 7 | One class: Setup |  |
-| `team.ts` | Everything the screen Team shows, in one question | `team()` | 11 | One class: Team |  |
-| `work.ts` | Everything the screen Work shows, in one question | `work()` | 12 | One class: Work |  |
+| `exams.ts` | Everything the page Exams shows, in one question | `exams()` | 8 | One class: Exams |  |
+| `overview.ts` | Everything the page Overview shows, in one question | `overview()` | 12 | One class: Overview |  |
+| `setup.ts` | Everything the page Setup shows, in one question | `setup()` | 7 | One class: Setup |  |
+| `team.ts` | Everything the page Team shows, in one question | `team()` | 11 | One class: Team |  |
+| `work.ts` | Everything the page Work shows, in one question | `work()` | 12 | One class: Work |  |
 
 ## apps/functions/pages/coordinator
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 17 | Coordinator: Home |  |
-| `inbox.ts` | Everything the screen Inbox shows, in one question | `inbox()` | 17 | Coordinator: Inbox |  |
-| `money.ts` | Everything the screen Money shows, in one question | `money()` | 16 | Coordinator: Money |  |
-| `people.ts` | Everything the screen People shows, in one question | `people()` | 19 | Coordinator: People |  |
-| `reports.ts` | Everything the screen Reports shows, in one question | `reports()` | 16 | Coordinator: Reports |  |
-| `requests.ts` | Everything the screen Requests shows, in one question | `requests()` | 14 | Coordinator: Requests |  |
-| `setup.ts` | Everything the screen Setup shows, in one question | `setup()` | 7 | Coordinator: Setup |  |
-| `staffing.ts` | Everything the screen Staffing shows, in one question | `staffing()` | 11 | Coordinator: Staffing |  |
+| `courses.ts` | Everything the page Courses shows, in one question | `courses()` | 19 | Coordinator: Courses |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 17 | Coordinator: Home |  |
+| `money.ts` | Everything the page Money shows, in one question | `money()` | 16 | Coordinator: Money |  |
+| `people.ts` | Everything the page People shows, in one question | `people()` | 19 | Coordinator: People |  |
+| `reports.ts` | Everything the page Reports shows, in one question | `reports()` | 16 | Coordinator: Reports |  |
+| `requests.ts` | Everything the page Requests shows, in one question | `requests()` | 14 | Coordinator: Requests |  |
+| `setup.ts` | Everything the page Setup shows, in one question | `setup()` | 7 | Coordinator: Setup |  |
+| `staffing.ts` | Everything the page Staffing shows, in one question | `staffing()` | 11 | Coordinator: Staffing |  |
+
+## apps/functions/pages/everyone
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `inbox.ts` | Everything the page Inbox shows, in one question | `inbox()` | 17 | Student worker: Inbox, Professor: Inbox, Coordinator: Inbox, University: Inbox, Quarters owner: Inbox |  |
+| `profile.ts` | Everything the page Profile shows, in one question | `profile()` | 5 | Student worker: Profile, TA: Profile, Professor: Profile, Coordinator: Profile, University: Profile, Quarters owner: Profile |  |
+| `settings.ts` | Everything the page Settings shows, in one question | `settings()` | 6 | Student worker: Settings, TA: Settings, Professor: Settings, Coordinator: Settings, University: Settings, Quarters owner: Settings |  |
 
 ## apps/functions/pages/former
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `myQuestion.ts` | Everything the screen My question shows, in one question | `myQuestion()` | 14 | Someone who left: My question |  |
+| `myQuestion.ts` | Everything the page My question shows, in one question | `myQuestion()` | 14 | Someone who left: My question |  |
 
 ## apps/functions/pages/lead
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `myRoom.ts` | Everything the screen My room shows, in one question | `myRoom()` | 10 | Room lead: My room |  |
+| `myRoom.ts` | Everything the page My room shows, in one question | `myRoom()` | 10 | Room lead: My room |  |
 
 ## apps/functions/pages/owner
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 20 | Quarters owner: Home |  |
-| `inbox.ts` | Everything the screen Inbox shows, in one question | `inbox()` | 17 | Quarters owner: Inbox |  |
-| `jobs.ts` | Everything the screen Jobs shows, in one question | `jobs()` | 20 | Quarters owner: Jobs |  |
-| `releases.ts` | Everything the screen Releases shows, in one question | `releases()` | 20 | Quarters owner: Releases |  |
-| `support.ts` | Everything the screen Support shows, in one question | `support()` | 20 | Quarters owner: Support |  |
-| `universities.ts` | Everything the screen Universities shows, in one question | `universities()` | 20 | Quarters owner: Universities |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 20 | Quarters owner: Home |  |
+| `jobs.ts` | Everything the page Jobs shows, in one question | `jobs()` | 20 | Quarters owner: Jobs |  |
+| `releases.ts` | Everything the page Releases shows, in one question | `releases()` | 20 | Quarters owner: Releases |  |
+| `support.ts` | Everything the page Support shows, in one question | `support()` | 20 | Quarters owner: Support |  |
+| `universities.ts` | Everything the page Universities shows, in one question | `universities()` | 20 | Quarters owner: Universities |  |
 
 ## apps/functions/pages/professor
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `calendar.ts` | Everything the screen Calendar shows, in one question | `calendar()` | 7 | Professor: Calendar |  |
-| `checkIn.ts` | Everything the screen Check-in shows, in one question | `checkIn()` | 10 | Professor: Check-in |  |
-| `courses.ts` | Everything the screen Courses shows, in one question | `courses()` | 7 | Professor: Courses |  |
-| `exams.ts` | Everything the screen Exams shows, in one question | `exams()` | 8 | Professor: Exams |  |
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 17 | Professor: Home |  |
-| `inbox.ts` | Everything the screen Inbox shows, in one question | `inbox()` | 17 | Professor: Inbox |  |
-| `work.ts` | Everything the screen Work shows, in one question | `work()` | 12 | Professor: Work |  |
+| `calendar.ts` | Everything the page Calendar shows, in one question | `calendar()` | 7 | Professor: Calendar |  |
+| `checkIn.ts` | Everything the page Check-in shows, in one question | `checkIn()` | 10 | Professor: Check-in |  |
+| `courses.ts` | Everything the page Courses shows, in one question | `courses()` | 7 | Professor: Courses |  |
+| `exams.ts` | Everything the page Exams shows, in one question | `exams()` | 8 | Professor: Exams |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 17 | Professor: Home |  |
+| `work.ts` | Everything the page Work shows, in one question | `work()` | 12 | Professor: Work |  |
 
 ## apps/functions/pages/reader
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `safeReports.ts` | Everything the screen Safe reports shows, in one question | `safeReports()` | 18 | Report reader: Safe reports |  |
-
-## apps/functions/pages/shared
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `profile.ts` | Everything the screen Profile shows, in one question | `profile()` | 5 | Student worker: Profile, TA: Profile, Professor: Profile, Coordinator: Profile, University: Profile, Quarters owner: Profile |  |
-| `settings.ts` | Everything the screen Settings shows, in one question | `settings()` | 6 | Student worker: Settings, TA: Settings, Professor: Settings, Coordinator: Settings, University: Settings, Quarters owner: Settings |  |
+| `safeReports.ts` | Everything the page Safe reports shows, in one question | `safeReports()` | 18 | Report reader: Safe reports |  |
 
 ## apps/functions/pages/student
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `calendar.ts` | Everything the screen Calendar shows, in one question | `calendar()` | 9 | Student worker: Calendar |  |
-| `exams.ts` | Everything the screen Exams shows, in one question | `exams()` | 9 | Student worker: Exams |  |
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 17 | Student worker: Home |  |
-| `hours.ts` | Everything the screen Hours shows, in one question | `hours()` | 10 | Student worker: Hours |  |
-| `inbox.ts` | Everything the screen Inbox shows, in one question | `inbox()` | 17 | Student worker: Inbox |  |
-| `shifts.ts` | Everything the screen Shifts shows, in one question | `shifts()` | 10 | Student worker: Shifts |  |
-| `work.ts` | Everything the screen Work shows, in one question | `work()` | 12 | Student worker: Work |  |
+| `calendar.ts` | Everything the page Calendar shows, in one question | `calendar()` | 9 | Student worker: Calendar |  |
+| `exams.ts` | Everything the page Exams shows, in one question | `exams()` | 9 | Student worker: Exams |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 17 | Student worker: Home |  |
+| `hours.ts` | Everything the page Hours shows, in one question | `hours()` | 10 | TA: Hours, Student worker: Hours |  |
+| `shifts.ts` | Everything the page Shifts shows, in one question | `shifts()` | 10 | Student worker: Shifts |  |
+| `work.ts` | Everything the page Work shows, in one question | `work()` | 12 | TA: Work, Student worker: Work |  |
 
 ## apps/functions/pages/ta
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 17 | TA: Home |  |
-| `hours.ts` | Everything the screen Hours shows, in one question | `hours()` | 10 | TA: Hours |  |
-| `work.ts` | Everything the screen Work shows, in one question | `work()` | 12 | TA: Work |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 17 | TA: Home |  |
 
 ## apps/functions/pages/university
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `access.ts` | Everything the screen Access shows, in one question | `access()` | 5 | University: Access |  |
-| `connections.ts` | Everything the screen Connections shows, in one question | `connections()` | 13 | University: Connections |  |
-| `departments.ts` | Everything the screen Departments shows, in one question | `departments()` | 19 | University: Departments |  |
-| `home.ts` | Everything the screen Home shows, in one question | `home()` | 19 | University: Home |  |
-| `inbox.ts` | Everything the screen Inbox shows, in one question | `inbox()` | 17 | University: Inbox |  |
-| `records.ts` | Everything the screen Records shows, in one question | `records()` | 19 | University: Records |  |
-| `rules.ts` | Everything the screen Rules shows, in one question | `rules()` | 19 | University: Rules |  |
+| `access.ts` | Everything the page Access shows, in one question | `access()` | 5 | University: Access |  |
+| `connections.ts` | Everything the page Connections shows, in one question | `connections()` | 13 | University: Connections |  |
+| `departments.ts` | Everything the page Departments shows, in one question | `departments()` | 19 | University: Departments |  |
+| `home.ts` | Everything the page Home shows, in one question | `home()` | 19 | University: Home |  |
+| `records.ts` | Everything the page Records shows, in one question | `records()` | 19 | University: Records |  |
+| `rules.ts` | Everything the page Rules shows, in one question | `rules()` | 19 | University: Rules |  |
 
 ## apps/web/src/api
 
@@ -332,141 +327,306 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 | `session.ts` | Stays signed in, and signs out | `session()` | 5 |  |  |
 | `SignIn.tsx` | Sign in | `SignIn()` | 5 |  |  |
 
+## apps/web/src/frames
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `CalendarFrame.tsx` | Day, week and month | `CalendarFrame()` | 4 |  |  |
+| `ClassFrame.tsx` | One class with its five tabs | `ClassFrame()` | 4 |  |  |
+| `HomeFrame.tsx` | Home, for every role | `HomeFrame()` | 4 |  |  |
+| `ListFrame.tsx` | A list, and the open entry beside it | `ListFrame()` | 4 |  |  |
+| `ProfileFrame.tsx` | Profile, for every role | `ProfileFrame()` | 4 |  |  |
+| `StartFrame.tsx` | Sign in and first steps | `StartFrame()` | 4 |  |  |
+
 ## apps/web/src/look
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `colors.css` | Horizon colors and sizes from the mockup |  | 4 |  |  |
 
+## apps/web/src/pages
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `class.ts` | Pages and tabs of: One class. Only a list of panels | `pages()` | 7 | One class: Overview, One class: Work, One class: Exams, One class: Team, One class: Setup |  |
+| `coordinator.ts` | Pages and tabs of: Coordinator. Only a list of panels | `pages()` | 7 | Coordinator: Home, Coordinator: Courses, Coordinator: Staffing, Coordinator: People, Coordinator: Money, Coordinator: Requests, Coordinator: Inbox, Coordinator: Reports, Coordinator: Setup, Coordinator: Settings, Coordinator: Profile |  |
+| `former.ts` | Pages and tabs of: Someone who left. Only a list of panels | `pages()` | 14 | Someone who left: My question |  |
+| `lead.ts` | Pages and tabs of: Room lead. Only a list of panels | `pages()` | 10 | Room lead: My room |  |
+| `owner.ts` | Pages and tabs of: Quarters owner. Only a list of panels | `pages()` | 17 | Quarters owner: Home, Quarters owner: Universities, Quarters owner: Jobs, Quarters owner: Support, Quarters owner: Releases, Quarters owner: Inbox, Quarters owner: Settings, Quarters owner: Profile |  |
+| `professor.ts` | Pages and tabs of: Professor. Only a list of panels | `pages()` | 7 | Professor: Home, Professor: Exams, Professor: Calendar, Professor: Check-in, Professor: Work, Professor: Courses, Professor: Inbox, Professor: Settings, Professor: Profile |  |
+| `reader.ts` | Pages and tabs of: Report reader. Only a list of panels | `pages()` | 18 | Report reader: Safe reports |  |
+| `student.ts` | Pages and tabs of: Student worker. Only a list of panels | `pages()` | 9 | Student worker: Home, Student worker: Exams, Student worker: Shifts, Student worker: Work, Student worker: Hours, Student worker: Calendar, Student worker: Inbox, Student worker: Settings, Student worker: Profile |  |
+| `ta.ts` | Pages and tabs of: TA. Only a list of panels | `pages()` | 10 | TA: Home, TA: Work, TA: Hours, TA: Settings, TA: Profile |  |
+| `university.ts` | Pages and tabs of: University. Only a list of panels | `pages()` | 5 | University: Home, University: Departments, University: Access, University: Rules, University: Records, University: Inbox, University: Connections, University: Settings, University: Profile |  |
+
+## apps/web/src/panels/account
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `AccessEndedAndRehire.tsx` | Access ended and rehire | `AccessEndedAndRehire()` | 5 |  |  |
+| `IdentityReviewPending.tsx` | Identity review pending | `IdentityReviewPending()` | 5 |  |  |
+| `LinkCampusIdentities.tsx` | Link campus identities | `LinkCampusIdentities()` | 5 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `Notifications.tsx` | Notifications | `Notifications()` | 6 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `PhotoAndContact.tsx` | Photo and contact | `PhotoAndContact()` | 5 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `PrivacyAndPolicies.tsx` | Privacy and policies | `PrivacyAndPolicies()` | 5 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `RoleAndDepartmentSwitch.tsx` | Role and department switch | `RoleAndDepartmentSwitch()` | 5 | Student worker: Settings, Professor: Settings, Coordinator: Settings |  |
+| `SwitchOrSignOut.tsx` | Switch or sign out | `SwitchOrSignOut()` | 5 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `TextSizeAndContrast.tsx` | Text size and contrast | `TextSizeAndContrast()` | 4 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `UniversitySignIn.tsx` | University sign-in | `UniversitySignIn()` | 5 |  |  |
+| `VerificationAndNotices.tsx` | Verification and notices | `VerificationAndNotices()` | 5 |  |  |
+| `WhoSeesMyProfile.tsx` | Who sees my profile | `WhoSeesMyProfile()` | 5 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `WrongAccountOrNoAppointment.tsx` | Wrong account or no appointment | `WrongAccountOrNoAppointment()` | 5 |  |  |
+
+## apps/web/src/panels/classes
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `ApproveTime.tsx` | Approve time | `ApproveTime()` | 12 | One class: Work, Professor: Work |  |
+| `AssessmentDeclaration.tsx` | Assessment declaration | `AssessmentDeclaration()` | 7 | One class: Setup, Professor: Courses |  |
+| `AssignTADuties.tsx` | Assign TA duties | `AssignTADuties()` | 12 | Professor: Work |  |
+| `ChangedEntries.tsx` | Changed entries | `ChangedEntries()` | 12 | Professor: Work |  |
+| `CourseTeam.tsx` | Course team | `CourseTeam()` | 11 | One class: Team, Professor: Courses |  |
+| `CourseWorkloadPreview.tsx` | Course workload preview | `CourseWorkloadPreview()` | 12 | Professor: Courses |  |
+| `EmergencyGradingRequest.tsx` | Emergency grading request | `EmergencyGradingRequest()` | 12 | Professor: Work |  |
+| `EndOfTermReconciliation.tsx` | End-of-term reconciliation | `EndOfTermReconciliation()` | 12 | One class: Setup |  |
+| `JobPosting.tsx` | Job posting | `JobPosting()` | 21 | Professor: Courses |  |
+| `NominationRequest.tsx` | Nomination request | `NominationRequest()` | 11 | Professor: Exams |  |
+| `OnePieceOfWorkInThePlan.tsx` | One piece of work in the plan | `OnePieceOfWorkInThePlan()` | 12 | One class: Overview |  |
+| `ProgressOfOnePieceOfWork.tsx` | Progress of one piece of work | `ProgressOfOnePieceOfWork()` | 12 | One class: Team, One class: Work, Professor: Work |  |
+| `SectionWorkspace.tsx` | Section workspace | `SectionWorkspace()` | 12 | One class: Overview |  |
+| `SemesterAssignmentPlan.tsx` | Semester assignment plan | `SemesterAssignmentPlan()` | 12 | One class: Setup, Professor: Courses |  |
+| `SmartCoursePlanning.tsx` | Smart course planning | `SmartCoursePlanning()` | 15 | One class: Setup, Professor: Courses |  |
+| `SplitOrTransferTask.tsx` | Split or transfer task | `SplitOrTransferTask()` | 12 | One class: Work, Professor: Work |  |
+| `TAsAndStudentWorkers.tsx` | TAs and student workers | `TAsAndStudentWorkers()` | 11 | One class: Team, Coordinator: People |  |
+| `WeeklyApprovals.tsx` | Weekly approvals | `WeeklyApprovals()` | 12 | Professor: Work |  |
+
+## apps/web/src/panels/department
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `AppointmentEditor.tsx` | Appointment editor | `AppointmentEditor()` | 19 | Coordinator: People |  |
+| `ApprovalQueue.tsx` | Approval queue | `ApprovalQueue()` | 14 | Coordinator: Requests |  |
+| `BackupOperations.tsx` | Backup operations | `BackupOperations()` | 11 | Coordinator: Staffing |  |
+| `CapacityDecision.tsx` | Capacity decision | `CapacityDecision()` | 14 | Coordinator: Requests |  |
+| `ChangeHistory.tsx` | Change history | `ChangeHistory()` | 16 | Coordinator: People, Coordinator: Reports |  |
+| `ChoicesAndRemovals.tsx` | Choices and removals | `ChoicesAndRemovals()` | 11 | Coordinator: Staffing |  |
+| `CourseAndSectionRegistry.tsx` | Course and section registry | `CourseAndSectionRegistry()` | 19 | Coordinator: People, Coordinator: Setup |  |
+| `CoverageCalendar.tsx` | Coverage calendar | `CoverageCalendar()` | 11 | Coordinator: Staffing |  |
+| `CoverAnExam.tsx` | Cover an exam | `CoverAnExam()` | 8 | One class: Exams, Coordinator: Staffing |  |
+| `CustomizeOneGroupOfRules.tsx` | Customize, one group of rules | `CustomizeOneGroupOfRules()` | 7 | Coordinator: Setup |  |
+| `CustomizeWorkersAtAnExam.tsx` | Customize, workers at an exam | `CustomizeWorkersAtAnExam()` | 7 | One class: Setup, Coordinator: Setup |  |
+| `DepartmentStaff.tsx` | Department staff | `DepartmentStaff()` | 11 | Coordinator: People |  |
+| `EnrollmentCensus.tsx` | Enrollment census | `EnrollmentCensus()` | 7 | Coordinator: Courses, Coordinator: Setup |  |
+| `EveryoneSHours.tsx` | Everyone's hours | `EveryoneSHours()` | 19 | Coordinator: People |  |
+| `ExamWithoutARoom.tsx` | Exam without a room | `ExamWithoutARoom()` | 15 | One class: Overview, Coordinator: Staffing |  |
+| `GradingAndTimeSettings.tsx` | Grading and time settings | `GradingAndTimeSettings()` | 15 | Coordinator: Setup, Coordinator: Staffing |  |
+| `ImportPreviewAndReconciliation.tsx` | Import preview and reconciliation | `ImportPreviewAndReconciliation()` | 13 | Coordinator: Setup |  |
+| `InvestigationQueue.tsx` | Investigation queue | `InvestigationQueue()` | 19 | Coordinator: People |  |
+| `LateChangeOrWalkIn.tsx` | Late change or walk-in | `LateChangeOrWalkIn()` | 14 | Coordinator: Requests, Coordinator: Staffing |  |
+| `OnePerson.tsx` | One person | `OnePerson()` | 11 | One class: Team, Coordinator: People |  |
+| `PolicyImpactAndRollout.tsx` | Policy impact and rollout | `PolicyImpactAndRollout()` | 7 | Coordinator: Setup, Coordinator: Staffing |  |
+| `RecruitmentManagement.tsx` | Recruitment management | `RecruitmentManagement()` | 19 | Coordinator: People, Professor: Courses |  |
+| `ReplaceProfessor.tsx` | Replace professor | `ReplaceProfessor()` | 7 | One class: Setup |  |
+| `RosterAndScheduleImport.tsx` | Roster and schedule import | `RosterAndScheduleImport()` | 13 | Coordinator: Setup |  |
+| `SetUpASemester.tsx` | Set up a semester | `SetUpASemester()` | 7 | Coordinator: Setup |  |
+| `TemporaryDelegation.tsx` | Temporary delegation | `TemporaryDelegation()` | 8 | Coordinator: Setup, Coordinator: Staffing |  |
+| `WorkloadAndGradingReview.tsx` | Workload and grading review | `WorkloadAndGradingReview()` | 19 | Coordinator: People |  |
+
+## apps/web/src/panels/exams
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `DelegateAndFindSubstitute.tsx` | Delegate and find substitute | `DelegateAndFindSubstitute()` | 15 | Professor: Exams |  |
+| `EmergencySupervision.tsx` | Emergency supervision | `EmergencySupervision()` | 15 | Professor: Check-in, Coordinator: Staffing |  |
+| `ExamEditor.tsx` | Exam editor | `ExamEditor()` | 8 | One class: Exams, Professor: Exams |  |
+| `ExamPlanOfTheDepartment.tsx` | Exam plan of the department | `ExamPlanOfTheDepartment()` | 8 | One class: Exams, Coordinator: Staffing |  |
+| `ExtensionPreview.tsx` | Extension preview | `ExtensionPreview()` | 15 | Professor: Check-in |  |
+| `FinishAnExam.tsx` | Finish an exam | `FinishAnExam()` | 8 | Professor: Check-in, Professor: Exams |  |
+| `LeadARoom.tsx` | Lead a room, still to be drawn | `LeadARoom()` | 10 | Room lead: My room |  |
+| `LiveCheckout.tsx` | Live checkout | `LiveCheckout()` | 10 | Professor: Check-in |  |
+| `LiveExamControl.tsx` | Live exam control | `LiveExamControl()` | 10 | Professor: Check-in |  |
+| `ManualAttendanceOrWalkIn.tsx` | Manual attendance or walk-in | `ManualAttendanceOrWalkIn()` | 14 | Professor: Check-in |  |
+| `MoveOrCancel.tsx` | Move or cancel | `MoveOrCancel()` | 15 | Professor: Exams, Coordinator: Staffing |  |
+| `OfflineAttendanceRecovery.tsx` | Offline attendance recovery | `OfflineAttendanceRecovery()` | 10 | Professor: Check-in |  |
+| `OneExam.tsx` | One exam | `OneExam()` | 8 | One class: Exams, Professor: Exams |  |
+| `OptionalSupervisorFeedback.tsx` | Optional supervisor feedback | `OptionalSupervisorFeedback()` | 21 | Professor: Check-in |  |
+| `PersonalCodeDisplay.tsx` | Personal code display | `PersonalCodeDisplay()` | 10 | Professor: Check-in |  |
+| `PostManyExams.tsx` | Post many exams | `PostManyExams()` | 8 | One class: Exams, Professor: Exams |  |
+| `RoomPlan.tsx` | Room plan | `RoomPlan()` | 8 | Professor: Exams |  |
+| `SignTheTimeOfARoom.tsx` | Sign the time of a room, still to be drawn | `SignTheTimeOfARoom()` | 10 | Professor: Check-in |  |
+| `SittingsAndGroups.tsx` | Sittings and groups | `SittingsAndGroups()` | 8 | Professor: Exams |  |
+| `StaffingException.tsx` | Staffing exception | `StaffingException()` | 15 | One class: Exams, Professor: Exams |  |
+| `StaffingPreview.tsx` | Staffing preview | `StaffingPreview()` | 8 | Professor: Exams |  |
+
+## apps/web/src/panels/grading
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `AmendOrCorrect.tsx` | Amend or correct | `AmendOrCorrect()` | 12 | Student worker: Work |  |
+| `CorrectionComparison.tsx` | Correction comparison | `CorrectionComparison()` | 12 | Student worker: Work |  |
+| `DailyWorkEntry.tsx` | Daily work entry | `DailyWorkEntry()` | 12 | Student worker: Work |  |
+| `EmergencyGradingBoard.tsx` | Emergency grading board | `EmergencyGradingBoard()` | 12 | Student worker: Work |  |
+| `FinishedWork.tsx` | Finished work | `FinishedWork()` | 12 | Student worker: Work |  |
+| `LateEntryOrCapacityWarning.tsx` | Late entry or capacity warning | `LateEntryOrCapacityWarning()` | 12 | Student worker: Work |  |
+| `OnePieceOfMyWork.tsx` | One piece of my work | `OnePieceOfMyWork()` | 12 | Student worker: Work |  |
+| `RequestCourseAccess.tsx` | Request course access | `RequestCourseAccess()` | 12 | Student worker: Work |  |
+| `TADuties.tsx` | TA duties | `TADuties()` | 12 | Student worker: Work |  |
+| `TAWeeklyReport.tsx` | TA weekly report | `TAWeeklyReport()` | 12 | Student worker: Work |  |
+| `WeeklySubmission.tsx` | Weekly submission | `WeeklySubmission()` | 12 | Student worker: Work |  |
+
+## apps/web/src/panels/messages
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `AnnouncementSent.tsx` | Announcement sent | `AnnouncementSent()` | 17 | Coordinator: Inbox, Professor: Inbox |  |
+| `AnswerAfterLeaving.tsx` | Answer after leaving, still to be drawn | `AnswerAfterLeaving()` | 14 | Someone who left: My question |  |
+| `ArchivedConversation.tsx` | Archived conversation | `ArchivedConversation()` | 17 | Coordinator: Inbox, Student worker: Inbox, Professor: Inbox |  |
+| `BroadcastComposer.tsx` | Broadcast composer | `BroadcastComposer()` | 17 | Coordinator: Inbox, Professor: Inbox |  |
+| `Conversation.tsx` | Conversation | `Conversation()` | 17 | Coordinator: Inbox, Student worker: Inbox, Professor: Inbox |  |
+| `DirectMessage.tsx` | Direct message | `DirectMessage()` | 17 | Student worker: Inbox, Professor: Inbox, Coordinator: Inbox |  |
+| `EditOrWithdrawMessage.tsx` | Edit or withdraw message | `EditOrWithdrawMessage()` | 17 | Student worker: Inbox, Professor: Inbox, Coordinator: Inbox |  |
+| `ExamConversation.tsx` | Exam conversation | `ExamConversation()` | 17 | Coordinator: Inbox, Student worker: Inbox, Professor: Inbox |  |
+| `MyRequests.tsx` | My requests | `MyRequests()` | 17 | Student worker: Inbox, Professor: Inbox |  |
+| `Notice.tsx` | Notice | `Notice()` | 17 | University: Inbox, Coordinator: Inbox, Student worker: Inbox, Quarters owner: Inbox, Professor: Inbox |  |
+| `ProtectedReporting.tsx` | Protected reporting | `ProtectedReporting()` | 18 | University: Settings, Coordinator: Settings, Student worker: Settings, Quarters owner: Settings, Professor: Settings |  |
+| `ReadASafeReport.tsx` | Read a safe report, still to be drawn | `ReadASafeReport()` | 18 | Report reader: Safe reports |  |
+| `RequestDetail.tsx` | Request detail | `RequestDetail()` | 17 | Professor: Inbox |  |
+| `RequestFromRecord.tsx` | Request from record | `RequestFromRecord()` | 17 | Student worker: Inbox |  |
+| `RestrictedCase.tsx` | Restricted case | `RestrictedCase()` | 19 | University: Records |  |
+
+## apps/web/src/panels/money
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `BudgetOverview.tsx` | Budget overview | `BudgetOverview()` | 16 | Coordinator: Money |  |
+| `CorrectionsAndExternalStatus.tsx` | Corrections and external status | `CorrectionsAndExternalStatus()` | 16 | Coordinator: Money |  |
+| `CourseFunding.tsx` | Course funding | `CourseFunding()` | 16 | Coordinator: Money |  |
+| `FinalsFirstForecast.tsx` | Finals-first forecast | `FinalsFirstForecast()` | 16 | Coordinator: Money |  |
+| `HistoricalComparisons.tsx` | Historical comparisons | `HistoricalComparisons()` | 16 | Coordinator: Reports |  |
+| `PayrollReconciliation.tsx` | Payroll reconciliation | `PayrollReconciliation()` | 16 | Coordinator: Money |  |
+| `ScenarioSimulator.tsx` | Scenario simulator | `ScenarioSimulator()` | 16 | Coordinator: Money |  |
+| `SemesterReport.tsx` | Semester report | `SemesterReport()` | 16 | Coordinator: Reports |  |
+| `TransferOrFundingException.tsx` | Transfer or funding exception | `TransferOrFundingException()` | 16 | Coordinator: Money |  |
+| `WeeklyReports.tsx` | Weekly reports | `WeeklyReports()` | 16 | Coordinator: Reports |  |
+
+## apps/web/src/panels/mywork
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `ApplicationDetail.tsx` | Application detail | `ApplicationDetail()` | 21 | Student worker: Hours |  |
+| `Appointments.tsx` | Appointments | `Appointments()` | 10 | Student worker: Hours |  |
+| `Availability.tsx` | Availability | `Availability()` | 9 | Student worker: Calendar |  |
+| `Calendar.tsx` | Calendar | `Calendar()` | 9 | Student worker: Calendar |  |
+| `CampusWorkload.tsx` | Campus workload | `CampusWorkload()` | 14 | Student worker: Hours |  |
+| `CoursesAndPersonalExams.tsx` | Courses and personal exams | `CoursesAndPersonalExams()` | 9 | Student worker: Calendar |  |
+| `EnrollmentConfirmation.tsx` | Enrollment confirmation | `EnrollmentConfirmation()` | 9 | Student worker: Exams |  |
+| `HoursAndCapacity.tsx` | Hours and capacity | `HoursAndCapacity()` | 10 | Student worker: Hours |  |
+| `JobOpportunities.tsx` | Job opportunities | `JobOpportunities()` | 21 | Student worker: Hours |  |
+| `MyRecords.tsx` | My records | `MyRecords()` | 10 | Student worker: Hours |  |
+| `PendingWorkloadApproval.tsx` | Pending workload approval | `PendingWorkloadApproval()` | 14 | Student worker: Hours, Student worker: Inbox |  |
+| `TwoWeekAdjustment.tsx` | Two-week adjustment | `TwoWeekAdjustment()` | 14 | Student worker: Hours |  |
+| `WeeklyProjection.tsx` | Weekly projection | `WeeklyProjection()` | 10 | Student worker: Hours |  |
+
+## apps/web/src/panels/owner
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `BillingAdministration.tsx` | Billing administration | `BillingAdministration()` | 20 | Quarters owner: Universities |  |
+| `JobMonitoringAndRecovery.tsx` | Job monitoring and recovery | `JobMonitoringAndRecovery()` | 20 | Quarters owner: Jobs |  |
+| `PlatformHealth.tsx` | Platform health | `PlatformHealth()` | 20 | Quarters owner: Releases |  |
+| `ReleaseAndDataLifecycle.tsx` | Release and data lifecycle | `ReleaseAndDataLifecycle()` | 20 | Quarters owner: Releases, Quarters owner: Universities |  |
+| `SupportAuthorization.tsx` | Support authorization | `SupportAuthorization()` | 20 | Quarters owner: Support |  |
+| `TrialControls.tsx` | Trial controls | `TrialControls()` | 20 | Quarters owner: Universities |  |
+| `UniversityOnboarding.tsx` | University onboarding | `UniversityOnboarding()` | 20 | Quarters owner: Universities |  |
+
+## apps/web/src/panels/shifts
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `BackupActivated.tsx` | Backup activated | `BackupActivated()` | 11 | Student worker: Shifts |  |
+| `BackupCommitment.tsx` | Backup commitment | `BackupCommitment()` | 11 | Student worker: Exams |  |
+| `ChangeNotice.tsx` | Change notice | `ChangeNotice()` | 15 | Student worker: Shifts |  |
+| `CheckoutAndSignOff.tsx` | Checkout and sign-off | `CheckoutAndSignOff()` | 10 | Student worker: Shifts |  |
+| `ConfirmClaim.tsx` | Confirm claim | `ConfirmClaim()` | 9 | Student worker: Exams |  |
+| `DropOrAskToDrop.tsx` | Drop or ask to drop | `DropOrAskToDrop()` | 10 | Student worker: Shifts |  |
+| `FeedbackAndScore.tsx` | Feedback and score | `FeedbackAndScore()` | 21 | Student worker: Home |  |
+| `OneBackupPlace.tsx` | One backup place | `OneBackupPlace()` | 11 | Student worker: Exams |  |
+| `OneOpenExam.tsx` | One open exam | `OneOpenExam()` | 9 | Student worker: Exams |  |
+| `OnePastShift.tsx` | One past shift | `OnePastShift()` | 10 | Student worker: Shifts |  |
+| `OneShift.tsx` | One shift | `OneShift()` | 10 | Student worker: Shifts |  |
+| `OpenExaminations.tsx` | Open examinations | `OpenExaminations()` | 9 | Student worker: Exams |  |
+| `PersonalCheckIn.tsx` | Personal check-in | `PersonalCheckIn()` | 10 | Student worker: Shifts |  |
+| `ReleaseAndSwitch.tsx` | Release and switch | `ReleaseAndSwitch()` | 11 | Student worker: Exams |  |
+| `ReportMissingSupervisor.tsx` | Report missing supervisor | `ReportMissingSupervisor()` | 10 | Student worker: Shifts |  |
+| `RequestRelief.tsx` | Request relief | `RequestRelief()` | 14 | Student worker: Shifts |  |
+| `SayYesToLeadingARoom.tsx` | Say yes to leading a room, still to be drawn | `SayYesToLeadingARoom()` | 8 | Student worker: Inbox, TA: Home, Professor: Exams |  |
+| `WhyAnExamDoesnTFit.tsx` | Why an exam doesn't fit | `WhyAnExamDoesnTFit()` | 9 | Student worker: Exams |  |
+
+## apps/web/src/panels/university
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `AcademicCalendar.tsx` | Academic calendar | `AcademicCalendar()` | 19 | University: Departments |  |
+| `AuditAndRetention.tsx` | Audit and retention | `AuditAndRetention()` | 19 | University: Records |  |
+| `CommunicationsAndPrivacy.tsx` | Communications and privacy | `CommunicationsAndPrivacy()` | 19 | University: Rules |  |
+| `IdentityResolution.tsx` | Identity resolution | `IdentityResolution()` | 5 | University: Access |  |
+| `IndependentEscalation.tsx` | Independent escalation | `IndependentEscalation()` | 19 | University: Rules |  |
+| `InstitutionReports.tsx` | Institution reports | `InstitutionReports()` | 19 | University: Records |  |
+| `IntegrationSettings.tsx` | Integration settings | `IntegrationSettings()` | 13 | University: Connections |  |
+| `PayrollCalendar.tsx` | Payroll calendar | `PayrollCalendar()` | 19 | University: Departments |  |
+| `PolicySimulationAndApproval.tsx` | Policy simulation and approval | `PolicySimulationAndApproval()` | 19 | University: Rules |  |
+| `RoleCatalogue.tsx` | Role catalogue | `RoleCatalogue()` | 5 | University: Access |  |
+| `SchoolsAndDepartments.tsx` | Schools and departments | `SchoolsAndDepartments()` | 19 | University: Departments |  |
+| `SignInAndIdentityPolicy.tsx` | Sign-in and identity policy | `SignInAndIdentityPolicy()` | 5 | University: Access, University: Rules |  |
+| `SynchronizationHealth.tsx` | Synchronization health | `SynchronizationHealth()` | 13 | University: Connections |  |
+| `UniversityPolicyAndDelegation.tsx` | University policy and delegation | `UniversityPolicyAndDelegation()` | 19 | University: Rules |  |
+
 ## apps/web/src/parts
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `Button.tsx` | Buttons in every size | `Button()` | 4 |  |  |
-| `Calendar.tsx` | Day, week and month | `Calendar()` | 4 |  |  |
-| `Card.tsx` | White cards on the light ground | `Card()` | 4 |  |  |
-| `Chart.tsx` | Bars and lines | `Chart()` | 4 |  |  |
-| `Dial.tsx` | The ring for hours and progress | `Dial()` | 4 |  |  |
+| `Button.tsx` | Every other button | `Button()` | 4 |  |  |
+| `CalendarGrid.tsx` | Day, week and month | `CalendarGrid()` | 4 |  |  |
+| `Chart.tsx` | Bars by week | `Chart()` | 4 |  |  |
+| `Chip.tsx` | Quick answers | `Chip()` | 4 |  |  |
+| `Choice.tsx` | Choose one of a few | `Choice()` | 4 |  |  |
+| `DangerButton.tsx` | Reject, remove, cancel | `DangerButton()` | 4 |  |  |
+| `DateBox.tsx` | The day in front of an exam | `DateBox()` | 4 |  |  |
+| `Details.tsx` | Good to know, opens on a tap | `Details()` | 4 |  |  |
 | `Empty.tsx` | Nothing here yet, and what to do | `Empty()` | 4 |  |  |
+| `Event.tsx` | One entry in a calendar | `Event()` | 4 |  |  |
+| `ExamHead.tsx` | The head of an exam | `ExamHead()` | 4 |  |  |
+| `Face.tsx` | Photo or drawn face | `Face()` | 4 |  |  |
+| `Facts.tsx` | Two columns: what, and how much | `Facts()` | 4 |  |  |
 | `Field.tsx` | Text, number, date and time | `Field()` | 4 |  |  |
-| `Filter.tsx` | Class, day and state | `Filter()` | 4 |  |  |
+| `FilterButton.tsx` | Class, day and state | `FilterButton()` | 4 |  |  |
 | `Hero.tsx` | The blue card on top of Home | `Hero()` | 4 |  |  |
-| `List.tsx` | Rows with an icon, a state and an arrow | `List()` | 4 |  |  |
+| `LinkRow.tsx` | A line that leads somewhere | `LinkRow()` | 4 |  |  |
 | `Loading.tsx` | While something loads | `Loading()` | 4 |  |  |
-| `Person.tsx` | Photo or drawn face, and name | `Person()` | 4 |  |  |
+| `LongText.tsx` | A longer note | `LongText()` | 4 |  |  |
+| `MainButton.tsx` | The one main button | `MainButton()` | 4 |  |  |
+| `Menu.tsx` | Side menu on laptops | `Menu()` | 4 |  |  |
+| `MenuBar.tsx` | Menu at the bottom on phones | `MenuBar()` | 4 |  |  |
+| `Notice.tsx` | Something needs attention | `Notice()` | 4 |  |  |
+| `Offline.tsx` | No signal, saved on the phone | `Offline()` | 4 |  |  |
+| `Pills.tsx` | All classes, CS 160, CS 210 | `Pills()` | 4 |  |  |
 | `Problem.tsx` | What went wrong, and how to fix it | `Problem()` | 4 |  |  |
-| `Search.tsx` | Search on every page | `Search()` | 4 |  |  |
-| `Sheet.tsx` | The panel that slides in to confirm | `Sheet()` | 4 |  |  |
-| `Steps.tsx` | Setup, one step after another | `Steps()` | 4 |  |  |
-| `Swipe.tsx` | Swipe and arrows, no scroll bars | `Swipe()` | 4 |  |  |
+| `Progress.tsx` | A bar that fills | `Progress()` | 4 |  |  |
+| `Quote.tsx` | What someone wrote | `Quote()` | 4 |  |  |
+| `RingList.tsx` | Rings with progress | `RingList()` | 4 |  |  |
+| `Row.tsx` | One line of a list | `Row()` | 4 |  |  |
+| `Search.tsx` | Search on top of every list | `Search()` | 4 |  |  |
+| `Segment.tsx` | Team, Check-in, Details | `Segment()` | 4 |  |  |
+| `Select.tsx` | Choose from a list | `Select()` | 4 |  |  |
+| `Sheet.tsx` | Slides in to confirm | `Sheet()` | 4 |  |  |
+| `Steps.tsx` | What happened, what comes next | `Steps()` | 4 |  |  |
 | `Switch.tsx` | On and off | `Switch()` | 4 |  |  |
-| `Table.tsx` | Numbers that line up | `Table()` | 4 |  |  |
-| `Tabs.tsx` | Open, interested, backup | `Tabs()` | 4 |  |  |
-| `Toast.tsx` | Done, and undo | `Toast()` | 4 |  |  |
-| `Upload.tsx` | Drop a file, see its mistakes | `Upload()` | 4 |  |  |
-
-## apps/web/src/screens/class
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Exams.tsx` | The screen Exams | `Exams()` | 8 | One class: Exams |  |
-| `Overview.tsx` | The screen Overview | `Overview()` | 12 | One class: Overview |  |
-| `Setup.tsx` | The screen Setup | `Setup()` | 7 | One class: Setup |  |
-| `Team.tsx` | The screen Team | `Team()` | 11 | One class: Team |  |
-| `Work.tsx` | The screen Work | `Work()` | 12 | One class: Work |  |
-
-## apps/web/src/screens/coordinator
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Home.tsx` | The screen Home | `Home()` | 17 | Coordinator: Home |  |
-| `Inbox.tsx` | The screen Inbox | `Inbox()` | 17 | Coordinator: Inbox |  |
-| `Money.tsx` | The screen Money | `Money()` | 16 | Coordinator: Money |  |
-| `People.tsx` | The screen People | `People()` | 19 | Coordinator: People |  |
-| `Reports.tsx` | The screen Reports | `Reports()` | 16 | Coordinator: Reports |  |
-| `Requests.tsx` | The screen Requests | `Requests()` | 14 | Coordinator: Requests |  |
-| `Setup.tsx` | The screen Setup | `Setup()` | 7 | Coordinator: Setup |  |
-| `Staffing.tsx` | The screen Staffing | `Staffing()` | 11 | Coordinator: Staffing |  |
-
-## apps/web/src/screens/former
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `MyQuestion.tsx` | The screen My question | `MyQuestion()` | 14 | Someone who left: My question |  |
-
-## apps/web/src/screens/lead
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `MyRoom.tsx` | The screen My room | `MyRoom()` | 10 | Room lead: My room |  |
-
-## apps/web/src/screens/owner
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Home.tsx` | The screen Home | `Home()` | 20 | Quarters owner: Home |  |
-| `Inbox.tsx` | The screen Inbox | `Inbox()` | 17 | Quarters owner: Inbox |  |
-| `Jobs.tsx` | The screen Jobs | `Jobs()` | 20 | Quarters owner: Jobs |  |
-| `Releases.tsx` | The screen Releases | `Releases()` | 20 | Quarters owner: Releases |  |
-| `Support.tsx` | The screen Support | `Support()` | 20 | Quarters owner: Support |  |
-| `Universities.tsx` | The screen Universities | `Universities()` | 20 | Quarters owner: Universities |  |
-
-## apps/web/src/screens/professor
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Calendar.tsx` | The screen Calendar | `Calendar()` | 7 | Professor: Calendar |  |
-| `CheckIn.tsx` | The screen Check-in | `CheckIn()` | 10 | Professor: Check-in |  |
-| `Courses.tsx` | The screen Courses | `Courses()` | 7 | Professor: Courses |  |
-| `Exams.tsx` | The screen Exams | `Exams()` | 8 | Professor: Exams |  |
-| `Home.tsx` | The screen Home | `Home()` | 17 | Professor: Home |  |
-| `Inbox.tsx` | The screen Inbox | `Inbox()` | 17 | Professor: Inbox |  |
-| `Work.tsx` | The screen Work | `Work()` | 12 | Professor: Work |  |
-
-## apps/web/src/screens/reader
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `SafeReports.tsx` | The screen Safe reports | `SafeReports()` | 18 | Report reader: Safe reports |  |
-
-## apps/web/src/screens/shared
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Profile.tsx` | The screen Profile | `Profile()` | 5 | Student worker: Profile, TA: Profile, Professor: Profile, Coordinator: Profile, University: Profile, Quarters owner: Profile |  |
-| `Settings.tsx` | The screen Settings | `Settings()` | 6 | Student worker: Settings, TA: Settings, Professor: Settings, Coordinator: Settings, University: Settings, Quarters owner: Settings |  |
-
-## apps/web/src/screens/student
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Calendar.tsx` | The screen Calendar | `Calendar()` | 9 | Student worker: Calendar |  |
-| `Exams.tsx` | The screen Exams | `Exams()` | 9 | Student worker: Exams |  |
-| `Home.tsx` | The screen Home | `Home()` | 17 | Student worker: Home |  |
-| `Hours.tsx` | The screen Hours | `Hours()` | 10 | Student worker: Hours |  |
-| `Inbox.tsx` | The screen Inbox | `Inbox()` | 17 | Student worker: Inbox |  |
-| `Shifts.tsx` | The screen Shifts | `Shifts()` | 10 | Student worker: Shifts |  |
-| `Work.tsx` | The screen Work | `Work()` | 12 | Student worker: Work |  |
-
-## apps/web/src/screens/ta
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Home.tsx` | The screen Home | `Home()` | 17 | TA: Home |  |
-| `Hours.tsx` | The screen Hours | `Hours()` | 10 | TA: Hours |  |
-| `Work.tsx` | The screen Work | `Work()` | 12 | TA: Work |  |
-
-## apps/web/src/screens/university
-
-| File | Does | Functions | Block | Screens | Built |
-|---|---|---|---|---|---|
-| `Access.tsx` | The screen Access | `Access()` | 5 | University: Access |  |
-| `Connections.tsx` | The screen Connections | `Connections()` | 13 | University: Connections |  |
-| `Departments.tsx` | The screen Departments | `Departments()` | 19 | University: Departments |  |
-| `Home.tsx` | The screen Home | `Home()` | 19 | University: Home |  |
-| `Inbox.tsx` | The screen Inbox | `Inbox()` | 17 | University: Inbox |  |
-| `Records.tsx` | The screen Records | `Records()` | 19 | University: Records |  |
-| `Rules.tsx` | The screen Rules | `Rules()` | 19 | University: Rules |  |
+| `Tabs.tsx` | Open, Interested, Backup | `Tabs()` | 4 |  |  |
+| `Tag.tsx` | A short state, in one color | `Tag()` | 4 |  |  |
+| `Team.tsx` | People with their state | `Team()` | 4 |  |  |
+| `Tip.tsx` | A short explanation | `Tip()` | 4 |  |  |
+| `Toast.tsx` | Done, with undo | `Toast()` | 4 |  |  |
+| `Upload.tsx` | Drop a file, or take a photo | `Upload()` | 4 |  |  |
 
 ## apps/web/src
 
@@ -478,112 +638,88 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `alertChoice.ts` | Reads and writes: Alert choice | `readAlertChoice()`, `writeAlertChoice()` | 6 |  |  |
-| `calendarLink.ts` | Reads and writes: Calendar link | `readCalendarLink()`, `writeCalendarLink()` | 6 |  |  |
-| `delivery.ts` | Reads and writes: Delivery | `readDelivery()`, `writeDelivery()` | 6 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 6 |  |  |
+| `records.ts` | Its records: Delivery, Alert choice, Calendar link | `delivery()`, `alertChoice()`, `calendarLink()` | 6 |  |  |
 | `rules.ts` | Yes or no: phone, email and calendar, after saving | one small function for each rule | 6 |  |  |
 
 ## engines/calendar
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `busyTime.ts` | Reads and writes: Busy time | `readBusyTime()`, `writeBusyTime()` | 7 |  |  |
-| `holiday.ts` | Reads and writes: Holiday | `readHoliday()`, `writeHoliday()` | 7 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 7 |  |  |
-| `payPeriod.ts` | Reads and writes: Pay period | `readPayPeriod()`, `writePayPeriod()` | 7 |  |  |
+| `records.ts` | Its records: Busy time, Holiday, Pay period | `busyTime()`, `holiday()`, `payPeriod()` | 7 |  |  |
 | `rules.ts` | Yes or no: free time, holidays and pay dates | one small function for each rule | 7 |  |  |
 
 ## engines/cases
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `case.ts` | Reads and writes: Case | `readCase()`, `writeCase()` | 18 |  |  |
-| `caseReader.ts` | Reads and writes: Case reader | `readCaseReader()`, `writeCaseReader()` | 18 |  |  |
-| `caseSubject.ts` | Reads and writes: Case subject | `readCaseSubject()`, `writeCaseSubject()` | 18 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 18 |  |  |
+| `records.ts` | Its records: Case, Case reader, Case subject | `case()`, `caseReader()`, `caseSubject()` | 18 |  |  |
 | `rules.ts` | Yes or no: concerns only a chosen person can read | one small function for each rule | 18 |  |  |
 
 ## engines/checkin
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `attendance.ts` | Reads and writes: Attendance | `readAttendance()`, `writeAttendance()` | 10 |  |  |
-| `checkInWindow.ts` | Reads and writes: Check-in window | `readCheckInWindow()`, `writeCheckInWindow()` | 10 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 10 |  |  |
+| `records.ts` | Its records: Scan, Attendance, Check-in window | `scan()`, `attendance()`, `checkInWindow()` | 10 |  |  |
 | `rules.ts` | Yes or no: codes, arrivals, departures and walk-ins | one small function for each rule | 10 |  |  |
-| `scan.ts` | Reads and writes: Scan | `readScan()`, `writeScan()` | 10 |  |  |
 
 ## engines/events
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `event.ts` | Reads and writes: Event | `readEvent()`, `writeEvent()` | 7 |  |  |
-| `group.ts` | Reads and writes: Group | `readGroup()`, `writeGroup()` | 7 |  |  |
-| `groupPlan.ts` | Reads and writes: Group plan | `readGroupPlan()`, `writeGroupPlan()` | 7 |  |  |
-| `host.ts` | Reads and writes: Host | `readHost()`, `writeHost()` | 7 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 7 |  |  |
-| `placePlan.ts` | Reads and writes: Place plan | `readPlacePlan()`, `writePlacePlan()` | 7 |  |  |
-| `roomCount.ts` | Reads and writes: Room count | `readRoomCount()`, `writeRoomCount()` | 7 |  |  |
-| `roomLead.ts` | Reads and writes: Room lead | `readRoomLead()`, `writeRoomLead()` | 7 |  |  |
+| `records.ts` | Its records: Group, Group plan, Event, Place plan, Room count, Room lead, Staffing proposal, Host | `group()`, `groupPlan()`, `event()`, `placePlan()`, `roomCount()`, `roomLead()`, `staffingProposal()`, `host()` | 7 |  |  |
 | `rules.ts` | Yes or no: what happens, when, where and who leads it | one small function for each rule | 7 |  |  |
-| `staffingProposal.ts` | Reads and writes: Staffing proposal | `readStaffingProposal()`, `writeStaffingProposal()` | 7 |  |  |
 
 ## engines/feedback
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 21 |  |  |
+| `records.ts` | Its records: Survey, Score | `survey()`, `score()` | 21 |  |  |
 | `rules.ts` | Yes or no: surveys. off until a university agrees | one small function for each rule | 21 |  |  |
-| `score.ts` | Reads and writes: Score | `readScore()`, `writeScore()` | 21 |  |  |
-| `survey.ts` | Reads and writes: Survey | `readSurvey()`, `writeSurvey()` | 21 |  |  |
 
 ## engines/hiring
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `application.ts` | Reads and writes: Application | `readApplication()`, `writeApplication()` | 21 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 21 |  |  |
-| `jobPost.ts` | Reads and writes: Job post | `readJobPost()`, `writeJobPost()` | 21 |  |  |
+| `records.ts` | Its records: Job post, Application | `jobPost()`, `application()` | 21 |  |  |
 | `rules.ts` | Yes or no: job posts and applications | one small function for each rule | 21 |  |  |
 
 ## engines/history
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `historyEntry.ts` | Reads and writes: History entry | `readHistoryEntry()`, `writeHistoryEntry()` | 3 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 3 |  |  |
+| `records.ts` | Its records: History entry | `historyEntry()` | 3 |  |  |
 | `rules.ts` | Yes or no: who changed what, never edited | one small function for each rule | 3 |  |  |
 
 ## engines/hours
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `correction.ts` | Reads and writes: Correction | `readCorrection()`, `writeCorrection()` | 8 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 8 |  |  |
-| `personWeek.ts` | Reads and writes: Person week | `readPersonWeek()`, `writePersonWeek()` | 8 |  |  |
-| `plannedTime.ts` | Reads and writes: Planned time | `readPlannedTime()`, `writePlannedTime()` | 8 |  |  |
+| `records.ts` | Its records: Planned time, Worked time, Correction, Person week | `plannedTime()`, `workedTime()`, `correction()`, `personWeek()` | 8 |  |  |
 | `rules.ts` | Yes or no: one ledger for each person and week | one small function for each rule | 8 |  |  |
-| `workedTime.ts` | Reads and writes: Worked time | `readWorkedTime()`, `writeWorkedTime()` | 8 |  |  |
 
 ## engines/messages
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `conversation.ts` | Reads and writes: Conversation | `readConversation()`, `writeConversation()` | 17 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 17 |  |  |
-| `message.ts` | Reads and writes: Message | `readMessage()`, `writeMessage()` | 17 |  |  |
-| `messageVersion.ts` | Reads and writes: Message version | `readMessageVersion()`, `writeMessageVersion()` | 17 |  |  |
+| `records.ts` | Its records: Conversation, Message, Message version | `conversation()`, `message()`, `messageVersion()` | 17 |  |  |
 | `rules.ts` | Yes or no: conversations and announcements | one small function for each rule | 17 |  |  |
 
 ## engines/money
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `budget.ts` | Reads and writes: Budget | `readBudget()`, `writeBudget()` | 7 |  |  |
-| `cost.ts` | Reads and writes: Cost | `readCost()`, `writeCost()` | 7 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 7 |  |  |
-| `payRate.ts` | Reads and writes: Pay rate | `readPayRate()`, `writePayRate()` | 7 |  |  |
+| `records.ts` | Its records: Budget, Cost, Pay rate | `budget()`, `cost()`, `payRate()` | 7 |  |  |
 | `rules.ts` | Yes or no: one budget, one record for each cost | one small function for each rule | 7 |  |  |
 
 ## engines/people
@@ -591,32 +727,23 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 5 |  |  |
-| `job.ts` | Reads and writes: Job | `readJob()`, `writeJob()` | 5 |  |  |
-| `legalHold.ts` | Reads and writes: Legal hold | `readLegalHold()`, `writeLegalHold()` | 5 |  |  |
-| `login.ts` | Reads and writes: Login | `readLogin()`, `writeLogin()` | 5 |  |  |
-| `permission.ts` | Reads and writes: Permission | `readPermission()`, `writePermission()` | 5 |  |  |
-| `person.ts` | Reads and writes: Person | `readPerson()`, `writePerson()` | 5 |  |  |
+| `records.ts` | Its records: Person, Login, Job, Permission, Stand-in, Statement, Legal hold, Star | `person()`, `login()`, `job()`, `permission()`, `standIn()`, `statement()`, `legalHold()`, `star()` | 5 |  |  |
 | `rules.ts` | Yes or no: one record for each person, their jobs and what they may do | one small function for each rule | 5 |  |  |
-| `standIn.ts` | Reads and writes: Stand-in | `readStandIn()`, `writeStandIn()` | 5 |  |  |
-| `star.ts` | Reads and writes: Star | `readStar()`, `writeStar()` | 5 |  |  |
-| `statement.ts` | Reads and writes: Statement | `readStatement()`, `writeStatement()` | 5 |  |  |
 
 ## engines/plan
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 20 |  |  |
-| `plan.ts` | Reads and writes: Plan | `readPlan()`, `writePlan()` | 20 |  |  |
+| `records.ts` | Its records: Plan | `plan()` | 20 |  |  |
 | `rules.ts` | Yes or no: what a university pays for quarters | one small function for each rule | 20 |  |  |
 
 ## engines/requests
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `approval.ts` | Reads and writes: Approval | `readApproval()`, `writeApproval()` | 12 |  |  |
-| `caseLink.ts` | Reads and writes: Case link | `readCaseLink()`, `writeCaseLink()` | 12 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 12 |  |  |
-| `request.ts` | Reads and writes: Request | `readRequest()`, `writeRequest()` | 12 |  |  |
+| `records.ts` | Its records: Request, Approval, Case link | `request()`, `approval()`, `caseLink()` | 12 |  |  |
 | `rules.ts` | Yes or no: questions and approvals, with a deadline | one small function for each rule | 12 |  |  |
 
 ## engines/settings
@@ -624,50 +751,40 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 3 |  |  |
+| `records.ts` | Its records: Setting version | `settingVersion()` | 3 |  |  |
 | `rules.ts` | Yes or no: every number that can change, with its date | one small function for each rule | 3 |  |  |
-| `settingVersion.ts` | Reads and writes: Setting version | `readSettingVersion()`, `writeSettingVersion()` | 3 |  |  |
 
 ## engines/shifts
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `backupPlace.ts` | Reads and writes: Backup place | `readBackupPlace()`, `writeBackupPlace()` | 8 |  |  |
-| `claimHold.ts` | Reads and writes: Claim hold | `readClaimHold()`, `writeClaimHold()` | 8 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 8 |  |  |
-| `interest.ts` | Reads and writes: Interest | `readInterest()`, `writeInterest()` | 8 |  |  |
-| `invite.ts` | Reads and writes: Invite | `readInvite()`, `writeInvite()` | 8 |  |  |
+| `records.ts` | Its records: Shift, Backup place, Interest, Invite, Claim hold | `shift()`, `backupPlace()`, `interest()`, `invite()`, `claimHold()` | 8 |  |  |
 | `rules.ts` | Yes or no: who works when, and the backups | one small function for each rule | 8 |  |  |
-| `shift.ts` | Reads and writes: Shift | `readShift()`, `writeShift()` | 8 |  |  |
 
 ## engines/timers
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 6 |  |  |
-| `jobPiece.ts` | Reads and writes: Job piece | `readJobPiece()`, `writeJobPiece()` | 6 |  |  |
+| `records.ts` | Its records: Timer, Job piece | `timer()`, `jobPiece()` | 6 |  |  |
 | `rules.ts` | Yes or no: opens, closes, reminds, and splits big jobs | one small function for each rule | 6 |  |  |
-| `timer.ts` | Reads and writes: Timer | `readTimer()`, `writeTimer()` | 6 |  |  |
 
 ## engines/uploads
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `conflict.ts` | Reads and writes: Conflict | `readConflict()`, `writeConflict()` | 13 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 13 |  |  |
+| `records.ts` | Its records: Upload, Conflict | `upload()`, `conflict()` | 13 |  |  |
 | `rules.ts` | Yes or no: lists and files, checked before they count | one small function for each rule | 13 |  |  |
-| `upload.ts` | Reads and writes: Upload | `readUpload()`, `writeUpload()` | 13 |  |  |
 
 ## engines/work
 
 | File | Does | Functions | Block | Screens | Built |
 |---|---|---|---|---|---|
-| `accessGrant.ts` | Reads and writes: Access grant | `readAccessGrant()`, `writeAccessGrant()` | 12 |  |  |
-| `dailyEntry.ts` | Reads and writes: Daily entry | `readDailyEntry()`, `writeDailyEntry()` | 12 |  |  |
-| `decision.ts` | Reads and writes: Decision | `readDecision()`, `writeDecision()` | 12 |  |  |
 | `index.ts` | The only door to this engine | `facts()`, `decide()`, `save()` | 12 |  |  |
+| `records.ts` | Its records: Task, Daily entry, Week report, Decision, Access grant | `task()`, `dailyEntry()`, `weekReport()`, `decision()`, `accessGrant()` | 12 |  |  |
 | `rules.ts` | Yes or no: tasks given out, logged and approved | one small function for each rule | 12 |  |  |
-| `task.ts` | Reads and writes: Task | `readTask()`, `writeTask()` | 12 |  |  |
-| `weekReport.ts` | Reads and writes: Week report | `readWeekReport()`, `writeWeekReport()` | 12 |  |  |
 
 ## packs/proctoring
 
@@ -692,6 +809,7 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 |---|---|---|---|---|---|
 | `connect.ts` | Opens the database, one save at a time | `connect()`, `inOneSave()` | 2 |  |  |
 | `limits.sql` | No double booking, never above 20 hours |  | 2 |  |  |
+| `table.ts` | Reads and writes any record, so no engine writes this twice | `find()`, `insert()`, `change()`, `remove()` | 2 |  |  |
 
 ## platform/postgres/tables
 
@@ -723,3 +841,13 @@ Made by `pnpm map` from the design. Don't edit by hand. 367 files planned, 0 bui
 |---|---|---|---|---|---|
 | `update.ts` | Changes the tables step by step, never by hand | `update()` | 2 |  |  |
 | `walls.sql` | One university can't read another |  | 2 |  |  |
+
+## shared
+
+| File | Does | Functions | Block | Screens | Built |
+|---|---|---|---|---|---|
+| `calls.ts` | What each action needs and answers. Phone and server share it |  | 2 |  |  |
+| `input.ts` | Checks what comes in, on the phone and on the server | `check()` | 2 |  |  |
+| `money.ts` | Minutes and rates to cents | `costOf()`, `show()` | 2 |  |  |
+| `time.ts` | Weeks, days, university time, clock changes | `weekOf()`, `localTime()`, `minutesBetween()` | 2 |  |  |
+| `words.ts` | Dates, hours and names as people read them | `hoursText()`, `dayText()` | 2 |  |  |

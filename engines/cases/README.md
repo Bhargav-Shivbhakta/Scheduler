@@ -8,8 +8,6 @@ Not built yet. Block 18: Safe reports.
 |---|---|
 | `index.ts` | The only door: `facts()`, `decide()`, `save()` |
 | `rules.ts` | Yes or no, without the database |
-| `case.ts` | Reads and writes: Case |
-| `caseReader.ts` | Reads and writes: Case reader |
-| `caseSubject.ts` | Reads and writes: Case subject |
+| `records.ts` | Its records: Case, Case reader, Case subject. Reading and writing itself is in `platform/postgres/table.ts` |
 
 It never uses another engine. Used by 2 actions: cases.report, cases.decide.

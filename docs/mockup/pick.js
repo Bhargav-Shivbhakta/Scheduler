@@ -19,7 +19,7 @@ const TAH = 240, TAC = 960, OVR = ['Take it off the week after', 'Go over that w
 const taUsed = (n, e) => db.ex.filter(x => x !== e && x.wk === e.wk && x.seats.includes(n)).reduce((s, x) => s + x.min, 0), taLess = (n, wk) => taAdj().filter(q => q.n === n && q.next && X(q.ex).wk === wk - 1).reduce((s, q) => s + q.min, 0);
 const taLeftIn = (n, e) => TAH - taLess(n, e.wk) - taUsed(n, e), taOver = (n, e) => Math.max(0, e.min - Math.max(0, taLeftIn(n, e))), taNo = (n, e) => {
   const no = outside(n, e); if (no) return no; if (db.ex.some(x => x !== e && x.d === e.d && x.seats.includes(n) && span(x)[0] < span(e)[1] + db.policy.travel && span(e)[0] < span(x)[1] + db.policy.travel)) return 'Isn\'t free then';
-  return TAC - taLess(n, e.wk) + Math.max(0, taUsed(n, e) + e.min - TAH + taLess(n, e.wk)) > LIMIT ? 'Would go over the university\'s 20 hours that week' : ''; };
+  return TAC - taLess(n, e.wk) + Math.max(0, taUsed(n, e) + e.min - TAH + taLess(n, e.wk)) > LIMIT ? 'Would go over the university\'s 20 hours that week' : !db.policy.taMore && taOver(n, e) ? 'The contract hours are used that week' : ''; };
 { const f = freshDb; freshDb = () => Object.assign(f(), { taov: [] }); db.taov = db.taov || []; }
 function pickSheet(e) {
   const may = pkMay(e), tab = may && v('pkt' + e.id) || 'ta', all = pkFree(e), tas = taMine(), W = may ? all.filter(c => !isTA(c.n)).map(c => c.n).sort((a, b) => pkRank(e, a) - pkRank(e, b)) : [], q = (v('pkq' + e.id) || '').trim().toLowerCase(), pool = [...W, ...taFree(e).map(t => t.n)], on = pkSel(e, pool), onW = on.filter(n => !isTA(n)), ovT = on.filter(n => isTA(n) && taOver(n, e)), left = open(e);

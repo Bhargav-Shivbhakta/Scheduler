@@ -31,7 +31,7 @@ const VIEWS = {
   'isa/home': 'shifts events hours messages', 'isa/exams': 'shifts events calendar hours', 'isa/shifts': 'shifts events checkin', 'isa/grading': 'work events requests', 'isa/hours': 'hours people hiring', 'isa/cal': 'calendar shifts events', 'isa/inbox': 'alerts messages requests',
   'prof/home': 'events shifts work messages', 'prof/exams': 'events shifts', 'prof/cal': 'events calendar', 'prof/check': 'checkin shifts events', 'prof/grading': 'work events', 'prof/courses': 'events people', 'prof/inbox': 'alerts messages requests',
   'c/Overview': 'events shifts work', 'c/Work': 'work events', 'c/Exams': 'events shifts', 'c/Team': 'people events', 'c/Setup': 'events settings',
-  'coord/home': 'shifts events requests money', 'coord/staff': 'shifts events checkin calendar', 'coord/people': 'people hours hiring', 'coord/money': 'money', 'coord/req': 'requests hours', 'coord/inbox': 'alerts messages', 'coord/reports': 'shifts hours money history', 'coord/setup': 'settings events people',
+  'coord/home': 'shifts events requests money', 'coord/courses': 'events people shifts work hours', 'coord/staff': 'shifts events checkin calendar', 'coord/people': 'people hours hiring', 'coord/money': 'money', 'coord/req': 'requests hours', 'coord/inbox': 'alerts messages', 'coord/reports': 'shifts hours money history', 'coord/setup': 'settings events people',
   'admin/home': 'people requests', 'admin/dept': 'people calendar', 'admin/access': 'people', 'admin/rules': 'settings', 'admin/records': 'history hours', 'admin/inbox': 'alerts', 'admin/links': 'uploads',
   'owner/home': 'plan timers', 'owner/unis': 'plan', 'owner/jobs': 'timers', 'owner/support': 'people', 'owner/release': 'timers settings', 'owner/inbox': 'alerts',
 };

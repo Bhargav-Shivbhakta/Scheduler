@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findOpenRules } from './blocks';
 import { checkFile } from './cli';
+import { findCopies, SAME_LINES } from './copies';
 
 const names = (path: string, text: string | null): string[] => checkFile({ path, text }).map((v) => v.check);
 const lines = (n: number): string => Array.from({ length: n }, () => '// x').join('\n');
@@ -69,5 +70,32 @@ describe('finished blocks', () => {
     expect(findOpenRules(rule('designed', '[9]'), '{"9":"done"}')).toHaveLength(1);
     expect(findOpenRules(rule('implemented', '[9]'), '{"9":"done"}')).toEqual([]);
     expect(findOpenRules(rule('designed', '[9, 14]'), '{"9":"done","14":"next"}')).toEqual([]);
+  });
+});
+
+describe('no double code', () => {
+  const code = (n: number, from = 0): string => Array.from({ length: n }, (_, i) => `const value${i + from} = make(${i + from});`).join('\n');
+  const at = (path: string, text: string): { path: string; text: string } => ({ path, text });
+  it('ten equal lines in two files are stopped, nine are not', () => {
+    expect(findCopies([at('engines/a/x.ts', code(SAME_LINES)), at('engines/b/y.ts', `// other\n${code(SAME_LINES)}`)])).toHaveLength(1);
+    expect(findCopies([at('engines/a/x.ts', code(SAME_LINES - 1)), at('engines/b/y.ts', code(SAME_LINES - 1))])).toEqual([]);
+  });
+  it('a copy inside one file is stopped, other spaces and empty lines do not hide it, and a long copy counts once per ten lines', () => {
+    expect(findCopies([at('shared/x.ts', `${code(10)}\n${code(3, 50)}\n\n${code(10).replaceAll(' = ', '  =  ')}`)])).toHaveLength(1);
+    expect(findCopies([at('shared/x.ts', code(20)), at('shared/y.ts', code(20))])).toHaveLength(2);
+  });
+  it('tests, imports and comments may look alike', () => {
+    const imports = Array.from({ length: 20 }, (_, i) => `import { a${i} } from './a${i}';`).join('\n');
+    expect(findCopies([at('shared/x.ts', imports), at('shared/y.ts', imports), at('shared/x.test.ts', code(20)), at('shared/y.test.ts', code(20))])).toEqual([]);
+  });
+});
+
+describe('everything on the screen comes from the library', () => {
+  it.each(['<button onClick={f}>Claim</button>', '<div style={{ top: 1 }} />', "const c = '#2763df';", "import './own.css';"])('stopped in a panel: %s', (text) => {
+    expect(names('apps/web/src/panels/shifts/ConfirmClaim.tsx', text)).toEqual(['library']);
+  });
+  it('a panel made of parts passes, and the library itself may style', () => {
+    expect(names('apps/web/src/panels/shifts/ConfirmClaim.tsx', '<MainButton onTap={claim}>Claim</MainButton>')).toEqual([]);
+    expect(names('apps/web/src/parts/MainButton.tsx', '<button className="btn main">')).toEqual([]);
   });
 });

@@ -7,3 +7,7 @@
 - New checks with tests. Two came from the old code: "every rule needs a test" and "no staff numbers".
 - Added: team pages, open questions, hard cases for each block, the history since 23 December.
 - Every code file is planned and listed in `docs/files.md`.
+- File plan corrected from 367 to 480. The first count left out 167 panels and planned five copies of the inbox. Now there is one library: 42 parts, 6 frames, and each panel exists once.
+- New checks: ten equal lines in two places stop the build, and panels can't have their own buttons, styles or colors.
+- Mockup: Courses holds exams and work for the professor. The coordinator has the same class pages, shown with 54 invented classes.
+- Mockup: two test agents worked a semester as professor and as coordinator. The clear gaps they found are fixed: exams in several rooms, taking someone off a shift, asked is not filled, pay and hours for everyone, sharing the coordinator's work, course access, amounts hidden from professors, and more.

@@ -8,7 +8,6 @@ Not built yet. Block 21: Add-ons.
 |---|---|
 | `index.ts` | The only door: `facts()`, `decide()`, `save()` |
 | `rules.ts` | Yes or no, without the database |
-| `jobPost.ts` | Reads and writes: Job post |
-| `application.ts` | Reads and writes: Application |
+| `records.ts` | Its records: Job post, Application. Reading and writing itself is in `platform/postgres/table.ts` |
 
 It never uses another engine. Used by 3 actions: hiring.post, hiring.apply, hiring.hire.

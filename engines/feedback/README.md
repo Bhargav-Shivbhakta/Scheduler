@@ -8,7 +8,6 @@ Not built yet. Block 21: Add-ons.
 |---|---|
 | `index.ts` | The only door: `facts()`, `decide()`, `save()` |
 | `rules.ts` | Yes or no, without the database |
-| `survey.ts` | Reads and writes: Survey |
-| `score.ts` | Reads and writes: Score |
+| `records.ts` | Its records: Survey, Score. Reading and writing itself is in `platform/postgres/table.ts` |
 
 It never uses another engine. Used by 2 actions: feedback.ask, feedback.answer.

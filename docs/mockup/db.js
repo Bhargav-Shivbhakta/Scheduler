@@ -3,8 +3,8 @@ const LIMIT = 20 * 60;
 function freshDb() {
   const d = seedPlan({
     moment: 'am',
-    policy: { ratio: 35, tol: 15, ahead: 10, perWeek: 3, turn: 7, due: 'Sun, 11:59 PM', tolFrom: '', travel: 15, window: 30, places: 2, step: 50, bkHow: 0, bkRatio: 3, bkRisk: 95, cut: 6, ack: 30, nom: 0, rem: 1, perDay: 1, dropH: 24, gap: 15, ciOpen: 15, ciClose: 10, ciExt: 10, extMax: 30, extOk: 30, rnd: 10, gDiv: 15, gOff: 15, gRnd: 0, gPool: 0, review: 48, late1: 3, late2: 5, moveH: 48, moveAlt: 0, resv: 5, chat: 48, a72: 1, a48: 1, a24: 1, rate: 20, budWarn: 80, budOver: 0, budMove: 500, budLim: 1, budProf: 0, disp: 21, payH: 4 },
-    lock: { travel: 1, places: 1 }, vers: [{ n: 1, who: 'Sam Ortiz', from: '2027-01-11', why: 'More time for students to plan', ch: [['ahead', 14, 10]], on: true }], look: 'horizon', titles: [['Student worker', [0, 1], 64], ['Teaching assistant', [1, 2, 3], 6], ['Professor', [2, 3, 4], 11]],
+    policy: { taMore: 0, ratio: 35, tol: 15, ahead: 10, perWeek: 3, turn: 7, due: 'Sun, 11:59 PM', tolFrom: '', travel: 15, window: 30, places: 2, step: 50, bkHow: 0, bkRatio: 3, bkRisk: 95, cut: 6, ack: 30, nom: 0, rem: 1, perDay: 1, dropH: 24, gap: 15, ciOpen: 15, ciClose: 10, ciExt: 10, extMax: 30, extOk: 30, rnd: 10, gDiv: 15, gOff: 15, gRnd: 0, gPool: 0, review: 48, late1: 3, late2: 5, moveH: 48, moveAlt: 0, resv: 5, chat: 48, a72: 1, a48: 1, a24: 1, rate: 20, budWarn: 80, budOver: 0, budMove: 500, budLim: 1, budProf: 0, disp: 21, payH: 4 },
+    lock: { taMore: 1, travel: 1, places: 1 }, vers: [{ n: 1, who: 'Sam Ortiz', from: '2027-01-11', why: 'More time for students to plan', ch: [['ahead', 10, 14], ['rem', 1, 0]], on: true }], look: 'horizon', titles: [['Student worker', [0, 1], 64], ['Teaching assistant', [1, 2, 3], 6], ['Professor', [2, 3, 4], 11]],
     ex: [
       { id: 'e1', c: 'CS 107', n: 'Quiz 3', d: 'Today', t: '2:00 to 3:00 PM', min: 60, wk: 0, room: 'Hall 405', prof: 'Prof. Chen', dept: 'CS', by: '1:45 PM', st: 110, seats: ['Alex R.', 'Bo T.', 'Cam L.'], bk: [], int: [] },
       { id: 'e2', c: 'CS 160', n: 'Midterm', d: 'Wed, Feb 3', t: '10:00 AM to 12:00 PM', min: 120, wk: 1, room: 'Hall 120', prof: 'Prof. Chen', dept: 'CS', by: '9:45 AM', st: 140, seats: ['Alex R.', 'Bo T.', 'Cam L.', null], bk: [{ n: 'Dee R.', ok: false, why: 'no hours left' }, { n: 'Eli P.', ok: false, why: 'agreed to a shorter time' }], int: ['Fay K.', 'Gus N.', 'Hana W.', 'Ivy S.'], stage: 'int' },
@@ -95,7 +95,7 @@ const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), clock = t => { const m = t
 function span(e) { const m = e.t.match(/(\d+):(\d+)(?: (AM|PM))? to (\d+):(\d+) (AM|PM)/), f = (h, i, p) => (+h % 12 + (p === 'PM' ? 12 : 0)) * 60 + +i; return [f(m[1], m[2], m[3] || m[6]), f(m[4], m[5], m[6])]; }
 // Something else at that time: another shift, a class, or time kept free
 function clash(e) {
-  const [s0, s1] = span(e), T0 = db.policy.travel, GP = db.policy.gap, near = db.ex.find(x => x !== e && x.d === e.d && mine(x) && span(x)[0] < s1 + T0 && s0 < span(x)[1] + T0 && (span(x)[0] < s1 && s0 < span(x)[1] || x.room.split(' ')[0] !== e.room.split(' ')[0]));
+  const [s0, s1] = span(e), T0 = db.policy.travel, GP = db.policy.gap, near = db.ex.find(x => x !== e && x.d === e.d && mine(x) && span(x)[0] < s1 && s0 < span(x)[1]);
   if (near) return span(near)[0] < s1 && s0 < span(near)[1] ? `It's at the same time as your ${full(near)} shift.` : `It's ${s0 >= span(near)[1] ? s0 - span(near)[1] : span(near)[0] - s1} minutes from your ${full(near)} shift, in another building. You need ${T0} minutes to get there.`;
   const cl = db.classes.find(q => q[2] && q[2].split(' ').includes(DAY[dow(isoOf(e))]) && toMin(q[3]) < s1 + GP && s0 < toMin(q[4]) + GP); if (cl) return `It's too close to your ${cl[0]} class (${clock(cl[3])} to ${clock(cl[4])}). ${GP ? `You need ${GP} minutes before and after a class.` : ''}`;
   const fl = db.classes.find(q => q[1] && q[1] === isoOf(e) && (!q[5] || toMin(q[5]) < s1 + GP && s0 < toMin(q[6]) + GP)); if (fl) return fl[5] ? `It's too close to your ${fl[0]} final (${clock(fl[5])} to ${clock(fl[6])}).` : `Your ${fl[0]} final is that day. Add its time under Free time, so we can check that both fit.`;
@@ -248,7 +248,7 @@ function settle(l, pick) {
   if (pick === 1 && week(1).all + l.min > LIMIT) return 'Alex doesn\'t have room next week. Pick someone else, or release it.';
   db.left = db.left.filter(q => q !== l); const first = db.items.find(i => l.parts && l.parts[0] && i.id === l.parts[0][0]), name = first ? first.t : l.t.split(', ')[1] || l.t;
   if (l.gave) l.parts.forEach(([id, m]) => { const i = db.items.find(q => q.id === id); if (i) i.short = Math.max(0, i.short - m); });       // it's no longer waiting there
-  if (pick === 0) { const m = Math.round(l.min / 60 * db.policy.rate); db.budget += m; return `Released. $${m} is back in the budget.`; }
+  if (pick === 0) { const m = Math.round(l.min / 60 * db.policy.rate); db.budget += m; return st.role === 'prof' ? 'Released. Nobody has to do this work.' : `Released. $${m} is back in the budget.`; }
   const who = pick === 1 ? ME : 'Cam L.', x = { ...newItem('CS 160', { id: 'again-' + l.id, t: `${name}, ${l.gave ? 'handed on' : 'again'}`, due: '2027-02-07', turn: 0, fixed: l.min, who, ok: true, src: l.gave ? 'Handed on by Prof. Chen' : 'Given back after a correction' }), split: { [who]: l.min }, from: l.w || '' }; db.items.push(x);
   if (pick === 1) { db.alloc.find(a => a.id === 'a2').min += l.min; tell('isa', `${hm(l.min)} of work is yours again`, `CS 160, ${name}, next week`, 'g:a2'); return `Given back to ${l.who} for next week.`; }
   return `Cam L. has it now: ${name}, next week.`;
@@ -368,7 +368,7 @@ function answer(r, ok) {
   if (r.st !== 'wait') return 'That request is already decided.'; if (ok && r.cost > db.budget) return 'The budget can\'t cover it, so nothing changed.';
   r.st = ok ? 'yes' : 'no'; const did = carry(r, ok); if (r.st === 'wait') return did;
   if (ok && GONE.test(did)) { r.st = 'no'; tell(r.from, 'Request not approved', `${r.t}. ${did}`, 'req'); return did; }
-  if (ok) db.budget -= r.cost;
+  if (ok) { if (r.act && r.act.do === 'urgent' && r.cost <= RES() - (db.resU || 0)) db.resU = (db.resU || 0) + r.cost; else db.budget -= r.cost; }
   tell(r.from, ok ? 'Request approved' : 'Request not approved', r.t, 'req'); return did || (ok ? 'Approved. They were told.' : 'Declined. They were told.');
 }
 // Taking a request back also takes back what it was holding. Asking again starts it fresh.

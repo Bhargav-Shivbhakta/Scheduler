@@ -10,15 +10,16 @@ export function loadDesign(root: string): Design {
   const { C } = need('./actions.js') as { C: unknown };
   const { PLAN } = need('./plan.js') as { PLAN: { name: string }[] };
   const { ROLES, NAMES } = need('./repo.js') as { ROLES: Record<string, string[]>; NAMES: Record<string, string> };
+  const { PANELS } = need('./panels.js') as { PANELS: unknown };
   const { allFiles } = need('./files.js') as { allFiles: (...a: unknown[]) => PlannedFile[] };
   const screenName = (v: string): string => {
     const [role = '', page = ''] = v.split('/');
     return `${ROLES[role]?.[0] ?? role}: ${NAMES[page] ?? page}`;
   };
-  return { files: allFiles(C, F, VIEWS, ROLES, NAMES, PLAN), blocks: PLAN, screenName };
+  return { files: allFiles(C, F, VIEWS, ROLES, NAMES, PLAN, PANELS), blocks: PLAN, screenName };
 }
 
-const APP = /^(apps|engines|packs|platform)\//;
+const APP = /^(apps|engines|packs|platform|shared)\//;
 const BESIDE = /(\.test\.(ts|tsx)|README\.md|\.json|\.html|\.d\.ts)$/;
 
 /** Code that nobody planned. Either it belongs on the map, or it does not belong in the app. */

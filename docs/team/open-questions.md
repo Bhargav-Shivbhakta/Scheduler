@@ -9,6 +9,10 @@
 - [ ] Four screens not yet in the mockup (a TA runs a room, the professor signs it, saying yes to leading a room, the safe link after leaving): may they be added?
 
 **Waiting for an answer**
+- [ ] New Courses pages for professor and coordinator (N-89 to N-91): waiting for approval.
+- [ ] Must a professor or coordinator give a reason when an exam is cancelled? Now it only asks once if they are sure.
+- [ ] Weekend exceptions for course work: old questions Q47 to Q49 against P-75 (no weekend work). None built.
+- [ ] Some limits only stop a request, not course work: money parts that are used up, limits for a course. To settle in the money block.
 - [ ] Go for stage 1 of the build.
 - [ ] Are short times outside the exam room paid? (The CTO had assumed they are not counted.)
 - [ ] Student "running late" button, and giving a shift to a named person: not answered.

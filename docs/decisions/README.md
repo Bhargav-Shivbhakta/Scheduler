@@ -283,3 +283,11 @@ Everything above this line is the original log, unchanged. Later rows win over e
 | N-85 | 2026-12-28 | The new app is built on the branch `quarters`. The branch `main` stays as it was until the CEO approves the switch. | CTO, told to the CEO |
 | N-86 | 2026-12-28 | The 400-line rule (N-54) is in force in the new code and checked automatically. | CTO |
 | N-87 | 2026-12-28 | When an exam moves, "one shift a day" and "three a week" never take a shift away. Only a clash or the 20 hours can (keeps T-35 and T-37). | CTO |
+| N-88 | 2026-12-28 09:08 | No double code: one library of shared parts, and checks that stop copies and private styles. The app must look exactly like the mockup. | CEO |
+| N-89 | 2026-12-28 09:28 | Professor: Exams and Work leave the menu. They are inside Courses, for all classes together and in each class. Calendar has its own menu entry. | CEO (idea), CTO (form) |
+| N-90 | 2026-12-28 09:29 | Coordinator: the same Courses page and class page as the professor, with more controls. Designed for 54 classes. | CEO |
+| N-91 | 2026-12-28 09:31 | Five or more class buttons become one "Choose a class" button. | CEO (problem), CTO (form) |
+| N-92 | 2026-12-28 | The coordinator can take someone off a shift, with a reason, also inside 48 hours. The person is told and can ask for a check. Adds to P-39. | CTO, told to the CEO |
+| N-93 | 2026-12-28 | A shift counts as filled only when the person says yes. Until then it shows "asked". | CTO, told to the CEO |
+| N-94 | 2026-12-28 | "TAs may go over their contract" is a switch of the university, off by default (carries out N-63). | CTO, told to the CEO |
+| N-95 | 2026-12-28 | Professors see no amounts and no weekly hours, also not in messages about extra or given-back time. | CTO, follows the privacy rules |

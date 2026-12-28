@@ -4,6 +4,6 @@
     "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "noUnusedLocals": true, "noUnusedParameters": true, "noFallthroughCasesInSwitch": true,
     "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true
   },
-  "include": ["tools/**/*.ts", "engines/**/*.ts", "packs/**/*.ts", "platform/**/*.ts", "apps/functions/**/*.ts"],
+  "include": ["tools/**/*.ts", "engines/**/*.ts", "packs/**/*.ts", "platform/**/*.ts", "shared/**/*.ts", "apps/functions/**/*.ts"],
   "exclude": ["old", "node_modules"]
 }
