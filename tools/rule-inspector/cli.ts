@@ -61,7 +61,7 @@ export function main(argv: readonly string[]): number {
     manual,
     requireRun: args.requireRun,
     failOnSkipped: args.failOnSkipped,
-    allowNotRunGlob: args.allowNotRunGlob,
+    ...(args.allowNotRunGlob === undefined ? {} : { allowNotRunGlob: args.allowNotRunGlob }),
   });
   for (const f of out.findings) console.error(`${f.level} [${f.check}] ${f.ruleId}: ${f.message}`);
   const errors = out.findings.filter((f) => f.level === 'error').length;

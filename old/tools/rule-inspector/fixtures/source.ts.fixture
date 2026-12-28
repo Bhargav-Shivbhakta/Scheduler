@@ -1,0 +1,9 @@
+// @rule R-AAA-001
+export function one() {}
+
+  // @rule R-AAA-004, R-AAA-002
+export function two() {}
+
+// @rule R-QQQ-123
+export function three() {}
+// not a tag: @rule R-AAA-001

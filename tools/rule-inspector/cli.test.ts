@@ -61,7 +61,7 @@ describe('rule-inspector CLI', () => {
   it('[R-CODE-026] counts only explicit PASS lines in dated current-phase verification files as manual evidence', () => {
     const root = makeRoot(GOOD);
     writeFileSync(
-      join(root, 'docs/verification/2026-12-20-check.md'),
+      join(root, 'docs/verification/2027-01-20-check.md'),
       '- R-DOC-001: PASS\nR-DOC-004 was discussed.\nR-DOC-005: FAIL',
     );
     writeFileSync(join(root, 'docs/verification/2026-01-01-old.md'), 'R-DOC-002: PASS');

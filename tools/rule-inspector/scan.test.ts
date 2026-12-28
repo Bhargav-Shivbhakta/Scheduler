@@ -46,8 +46,7 @@ describe('scanning tags', () => {
 
 describe('classifying test files', () => {
   it('[R-CODE-026] classifies test files by kind', () => {
-    expect(kindOf('x/a.rules.test.ts')).toBe('rules-test');
-    expect(kindOf('x/rules-tests/a.test.ts')).toBe('rules-test');
+    expect(kindOf('x/a.db.test.ts')).toBe('db');
     expect(kindOf('apps/web/e2e/a.a11y.spec.ts')).toBe('a11y');
     expect(kindOf('x/a.integration.test.ts')).toBe('integration');
     expect(kindOf('x/a.load.test.ts')).toBe('load');

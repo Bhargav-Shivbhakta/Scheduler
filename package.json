@@ -1,50 +1,26 @@
 {
-  "name": "scheduler",
+  "name": "quarters",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.9",
-  "engines": {
-    "node": ">=20.19.0",
-    "pnpm": ">=9 <10"
-  },
+  "engines": { "node": ">=20.19.0" },
   "scripts": {
-    "typecheck": "tsc -b",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "checks": "tsx tools/lint-rules/cli.ts",
-    "deploy:check-import-bucket": "tsx tools/lint-rules/import-bucket-cli.ts",
-    "test": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=reports/vitest.json",
-    "inspect": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json --fail-on-skipped",
-    "rules:report": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json --report",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm checks && pnpm deploy:check-import-bucket --dry-run && pnpm test && pnpm inspect",
-    "emulators": "pnpm --filter @scheduler/platform-firebase emulators",
-    "test:rules": "pnpm --filter @scheduler/platform-firebase test:rules",
-    "build:web": "pnpm --filter @scheduler/web build",
-    "test:a11y": "pnpm --filter @scheduler/web test:a11y"
+    "check": "pnpm types && pnpm checks && pnpm design && pnpm map:check && pnpm test && pnpm rules",
+    "types": "tsc -p tsconfig.json",
+    "checks": "tsx tools/checks/cli.ts",
+    "design": "node docs/architecture/check.js",
+    "test": "vitest run --reporter=default --reporter=json --outputFile.json=reports/vitest.json",
+    "rules": "tsx tools/rule-inspector/cli.ts --results reports/vitest.json --require-run --fail-on-skipped",
+    "map": "tsx tools/repo-map/cli.ts",
+    "map:check": "tsx tools/repo-map/cli.ts --check"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.5",
     "@types/node": "20.19.43",
-    "@vitest/coverage-v8": "3.2.7",
-    "eslint": "9.39.5",
-    "eslint-config-prettier": "10.1.9",
-    "eslint-plugin-import": "2.32.0",
-    "fast-check": "4.10.3",
-    "globals": "17.14.0",
-    "prettier": "3.10.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0",
     "vitest": "3.2.7",
     "yaml": "2.9.1"
   },
-  "pnpm": {
-    "overrides": {
-      "tinypool": "2.2.0",
-      "tar": "8.1.9",
-      "@grpc/grpc-js": "1.14.7"
-    }
-  }
+  "pnpm": { "overrides": { "tinypool": "2.2.0" } }
 }

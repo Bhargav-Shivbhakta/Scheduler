@@ -6,22 +6,21 @@ const ID = 'R-[A-Z0-9]+-\\d{3}';
 const TAG_GROUP = new RegExp(`\\[(${ID}(?:\\s*,\\s*${ID})*)\\]`, 'g');
 const TEST_CALL = /\b(?:it|test|describe)(?:\.\w+)*\s*\(|\)\s*\(\s*['"`]/;
 const SKIP_CALL = /\b(?:it|test|describe)\.(?:skip|todo|fixme|skipIf)\b/;
-const RULE_COMMENT = new RegExp(`^\\s*//\\s*@rule\\s+(${ID}(?:\\s*,\\s*${ID})*)`);
-const CODE_FILE = /\.(ts|tsx|js|mjs)$/;
+const RULE_COMMENT = new RegExp(`^\\s*(?://|--)\\s*@rule\\s+(${ID}(?:\\s*,\\s*${ID})*)`);
+const CODE_FILE = /\.(ts|tsx|js|mjs|sql)$/;
 const TEST_FILE = /\.(test|spec)\.(ts|tsx|mjs)$/;
 const SKIP_DIRS = new Set([
   'node_modules',
   'dist',
   '.tsbuild',
   'coverage',
-  'reports',
   'fixtures',
   'design-system',
-  'docs',
   '.git',
   '.github',
   'playwright-report',
   'test-results',
+  'old',
 ]);
 
 export function idsIn(text: string): string[] {
@@ -33,7 +32,7 @@ export function isTestFile(path: string): boolean {
 }
 
 export function kindOf(path: string): TestKind {
-  if (/\.rules\.test\.|\/rules-tests\//.test(path)) return 'rules-test';
+  if (/\.db\.(test|spec)\./.test(path)) return 'db';
   if (/\.a11y\.(spec|test)\./.test(path)) return 'a11y';
   if (/\.integration\.(test|spec)\./.test(path)) return 'integration';
   if (/\.load\.(test|spec)\./.test(path)) return 'load';
@@ -69,7 +68,8 @@ export function listCodeFiles(root: string, dir = root): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) out.push(...listCodeFiles(root, full));
+      const atTop = dir === root && /^(docs|reports)$/.test(entry.name);
+      if (!SKIP_DIRS.has(entry.name) && !atTop) out.push(...listCodeFiles(root, full));
     } else if (CODE_FILE.test(entry.name)) {
       out.push(relative(root, full).split('\\').join('/'));
     }

@@ -1,71 +1,45 @@
-# Rules for AI agents working in this repository
+# Rules for everyone who works in this repository
 
-Read `HANDOFF.md` first. It says what the project is, where it stands and what is blocked.
+Read `HANDOFF.md` first. This file replaces `old/CLAUDE.md` (28 December 2026).
 
-## Sources of truth
+## What counts
+1. `docs/decisions/README.md`: every decision. The newest row wins. Rows are added, never rewritten.
+2. `docs/rules/rules.yaml`: every rule. Read `today` before `rule`: it holds the wording that counts now.
+3. `docs/mockup`: how it looks and what it says. Horizon colors, light only.
+4. `docs/architecture`: how it is built. `docs/files.md` lists every code file.
 
-1. `docs/product/plan-and-spec.md` — what the product must do. Product rules live here only.
-2. `docs/architecture/system-design-pack.md` — how it is built: data model, engine
-   interfaces, flows, API contracts, security rules, threat model.
-3. `docs/decisions/README.md` — every decision, with date and who decided.
+If two of these disagree, stop and ask. Don't quietly fix one of them.
 
-If code and these documents disagree, stop and raise it. Do not silently "fix" either side.
+## Building
+- Follow the blocks in `docs/architecture/plan.js`. A block starts only when the ones it needs are done.
+- Task: card, build, review, CEO looks. The card is in `docs/team/tasks`, written from the template there.
+- Whoever builds never reviews the same work. Opus builds and reviews saving, sign-in, claims, hours, pay and privacy. Sonnet builds and reviews the rest. Haiku does small jobs. A task that failed twice goes to Opus.
+- Every finished task leaves a hand-over note in `docs/team/notes`. No note, not finished.
+- Nothing from `old/` is used. To look something up is fine. A check stops imports.
 
-## How work moves
+## Code
+- TypeScript, strict. Files up to 400 lines, functions up to 40.
+- One button, one file in `apps/functions/actions`. Small helpers stay with their topic.
+- An engine never knows another engine. Only actions call engines. `index.ts` is an engine's only door.
+- School words only in `packs/proctoring` and the screens.
+- The browser never writes to the database. Every change goes through the gate, in one save, with its history.
+- Whole minutes. World time in the database, the university's time on the screen.
+- A new code file must be on the map (`docs/architecture/files.js`), otherwise `pnpm check` stops.
 
-Every task follows: **spec → build → verify → CEO review**.
+## Tests
+- Every rule has a test with its number in the name: `it('[R-CLM-001] ...')`. Mark the code with `// @rule R-CLM-001`.
+- For critical rules, switch the protection off once and show that the test notices.
+- `docs/lessons.md` holds hard cases for each block. They become tests.
+- No fake screens, no dead buttons, no skipped tests.
 
-- The CTO (Opus) writes a short task spec naming the rules it must follow and how it is tested.
-- A build agent (Sonnet; Haiku for small tasks) writes the code and tests on its own branch.
-- A verifier in a **fresh session** that did not write the code reviews it against the spec
-  (Opus for security-critical code: sign-in, tenant isolation, security rules, claim
-  transactions, check-in codes, billing; Sonnet for routine code).
-- Every new or changed feature gets a Legal team review (Opus, fresh session) recorded in
-  `docs/legal/reviews/`; an open High legal risk blocks it.
-- Nothing reaches the CEO unverified. Verification results go in `docs/verification/`.
-- Escalate a task to Opus only when a Sonnet agent fails it twice.
-- Give each agent only its task spec and the files it touches.
-- Builders self-check against `docs/process/build-checklist.md` before asking for verification; verifiers start from it. Add every new kind of finding to it.
-- Legal pre-reviews each task spec before the build starts, and the CTO folds the required changes into the spec.
-- Every task spec has a "Small behaviours" section taken from `docs/product/feature-details.md`: expiry and timeouts, empty, loading, offline and error states, double taps and retries, two devices, time-zone and week or month boundaries, races with other users, what each role sees, what is audited, and limits. Each behaviour gets a test, and the verifier checks every one (CEO direction, 2026-12-16).
-
-Full team list and model assignments: `docs/process/teams-and-workflow.md`. Delivery rules (contracts first, per-task notes in `docs/changes/`, direct reviewer-to-builder fixes): `docs/process/faster-delivery.md` (P-69).
-
-## Code rules (enforced in CI once it exists)
-
-- TypeScript, strict mode, everywhere.
-- Files ≤ 200 lines. Functions ≤ 40 lines. Split anything that grows past that.
-- One feature per folder, tests next to the code.
-- Layout: `apps/web/` (app shell, screens) · `packs/<usecase>/` · `engines/<name>/` (only
-  `index.ts` is public) · `platform/firebase/` · `tools/` · `docs/`.
-- Dependency direction is one way: apps → packs → engines → platform (apps may also import engines and platform directly). Cloud Functions entry points live in `apps/functions` (decision T-15). An engine never imports a pack; platform imports nothing of ours.
-- Engines use general words (organization, unit, event, slot, worker, host). Proctoring words
-  (ISA, exam, professor) appear only in `packs/proctoring/`.
-- The browser never writes to Firestore. Every state change is a Cloud Function that takes
-  full resource paths, checks org, unit, role and ownership, validates input, and writes its
-  audit entry, domain events and outbox messages in the same transaction.
-- Durations in whole minutes; times in UTC; display in the organization's time zone.
-- Engines need ≥ 90% test coverage; every rule in the Rules engine is tested.
-- Accessibility: WCAG 2.1 AA on every screen.
-
-## Rule traceability
-
-- Every product, design and code rule has a stable ID in `docs/rules/rules.yaml`.
-- Tag each test that proves a rule with its ID in the test name, e.g. `it('[R-CLM-001] rejects a 4th claim in one week', …)`, and mark the implementing function with `// @rule R-CLM-001`.
-- The Rule Inspector (CI) fails the build when a rule lacks a proving test. Never delete or reuse an ID; retire it with the superseding decision.
-
-## Privacy rules (non-negotiable)
-
-- Never store student names, IDs or grades. Only head counts.
-- ISA hours, ratings and scores are FERPA education records: least access, audited reads.
+## Privacy, not negotiable
+- Never store student names, IDs or grades of people taking an exam. Only head counts.
+- Hours, ratings and scores of student workers are education records: least access, every look written down.
 - Never store visa or immigration status.
-- Faculty employee IDs are used only for matching and never displayed or committed.
-- Never commit real exports, rosters or spreadsheets. Use generated test data.
-- Never commit secrets. Secrets live in the deployment environment / Secret Manager.
+- Staff numbers are used only to match, never shown, never committed.
+- Never commit real lists or real email addresses. Invented people use demo.edu.
+- Never commit keys or passwords.
+- The repository is public. Write nothing here that is private.
 
-## Documentation rules
-
-The Documentation team keeps the repo complete enough that the project survives losing every
-chat. See `docs/process/documentation-standards.md`. In short: every decision, design change,
-verification round and status change is written down in the repo in the same session it
-happens, and `HANDOFF.md` plus `docs/CHANGELOG.md` are updated at the end of every session.
+## Writing
+Plain, short sentences. In the app: positive, never blaming. Missing check-in is "No check-in recorded".

@@ -1,9 +1,9 @@
 import type { TestKind } from './types';
 
 /** Manual verification files older than this date do not count as evidence (current phase). */
-export const PHASE_START = '2026-12-15';
+export const PHASE_START = '2026-12-28';
 
-const BEHAVIOUR: readonly TestKind[] = ['integration', 'rules-test', 'e2e'];
+const BEHAVIOUR: readonly TestKind[] = ['integration', 'db', 'e2e'];
 
 /** Test kinds that prove a critical rule, per area (docs/rules/README.md, Inspector rule 4). */
 export function acceptedKinds(area: string): readonly TestKind[] {

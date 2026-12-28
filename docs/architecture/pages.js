@@ -1,0 +1,3 @@
+// Every page of the mockup, taken from it on 26 December 2026.
+const PAGES = ["admin/access", "admin/dept", "admin/inbox", "admin/links", "admin/me", "admin/records", "admin/rules", "admin/set", "c/Exams", "c/Overview", "c/Setup", "c/Team", "c/Work", "coord/inbox", "coord/me", "coord/money", "coord/people", "coord/reports", "coord/req", "coord/set", "coord/setup", "coord/staff", "isa/cal", "isa/exams", "isa/grading", "isa/hours", "isa/inbox", "isa/me", "isa/set", "isa/shifts", "owner/inbox", "owner/jobs", "owner/me", "owner/release", "owner/set", "owner/support", "owner/unis", "prof/cal", "prof/check", "prof/courses", "prof/exams", "prof/grading", "prof/inbox", "prof/me", "prof/set"];
+if (typeof module !== 'undefined') module.exports = { PAGES };

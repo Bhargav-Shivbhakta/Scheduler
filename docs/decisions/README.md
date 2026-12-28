@@ -187,3 +187,99 @@ Decided by: **CEO** = Bhargav (product owner) · **CTO** = Claude, Opus (archite
 Files ≤ 200 lines, functions ≤ 40 lines, one feature per folder, 12 independent engines with
 one public `index.ts` each, nothing rushed: build engines in dependency order, each verified
 before the next starts.
+
+---
+
+## New app: decisions since 22 December 2026
+
+Everything above this line is the original log, unchanged. Later rows win over earlier ones. A row is never edited to mean something else: a new row replaces it.
+
+| No. | Date | Decision | Who decided |
+|---|---|---|---|
+| N-01 | 2026-12-22 | If real work takes a person over the limit, the backup is skipped. All hours are still recorded. | CEO |
+| N-02 | 2026-12-22 | A spot that opens again goes to the backup lists first for 30 minutes, if the exam is more than 24 hours away. | CEO |
+| N-03 | 2026-12-22 | Any number of interest lists is allowed. They hold no hours. | CEO |
+| N-04 | 2026-12-22 | A rejected time entry has a fixed reason. Needed work is given out again. | CEO |
+| N-05 | 2026-12-22 | A late raise does not change old entries. Back pay is estimated, then replaced once by the payroll figure. | CEO |
+| N-06 | 2026-12-22 | Hours are exact. Money is rounded for each task and day. SDSU payroll still has to confirm this. | CEO |
+| N-07 | 2026-12-22 | Two jobs worked at the same time are recorded and questioned, not refused. | CEO |
+| N-08 | 2026-12-22 | If nobody has claimed, verified backups are used 24 hours before. | CEO |
+| N-09 | 2026-12-22 | A person who dropped a shift cannot come back to it as a backup either. | CEO |
+| N-10 | 2026-12-22 | Emergency money pays for its own work. | CEO |
+| N-11 | 2026-12-22 | There are 15 minutes between buildings, also when the building is not known. Replaced as a block by N-72 (CTO's reading). | CEO |
+| N-12 | 2026-12-22 | Other people see only that a person is not available. | CEO |
+| N-13 | 2026-12-22 | A backup agrees to exact rooms and times, and is asked again if they change. | CEO |
+| N-14 | 2026-12-22 | Extra time says when it was worked and is its own entry. | CEO |
+| N-15 | 2026-12-22 | Going from interested to verified backup takes one step. | CEO |
+| N-16 | 2026-12-22 | When two departments overlap, the person is asked first. Department names are not shown. | CEO |
+| N-17 | 2026-12-22 | A wrong date is fixed by replacing the entry. | CEO |
+| N-18 | 2026-12-23 05:32 | Approved: the student Home screen, phone, standard layout. A shortcuts row was added at 05:49 at the CEO's request, so the screen needs a new look. | CEO |
+| N-19 | 2026-12-23 18:46 | A person has 21 days to dispute a correction. | CEO |
+| N-20 | 2026-12-23 18:46 | Two people (professor and coordinator) agree when hours move. The worker says yes first, so three people agree in total. | CEO |
+| N-21 | 2026-12-25 10:12 | Approved: copy last semester, with dates adjusted to the new semester. | CEO |
+| N-22 | 2026-12-25 12:00 | Approved to build: work as one list for each week. The professor side as a whole was not approved. | CEO |
+| N-23 | 2026-12-25 12:00 | Approved to build: Plan, Team and Close inside each class. The professor side as a whole was not approved. | CEO |
+| N-24 | 2026-12-25 12:00 | Approved to build: one page for each exam. The professor side as a whole was not approved. | CEO |
+| N-25 | 2026-12-25 13:05 | A professor cannot create or add a class. Classes come only from the department. | CEO |
+| N-26 | 2026-12-25 19:30 | Approved: the professor page "Syllabus and schedule" (this page only). | CEO |
+| N-27 | 2026-12-25 19:30 | Approved to build: the coordinator adds the same kinds of files for a whole department. | CEO |
+| N-28 | 2026-12-25 21:07 | Yes to a first-day guide (item 3). | CEO |
+| N-29 | 2026-12-25 21:07 | Leaving or coming back: ask 2 months before the job ends. Tell the professor and the coordinator the person may be available, and add them to prospective candidates (item 4). | CEO |
+| N-30 | 2026-12-25 21:07 | Yes to instructions for the people in the exam room (item 5). | CEO |
+| N-31 | 2026-12-25 21:07 | Yes to moving an exam to another day (item 6). | CEO |
+| N-32 | 2026-12-25 21:07 | Yes to sharing a class with another professor or stand-in (item 7). | CEO |
+| N-33 | 2026-12-25 21:07 | No to counting graded papers. It is too much to ask of student workers (item 8). | CEO |
+| N-34 | 2026-12-25 21:07 | Yes to extra-time groups, by head count only (item 9). | CEO |
+| N-35 | 2026-12-25 21:07 | Yes to a short note after an exam (item 10). | CEO |
+| N-36 | 2026-12-25 21:07 | Yes to closing a whole day. Moved exams must also fit the other classes. The coordinator adds the whole college schedule, and Quarters checks which rooms may be free (item 11). | CEO |
+| N-37 | 2026-12-25 21:07 | Yes to item 12 (department change history). | CEO |
+| N-38 | 2026-12-25 21:07 | Yes to item 13 (all exams of the department in one list). | CEO |
+| N-39 | 2026-12-25 21:07 | Professors upload quizzes and homework themselves. | CEO |
+| N-40 | 2026-12-25 21:07 | No hours or time limit on pieces of work. | CEO |
+| N-41 | 2026-12-25 21:07 | Use a progress tracker for work instead. | CEO |
+| N-42 | 2026-12-25 21:07 | Simplify the interface everywhere. | CEO |
+| N-43 | 2026-12-25 late | People still log their time for pay, and the 20-hour limit stays. A hidden time estimate is kept to share work and spot busy weeks. The CEO was told. | CTO |
+| N-44 | 2026-12-25 21:54 | A professor can choose people while posting an exam and remove them afterwards. A spot opens when someone backs out. (Student workers: replaced by N-49.) | CEO |
+| N-45 | 2026-12-25 22:02 | Read the written rules on team choosing and discuss them before building. | CEO |
+| N-46 | 2026-12-26 02:04 | Approved: a professor's existing TA joins without approval. | CEO |
+| N-47 | 2026-12-26 02:04 | For 70 students (2 workers), 1 can be the professor's own and 1 must come from outside. Replaced by N-50. | CEO |
+| N-48 | 2026-12-26 02:04 | If the outside spot is still open 3 days before, the professor can fill it too. Replaced by N-50. | CEO |
+| N-49 | 2026-12-26 02:40 | A professor can place their own TA, but cannot place a student worker (ISA). | CEO |
+| N-50 | 2026-12-26 02:54 | A professor can use as many of their own TAs as they have, with no approval, because TAs are already paid. | CEO |
+| N-51 | 2026-12-26 02:54 | If no TA is free that day, the exam is staffed by the ISA formula, first come, first served. | CEO |
+| N-52 | 2026-12-26 02:54 | Keep a record of how many TAs and ISAs there are. | CEO |
+| N-53 | 2026-12-26 03:02 | Going over the TA contract is a warning, not a block. The professor chooses: give the time back the week after, or go over that week. Default changed by N-63, not yet confirmed by the CEO. | CEO |
+| N-54 | 2026-12-26 03:52 | At most 400 lines in each code file (the repository rule said 200). Functions stay at 40. | CEO |
+| N-55 | 2026-12-26 03:57 | Engines are callable, cheap and fast. | CEO |
+| N-56 | 2026-12-26 05:02 | Design: 12 engines, 4 shared parts, 3 add-ons. No engine calls another. One file for each action. One question for each page. The page as a whole is not approved. | CTO |
+| N-57 | 2026-12-26 05:02 | Records are always locked in one fixed order, so actions cannot block each other. | CTO |
+| N-58 | 2026-12-26 07:05 | Approved: Postgres replaces Firestore as the database in the design. Firebase stays for sign-in, hosting, functions and push. | CEO |
+| N-59 | 2026-12-26 07:09 | 20-hour rule: new time above 20 hours is refused. An approval takes grading off and never raises the limit. Time really worked is always recorded. | CTO |
+| N-60 | 2026-12-28 01:17 | The design is checked by a signed copy and by rules written apart from the actions. | CTO |
+| N-61 | 2026-12-28 01:17 | People needed are counted for each room, not for the whole exam. | CTO |
+| N-62 | 2026-12-28 01:35 | Every exception is a kind of request with its own end (17 kinds). Replaced by N-69. | CTO |
+| N-63 | 2026-12-28 01:35 | The TA contract is a limit until SDSU allows more. Then the warning of N-53 comes on. The CEO was told. | CTO |
+| N-64 | 2026-12-28 02:04 | All tests use one database and one set of actions. | CTO |
+| N-65 | 2026-12-28 02:04 | A shift above 20 hours that moves grading needs the worker, the professor and the coordinator, 48 hours before. | CTO |
+| N-66 | 2026-12-28 02:04 | Before an exam is moved, the screen shows who no longer fits. | CTO |
+| N-67 | 2026-12-28 02:04 | When someone came instead, both people change in one save. | CTO |
+| N-68 | 2026-12-28 02:04 | An exam above 40 people is saved in one step. Step-by-step publishing is removed (tested to 300). | CTO |
+| N-69 | 2026-12-28 02:04 | There are 18 kinds of request. | CTO |
+| N-70 | 2026-12-28 02:04 | Gap between exams: 30 minutes in one building, 45 between two. This was the CTO's reading and was never confirmed. Replaced by N-72. | CTO |
+| N-71 | 2026-12-28 07:35 | Start building the whole app. The go for stage 1 itself was not yet given. | CEO |
+| N-72 | 2026-12-28 07:35 | Walking time does not block a shift. It only shows a note. Real overlaps stay blocked. This is the CTO's reading of the CEO's answer; the CEO can correct it. | CEO (CTO's reading) |
+| N-73 | 2026-12-28 08:10 | Do not use the old code. It goes into one folder and stays there. Replaced in part by N-80 (two small checks are brought over). | CEO |
+| N-74 | 2026-12-28 08:10 | Keep the rules, the decisions and the review checklist as knowledge. | CEO |
+| N-75 | 2026-12-28 08:10 | The new mockup is the design. The design pages in GitHub must be updated to it. | CEO |
+| N-76 | 2026-12-28 08:40 | Do not carry the old rules file (rules.yaml) over. Write a new one from the decisions. Replaced by N-80: every rule is carried over with a note. | CTO |
+| N-77 | 2026-12-28 08:40 | Remove the three old automatic deploy jobs before the old code is moved. | CTO |
+| N-78 | 2026-12-28 08:40 | Backups are treated like shifts when an exam moves: the daily and weekly claim limits do not remove them. No written decision covers this. | CTO |
+| N-79 | 2026-12-28 08:51 | Go: put the mockup and the architecture in the repository. The CEO calls the mockup final. | CEO |
+| N-80 | 2026-12-28 08:51 | Go: bring over the rules and the two checks. | CEO |
+| N-81 | 2026-12-28 08:51 | Go: move all other files into the old-code folder. | CEO |
+| N-82 | 2026-12-28 08:51 | Go: keep the old decisions and add the new ones without overwriting. | CEO |
+| N-83 | 2026-12-28 08:51 | Go: document what was and is discussed about the new app. | CEO |
+| N-84 | 2026-12-28 08:51 | Go: keep the repository up to date. | CEO |
+| N-85 | 2026-12-28 | The new app is built on the branch `quarters`. The branch `main` stays as it was until the CEO approves the switch. | CTO, told to the CEO |
+| N-86 | 2026-12-28 | The 400-line rule (N-54) is in force in the new code and checked automatically. | CTO |
+| N-87 | 2026-12-28 | When an exam moves, "one shift a day" and "three a week" never take a shift away. Only a clash or the 20 hours can (keeps T-35 and T-37). | CTO |

@@ -1,0 +1,38 @@
+# Fixture catalog for Rule Inspector tests (not real rules).
+- id: R-AAA-001
+  rule: 'Critical behaviour rule, implemented.'
+  design: ['Thing.do']
+  verify_by: [integration]
+  severity: critical
+  status: implemented
+- id: R-AAA-002
+  rule: 'Designed only.'
+  design: []
+  verify_by: [unit]
+  severity: major
+  status: designed
+- id: R-AAA-003
+  rule: 'Old rule.'
+  design: []
+  verify_by: [unit]
+  severity: major
+  status: retired
+  superseded_by: R-AAA-004
+- id: R-AAA-004
+  rule: 'Major rule, tested.'
+  design: []
+  verify_by: [unit, integration]
+  severity: major
+  status: tested
+- id: R-UX-001
+  rule: 'Critical UX rule.'
+  design: []
+  verify_by: [e2e]
+  severity: critical
+  status: implemented
+- id: R-DOC-001
+  rule: 'Critical process rule checked by hand.'
+  design: []
+  verify_by: [manual]
+  severity: critical
+  status: implemented

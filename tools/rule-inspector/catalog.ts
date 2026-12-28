@@ -8,7 +8,7 @@ export const VERIFY_KINDS: readonly string[] = [
   'unit',
   'integration',
   'e2e',
-  'rules-test',
+  'db',
   'load',
   'a11y',
   'lint',

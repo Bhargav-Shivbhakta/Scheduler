@@ -1,7 +1,7 @@
 export const STATUS_ORDER = ['specified', 'designed', 'implemented', 'tested', 'verified'] as const;
 export type Status = (typeof STATUS_ORDER)[number] | 'retired';
 export type Severity = 'critical' | 'major' | 'minor';
-export type TestKind = 'unit' | 'integration' | 'e2e' | 'rules-test' | 'load' | 'a11y' | 'lint';
+export type TestKind = 'unit' | 'integration' | 'e2e' | 'db' | 'load' | 'a11y' | 'lint';
 export type RunStatus = 'passed' | 'failed' | 'skipped' | 'not-run';
 
 export interface Rule {

@@ -1,59 +1,9 @@
 {
-  "files": [],
-  "references": [
-    {
-      "path": "./tsconfig.root.json"
-    },
-    {
-      "path": "./apps/web"
-    },
-    {
-      "path": "./packs/proctoring"
-    },
-    {
-      "path": "./engines/identity"
-    },
-    {
-      "path": "./engines/calendar"
-    },
-    {
-      "path": "./engines/attendance"
-    },
-    {
-      "path": "./engines/booking"
-    },
-    {
-      "path": "./engines/hours"
-    },
-    {
-      "path": "./engines/import"
-    },
-    {
-      "path": "./engines/notifications"
-    },
-    {
-      "path": "./engines/reporting"
-    },
-    {
-      "path": "./engines/rules"
-    },
-    {
-      "path": "./engines/audit"
-    },
-    {
-      "path": "./platform/firebase"
-    },
-    {
-      "path": "./apps/functions"
-    },
-    {
-      "path": "./tools/rule-inspector"
-    },
-    {
-      "path": "./tools/lint-rules"
-    },
-    {
-      "path": "./tools/trial-org"
-    }
-  ]
+  "compilerOptions": {
+    "target": "ES2023", "module": "ESNext", "moduleResolution": "Bundler", "lib": ["ES2023"], "types": ["node"],
+    "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "noUnusedLocals": true, "noUnusedParameters": true, "noFallthroughCasesInSwitch": true,
+    "noEmit": true, "skipLibCheck": true, "resolveJsonModule": true
+  },
+  "include": ["tools/**/*.ts", "engines/**/*.ts", "packs/**/*.ts", "platform/**/*.ts", "apps/functions/**/*.ts"],
+  "exclude": ["old", "node_modules"]
 }
