@@ -291,3 +291,4 @@ Everything above this line is the original log, unchanged. Later rows win over e
 | N-93 | 2026-12-28 | A shift counts as filled only when the person says yes. Until then it shows "asked". | CTO, told to the CEO |
 | N-94 | 2026-12-28 | "TAs may go over their contract" is a switch of the university, off by default (carries out N-63). | CTO, told to the CEO |
 | N-95 | 2026-12-28 | Professors see no amounts and no weekly hours, also not in messages about extra or given-back time. | CTO, follows the privacy rules |
+| N-96 | 2026-12-28 16:21 | The platform owner belongs to no university: separate sign-in and settings, without choosing a university. | CEO (problem), CTO (form: a passkey) |

@@ -1,7 +1,7 @@
 // The 161 review IDs and their names, from the screen inventory.
 const AREAS = {"S":"Access and identity","W":"Employee planning","X":"Proctoring","G":"Grading and TA duties","M":"Communication and cases","P":"Professor planning","H":"Exam operations","D":"Department operations","F":"Funding and reports","U":"Institution administration","O":"Platform operations"};
 const SCREENS = [
-  ["S01","University sign-in"],
+  ["S01","University sign-in"],["S20","Quarters team sign-in"],
   ["S02","Wrong account or no appointment"],
   ["S03","Verification and notices"],
   ["S04","Link campus identities"],

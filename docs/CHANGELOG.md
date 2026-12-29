@@ -12,3 +12,4 @@
 - Mockup: Courses holds exams and work for the professor. The coordinator has the same class pages, shown with 54 invented classes.
 - Mockup: two test agents worked a semester as professor and as coordinator. The clear gaps they found are fixed: exams in several rooms, taking someone off a shift, asked is not filled, pay and hours for everyone, sharing the coordinator's work, course access, amounts hidden from professors, and more.
 - Mockup: starts at the login. A Login button sits next to the profiles, and "Start over" begins there too.
+- Mockup: the platform owner has a separate sign-in and own settings. The university sign-in is now one main button and two small links.
