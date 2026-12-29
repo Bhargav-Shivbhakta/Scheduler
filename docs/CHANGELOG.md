@@ -4,6 +4,9 @@
 - Mockup, student side gone through from the first sign-in to payroll (N-109 to N-127).
 - New: sign-in with the work email only, phone numbers of all countries, photo check, class search from the uploaded schedule, class changes with one deadline, exam cards, exam filters, access to other departments, one search for shifts and calendar, one page to record the week, one page for hours, a week calendar for free time, course contacts.
 - Exam cards glow green or red when swiped, and the major search understands short names (N-128, N-129).
+- Jobs: department jobs show by themselves, own entries can be removed, job history, and the question "Is this the same job?" (N-130 to N-133).
+- Work is course, task, time, with a row for Additional grading. Exams have an access filter (N-134 to N-136).
+- A second independent test of these parts found six problems and two small ones. All are fixed, except that Additional grading stays for student workers only, as P-75 says.
 - New accounts: grader and teaching assistant.
 - Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
 - About 180 student texts rewritten. They are kept in one place, `words.js`.

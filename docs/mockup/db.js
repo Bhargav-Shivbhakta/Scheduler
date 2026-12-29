@@ -82,7 +82,7 @@ function week(w) {
   const booked = db.ex.filter(e => e.wk === w && mine(e) && !(e.id === 'e1' && (db.chk.out[ME] || db.miss === 'no'))).reduce((s, e) => s + e.min, 0);
   const held = db.ex.filter(e => e.wk === w && myBk(e)).reduce((s, e) => s + heldFor(e, myBk(e)), 0);
   const plan = db.alloc.filter(a => a.wk === w).reduce((s, a) => s + Math.max(0, a.min - a.log), 0);
-  const other = db.base[w] || 0, counted = db.counted[w] || 0;
+  const other = w > 2 ? (jobSum() + qxSum(w)) * 60 : db.base[w] || 0, counted = db.counted[w] || 0;
   const all = counted + booked + held + plan + other;
   return { counted, booked, held, plan, other, all, left: Math.max(0, LIMIT - all) };
 }
