@@ -178,7 +178,7 @@ const onSwitch = (k, d = true) => st.g[k] ?? d;       // a switch someone set, o
 const picked1 = () => st.show === 'empty' ? '' : smart();
 const nextUp = () => calm() ? picked1() + todo() : todo() + picked1();
 const home = more => body('home', 'home', `<div class="hm">${hero()}${stats()}</div>${timerBar()}${st.role === 'prof' ? '' : manage()}${more ? quickRow() : ''}<div class="hm2">${nextUp()}</div>${st.role === 'prof' ? manage() : ''}${more ? '' : quickRow()}${soon()}${more && G0.mode !== 'short' ? week0() : ''}`);
-const auth = () => { const [t, s, b] = AUTH[st.auth]; return `<div class="auth" data-sc="auth"><div>${LOGO}<h1>${esc(t)}</h1><p>${esc(s)}</p>${(typeof b === 'function' ? b() : b).map(q => block(q, { id: st.auth, key: 'auth' + st.auth })).join('').replace(/<(\/?)h3>/g, '<$1h2>')}</div></div>`; };
+let auth = () => { const [t, s, b] = AUTH[st.auth]; return `<div class="auth" data-sc="auth"><div>${LOGO}<h1>${esc(t)}</h1><p>${esc(s)}</p>${(typeof b === 'function' ? b() : b).map(q => block(q, { id: st.auth, key: 'auth' + st.auth })).join('').replace(/<(\/?)h3>/g, '<$1h2>')}</div></div>`; };
 
 // How the app fills one screen, or several with a hinge between them
 function modeFor(w, h) { return w <= 440 && h <= 440 ? 'cover' : h < 520 && w >= 480 ? 'short' : w < 700 ? 'phone' : w < 1100 ? 'medium' : 'wide'; }
