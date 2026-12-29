@@ -16,3 +16,4 @@
 - Mockup: "See how it works" plays a separate demo for student, professor and coordinator. Students see "My courses" on Home and in the profile.
 - Mockup: access by email, required sign-up for students, weekend question about other jobs, required location, device list, limits for stars and backup places, exact Back.
 - Mockup: "Who sees my profile" removed, clearer question for two entries in one hour, uneven boxes on the exam page fixed.
+- Mockup: work outside the team has one clear path for professor, coordinator and student. Student Work is sorted into Courses, Additional and History. Log time asks what it was for.

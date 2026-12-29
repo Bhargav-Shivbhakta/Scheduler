@@ -49,14 +49,14 @@ function saveLog(a, pre) {
   const r = logTime(a, d, hhmm(s), m, off ? { t: KINDS[v('lkk')], note, off: true } : { t: l[p].t, k: l[p].id, note, n: Math.max(0, Math.round(+(v('lq') || 0))) });
   if (!/^(Logged|Recorded)/.test(r)) return { keep: r }; ['lk', 'lkk', 'lnote', 'lq', 'lm', 'ld', 'lst'].forEach(q => delete st.f[q]); if (st.f.ltm) { db.timer = null; delete st.f.ltm; } return off && !/past 20/.test(r) ? 'Recorded. Prof. Chen checks it, because it wasn\'t on the list.' : r;
 }
-const logSheet = (a, pre) => ({ sheet: sh(pre == null ? 'G03' : 'G03i', 'Log time', ...logBlocks(a, pre), A(['Save time', 'main', () => saveLog(a, pre)])) });
+let logSheet = (a, pre) => ({ sheet: sh(pre == null ? 'G03' : 'G03i', 'Log time', ...logBlocks(a, pre), A(['Save time', 'main', () => saveLog(a, pre)])) });
 const entrySay = w => ({ ok: 'Approved', cut: 'Corrected', sent: 'With Prof. Chen' }[w.st] || '');
 const entries = a => { const l = db.work.filter(w => w.who === ME && w.a === a.id); return l.length ? L('What you logged', ...l.map(w => [`${w.note || w.t.split(', ')[1]}`, `${w.t.split(', ').slice(1).join(', ')}. ${w.d}, ${w.at}, ${hm(w.min)}. ${entrySay(w)}`, 1])) : null; };
 
 // ---- the blocks these forms use
 const setF = (k, x) => { st.f[k] = x; st.err = ''; draw(); };
 const cur = b => st.f[b.key] ?? b.def;
-function logBlock(b) {
+let logBlock = function (b) {
   if (b.k === 'PICKED') return `<div class="pkd"><span><b>${esc(b.t)}</b><span>${esc(b.s)}</span></span>${b.fix ? '' : `<button type="button" data-a="${act(() => { delete st.f.lk; delete st.f.lkk; draw(); })}">Change</button>`}</div>`;
   if (b.k === 'C') return `<div class="cho" role="radiogroup" aria-label="${esc(b.h)}"><h3>${esc(b.h)}</h3><div>${b.r.map((x, i) => { const val = b.val ? x : i; return `<button type="button" role="radio" class="chip" aria-checked="${cur(b) === val}"${b.full ? ` aria-label="${esc(x)}"` : ''} data-a="${act(() => setF(b.key, val))}">${esc(b.show ? b.show(x) : x)}</button>`; }).join('')}</div></div>`;
   if (b.k === 'NOTE') return `<div class="note-f"><label for="f-${b.key}">${esc(b.h)}</label><textarea id="f-${b.key}"${st.bad === b.key && st.err ? ' class="bad" aria-invalid="true"' : ''} data-f="${b.key}" rows="3" maxlength="300" placeholder="${esc(b.hint)}">${esc(st.f[b.key] ?? b.def ?? '')}</textarea><div class="tips" role="group" aria-label="Quick starts"${b.tips.length ? '' : ' hidden'}>${b.tips.map(t => `<button type="button" data-a="${act(() => { const o = (st.f[b.key] ?? b.def ?? '').trim(); st.f[b.key] = o ? `${o.replace(/[.,]$/, '')}. ${t}` : t; st.err = ''; draw(); const e = document.getElementById('f-' + b.key); e.focus(); e.setSelectionRange(999, 999); })}">${esc(t.trim())}</button>`).join('')}</div><p>${esc(b.after)}</p></div>`;

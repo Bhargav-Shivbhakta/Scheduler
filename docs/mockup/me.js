@@ -2,11 +2,11 @@
 const PARENT = { cal: { isa: 'shifts', prof: 'exams' }, check: { prof: 'exams' }, hours: { isa: 'me' }, set: 'me', inbox: '', links: { admin: 'me' } };
 const parentOf = page => { if (/^c\d+$/.test(page)) return 'courses'; const p = PARENT[page]; return typeof p === 'string' ? p : (p || {})[st.role] || ''; };
 // Pages that share one tab bar
-const JOIN = { isa: { shifts: [['shifts', 0], ['cal', 0], ['shifts', 1], ['cal', 1]], grading: [['grading', 0], ['grading', 4], ['grading', 1], ['grading', 3]] }, prof: { exams: [['exams', 0], ['cal', 0], ['exams', 1]] } };
+const JOIN = { isa: { shifts: [['shifts', 0], ['cal', 0], ['shifts', 1], ['cal', 1]], grading: [['grading', 0], ['grading', 5], ['grading', 4], ['grading', 1], ['grading', 3]] }, prof: { exams: [['exams', 0], ['cal', 0], ['exams', 1]] } };
 const joined = page => /^c\d+$/.test(page) ? null : (JOIN[st.role] || {})[parentOf(page) || page] || null;
 // Moving around: three views at most, always in full sight. The rest are named rows under the list. '*' means every part is its own page, opened from Profile.
 const MORE = {
-  isa: { shifts: ['Free time'], grading: ['TA duties'], inbox: ['Archive'], hours: '*' }, prof: { exams: ['New exam'], grading: ['History'], inbox: ['Announce', 'Archive'] },
+  isa: { shifts: ['Free time'], grading: ['Questions', 'TA duties'], inbox: ['Archive'], hours: '*' }, prof: { exams: ['New exam'], grading: ['History'], inbox: ['Announce', 'Archive'] },
   coord: { staff: ['Covered'], money: ['Ending soon'], inbox: ['Announce', 'Archive'], setup: ['Away'], people: ['Hiring'] }, admin: {}, owner: { unis: ['Their data'] },
 };
 const ABOUT = { Hiring: 'Open jobs and applications', 'Free time': 'Classes and time you keep free', 'TA duties': 'Labs and office hours', Archive: 'Older notices', 'Finish up': 'After the exam', History: 'What you approved', Reports: 'Send your week to your professor', Close: 'End of semester', Announce: 'Message your workers', Covered: 'Exams with a full team', 'Ending soon': 'Approvals about to end', Away: 'Who stands in for you', 'Their data': 'Export or delete' };
