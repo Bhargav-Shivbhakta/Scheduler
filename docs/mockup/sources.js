@@ -26,7 +26,7 @@ const CH = 'the professor, in Exams', SRC = {
   W02H: [['Start and end of each job', 'Saved when a job is added, removed or ended', 'calc']],
   W13: [['Openings', 'The coordinator posts them under People, Hiring', 'person']],
   W07: [['Classes, shifts, work', 'My classes, claimed shifts and recorded work', 'calc']],
-  W04: [['List of classes', 'The class schedule, uploaded by the coordinator', 'office'], ['Which ones are yours', 'The student chooses them', 'own'], ['Final exam times', 'The university\'s final exam schedule. The person who uploads it is not decided', 'open'], ['Add/drop deadline', 'The coordinator, in Setup, Classes', 'person']],
+  W04: [['List of classes', 'The class schedule, uploaded by the coordinator', 'office'], ['Which ones are yours', 'The student chooses them', 'own'], ['Final exam times', 'The final exam schedule, uploaded by the university admin or the coordinator', 'office'], ['Add/drop deadline', 'The coordinator, in Setup, Classes', 'person']],
   W06: [['Kept-free time', 'The student marks it', 'own']],
   M01: [['Notices', 'Sent by the app when a record changes', 'calc']], M02: [['Messages', 'Written by the two people', 'person']], M03: [['Messages', 'Written by the exam team', 'person']], M04: [['Closed chats', 'Kept from the exam team, closed 48 hours after the exam', 'calc']], M10: [['Request', 'The student writes it', 'own']],
   S06: [['Name', 'The coordinator\'s list', 'person'], ['Phone and photo', 'The student', 'own'], ['Campus time', 'Set by the university', 'person']], S04: [['Work email', 'The coordinator', 'person']], S10: [['Departments', 'The jobs and access given by the coordinators', 'person']],

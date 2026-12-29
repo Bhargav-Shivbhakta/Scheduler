@@ -9,7 +9,9 @@ const SCHED0 = (() => {
     for (let s = 0; s < n1; s++) { const f = s === 0 && FIXED[c] || PAT[(i * 3 + s * 2 + s) % 8], onl = i % 13 === 7 && s === n1 - 1, end = f[4] ? hhmm(toMin(f[4]) + 120) : ''; no += 7 + (i + s) % 5;
       out.push({ no: String(no), c, t, s: String(s + 1), p: p || PR[(i + s * 3) % PR.length], mode: onl ? 'Online' : 'In person', m: onl ? [] : [[f[0], f[1], f[2], `${['Hall', 'Science', 'Arts'][i % 3]} ${101 + (i * 17 + s * 9) % 320}`]], fin: onl || !f[3] ? null : [f[3], f[4], end] }); } }); return out;
 })();
-const schedule = () => { const u = db.schedUp; if (!u) return SCHED0; const subj = new Set(u.rows.map(r => r.c.split(' ')[0])); return [...u.rows, ...SCHED0.filter(r => !subj.has(r.c.split(' ')[0]))]; };
+let withFins = l => l;   // finals.js puts the published final exam times on top
+const sched1 = () => { const u = db.schedUp; if (!u) return SCHED0; const subj = new Set(u.rows.map(r => r.c.split(' ')[0])); return [...u.rows, ...SCHED0.filter(r => !subj.has(r.c.split(' ')[0]))]; };
+const schedule = () => withFins(sched1());
 const daysSay = d => d.replace(/ /g, ', '), meetsAt = m => m.length ? m.map(q => q[0] ? `${daysSay(q[0])}, ${q[1] ? between(toMin(q[1]), toMin(q[2])) : 'time not set'}` : 'Time not set').join(' and ') : 'Online, no set time', roomsAt = r => r.mode === 'Online' ? 'Online' : r.m.map(q => q[3]).filter(Boolean).join(' and ') || 'Room not set';
 // ---- a student's classes. One class can meet at two different times, so it can hold more than one row
 const myCl = (l = db.classes) => [...new Set(l.map(q => q[0]))].map(c => { const r = l.filter(q => q[0] === c), x = schedule().find(s => s.no === r[0][7]) || schedule().find(s => s.c === c && s.m[0] && s.m[0][0] === r[0][2] && s.m[0][1] === r[0][3]); return { c, r, x, t: x ? x.t : '', say: meetsAt(r.filter(q => q[2]).map(q => [q[2], q[3], q[4]])), fin: r[0][1] ? `Final exam ${label(r[0][1])}${r[0][5] ? `, ${clock(r[0][5])}` : ''}` : 'Final exam date not published yet' }; });

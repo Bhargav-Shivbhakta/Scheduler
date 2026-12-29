@@ -10,6 +10,7 @@
 - The first Work screen is simpler: one question and plain rows (N-137).
 - Additional grading is shorter: no empty section, and the explanation opens on a tap (N-138).
 - Source scan of all seven profiles. The student, assistant and grader findings are fixed, except the grader's work list. The rest is in `docs/team/source-scan.md` (N-139 to N-141).
+- New: upload of the final exam schedule for coordinator and university admin (N-142).
 - New accounts: grader and teaching assistant.
 - Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
 - About 180 student texts rewritten. They are kept in one place, `words.js`.
