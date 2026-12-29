@@ -1,7 +1,7 @@
 // How the app talks: short, kind, and always the next step. One file, used everywhere text is shown.
 // Rules: say what someone can do before what they can't. One idea per line. Never hide a deadline, a limit or a consequence.
 const SAY = {
-  'You can edit or withdraw a message for 5 minutes. The original stays on record for authorized staff.': 'Edit or withdraw within 5 minutes. Staff can still see the original.', 'Student workers can\'t message each other directly. Use the exam\'s conversation.': 'To reach a coworker, use the exam\'s conversation.', 'Outside the reporting line': 'Independent of your department', 'The real app lists only the roles you hold. Here you can open all five.': 'In this demo you can open all five roles.',
+  'You can edit or withdraw a message for 5 minutes. The original stays on record for authorized staff.': 'Edit or withdraw within 5 minutes. Staff can still see the original.', 'ISAs can\'t message each other directly. Use the exam\'s conversation.': 'To reach a coworker, use the exam\'s conversation.', 'Outside the reporting line': 'Independent of your department', 'The real app lists only the roles you hold. Here you can open all five.': 'In this demo you can open all five roles.',
   'Can\'t claim': 'Not a match', 'Needs you': 'Up next for you', 'Suggested': 'Picked for you',
   'You can claim first until 9:15 AM': 'You go first until 9:15 AM', 'CS 210 Lab exam has an open shift': 'CS 210 Lab exam has a spot', 'A replacement is needed': 'We\'re finding a replacement', '1 job failed twice': '1 job needs a look',
   'Nothing booked': 'Your week is open', 'Open exams are waiting.': 'New exams are waiting for you.',
@@ -25,7 +25,7 @@ const SAY = {
   'You\'re offline. Nothing was sent, and what you typed is still here.': 'You\'re offline. What you typed is safe.', 'We couldn\'t load this': 'Let\'s try that again', 'Your work is safe. Check your connection and try again.': 'Your work is safe. Check your connection.',
   'Nothing here': 'All clear', 'Nothing to check or grade.': 'You\'re all caught up.', 'No requests are waiting.': 'Every request is answered.', 'No job needs you.': 'Every job is running.', 'Nothing is left for you to do': 'You\'re done here', 'No backups yet': 'Open for backups',
   'Linking keeps all your hours under one person. It never gives you a second 20 hours.': 'All your hours in one place, with one 20-hour limit.',
-  'This is what a teaching assistant like Dana Whitfield sees. Alex has no TA contract, so none of it counts in Alex\'s week.': 'What a teaching assistant like Dana Whitfield sees.',
+  'This is what a teaching associate like Dana Whitfield sees. Alex has no TA contract, so none of it counts in Alex\'s week.': 'What a teaching associate like Dana Whitfield sees.',
   'Your exams show up in Google, Apple or Outlook calendar. Calendar apps refresh on their own schedule, sometimes only a few times a day.': 'Your exams show up in Google, Apple or Outlook. Updates can take a few hours.',
   'No syllabus yet': 'Add a syllabus', 'Nobody would be affected': 'Everyone keeps their shifts', 'Not posted yet': 'Ready to post', 'No professor yet': 'Needs a professor', 'Missing in the new file': 'Only in the old list', '1 date missing': 'Add 1 date', 'Work not moved': 'Work stays this week', 'A missing check-in': 'A check-in to settle',
   'These are hints for a conversation, not findings. Reports of misconduct never show up here.': 'Friendly hints for a conversation.', 'You only see totals here, never names or hours.': 'Totals only.', 'Only totals. We never store student names.': 'Totals only, never student names.',
@@ -170,7 +170,7 @@ const PRO = {
   'If you travel, every exam, shift and deadline here stays in campus time.': 'When you travel, all exam, shift and deadline times are still shown in campus time.',
   'It all happens together. If anything doesn\'t work out, nothing changes.': 'Both changes happen in one step. If either one is not possible, nothing changes.',
   'Done. We\'ll tell you when it opens.': 'We will notify you when this exam opens.',
-  'Student workers often have two campus accounts. Try the other one first.': 'Student workers often have two campus accounts. Please try your other account first.',
+  'ISAs often have two campus accounts. Try the other one first.': 'ISAs often have two campus accounts. Please try your other account first.',
   'Nothing was sent yet.': 'Nothing has been sent yet.',
   'Given back. This doesn\'t count as a drop.': 'You gave back the shift. This does not count as a drop.',
   'Good. The shift stays yours.': 'Thank you. The shift stays yours.',

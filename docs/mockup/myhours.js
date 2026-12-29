@@ -1,7 +1,7 @@
 // My hours: the same time, seen in two ways. By week shows the 20-hour limit. By month is the timesheet for payroll.
 MORE.isa.hours = ['My jobs', 'Openings']; Object.assign(SHORT, { Weeks: 'By week', Timesheet: 'By month' });
 LINES.isa = [['My work', ['hours', 0, 'My hours'], ['hours', 2, 'My jobs'], ['hours', 3, 'Job openings'], ['grading', 4, 'Work history'], ['shifts', 1, 'Past shifts']]];
-const HOURW = ['Your weekly limit: 20 hours for all campus jobs together.', 'Your timesheet: the time that goes to payroll.'], onHr = () => ['isa', 'grader', 'ta'].includes(st.role) && here().page === 'hours' && !inSub();
+const HOURW = ['Your weekly limit: 20 hours for all campus jobs together.', 'Your timesheet: the time that goes to payroll.'], onHr = () => ['isa', 'ta'].includes(st.role) && here().page === 'hours' && !inSub();
 { const f = tabsBar; tabsBar = () => f() + (onHr() && !here().item ? `<p class="hrw">${st.role === 'ta' ? ['Your contract: 16 hours a week.', 'Your own record of the hours you worked.'][here().tab] || '' : HOURW[here().tab] || ''}</p>` : ''); }
 { const f = seekable; seekable = () => !onHr() && f(); }
 { const f = moreRows; moreRows = function () { return onHr() ? '' : f(); }; }

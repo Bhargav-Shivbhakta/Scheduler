@@ -1,6 +1,6 @@
 // The landing page: what anyone sees before signing in. The picture plays the product, with made-up people.
 const LROLE = [
-  ['Student workers', 'Pick shifts that fit your week', ['See only times that fit around your classes', 'Check in with a code or the camera', 'Watch your hours add up, all jobs together']],
+  ['ISAs', 'Pick shifts that fit your week', ['See only times that fit around your classes', 'Check in with a code or the camera', 'Watch your hours add up, all jobs together']],
   ['Professors', 'Plan a class in minutes', ['Drop in a syllabus and get every date', 'Create, assign and schedule many at once', 'See who is coming before the exam starts']],
   ['Coordinators', 'Keep the whole department covered', ['Fill open shifts from one screen', 'Set the rules, the limits and the budget', 'Settle time before payroll closes']],
 ];
@@ -15,7 +15,7 @@ const lScene = r => [
 ][r]();
 const lSign = () => { st.auth = 'S01'; st.err = ''; draw(); };
 function landTop() {
-  return `<section class="ld-hero">${HILLS}<div class="ld-t"><h1>Every exam covered.</h1><p>Quarters brings professors, student workers and coordinators onto one schedule, from the first quiz to the last hour.</p><div class="ld-b"><button type="button" class="btn main" data-a="${act(lSign)}">Sign in</button><button type="button" class="btn" data-a="${act(() => openDemo(+(st.f.lr ?? Math.max(0, ['isa', 'prof', 'coord'].indexOf(st.role)))))}">See how it works</button></div></div>
+  return `<section class="ld-hero">${HILLS}<div class="ld-t"><h1>Every exam covered.</h1><p>Quarters brings professors, ISAs and coordinators onto one schedule, from the first quiz to the last hour.</p><div class="ld-b"><button type="button" class="btn main" data-a="${act(lSign)}">Sign in</button><button type="button" class="btn" data-a="${act(() => openDemo(+(st.f.lr ?? Math.max(0, ['isa', 'prof', 'coord'].indexOf(st.role)))))}">See how it works</button></div></div>
     <div class="ld-card" aria-label="Example: an exam fills up" role="img"><div class="ld-e"><i class="day t-mint"><span>Feb</span><b>3</b></i><span><b>CS 160 Midterm</b><span>Wednesday, 10:00 AM</span></span></div><div class="ld-s">${SEATS0.map((n, k) => `<span style="--k:${k}"><i></i>${fc(n, 'l')}</span>`).join('')}</div><p class="ld-n"><span>Looking for 4 workers</span><b>${svg('M5 12.500l4.500 4.500L19 7.500', 18)}4 of 4, all set</b></p></div></section>`;
 }
 function landRest(part = 'all') {

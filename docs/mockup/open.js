@@ -1,4 +1,4 @@
-// Work for people outside the team. The professor asks on the same page as all other work, Sam approves, and free student workers take it from their own "Additional work" page.
+// Work for people outside the team. The professor asks on the same page as all other work, Sam approves, and free ISAs take it from their own "Additional work" page.
 const OPENW = 'Additional work', opened = () => db.openw || (db.openw = [{ c: 'CS 210', t: 'CS 210 lab reports', by: 'Mon, Feb 1', min: 180 }]);
 const openReq = o => db.req.find(r => r.act && r.act.do === 'urgent' && r.act.t === o.t), openState = o => { const r = openReq(o), x = db.extra.find(q => q.t === o.t); return o.off ? 'off' : r && r.st === 'wait' ? 'wait' : r && r.st === 'no' ? 'no' : x ? 'open' : 'full'; };
 const openLeft = o => (db.extra.find(q => q.t === o.t) || { min: 0 }).min;
@@ -9,11 +9,11 @@ function askOpen(c, t, iso, min) {
 function outWork(o) {
   const s = openState(o), left = openLeft(o), got = s === 'open' || s === 'full' ? o.min - left : 0, r = openReq(o), tag = { wait: 'With Sam', no: 'Not approved', off: 'Closed', open: got ? `${hm(got)} of ${hm(o.min)} taken` : 'Open, nobody yet', full: 'All taken' }[s];
   return { ...it('P14', o.t, `Open to others, needed by ${o.by}`, tag, s === 'full' ? 'good' : s === 'no' ? 'warn' : 'blue',
-    ['no', 'off'].includes(s) ? N('info', s === 'no' ? 'Sam didn\'t approve this. Nobody was asked.' : 'You closed this. Nobody else can take it.') : S('How it goes', ['You asked for help', `${hm(o.min)}, needed by ${o.by}`, 1], ['Sam approves it', s === 'wait' ? 'Usually today' : 'Approved', s === 'wait' ? 0 : 1], ['Student workers take it', s === 'wait' ? 'Everyone who is free and not in this class is told' : got ? `${hm(got)} taken${left ? `, ${hm(left)} still open` : ''}` : 'They were told. Nobody took it yet', s === 'full' ? 1 : 0], ['You approve their time', 'It shows up under To approve', 0]),
+    ['no', 'off'].includes(s) ? N('info', s === 'no' ? 'Sam didn\'t approve this. Nobody was asked.' : 'You closed this. Nobody else can take it.') : S('How it goes', ['You asked for help', `${hm(o.min)}, needed by ${o.by}`, 1], ['Sam approves it', s === 'wait' ? 'Usually today' : 'Approved', s === 'wait' ? 0 : 1], ['ISAs take it', s === 'wait' ? 'Everyone who is free and not in this class is told' : got ? `${hm(got)} taken${left ? `, ${hm(left)} still open` : ''}` : 'They were told. Nobody took it yet', s === 'full' ? 1 : 0], ['You approve their time', 'It shows up under To approve', 0]),
     got ? F(['Who took it', `Alex R., ${hm(got)}`]) : null, s === 'wait' ? A(['Take my request back', 'ghost', () => { withdraw(r); o.off = 1; return 'Taken back. Nobody was asked.'; }]) : s === 'open' ? A(['Close it for others', 'ghost', () => { db.extra = db.extra.filter(q => q.t !== o.t); o.off = 1; if (got) { o.off = 0; o.min = got; } return 'Closed. Work already taken stays with that person.'; }]) : null), nc: 0 };
 }
 // ---- the professor: one page to create work, and one clear question: who does it?
-const WHO3 = [['My team', 'They get it right away'], ['Someone outside my team', 'Sam approves, then free student workers can take it'], ['I do it myself', 'Nobody else gets it']];
+const WHO3 = [['My team', 'They get it right away'], ['Someone outside my team', 'Sam approves, then free ISAs can take it'], ['I do it myself', 'Nobody else gets it']];
 { const f = createItem; createItem = function () {
   const z = v('cwz') ?? 0; if (z === 2) st.f.cwo = WHOZ[0]; else if (z === 1 || st.f.cwo === WHOZ[0]) delete st.f.cwo;
   const i = f(), k = i.b.findIndex(b => b && b.k === 'I' && b.r[0][0] === 'cwo'); if (k < 0) return i; const sel1 = i.b[k]; sel1.r[0] = ['cwo', 'Who in my team?', 'sel', sel1.r[0][3].filter(x => x !== WHOZ[0])];

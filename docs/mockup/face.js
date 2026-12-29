@@ -6,7 +6,6 @@ const FACES = {
   coord: drawn('#d8f1e4', '#a56f4c', '#1c1512', '#0f766e', 'M30 40c-3-20 8-25 18-25s21 5 18 25z', 'M31 38c-1-14 7-19 17-19s18 5 17 19c-4-6-8-8-17-8s-13 2-17 8z', '<path d="M32 50c1 12 8 17 16 17s15-5 16-17c-3 6-6 8-9 8-4-2-10-2-14 0-3 0-6-2-9-8z" fill="#1c1512" opacity=".88"/><path d="M43 57q5 3.500 10 0" stroke="#e7b9a6" stroke-width="2" fill="none" stroke-linecap="round"/>'),
   admin: drawn('#e6defa', '#7b4d34', '#17110f', '#4338a8', 'M22 46c-5-24 10-36 26-36s31 12 26 36c-2 10-8 14-12 14H34c-4 0-10-4-12-14z', 'M31 38c0-13 7-18 17-18s17 5 17 18c-5-7-10-9-17-9s-12 2-17 9z'),
   ta: drawn('#dcefe0', '#f1cdb0', '#7a4a21', '#0b6b57', 'M26 72c-6-34-1-56 22-56s28 22 22 56z', 'M30 44c-1-18 6-27 18-27s19 9 18 27c-3-9-8-14-14-16-6 7-15 9-22 16z'),
-  grader: drawn('#ffe1d6', '#c68a63', '#241814', '#8a3b1f', 'M30 42c-3-20 7-27 18-27s21 7 18 27z', 'M30 40c-1-15 7-21 18-21s19 6 18 21c-5-8-10-10-18-10s-14 2-18 10z'),
   owner: drawn('#fdeab8', '#f0c9ae', '#a5562c', '#1f3b57', 'M28 60c-6-30 2-45 20-45s26 15 20 45z', 'M30 43c-1-17 7-25 18-25s19 8 18 25c-2-7-5-12-9-15-7 5-19 5-27 15z'),
 };
 const face = (r = st.role) => { const p = PEOPLE[r], src = db.photo[r]; return `<span class="face" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="" draggable="false">` : p.init}</span>`; };

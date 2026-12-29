@@ -6,7 +6,8 @@ const NOWSTEPS = () => [
   ['Dates', 'When classes, breaks and finals are', true, `${label(SEM.start).slice(5)} to ${label(SEM.finals[1]).slice(5)}`, 'See the calendar', () => goItem('setup', 'Customize', 'What happens when')],
   ['Classes and students', 'How many students each class has', db.sections.length > 0, `${sumSt(db.sections)} students in the uploaded list`, 'Open classes', () => goItem('setup', 'Classes', 'Classes and students')],
   ['Professors', 'Who teaches each section', !noProf().length, noProf().length ? `Missing for ${noProf().join('; ')}` : 'Every section has one', noProf().length ? 'Choose a professor' : 'See who teaches', () => goItem('setup', 'Classes', 'Courses and sections')],
-  ['Student workers', 'Who can work, and until when', true, `${everyone().length + 1} people`, 'Add people', () => goItem('people', 'Team', 'Add people')],
+  ['Roles', 'The jobs of your department and what each can do', rolesOn().length > 0, rolesOn().map(r => r.n).join(', '), 'Open the roles', () => goItem('people', 'Team', 'Roles')],
+  ['People', 'Upload them with their role, and they get access', true, `${everyone().length + 1} people`, 'Upload or add people', () => { st.f.im = 0; goItem('setup', 'Classes', 'Upload your lists'); }],
   ['Budget', 'The total and how it is split', TOT() > 0, usd(TOT()), 'Open the budget', () => goItem('money', 'Budget', 'Customize budget')],
   ['Rules', 'How many workers, when exams open, limits', true, `${Object.keys(CZD).length} rules in place`, 'See the rules', () => goItem('setup', 'Customize', 'All rules')],
   ['Exams', 'Professors post them or say there are none', !noExam(), noExam() ? `None yet for ${noExam()}` : 'Every course answered', 'See what is missing', () => goItem('setup', 'Classes', 'Courses without exams')],
@@ -14,7 +15,7 @@ const NOWSTEPS = () => [
 ];
 const stepsLeft = () => { const n = NOWSTEPS().filter(s => !s[2]).length; return n ? `${n} to finish` : 'All done'; };
 // ---- next semester, from the beginning
-const F27 = { start: '2027-08-23', end: '2027-12-17', fin: 'Dec 13 to 17' }, FN = ['Dates', 'Classes and students', 'Professors', 'Student workers', 'Budget', 'Rules', 'Exams', 'Open the semester'];
+const F27 = { start: '2027-08-23', end: '2027-12-17', fin: 'Dec 13 to 17' }, FN = ['Dates', 'Classes and students', 'Professors', 'ISAs', 'Budget', 'Rules', 'Exams', 'Open the semester'];
 const FW = ['When classes, breaks and finals are', 'How many students you expect', 'Who teaches each section', 'Who you ask to come back', 'The total and how it is split', 'How many workers, when exams open, limits', 'When professors tell you their exams', 'Check everything and choose the day'];
 const fallCourses = () => db.fall.cls || db.sections.map(s => ({ c: s.course, s: s.sec, st: s.st, prof: s.prof }));
 const fallNext = () => { for (let k = 0; k < 8; k++) if (!db.fall.ok[k]) return k; return 8; };
@@ -39,7 +40,7 @@ function fallStep(k) {
 const stepList = (rows, nx) => html(() => `<ol class="sgl">${rows.map(([t, s, ok, say, fn], i) => `<li class="${ok ? 'ok' : i === nx ? 'nx' : ''}"><button type="button" data-a="${act(() => { fn(); draw(); })}"><i aria-hidden="true">${ok ? svg('M5 12l5 5 9-10', 18) : i + 1}</i><span><b>${esc(t)}</b><span>${esc(s)}</span><em>${esc(say)}</em></span><span class="sr">${ok ? 'Done' : i === nx ? 'Next' : 'Later'}</span>${svg('M9 5l7 7-7 7', 16)}</button></li>`).join('')}</ol>`);
 function springItem() {
   const l = NOWSTEPS(), nx = l.findIndex(s => !s[2]), n = l.filter(s => s[2]).length, to = i => { l[i][5](); st.guide = { k: 's', i }; };
-  return { ...it('D02', SEM.name, 'This semester, step by step', n === 8 ? 'All done' : `${n} of 8 done`, n === 8 ? 'good' : 'blue', stepList(l.map((s, i) => [s[0], s[1], s[2], s[3], () => to(i)]), nx), nx >= 0 ? A([`Next: step ${nx + 1}, ${l[nx][0].toLowerCase()}`, 'main', () => { to(nx); return { fill: 1 }; }]) : N('good', 'Everything is set up. You can open any step to change it.')), ic: 'check' };
+  return { ...it('D02', SEM.name, 'This semester, step by step', n === NOWSTEPS().length ? 'All done' : `${n} of ${NOWSTEPS().length} done`, n === NOWSTEPS().length ? 'good' : 'blue', stepList(l.map((s, i) => [s[0], s[1], s[2], s[3], () => to(i)]), nx), nx >= 0 ? A([`Next: step ${nx + 1}, ${l[nx][0].toLowerCase()}`, 'main', () => { to(nx); return { fill: 1 }; }]) : N('good', 'Everything is set up. You can open any step to change it.')), ic: 'check' };
 }
 function fallItem() {
   const nx = fallNext(), d = db.fall;

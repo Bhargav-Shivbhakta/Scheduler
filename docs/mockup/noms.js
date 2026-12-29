@@ -15,7 +15,7 @@ function nomAnswer(q, yes) {
   const e = X(q.ex), me = q.n === ME; if (!e) { nomGone(q); return 'That exam is no longer planned.'; }
   if (yes && !nomFits(e, q.n)) { const why = me ? early(e, () => blocked(e)) : ''; if (me) return { keep: why || 'It no longer fits your week.' }; yes = false; }
   if (yes && nomSeat(e, q)) { if (e.prof === 'Prof. Chen') tell('prof', `${q.n} said yes`, `${full(e)}, ${e.d}`, 'p:' + e.id); if (q.src === 'coord') tell('coord', 'A shift is filled', `${full(e)}, ${e.d}`, 'c:' + e.id); return `The shift is yours. ${e.prof} was told.`; }
-  freeHold(e); nomGone(q); if (q.src === 'coord') tell('coord', 'A spot is open again', `${full(e)}, ${e.d}`, 'c:' + e.id); if (e.prof === 'Prof. Chen') tell('prof', `${full(e)}: a spot is open again`, `${q.n} can't take it. Student workers can claim it.`, 'p:' + e.id); return 'Thanks for telling us. Nothing changes for you.';
+  freeHold(e); nomGone(q); if (q.src === 'coord') tell('coord', 'A spot is open again', `${full(e)}, ${e.d}`, 'c:' + e.id); if (e.prof === 'Prof. Chen') tell('prof', `${full(e)}: a spot is open again`, `${q.n} can't take it. ISAs can claim it.`, 'p:' + e.id); return 'Thanks for telling us. Nothing changes for you.';
 }
 // Keeps held spots and choices in step when an exam is cancelled or somebody claims a spot themselves
 function nomTidy() { if (db.noms.length) [...db.noms].forEach(q => { const e = X(q.ex); if (!e) return nomGone(q); if (e.seats.includes(q.n)) { nomGone(q); freeHold(e); } }); }

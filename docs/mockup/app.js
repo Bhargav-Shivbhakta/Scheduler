@@ -82,7 +82,7 @@ function field(r) {
   if (type === 'area') return `<label for="${id}" class="wide">${esc(label)}<textarea id="${id}" data-f="${key}" rows="3" maxlength="400">${esc(cur ?? '')}</textarea></label>`;
   if (type === 'long') return `<label for="${id}" class="wide">${esc(label)}<textarea id="${id}" data-f="${key}" rows="5" maxlength="60000">${esc(cur ?? '')}</textarea></label>`;
   const text = type === 'text', wide = text || type === 'email', bad = st.err && st.bad === key ? ' class="bad" aria-invalid="true"' : '';
-  return `<label for="${id}"${wide ? ' class="wide"' : ''}>${esc(label)}<input${bad} id="${id}" data-f="${key}" type="${type === 'num' ? 'text' : type}"${type === 'num' ? ' inputmode="numeric"' : ''} maxlength="80" autocomplete="off" value="${esc(cur ?? (text ? '' : extra))}"${text ? ` placeholder="${esc(extra)}"` : ''}></label>`;
+  return `<label for="${id}"${wide ? ' class="wide"' : ''}>${esc(label)}<input${bad} id="${id}" data-f="${key}" type="${type === 'num' ? 'text' : type}"${type === 'num' ? ' inputmode="numeric"' : ''} maxlength="80" autocomplete="off" value="${esc(cur ?? (text ? def ?? '' : extra))}"${text ? ` placeholder="${esc(extra)}"` : ''}></label>`;
 }
 function block(b, ctx) {
   if (!b) return '';
@@ -172,7 +172,7 @@ function sheets(i) {
 }
 const pop = () => (st.toast ? `<div class="toast"><span>${esc(st.toast)}</span>${st.last && !st.last.key && st.last.db ? `<button type="button" class="un" data-a="${act(() => { db = st.last.db; st.last = null; toast('Undone. Nothing was changed.'); draw(); })}">Undo</button>` : ''}<button type="button" aria-label="Close message" data-a="${act(() => { toast(''); draw(); })}">${svg('M6 6l12 12M18 6L6 18', 18)}</button></div>` : '') + overlay();
 let soon = () => todayBox() + soon0();
-const soon0 = () => { const page = st.role === 'isa' ? 'shifts' : PEOPLE[st.role].nav[1][0], l = st.show === 'empty' ? [] : listOf(page, 0).filter(i => !i.big).slice(0, 4); return l.length ? `<section class="soon"><h2>${{ ta: 'Your work', grader: 'Your work', isa: 'Your shifts', prof: 'Your exams', coord: 'Exams to fill', admin: 'Departments', owner: 'Universities' }[st.role]}</h2><div>${l.map(i => row(i, null, () => { go(page, 0, i.key); here().from = 'home'; draw(); })).join('')}</div></section>` : ''; };
+const soon0 = () => { const page = st.role === 'isa' ? 'shifts' : PEOPLE[st.role].nav[1][0], l = st.show === 'empty' ? [] : listOf(page, 0).filter(i => !i.big).slice(0, 4); return l.length ? `<section class="soon"><h2>${{ ta: 'Your work', isa: 'Your shifts', prof: 'Your exams', coord: 'Exams to fill', admin: 'Departments', owner: 'Universities' }[st.role]}</h2><div>${l.map(i => row(i, null, () => { go(page, 0, i.key); here().from = 'home'; draw(); })).join('')}</div></section>` : ''; };
 const onSwitch = (k, d = true) => st.g[k] ?? d;       // a switch someone set, on another screen or in another profile
 
 const picked1 = () => st.show === 'empty' ? '' : smart();
