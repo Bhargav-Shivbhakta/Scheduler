@@ -1,5 +1,7 @@
 // The professor's side, tied together: what you can do depends on the moment, and every answer reaches the coordinator and the worker.
 const ALERTS = {
+  ta: [['Changes to your duties', 'Always on', 1, 1], ['Your week report is due', 'Phone', 1], ['Weekly summary', 'Email, Sunday', 0]],
+  grader: [['New papers to grade', 'Phone', 1], ['Time approved or corrected', 'Always on', 1, 1], ['Weekly summary', 'Email, Sunday', 0]],
   isa: [['Shift changes', 'Always on', 1, 1], ['Backup turned into a shift', 'Always on', 1, 1], ['New open exams', 'Phone', 1], ['Weekly summary', 'Email, Sunday', 0], ['Urgent: an exam today or tomorrow needs people', 'Always on', 1, 1]],
   prof: [['Check-in is open', 'Always on', 1, 1], ['Your exam needs a person', 'Always on', 1, 1], ['Changes to your exams', 'Always on', 1, 1], ['Time to approve', 'Phone', 1], ['Weekly summary', 'Email, Sunday', 0]],
   coord: [['An exam today or tomorrow needs people', 'Always on', 1, 1], ['Requests waiting for you', 'Phone', 1], ['Budget warnings', 'Always on', 1, 1], ['Payroll is closing', 'Always on', 1, 1], ['Weekly summary', 'Email, Sunday', 0]],

@@ -42,6 +42,8 @@ const ORDER = {
     jobs: [['Needs a look', 'jobs/Needs a look'], ['Every night', 'jobs/Every night']], support: [['Access', 'support/Access']], release: [['Now', 'release/Now'], ['Health', 'release/Health']], inbox: [['Notices', 'inbox/Notices']],
   },
 };
+Object.assign(ORDER, { ta: { grading: [['To do', 'grading/To do'], ['History', 'grading/History']], shifts: [['Upcoming', 'shifts/Upcoming']], cal: [['Calendar', 'cal/Calendar']], hours: [['Weeks', 'hours/Weeks'], ['Timesheet', 'hours/Timesheet']], inbox: [['Notices', 'inbox/Notices'], ['Messages', 'inbox/Messages'], ['Requests', 'inbox/Requests']] } });
+ORDER.grader = { ...ORDER.ta }; delete ORDER.grader.shifts;
 function arrange(role, raw) {
   const pages = {}, take = src => { const [path, ids] = src.split('#'), [page, tab] = path.split('/'), t = raw.pages[page].tabs.find(q => q[0] === tab); return t ? [t[1].filter(i => !ids || i.id === ids), ids ? null : t[2]] : [[], null]; };
   for (const [page, spec] of Object.entries({ ...ORDER[role], ...ALL })) {
@@ -79,6 +81,8 @@ const PATHS = {
     ['Change a rule', step('See today\'s rule', 'U06'), step('Test the change', 'U15', ['People affected?', 'They\'re asked to choose', 'U15']), step('Publish', 'U15')],
     ['Two accounts, one person', step('A match is found', 'U04', ['Not sure?', 'Ask the person', 'U04']), step('Join the accounts', 'U04'), step('It\'s logged', 'U13')],
     ['A complaint', step('Report arrives', 'M13', ['You\'re named in it?', 'It skips you', 'U12']), step('Review it', 'M13'), step('Keep the record', 'U13')]],
+  ta: [['Report your week', step('See your duties', 'W01'), step('Record the time', 'G03'), step('Send the week to your professor', 'G12')]],
+  grader: [['Grade papers', step('See your papers', 'G02'), step('Record the time', 'G03'), step('Copy to payroll', 'W12')]],
   owner: [['Add a university', step('Create its space', 'O02'), step('Run the trial', 'O03'), step('Set up billing', 'O05')],
     ['Fix a problem', step('See the alert', 'O01'), step('Open the job', 'O06', ['Need to look inside?', 'Ask the university for access', 'O04']), step('Run it again', 'O06')],
     ['Release a version', step('Check its health', 'O07', ['Something broke?', 'Go back a version', 'O07']), step('Keep it running', 'O01')]],

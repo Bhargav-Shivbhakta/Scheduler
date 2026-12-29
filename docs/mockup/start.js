@@ -13,7 +13,8 @@
     const t = e.target;
     if (t.id === 'find-q') return finder(t.value);
     if (t.id === 'c-angle') return control('angle', t.value);
-    if (t.dataset.f) { if (t.closest('.code')) t.value = t.value.replace(/\D/g, ''); st.f[t.dataset.f] = t.value; if (t.dataset.num != null) return acts[+t.dataset.num](t.value); if (t.type === 'range') slide(t); if (t.id === 'f-lm' && !st.f.lst) { const s = document.getElementById('f-lst'); if (s) s.value = hhmm(logStart()); } (t.closest('.dev') || device).querySelectorAll('[data-live]').forEach(l => { l.textContent = lives[+l.dataset.live](); }); if (['f-q', 'f-xq', 'f-hq', 'f-dq', 'f-pq', 'f-unq'].includes(t.id)) draw(); }
+    if (t.dataset.f && st.err && t.closest('.dev')) { st.err = ''; st.bad = ''; t.closest('.dev').querySelectorAll('.err').forEach(e => e.remove()); t.classList.remove('bad'); t.removeAttribute('aria-invalid'); }   // an old message goes as soon as you correct it
+    if (t.dataset.f) { if (t.closest('.code')) t.value = t.value.replace(/\D/g, ''); st.f[t.dataset.f] = t.value; if (t.dataset.num != null) return acts[+t.dataset.num](t.value); if (t.type === 'range') slide(t); if (t.id === 'f-lm' && !st.f.lst) { const s = document.getElementById('f-lst'); if (s) s.value = hhmm(logStart()); } (t.closest('.dev') || device).querySelectorAll('[data-live]').forEach(l => { l.textContent = lives[+l.dataset.live](); }); if (['f-q', 'f-xq', 'f-hq', 'f-dq', 'f-pq', 'f-jcq', 'f-jmj', 'f-sfq'].includes(t.id)) draw(); }
   });
   document.addEventListener('submit', e => { e.preventDefault(); const f = e.target.dataset.form; if (f) tapRun(+f, e.target); });
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#find').hidden) { $('#find').hidden = true; controls(); } else if (st.sheet) { st.sheet = null; st.err = ''; draw(); } });

@@ -1,5 +1,14 @@
 # What changed
 
+## 29 December 2026
+- Mockup, student side gone through from the first sign-in to payroll (N-109 to N-127).
+- New: sign-in with the work email only, phone numbers of all countries, photo check, class search from the uploaded schedule, class changes with one deadline, exam cards, exam filters, access to other departments, one search for shifts and calendar, one page to record the week, one page for hours, a week calendar for free time, course contacts.
+- New accounts: grader and teaching assistant.
+- Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
+- About 180 student texts rewritten. They are kept in one place, `words.js`.
+- Test added: every button on every page is pressed for all seven people, 4,896 presses. The tests are in `tools/mockup`.
+- An independent tester went through the 32 points and found 13 problems. All are fixed, for example the first "Save time" that failed and old hours shown to a new student.
+
 ## 28 December 2026
 - The old automatic jobs are switched off, then all old code moved into `old/`. History is kept.
 - Added: the mockup, the architecture with its tests and pictures, the design rules.

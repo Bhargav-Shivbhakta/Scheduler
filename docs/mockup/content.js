@@ -17,9 +17,9 @@ const reqItem = r => it('M11', r.t, sentOn(r), { wait: 'Waiting', yes: 'Approved
   r.st === 'no' ? A(['Ask again', 'main', () => askAgain(r)], ['Take it to the chair', 'ghost', () => { r.st = 'chair'; tell('coord', 'A request went to the chair', r.t, 'n'); return 'Sent to the department chair, with the history.'; }]) : r.st === 'wait' ? A(['Withdraw', 'ghost', () => withdraw(r)]) : null);
 
 // A private message belongs to two people. Nobody else ever sees it.
-const ROLE_OF = { 'Alex R.': 'isa', 'Prof. Chen': 'prof', 'Sam Ortiz': 'coord' }, dmKey = (x, y) => 'dm:' + [x, y].sort().join('|');
+const ROLE_OF = { 'Dana W.': 'ta', 'Hugo R.': 'grader', 'Alex R.': 'isa', 'Prof. Chen': 'prof', 'Sam Ortiz': 'coord' }, dmKey = (x, y) => 'dm:' + [x, y].sort().join('|');
 const threadsOf = me => Object.keys(db).filter(k => k.startsWith('dm:') && k.slice(3).split('|').includes(me) && db[k].length).map(k => [k, k.slice(3).split('|').find(n => n !== me), db[k]]);
-const DM_TO = { isa: [['Sam Ortiz', 'Your coordinator'], ['Prof. Chen', 'CS 107, CS 160'], ['Prof. Duarte', 'MATH 150']], prof: [['Alex R.', 'Student worker'], ['Bo T.', 'Student worker'], ['Sam Ortiz', 'Coordinator']], coord: [['Alex R.', 'Student worker'], ['Bo T.', 'Student worker'], ['Prof. Chen', 'Professor']] };
+const DM_TO = { isa: [['Sam Ortiz', 'Your coordinator'], ['Prof. Chen', 'CS 107, CS 160'], ['Prof. Duarte', 'MATH 150']], ta: [['Prof. Chen', 'CS 210'], ['Sam Ortiz', 'Your coordinator']], grader: [['Prof. Chen', 'CS 107, CS 210'], ['Sam Ortiz', 'Your coordinator']], prof: [['Alex R.', 'Student worker'], ['Dana W.', 'Teaching assistant'], ['Hugo R.', 'Grader'], ['Bo T.', 'Student worker'], ['Sam Ortiz', 'Coordinator']], coord: [['Alex R.', 'Student worker'], ['Bo T.', 'Student worker'], ['Prof. Chen', 'Professor']] };
 const newMsg = (role, me) => sh('M05', 'New message', P('dmto', 'To', ...DM_TO[role]), role === 'isa' ? N('info', 'To write to other student workers, use the exam\'s conversation.') : null, I(['dmt', 'Message', 'area', '']), A(['Send', 'main', () => {
   const to = (DM_TO[role][v('dmto')] || [])[0]; if (!to) return { keep: 'Choose who it\'s for.' }; const k = dmKey(me, to); db[k] = db[k] || []; const m = say(me, k, v('dmt'), ROLE_OF[to] ? [ROLE_OF[to]] : []); if (m) return { keep: m, at: 'dmt' };
   st.f.dmt = ''; tree = PEOPLE[role].f(); const x = listOf('inbox', 1).find(z => z.title === to); go('inbox', 1, x ? x.key : null); return `Sent to ${to}.`; }]));
@@ -30,19 +30,19 @@ const editMsg = (k, me) => sh('M06', 'Change your last message', N('info', 'You 
   if (to) db.note[to].filter(sameNote(me, l)).forEach(n => { n[1] = t.slice(0, 60); }); l.t = t.slice(0, 400) + ' (edited)'; st.f.edm = ''; return 'Changed.'; }], ['Withdraw it', 'danger', () => {
   const l = lastMine(k, me), to = ROLE_OF[k.slice(3).split('|').find(n => n !== me)]; if (!l) return { keep: 'There\'s no message of yours to withdraw here.' }; if (to) { const no = sameNote(me, l); db.note[to] = db.note[to].filter(n => !no(n)); } l.t = 'Message withdrawn'; l.gone = 1; return 'Withdrawn.'; }]));
 function inbox(role, extra = []) {
-  const who = PEOPLE[role].name, thread = role === 'isa' ? ['Alex R.', ['prof', 'coord']] : role === 'prof' ? ['Prof. Chen', ['isa', 'coord']] : ['Sam Ortiz', ['isa', 'prof']];
+  const who = PEOPLE[role].name, thread = PEOPLE[role].me ? [PEOPLE[role].me, []] : role === 'isa' ? ['Alex R.', ['prof', 'coord']] : role === 'prof' ? ['Prof. Chen', ['isa', 'coord']] : ['Sam Ortiz', ['isa', 'prof']];
   const chatty = role !== 'admin' && role !== 'owner';
   return { t: 'Inbox', tabs: [
     ['Notices', db.note[role].map((n, i) => ({ ...it('M01', n[0], n[1], n[3] ? 'New' : '', n[3] ? 'blue' : 'plain', A(['Open', 'main', { go: n[2] }], ['Mark as done', 'ghost', () => { db.note[role].splice(i, 1); return 'Done.'; }])), read: n, jump: n[2] !== 'n' && n[2] !== 'req' ? n[2] : null }))],
     ...(chatty ? [['Messages', [
-      it('M03', 'CS 107 Quiz 3', `${db.chat[db.chat.length - 1].who}: ${db.chat[db.chat.length - 1].t}`, 'Exam', 'blue', db.flags.shut ? { ...M('chat', thread[0], thread[1]), closed: 1 } : { ...M('chat', thread[0], thread[1]), sheets: [editMsg('chat', thread[0]), editMsg('chat', thread[0])] }, N('info', `Assigned workers, the professor and the coordinator can read this. It closes ${db.policy.chat} hours after the exam.`)),
+      ...(PEOPLE[role].me ? [] : [it('M03', 'CS 107 Quiz 3', `${db.chat[db.chat.length - 1].who}: ${db.chat[db.chat.length - 1].t}`, 'Exam', 'blue', db.flags.shut ? { ...M('chat', thread[0], thread[1]), closed: 1 } : { ...M('chat', thread[0], thread[1]), sheets: [editMsg('chat', thread[0]), editMsg('chat', thread[0])] }, N('info', `Assigned workers, the professor and the coordinator can read this. It closes ${db.policy.chat} hours after the exam.`))]),
       ...threadsOf(thread[0]).map(([k, who, l]) => it('M02', who, l[l.length - 1].t, 'Direct', 'plain', { ...M(k, thread[0], ROLE_OF[who] ? [ROLE_OF[who]] : []), sheets: [newMsg(role, thread[0]), editMsg(k, thread[0])] }))]],
-      ['Archive', [it('M04', 'CS 107 Quiz 1', 'Closed Jan 22', 'Closed', 'plain', N('info', 'You can read this until the end of the semester. Nobody can add to it.'), { k: 'M', list: 'oldChat', who: role === 'isa' ? 'Alex R.' : role === 'prof' ? 'Prof. Chen' : 'Sam Ortiz', closed: 1 })]]] : []),
-    ...(role === 'isa' || role === 'prof' ? [['Requests', [...db.req.filter(r => r.from === role).map(reqItem), ...(role === 'isa' && db.move ? [moveItem()] : []),
+      ...(PEOPLE[role].me ? [] : [['Archive', [it('M04', 'CS 107 Quiz 1', 'Closed Jan 22', 'Closed', 'plain', N('info', 'You can read this until the end of the semester. Nobody can add to it.'), { k: 'M', list: 'oldChat', who: role === 'isa' ? 'Alex R.' : role === 'prof' ? 'Prof. Chen' : 'Sam Ortiz', closed: 1 })]]])] : []),
+    ...(role === 'isa' || role === 'prof' || PEOPLE[role].me ? [['Requests', [...db.req.filter(r => r.from === role).map(reqItem), ...(role === 'isa' && db.move ? [moveItem()] : []),
       it('M10', 'Ask Sam for something', 'Usually answered within 2 working days', '', 'plain', N('info', 'Ask about hours, a shift, an exam or a correction. You always see who has it and when it\'s due.'), A(['Write a request', 'main', { sheet: askSheet(role) }]))]]] : []),
     ...extra] };
 }
-const PROFILE_VIEW = { isa: 'Your hours, shifts and contact details', prof: 'Your exams and contact details', coord: 'Department access', admin: 'University access', owner: 'Platform access' };
+const PROFILE_VIEW = { ta: 'Your duties and contact details', grader: 'Your hours and contact details', isa: 'Your hours, shifts and contact details', prof: 'Your exams and contact details', coord: 'Department access', admin: 'University access', owner: 'Platform access' };
 function settings(role) {
   const p = PEOPLE[role];
   return { t: 'Settings', tabs: [
@@ -228,6 +228,8 @@ function owner() {
 }
 const PEOPLE = {
   isa: { name: 'Alex Rivera', init: 'AR', role: 'Student worker', org: 'Computer Science, Mathematics, Physics', hi: 'Alex', f: isa, nav: [['home', 'Home'], ['exams', 'Exams'], ['shifts', 'Shifts'], ['grading', 'Work'], ['hours', 'Hours']], more: [['inbox', 'Inbox'], ['set', 'Settings']] },
+  ta: { name: 'Dana Whitfield', me: 'Dana W.', init: 'DW', role: 'Teaching assistant', org: 'Computer Science', hi: 'Dana', f: () => taTree(), nav: [['home', 'Home'], ['grading', 'Work']], more: [['inbox', 'Inbox'], ['set', 'Settings']] },
+  grader: { name: 'Hugo Reyes', me: 'Hugo R.', init: 'HR', role: 'Grader', org: 'Computer Science', hi: 'Hugo', f: () => graderTree(), nav: [['home', 'Home'], ['grading', 'Work']], more: [['inbox', 'Inbox'], ['set', 'Settings']] },
   prof: { name: 'Maya Chen', init: 'MC', role: 'Professor', org: 'Computer Science', hi: 'Prof. Chen', f: prof, nav: [['home', 'Home'], ['exams', 'Exams'], ['check', 'Check-in'], ['grading', 'Work'], ['courses', 'Courses']], more: [['inbox', 'Inbox'], ['set', 'Settings']] },
   coord: { name: 'Sam Ortiz', init: 'SO', role: 'Coordinator', org: 'Computer Science', hi: 'Sam', f: coord, nav: [['home', 'Home'], ['staff', 'Staffing'], ['people', 'People'], ['money', 'Money'], ['req', 'Requests']], more: [['inbox', 'Inbox'], ['reports', 'Reports'], ['setup', 'Setup'], ['set', 'Settings']] },
   admin: { name: 'Jordan Lee', init: 'JL', role: 'University admin', org: 'Demo University', hi: 'Jordan', f: admin, nav: [['home', 'Home'], ['dept', 'Departments'], ['access', 'Access'], ['rules', 'Rules'], ['records', 'Records']], more: [['inbox', 'Inbox'], ['links', 'Connections'], ['set', 'Settings']] },

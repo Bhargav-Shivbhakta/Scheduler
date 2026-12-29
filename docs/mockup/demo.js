@@ -22,11 +22,11 @@ const DEMOS = [
     ['Decide in one tap', 'You see what each answer changes.', () => `${dRow('Move CS 160 Midterm', 'To Thursday, 10:00 AM', 600, got('4 of 4 free'))}${dRow('Extra help, CS 210', '3 h this week', 1200, got('In budget'))}${dMain(2300, 'Approve both')}${dNote(3100, 'Everyone was told.')}`],
     ['Close the week', 'Hours and money always match.', () => `${dRow('Hours approved', 'This week', 600, '212 of 212')}${dRow('Budget used', 'This semester', 1200, '41%')}${dMain(2300, 'Send to payroll')}${dNote(3100, 'Done, before the deadline.')}`]],
 ];
-const DWHO = ['Student', 'Professor', 'Coordinator'], dList = () => DEMOS[st.dm.who] || DEMOS[0];
+const DWHO = ['Student', 'Professor', 'Coordinator'], dSet = w => w === 0 && st.dm && !st.dm.back && db.neu ? DEMOS[0].slice(1) : DEMOS[w] || DEMOS[0], dList = () => dSet(st.dm.who);
 let dTimer = 0;
 const dCalm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, dGone = () => (st.dm.stop || Date.now()) - st.dm.at;
 function dWait() { clearTimeout(dTimer); const d = st.dm; if (!d || d.stop || d.k > dList().length - 2 || dCalm()) return; const k = d.k; dTimer = setTimeout(() => { if (st.auth === 'L02' && st.dm === d && d.k === k && !d.stop) { dTo(k + 1); draw(); } }, Math.max(0, DMS - dGone())); }
-function dTo(k, who = st.dm ? st.dm.who : 0) { st.dm = { ...st.dm, who, k: Math.max(0, Math.min((DEMOS[who] || DEMOS[0]).length - 1, k)), at: Date.now(), stop: 0 }; dWait(); }
+function dTo(k, who = st.dm ? st.dm.who : 0) { st.dm = { ...st.dm, who, k: Math.max(0, Math.min(dSet(who).length - 1, k)), at: Date.now(), stop: 0 }; dWait(); }
 const openDemo = (who, back = 'L01') => { st.auth = 'L02'; st.err = ''; st.dm = { back }; dTo(0, who); draw(); }, dClose = () => { clearTimeout(dTimer); st.auth = st.dm.back; st.landAt = Date.now(); };
 function dPause() { const d = st.dm; if (d.stop) { d.at += Date.now() - d.stop; d.stop = 0; } else d.stop = Date.now(); dWait(); }
 function demoView() {
@@ -47,4 +47,3 @@ let myCourses = function() {
 { const f = soon; soon = () => f() + (st.role === 'isa' && !['empty', 'loading', 'error'].includes(st.show) ? myCourses() : ''); }
 { const f = meParts; meParts = function () { const m = f(), k = ['isa', 'prof', 'coord'].indexOf(st.role);  if (k >= 0) m.out = `<section class="grpc"><div><button type="button" class="ln" data-a="${act(() => openDemo(k, ''))}"><b>See how it works</b></button></div></section>${m.out}`; return m; }; }
 // ---- on the first day the demo is one tap away
-{ const f = firstItem; firstItem = function () { const i = f(); i.b.splice(1, 0, A(['Watch the short demo', 'ghost', () => { openDemo(0, ''); return { fill: 1 }; }])); return i; }; }

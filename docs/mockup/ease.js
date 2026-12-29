@@ -26,7 +26,7 @@ function overlay() {
   }
   return `<div class="veil over"><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" data-sc="over"><header class="${st.over}"><h2>${esc(title)}</h2>${resetBtn()}<button type="button" aria-label="Close" data-a="${act(close)}">${svg('M6 6l12 12M18 6L6 18')}</button></header>${html}</section></div>`;
 }
-const quickGo = ref => { if (ref[0] === '!') { const was = st.show; jump(ref.slice(1)); if (was !== 'normal') { st.show = was; draw(); } } else follow(ref); };
+let quickGo = ref => { if (ref[0] === '!') { const was = st.show; jump(ref.slice(1)); if (was !== 'normal') { st.show = was; draw(); } } else follow(ref); };
 const quickRow = () => st.role === 'prof' ? '' : `<section class="quick" aria-label="Shortcuts">${QUICK[st.role].filter(q => !['coord', 'admin'].includes(st.role) || !['Budget', 'Customize'].includes(q[0])).map(([l, ic, ref]) => `<button type="button" data-a="${act(() => { quickGo(ref); draw(); })}"><i>${svg(ICON[ic], 19)}</i>${esc({ 'Open exams': 'Exams', 'Hours by week': 'Hours' }[l] || l)}</button>`).join('')}</section>`;
 // The one thing people come to a page to add
 const ADD = { prof: { exams: ['New exam', () => goItem('exams', 'New exam', 'Create an exam')], grading: ['Create', () => goItem('grading', 'Assign', 'Create work')] }, isa: { grading: ['Log time', () => quickGo('!G03')], inbox: ['', () => { const t = here().tab; if (t === 1) { const i = listOf('inbox', 1).find(x => x.id === 'M02') || listOf('inbox', 1)[0]; go('inbox', 1, i.key); draw(); run({ sheet: newMsg('isa', ME) }); } else { go('inbox', 2, 'Ask Sam for something#1'); draw(); run({ sheet: askSheet('isa') }); } }] }, };

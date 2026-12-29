@@ -1,13 +1,13 @@
 # Hand-over: read this first
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 ## Where we stand
 The app is being built new. Branch `quarters`. The branch `main` still holds the old code and stays as it is until the CEO approves the switch.
 
 | | |
 |---|---|
-| Design | The mockup in `docs/mockup`. The CEO calls it final. On 28 December Courses changed for professor and coordinator (N-88 to N-95), not approved yet. Five small screens are still missing (`docs/design`) |
+| Design | The mockup in `docs/mockup`. The CEO calls it final. On 28 December Courses changed for professor and coordinator (N-88 to N-95), and on 29 December the whole student side (N-109 to N-127), not approved yet. The architecture does not include N-97 to N-127 yet. Five small screens are still missing (`docs/design`) |
 | Architecture | 19 engines, 103 actions, 25 blocks, 480 code files planned (`docs/architecture`, `docs/files.md`). Tested on Postgres 16 with 194 tests, not approved as a whole yet |
 | App code | None yet |
 | Rules | All 663 old rules compared and kept, 8 new (`docs/rules`) |

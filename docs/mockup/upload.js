@@ -7,7 +7,7 @@ const xlDay = q => { const n = +q; return /^\d{5}(\.\d+)?$/.test(q) && n > 44000
 const dayText = q => { const x = xlDay(q); return x ? `${label(x)}, ${x.slice(0, 4)}` : q; };
 let asRows = null;                                                              // the department's lists keep the cells: see dept.js
 function tableText(rows) {
-  if (asRows) { asRows.t.push(rows.map(r => Array.from(r, x => dayText(String(x ?? '').replace(/\s+/g, ' ').trim())))); return ''; }
+  if (asRows) { (asRows.raw = asRows.raw || []).push(rows); asRows.t.push(rows.map(r => Array.from(r, x => dayText(String(x ?? '').replace(/\s+/g, ' ').trim())))); return ''; }
   rows = rows.map(r => r.map(x => String(x ?? '').replace(/\s+/g, ' ').trim())).filter(r => r.some(Boolean)); if (!rows.length) return '';
   const h = rows.findIndex(r => r.filter(Boolean).length > 1 && r.every(x => x.length < 40 && !datesIn(x).length && !xlDay(x))), H = h < 0 ? [] : rows[h], body = rows.slice(h + 1), out = h > 0 ? rows.slice(0, h).map(r => r.filter(Boolean).join(' ')) : [];
   if (H.some(x => NEVER.test(x))) throw new Error(`We didn't read it. The column "${H.find(x => NEVER.test(x))}" is something we never store. Take that column out and add it again.`);

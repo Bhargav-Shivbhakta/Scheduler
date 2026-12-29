@@ -1,7 +1,7 @@
 // Every screen searches itself: all its tabs, in ordinary words. The search on top still finds everything.
 function groupOf(page) { return isCls(page) ? page : parentOf(page) || page; }
 const pageName = () => tree.pages[views().home || here().page].t;
-const seekable = () => { const n = here(); return st.show === 'normal' && !['home', 'me'].includes(n.page) && ['', 'cls'].includes(viewOf()) && !canFind() && !canDir() && !onHist() && !!tree.pages[n.page]; };
+let seekable = () => { const n = here(); return st.show === 'normal' && !['home', 'me'].includes(n.page) && ['', 'cls'].includes(viewOf()) && !canFind() && !canDir() && !onHist() && !!tree.pages[n.page]; };
 const onPage = () => seekable() && !!(st.f.pq || '').trim();
 const pageBar = () => !seekable() ? '' : `<div class="finder pgf"><label class="fq">${svg('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5', 19)}<span class="sr">Search ${esc(clsAt() || (viewOf() === 'cls' ? 'your classes' : pageName().toLowerCase()))}</span><input id="f-pq" data-f="pq" type="search" autocomplete="off" placeholder="Search ${esc(clsAt() || (viewOf() === 'cls' ? 'your classes' : pageName().toLowerCase()))}" value="${esc(st.f.pq || '')}"></label></div>`;
 function pageHits() {

@@ -23,33 +23,8 @@ function histRows(l, draw1) {
 }
 function logStart() {                              // a free slot that ends now, or at 5 PM on an earlier day
   if (v('lst')) return toMin(v('lst')); const d = logDay(), m = logMin(); let end = d === WEEKDAYS[0] ? NOWMIN[db.moment] : 1020;
-  busyOn(d).forEach(([a, b]) => { if (end - m < b && a < end) end = a; }); return Math.max(0, end - m);
+  busyOn(d).forEach(([a, b]) => { if (end - m < b && a < end) end = a; }); if (st.role === 'isa') { const c = classAt(d, end - m, end); if (c) end = toMin(c[3]); } return Math.max(0, end - m);
 }
-function logBlocks(a, pre) {
-  const l = tasksOf(a), p = v('lk') ?? pre, k = l[p], off = p === l.length, kind = off ? 'Other' : k && (START[k.kind] ? k.kind : 'Other');
-  const picks = P('lk', 'What did you work on?', ...l.map(q => [q.t, `Finish by ${q.due}`]), ['Something else', 'Prof. Chen looks at it first']);
-  return [
-    p == null ? picks : { k: 'PICKED', fix: pre != null, h: 'What did you work on?', t: off ? 'Something else' : k.t, s: off ? 'Prof. Chen looks at it first' : `Finish by ${k.due}` },
-    ...(p == null ? [] : [
-      off ? { k: 'C', key: 'lkk', h: 'What kind of work?', r: KINDS } : null,
-      { k: 'NOTE', key: 'lnote', h: 'What did you do?', hint: off ? 'For example: met about the rubric for the midterm' : { Other: 'For example: answered 12 questions about loops' }[kind] || 'For example: graded questions 1 to 3 for section 2', tips: START[kind], after: 'Prof. Chen reads this. Leave out student names and grades.' },
-      { k: 'STEP', key: 'lm', h: 'How long?', by: 15, def: 60, time: 1, quick: [30, 60, 120, 180], max: 600 },
-      { k: 'C', key: 'ld', h: 'Which day?', r: WEEKDAYS, val: 1, show: d => d === WEEKDAYS[0] ? 'Today' : d.slice(0, 3), full: 1, def: WEEKDAYS[0] },
-      I(['lst', 'Started at', 'time', hhmm(logStart())]),
-      { k: 'LIVE', f: () => { const s = logStart(), m = logMin(); return !(m > 0) ? 'Add how long you worked.' : `${logDay() === WEEKDAYS[0] ? 'Today' : logDay()}, ${between(s, s + m)}.`; } }]),
-  ];
-}
-function saveLog(a, pre) {
-  const l = tasksOf(a), p = v('lk') ?? pre, off = p === l.length, note = (v('lnote') || '').trim().replace(/\s+/g, ' '), d = logDay(), m = logMin(), s = logStart();
-  if (p == null) return { keep: 'Choose what you worked on.' }; if (off && v('lkk') == null) return { keep: 'Choose the kind of work.' };
-  if (!worded(note) || (START[off ? 'Other' : l[p].kind] || START.Other).some(q => q.trim() === note)) return { keep: 'Write what you did, in a few words.', at: 'lnote' };
-  if (hasStudents(note)) return { keep: 'Please take out student IDs or emails.', at: 'lnote' };
-  if (!whole(v('lm'))) return { keep: 'Use whole minutes, like 90.', at: 'lm' }; if (!(m > 0 && m <= 600)) return { keep: 'Add how long you worked, up to 10 hours.', at: 'lm' }; if (d === WEEKDAYS[0] && s + m > NOWMIN[db.moment]) return { keep: `It's ${NOW[db.moment]} now. Choose a time you already worked.`, at: 'lst' }; if (s + m > 1440) return { keep: 'Split work after midnight into two entries.' };
-  const hit = busyOn(d).find(([x, y]) => x < s + m && s < y); if (hit) return { keep: hit[2].ex ? `You were at ${hit[2].ex} from ${between(hit[0], hit[1])}. Check-in counts that.` : `You already logged ${between(hit[0], hit[1])} that day.`, at: 'lst' };
-  const r = logTime(a, d, hhmm(s), m, off ? { t: KINDS[v('lkk')], note, off: true } : { t: l[p].t, k: l[p].id, note, n: Math.max(0, Math.round(+(v('lq') || 0))) });
-  if (!/^(Logged|Recorded)/.test(r)) return { keep: r }; ['lk', 'lkk', 'lnote', 'lq', 'lm', 'ld', 'lst'].forEach(q => delete st.f[q]); if (st.f.ltm) { db.timer = null; delete st.f.ltm; } return off && !/past 20/.test(r) ? 'Recorded. Prof. Chen checks it, because it wasn\'t on the list.' : r;
-}
-let logSheet = (a, pre) => ({ sheet: sh(pre == null ? 'G03' : 'G03i', 'Log time', ...logBlocks(a, pre), A(['Save time', 'main', () => saveLog(a, pre)])) });
 const entrySay = w => ({ ok: 'Approved', cut: 'Corrected', sent: 'With Prof. Chen' }[w.st] || '');
 const entries = a => { const l = db.work.filter(w => w.who === ME && w.a === a.id); return l.length ? L('What you logged', ...l.map(w => [`${w.note || w.t.split(', ')[1]}`, `${w.t.split(', ').slice(1).join(', ')}. ${w.d}, ${w.at}, ${hm(w.min)}. ${entrySay(w)}`, 1])) : null; };
 

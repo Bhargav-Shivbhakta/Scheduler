@@ -36,4 +36,4 @@ const walkNote = e => { const [a, b] = span(e), x = db.ex.find(q => q !== e && q
 const mail0 = () => PEOPLE[st.role].name.toLowerCase().replace(/[^a-z]+/g, '.') + '@demo.edu';
 const fromLogin = () => { ['uni', 'unq', 'unp', 'otp'].forEach(k => delete st.f[k]); delete st.g.S03Notices0; Object.assign(st, { auth: 'L01', landAt: Date.now(), sheet: null, over: null, err: '', toast: '', show: 'normal', wait: null, cdTo: 0, nav: {} }); charting = false; };
 { const f = control; control = (c, x) => { const a = st.auth; if (c === 'login') { if (gal.on) f('all'); fromLogin(); return draw(); } f(c, x); if (c === 'reset') { fromLogin(); draw(); } else if (c === 'role' && a) { st.auth = a; draw(); } }; }
-{ const f = AUTH.S03[2]; AUTH.S03[2] = () => [F(['Signing in as', PEOPLE[st.role].role], ['Account', mail0()]), ...(typeof f === 'function' ? f() : f)]; Object.defineProperty(AUTH.S02, 1, { get: () => `You're signed in as ${mail0()}.` }); }
+{ const f = AUTH.S03[2]; AUTH.S03[2] = () => [...(typeof f === 'function' ? f() : f)]; Object.defineProperty(AUTH.S02, 1, { get: () => `You're signed in as ${mail0()}.` }); }

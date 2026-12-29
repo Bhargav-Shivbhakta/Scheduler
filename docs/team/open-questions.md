@@ -97,3 +97,9 @@ The CTO closes these before the block starts.
 - [ ] Block 19: there is no action to extend a job or open it again.
 - [ ] Block 19: leaving Quarters as a university needs a second yes from Quarters.
 - [ ] Block 3: limits on repeated tries (10 claims in 10 seconds, 5 codes a minute) are not in the design yet. They stay.
+- [ ] N-115 photo check: legal review of the notice text, and a way for people who cannot or do not want to use the camera.
+- [ ] N-112 class schedule: the public report has no final exam dates. Who provides them, and in which format?
+- [ ] N-112 class schedule: who may upload it, one coordinator or the university once for all departments?
+- [ ] N-118 access to another department: does the first coordinator also need to agree?
+- [ ] N-122 grader: which job titles at the university count as grader, and do they have other hour rules?
+- [ ] Architecture page and block plan do not include N-97 to N-127 yet. Update both before the blocks concerned start.

@@ -29,7 +29,7 @@ function cleanTable(c) {
 }
 // ---- one file becomes tables. The same readers as in a class, but the cells are kept
 async function sheetsOf(f, say) {
-  asRows = { t: [], w: [] }; try { const r = await anyText(f, say), t = asRows.t.filter(x => x.length), g = asRows.w.map(gridRows).filter(x => x.length); let l = [...t, ...g].map(splitTime); if (r.how) l = l.map(q => q.map(digits)); if (!l.some(q => findHead(q))) { const x = lineRows(r.text); if (x) l = [x]; } return { ...r, low: asRows.low || [], sheets: g.length > 1 ? [...t, joinPages(g)] : l }; } finally { asRows = null; }
+  asRows = { t: [], w: [] }; try { const r = await anyText(f, say), t = asRows.t.filter(x => x.length), g = asRows.w.map(gridRows).filter(x => x.length); let l = [...t, ...g].map(splitTime); if (r.how) l = l.map(q => q.map(digits)); if (!l.some(q => findHead(q))) { const x = lineRows(r.text); if (x) l = [x]; } return { ...r, low: asRows.low || [], raw: asRows.raw || [], sheets: g.length > 1 ? [...t, joinPages(g)] : l }; } finally { asRows = null; }
 }
 // a report over several pages has its column names on the first one only
 const joinPages = g => { const h = g.map(q => findHead(q)), i = h.findIndex(Boolean); if (i < 0) return g.flat(); const H = g[i][h[i].r].join('|'); return [...g[i], ...g.slice(i + 1).flatMap(q => q.filter(r => r.join('|') !== H))]; };

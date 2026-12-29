@@ -16,6 +16,9 @@ function freshDb() {
       { id: 'e8', c: 'CS 210', n: 'Lab exam', d: 'Sat, Feb 6', t: '9:00 to 11:00 AM', min: 120, wk: 1, room: 'Lab 2', prof: 'Prof. Chen', dept: 'CS', by: '8:45 AM', st: 40, seats: [null], bk: [], int: ['Alex R.', 'Ivy S.'], stage: 'int' },
       { id: 'e9', c: 'CS 107', n: 'Makeup exams', d: 'Thu, Feb 11', t: '12:00 to 5:00 PM', min: 300, wk: 2, room: 'Hall 405', prof: 'Prof. Chen', dept: 'CS', by: '11:45 AM', st: 45, seats: [null], bk: [], int: [] },
       { id: 'e10', iso: '2027-02-24', c: 'MATH 151', n: 'Quiz 2', d: 'Wed, Feb 24', t: '11:00 AM to 12:00 PM', min: 60, wk: 4, room: 'Hall 310', prof: 'Prof. Duarte', dept: 'MATH', by: '10:45 AM', st: 70, seats: [null, null], bk: [], int: [], opens: 'Sun, Feb 14', openIso: '2027-02-10' },
+      { id: 'e11', c: 'MATH 151', n: 'Midterm', d: 'Thu, Feb 11', t: '3:00 to 5:00 PM', min: 120, wk: 2, room: 'Hall 310', prof: 'Prof. Duarte', dept: 'MATH', by: '2:45 PM', st: 70, seats: ['Kit O.', 'Lou B.'], bk: [], int: [] },
+      { id: 'e12', c: 'PHYS 180', n: 'Lab exam', d: 'Fri, Feb 12', t: '1:00 to 3:00 PM', min: 120, wk: 2, room: 'Science 120', prof: 'Prof. Okafor', dept: 'PHYS', by: '12:45 PM', st: 60, seats: ['Jo M.', 'Nia J.'], bk: [{ n: 'Kit O.', ok: true }], int: [] },
+      { id: 'e13', c: 'STAT 119', n: 'Midterm', d: 'Wed, Feb 10', t: '2:00 to 3:15 PM', min: 75, wk: 2, room: 'Arts 204', prof: 'Prof. Ellison', dept: 'STAT', by: '1:45 PM', st: 65, seats: [null, 'Rosa M.'], bk: [], int: [] },
     ],
     base: [0, 480, 480],                         // the campus library job, which counts too
     counted: [907, 0, 0],
@@ -33,10 +36,10 @@ function freshDb() {
     bud: { total: 12000, fin: 390, lim: { e: 3800, w: 6500, t: 710 }, used: { w: 5600, t: 370 }, hist: [], ask: null },
     grant: { left: 60, back: 0, end: '2027-02-05' }, sam: { max: 500, until: '2027-05-31', wait: 0, end: 0 }, sync: 'Today, 2:04 AM', pay: [['2027-01-01', '2027-01-31', '2027-02-01'], ['2027-02-01', '2027-02-28', '2027-03-01'], ['2027-03-01', '2027-03-31', '2027-04-01']], sem: { brk: ['2027-03-29', '2027-04-02'], count: '2027-01-22', off: [['Cesar Chavez Day', '2027-03-31']] },
     hand: {}, away: null, raise: null, sent: [], fav: ['Alex R.', 'Cam L.', 'Fay K.'],
-    oth: [{ id: 'o1', who: 'Cam L.', t: 'CS 160, Quiz 3', d: 'Tue, Jan 26', at: '9:00 to 11:00 AM', min: 120, note: 'Graded questions 5 and 6 for both sections', st: 'sent' }, { id: 'o2', who: 'Bo T.', t: 'CS 160, Homework 2', d: 'Wed, Jan 27', at: '3:00 to 5:00 PM', min: 120, note: 'Graded problems 4 to 6 for section 1', st: 'sent' }, { id: 'o3', who: 'Fay K.', t: 'CS 210, Lab 2', d: 'Wed, Jan 27', at: '1:00 to 4:00 PM', min: 180, over: 60, note: 'Checked 40 lab reports, some needed a second look', st: 'sent' }], photo: { ...FACES }, prof: {}, link: {}, read: {}, cal: { isa: 'k3f9q2', prof: 'p8d1x7', coord: 'c5m2t4', admin: 'a7v6b1' }, devs: { isa: ['This phone', 'Alex\'s iPad'], prof: ['This phone', 'Office laptop'], coord: ['This phone'], admin: ['This phone'] },
+    oth: [{ id: 'g1', who: 'Hugo R.', t: 'CS 107, Quiz 2', d: 'Wed, Jan 27', at: '10:00 to 11:30 AM', min: 90, note: 'Graded questions 1 and 2', st: 'sent' }, { id: 'o1', who: 'Cam L.', t: 'CS 160, Quiz 3', d: 'Tue, Jan 26', at: '9:00 to 11:00 AM', min: 120, note: 'Graded questions 5 and 6 for both sections', st: 'sent' }, { id: 'o2', who: 'Bo T.', t: 'CS 160, Homework 2', d: 'Wed, Jan 27', at: '3:00 to 5:00 PM', min: 120, note: 'Graded problems 4 to 6 for section 1', st: 'sent' }, { id: 'o3', who: 'Fay K.', t: 'CS 210, Lab 2', d: 'Wed, Jan 27', at: '1:00 to 4:00 PM', min: 180, over: 60, note: 'Checked 40 lab reports, some needed a second look', st: 'sent' }], photo: { ...FACES }, prof: {}, link: {}, read: {}, cal: { isa: 'k3f9q2', prof: 'p8d1x7', coord: 'c5m2t4', admin: 'a7v6b1', ta: 't4d9w3', grader: 'g2h6r8' }, devs: { isa: ['This phone', 'Alex\'s iPad'], prof: ['This phone', 'Office laptop'], coord: ['This phone'], admin: ['This phone'], ta: ['This phone', 'Office laptop'], grader: ['This phone'] },
     draft: { c: 'CS 210', n: 'Final exam', day: '2027-05-11', start: '08:00', len: 120, st: 150, rooms: ['Hall 214', 'Hall 310'], groups: 1, lead: 'Dana Whitfield', leads: ['Dana Whitfield'] },
     timer: null, blocks: [['Fri', '17:00', '21:00'], ['Sun', '00:00', '23:59']], classes: [['CS 460', '2027-05-10', 'Mon Thu', '17:30', '18:45', '19:00', '21:00'], ['CS 530', '2027-05-12', 'Tue', '18:00', '20:40', '18:00', '20:00'], ['STAT 350', '', 'Tue', '16:00', '17:15'], ['MATH 254', '2027-05-14', 'Wed', '16:00', '16:50', '08:00', '10:00']],
-    extra: [{ id: 'x1', t: 'CS 210 lab reports', by: 'Mon, Feb 1', min: 180 }], jobs: [], cases: [], temps: [], unis: [], depts: [], duties: [['Lab', '2 h'], ['Office hour', '1 h']], job: 'bad', cam: 'Email bounced', flags: {},
+    extra: [{ id: 'x1', t: 'CS 210 lab reports', by: 'Mon, Feb 1', min: 180 }], jobs: [], cases: [], temps: [], unis: [], depts: [], duties: [['Lab', '2 h'], ['Office hour', '1 h']], taw: [{ k: 'lab', t: 'CS 210, Lab section', d: 'Tue, Jan 26', at: '1:00 to 3:00 PM', min: 120, st: 'sent', note: 'Ran lab 2 for section 1' }, { k: 'off', t: 'CS 210, Office hours', d: 'Wed, Jan 27', at: '2:00 to 3:00 PM', min: 60, st: 'sent', note: 'Helped with linked lists' }], job: 'bad', cam: 'Email bounced', flags: {},
     move: { min: 60 },
     old: [
   { id: 'h1', t: 'MATH 150, Quizzes', d: 'Thu, Jan 28', at: '1:00 to 5:00 PM', min: 240, note: 'Graded Quiz 1 for sections 3 and 4', n: 62 }, { id: 'h2', t: 'MATH 150, Quizzes', d: 'Tue, Jan 26', at: '10:00 AM to 12:00 PM', min: 60, was: 120, st: 'cut', why: 'Wrong time', note: 'Entered practice quiz scores for section 2' },
@@ -61,6 +64,7 @@ function freshDb() {
       prof: [['A replacement is needed', 'CS 160 Midterm, Wed 10:00 AM', 'p:e2'], ['Time to check', 'Due Tuesday, 11:59 PM', 'p:g'], ['Choose what happens to 1 hour', 'After a corrected entry', 'p:l']],
       coord: [['CS 160 Midterm has no cover yet', '4 people can claim first until 2:30 PM', 'c:e2'], ['Work past the weekly limit', '1 person, ended the week at 20 h 30', 'c:lim'], ['Approval ends Feb 5', '$60 of $200 not used', 'c:apr']],
       admin: [['A rule change needs your review', 'Travel time from 15 to 20 minutes', 'u:rule'], ['1 person has two accounts', 'Check before they\'re joined', 'u:two']],
+      ta: [['Your week report is due', 'CS 210, by Sunday, 11:59 PM', 'grading.0.0', 1]], grader: [['New papers to grade', 'CS 107 Quiz 2, finish by Sunday', 'grading.0.0', 1]],
       owner: [['1 job needs a look', 'A sync failed twice at Demo University', 'o:job'], ['Support access ends today', 'Demo University, 5:00 PM', 'o:sup']],
     },
     budget: 2140,
@@ -97,9 +101,9 @@ function span(e) { const m = e.t.match(/(\d+):(\d+)(?: (AM|PM))? to (\d+):(\d+) 
 function clash(e) {
   const [s0, s1] = span(e), T0 = db.policy.travel, GP = db.policy.gap, near = db.ex.find(x => x !== e && x.d === e.d && mine(x) && span(x)[0] < s1 && s0 < span(x)[1]);
   if (near) return span(near)[0] < s1 && s0 < span(near)[1] ? `It's at the same time as your ${full(near)} shift.` : `It's ${s0 >= span(near)[1] ? s0 - span(near)[1] : span(near)[0] - s1} minutes from your ${full(near)} shift, in another building. You need ${T0} minutes to get there.`;
-  const cl = db.classes.find(q => q[2] && q[2].split(' ').includes(DAY[dow(isoOf(e))]) && toMin(q[3]) < s1 + GP && s0 < toMin(q[4]) + GP); if (cl) return `It's too close to your ${cl[0]} class (${clock(cl[3])} to ${clock(cl[4])}). ${GP ? `You need ${GP} minutes before and after a class.` : ''}`;
-  const fl = db.classes.find(q => q[1] && q[1] === isoOf(e) && (!q[5] || toMin(q[5]) < s1 + GP && s0 < toMin(q[6]) + GP)); if (fl) return fl[5] ? `It's too close to your ${fl[0]} final (${clock(fl[5])} to ${clock(fl[6])}).` : `Your ${fl[0]} final is that day. Add its time under Free time, so we can check that both fit.`;
-  const bl = db.blocks.find(b => DAY[dow(isoOf(e))] === b[0] && toMin(b[1]) < span(e)[1] && span(e)[0] < toMin(b[2])); if (bl) return `You said you can't work then (${bl[0]}, ${clock(bl[1])} to ${clock(bl[2])}). Change it under Calendar.`;
+  const cl = db.classes.find(q => q[2] && q[2].split(' ').includes(DAY[dow(isoOf(e))]) && toMin(q[3]) < s1 + GP && s0 < toMin(q[4]) + GP); if (cl) return `This exam is too close to your ${cl[0]} class (${clock(cl[3])} to ${clock(cl[4])}). ${GP ? `You need ${GP} minutes before and after a class.` : ''}`;
+  const fl = db.classes.find(q => q[1] && q[1] === isoOf(e) && (!q[5] || toMin(q[5]) < s1 + GP && s0 < toMin(q[6]) + GP)); if (fl) return fl[5] ? `It's too close to your ${fl[0]} final (${clock(fl[5])} to ${clock(fl[6])}).` : `Your ${fl[0]} final is on that day. Please add its time under Free time so that we can check for a conflict.`;
+  const bl = db.blocks.find(b => DAY[dow(isoOf(e))] === b[0] && toMin(b[1]) < span(e)[1] && span(e)[0] < toMin(b[2])); if (bl) return `You marked this time as free (${bl[0]}, ${clock(bl[1])} to ${clock(bl[2])}). To change it, open Calendar.`;
   return '';
 }
 function blocked(e) {
@@ -129,19 +133,19 @@ function claim(e) {
   return 'The shift is yours. We added it to your calendar.';
 }
 function backup(e) {
-  if (mine(e)) return 'This shift is already yours.'; if (myBk(e)) return `You're already a backup, number ${e.bk.indexOf(myBk(e)) + 1} in line.`;
+  if (mine(e)) return 'This shift is already yours.'; if (myBk(e)) return `You are already a backup. You are number ${e.bk.indexOf(myBk(e)) + 1} in line.`;
   if (e.barred) return blocked(e);
-  if (db.ex.filter(myBk).length >= db.policy.places) return `You already have ${db.policy.places} backup places. Give one up first.`;
+  if (db.ex.filter(myBk).length >= db.policy.places) return `You already have ${db.policy.places} backup places. Please give up one before you add another.`;
   { const why = fits(e, e.min) ? blocked(e) : ''; if (why) return why; }
   if (!fits(e, e.min)) return `Holding ${hm(e.min)} would take that week over 20 hours. You can still be on the interested list.`;
   e.int = e.int.filter(n => n !== ME); e.bk.push({ n: ME, ok: true });
-  return `You're a verified backup, number ${e.bk.length} in line. ${hm(e.min)} is held for you.`;
+  return `You are a backup, number ${e.bk.length} in line. ${hm(e.min)} is reserved for you.`;
 }
 function unstar(e) { e.int = e.int.filter(n => n !== ME); return 'Removed from Interested.'; }
-function interest(e) { const n = starN(), m = db.policy.stars; if (!e.int.includes(ME)) { if (n >= m) return `You can star ${m} exams at a time. Remove one first.`; e.int.push(ME); } return `Starred, ${starN()} of ${m}. No hours are held.`; }
+function interest(e) { const n = starN(), m = db.policy.stars; if (!e.int.includes(ME)) { if (n >= m) return `You can mark up to ${m} exams as Interested. Please remove one first.`; e.int.push(ME); } return `Added to Interested, ${starN()} of ${m}. No hours are reserved.`; }
 const starN = () => db.ex.filter(x => x.int.includes(ME) && isoOf(x) >= TODAY && !mine(x)).length, bkN = () => db.ex.filter(x => myBk(x)).length;
 function confirmAgain(e) {
-  const b = myBk(e), no = clash(e); if (no) return no; if (!fits(e, e.min)) return `${hm(e.min)} doesn't fit that week. You keep your place, but you'd be skipped.`;
+  const b = myBk(e), no = clash(e); if (no) return no; if (!fits(e, e.min)) return `This exam needs ${hm(e.min)}, which does not fit that week. You keep your backup place, but you would be skipped.`;
   b.ok = true; b.held = 0; b.again = ''; return `Confirmed. You kept place ${e.bk.indexOf(b) + 1} of ${e.bk.length}.`;
 }
 // A place Alex can no longer keep is given back right away

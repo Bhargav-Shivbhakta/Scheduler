@@ -4,7 +4,7 @@ const noProf = () => db.sections.filter(s => !s.prof).map(s => `${s.course}, ${s
 const noExam = () => { const i = noPlan(); return i.tone === 'good' ? '' : i.sub; };
 const NOWSTEPS = () => [
   ['Dates', 'When classes, breaks and finals are', true, `${label(SEM.start).slice(5)} to ${label(SEM.finals[1]).slice(5)}`, 'See the calendar', () => goItem('setup', 'Customize', 'What happens when')],
-  ['Classes and students', 'How many students each class has', db.sections.length > 0, `${sumSt(db.sections)} students`, 'Open classes', () => goItem('setup', 'Classes', 'Classes and students')],
+  ['Classes and students', 'How many students each class has', db.sections.length > 0, `${sumSt(db.sections)} students in the uploaded list`, 'Open classes', () => goItem('setup', 'Classes', 'Classes and students')],
   ['Professors', 'Who teaches each section', !noProf().length, noProf().length ? `Missing for ${noProf().join('; ')}` : 'Every section has one', noProf().length ? 'Choose a professor' : 'See who teaches', () => goItem('setup', 'Classes', 'Courses and sections')],
   ['Student workers', 'Who can work, and until when', true, `${everyone().length + 1} people`, 'Add people', () => goItem('people', 'Team', 'Add people')],
   ['Budget', 'The total and how it is split', TOT() > 0, usd(TOT()), 'Open the budget', () => goItem('money', 'Budget', 'Customize budget')],
