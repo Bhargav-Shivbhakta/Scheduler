@@ -323,3 +323,5 @@ Everything above this line is the original log, unchanged. Later rows win over e
 | N-125 | 2026-12-29 06:55 | My hours is one page with By week (the 20-hour limit) and By month (the timesheet). Payroll is copied or downloaded and entered by the person. Nothing is sent to payroll without a connection from the university. | CEO (question), CTO (form) |
 | N-126 | 2026-12-29 06:55 | After sign-up the separate five first-day steps are gone, because sign-up already covers them. | CEO |
 | N-127 | 2026-12-29 07:06 | No fake screens. A test presses every button on every page for every person and stops when a button does nothing or a page has no way forward. | CEO |
+| N-128 | 2026-12-29 09:38 | Exam cards glow green when they move right (interested) and red when they move left (skip). The buttons and arrow keys do the same. The word stays on the card, so color is never the only sign. | CEO |
+| N-129 | 2026-12-29 09:38 | The major search understands short names such as CS and EE, matches only the start of a word, and can show the whole list. | CEO (finding), CTO (form) |

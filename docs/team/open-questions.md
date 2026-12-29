@@ -103,3 +103,5 @@ The CTO closes these before the block starts.
 - [ ] N-118 access to another department: does the first coordinator also need to agree?
 - [ ] N-122 grader: which job titles at the university count as grader, and do they have other hour rules?
 - [ ] Architecture page and block plan do not include N-97 to N-127 yet. Update both before the blocks concerned start.
+- [ ] Same job twice: a student declared a job, later that department starts using Quarters. Proposal with the CEO (29 Dec): both count until the student confirms that it is one job, then the department's entry replaces the declared one.
+- [ ] Work page: first choose the course, then the task. Proposal with the CEO (29 Dec).

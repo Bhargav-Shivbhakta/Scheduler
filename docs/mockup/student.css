@@ -23,3 +23,7 @@
 .xcs::-webkit-scrollbar{display:none}
 .app .c5{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}.app .c5 .chip{padding:0 2px;font-size:14px;justify-content:center;text-align:center;white-space:nowrap}
 .app .calv .lhead .finder{max-width:560px;margin-right:16px}.app .m-phone .calv .lhead .finder,.app .m-cover .calv .lhead .finder{margin-right:0;max-width:none}
+.app .xcd{transition:transform .23s ease,box-shadow .15s ease;box-shadow:0 14px 30px -20px rgba(20,45,100,.45),0 0 34px 6px rgba(27,154,106,calc(var(--y,0)*.6)),0 0 34px 6px rgba(205,52,52,calc(var(--n,0)*.55))}.app .xcd.under{box-shadow:none}
+.xcd:not(.under)::before,.xcd:not(.under)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;border:3px solid}.xcd:not(.under)::before{border-color:#1b9a6a;background:rgba(27,154,106,.14);opacity:var(--y,0)}.xcd:not(.under)::after{border-color:#cd3434;background:rgba(205,52,52,.12);opacity:var(--n,0)}
+.xc-n{color:#b52a2a}.xc-y,.xc-n{z-index:1}.xc-y{color:#11724c}
+.app .xb.xno i{color:#b52a2a}.app .xb.xyes i{color:#11724c}

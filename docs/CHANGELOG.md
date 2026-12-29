@@ -3,6 +3,7 @@
 ## 29 December 2026
 - Mockup, student side gone through from the first sign-in to payroll (N-109 to N-127).
 - New: sign-in with the work email only, phone numbers of all countries, photo check, class search from the uploaded schedule, class changes with one deadline, exam cards, exam filters, access to other departments, one search for shifts and calendar, one page to record the week, one page for hours, a week calendar for free time, course contacts.
+- Exam cards glow green or red when swiped, and the major search understands short names (N-128, N-129).
 - New accounts: grader and teaching assistant.
 - Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
 - About 180 student texts rewritten. They are kept in one place, `words.js`.
