@@ -1,8 +1,9 @@
 // One person, one account, one or more jobs. Access goes by course: the course a person picks says which job the time belongs to, so nobody switches roles.
 const JB2 = c => ({ who: 'Dana W.', role: 'Grader', c, h: 4, from: TODAY }), two = () => db.two, twoL = () => two() ? thisWk(tRows()).filter(w => w.t.startsWith(two().c)) : [];
 const P2 = { 'CS 107': ['Quiz 2', '110 papers, shared with Hugo R.', '2027-01-31', 'Quiz or exam'], 'CS 160': ['Quiz 3', '140 papers, shared with the team', '2027-01-31', 'Quiz or exam'] };
+const twoItem = c => db.items.find(i => i.c === c && i.t === P2[c][0]);   // the professor sees the same share
 function twoWork() {
-  const j = two(), [t, info, by, kind] = P2[j.c], l = twoL(), keep = t1 => (d, s, m, n) => { putRow(db.taw, { who: j.who, t: `${j.c}, ${t1 || KINDS[v('lkk') ?? 4]}`, d, s, min: m, note: n }); tell('prof', 'Time to check', `${j.who}, ${j.c}, grader, ${hm(m)}`, 'p:g'); return 'Recorded.'; };
+  const j = two(), [t, info, by, kind] = P2[j.c], l = twoL(), keep = t1 => (d, s, m, n) => { putRow(db.oth, { who: j.who, t: `${j.c}, ${t1 || KINDS[v('lkk') ?? 4]}`, d, s, min: m, note: n }); tell('prof', 'Time to check', `${j.who}, ${j.c}, grader, ${hm(m)}`, 'p:g'); return 'Recorded.'; };
   const lines = [{ key: 'tj1', c: j.c, n: t, info, plan: j.h * 60, done: byKey(l, `${j.c}, ${t}`), by: label(by), kind, save: keep(t) }, { key: 'tj2', c: j.c, n: `Other work for ${j.c}`, plan: 0, done: 0, by: '', kind: 'Other', other: 1, save: keep('') }];
   return courseWork(j.c, 'Prof. Chen', l, j.h * 60, lines, busyR, L => START[L.kind], [N('info', `You are a grader for ${j.c}. You see its papers and record your time here. Its exams and settings stay with Prof. Chen and the course team.`)]);
 }
@@ -13,8 +14,8 @@ function twoWork() {
   const M = t.pages.hours.tabs[1][1]; M[0] = { ...M[0], title: 'January 2027, teaching assistant' }; M.push({ ...monthItem({ rows: roleRows(() => tRows().filter(w => w.t.startsWith(j.c))) }), title: 'January 2027, grader' }); return t; }; }
 // The coordinator adds the second job to the same person. Never a second account
 const twoSheet = () => sh('D07J', 'Add a second job', N('info', 'Dana keeps the same account and the same work email. The new course shows up under Work.'), P('tjc', 'Grader for which course?', ...Object.keys(P2).map(c => [c, `${P2[c][0]}, ${P2[c][1]}`])), F(['Teaching contract', '16 h a week'], ['Room for a second job', '4 h a week']), A(['Add job', 'main', () => { if (v('tjc') == null) return { keep: 'Choose the course.' }; twoOn(Object.keys(P2)[v('tjc')]); return `Added. Dana Whitfield is now also a grader for ${two().c}.`; }]));
-function twoOn(c) { db.two = JB2(c); db.note.ta.unshift(['You have a second job', `Grader for ${c}, up to 4 h a week`, 'wk', 1]); }
-function twoOff() { const c = two().c; if (twoL().length) return { keep: 'Dana already recorded time for this job this week. Settle that time first.' }; db.two = null; db.note.ta.unshift(['Your second job ended', `Grader for ${c}`, 'n', 1]); return `Ended. Dana keeps the teaching assistant job.`; }
+function twoOn(c) { db.two = JB2(c); { const i = twoItem(c); if (i) i.split[db.two.who] = db.two.h * 60; } db.note.ta.unshift(['You have a second job', `Grader for ${c}, up to 4 h a week`, 'wk', 1]); }
+function twoOff() { const c = two().c; if (twoL().length) return { keep: 'Dana already recorded time for this job this week. Settle that time first.' }; { const i = twoItem(c); if (i) delete i.split[two().who]; } db.two = null; db.note.ta.unshift(['Your second job ended', `Grader for ${c}`, 'n', 1]); return `Ended. Dana keeps the teaching assistant job.`; }
 { const f = PEOPLE.coord.f; PEOPLE.coord.f = () => { const t = f(), i = t.pages.people.tabs[0][1].find(q => q.title === 'Dana Whitfield'), j = two(); if (!i) return t; const k = i.b.findIndex(b => b && b.k === 'A'), at = k < 0 ? i.b.length : k;
   if (j) { i.sub = `Teaching assistant and grader, ${16 + j.h} h`; i.tag = `${16 + j.h} h`; }
   i.b.splice(at, 0, T('Jobs on this account', ['Job', 'Hours a week'], ['Teaching assistant, CS 210', '16 h'], ...(j ? [[`Grader, ${j.c}`, `${j.h} h`]] : [])), A(j ? ['End the grader job', 'ghost', twoOff] : ['Add a second job', 'ghost', { sheet: twoSheet() }])); return t; }; }

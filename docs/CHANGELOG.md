@@ -12,6 +12,7 @@
 - Source scan of all seven profiles. The student, assistant and grader findings are fixed, except the grader's work list. The rest is in `docs/team/source-scan.md` (N-139 to N-141).
 - New: upload of the final exam schedule for coordinator and university admin (N-142).
 - One account with several jobs, access by course (N-143). Names and wording for university and department (N-144).
+- Professor: the four gaps of the source scan are closed (N-145, N-146).
 - New accounts: grader and teaching assistant.
 - Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
 - About 180 student texts rewritten. They are kept in one place, `words.js`.

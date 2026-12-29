@@ -21,5 +21,3 @@ function needCard() {
 function classCard() {
   return `<section class="weekc clsc" aria-label="My classes"><h2>My classes</h2><div>${LIST.filter((c, k) => LIST.length < 5 || k < 3).map(c => { const l = classSteps(c), n = l.filter(s => s[2]).length, nx = l.findIndex((s, k) => !s[2] && k < 5), shut = (db.shut || {})[c]; return `<button type="button" data-a="${act(() => { goClass(c); here().from = 'home'; draw(); })}">${quartersH(shut ? 1 : n / 6, 'cq')}<span><b>${c}</b><span>${shut ? 'Closed' : nx < 0 ? 'Up to date' : nx === 0 ? 'Start with the syllabus' : l[nx][3]}</span></span>${svg('M9 5l7 7-7 7', 16)}</button>`; }).join('')}${LIST.length > 4 ? `<button type="button" class="allc" data-a="${act(() => { go('courses'); draw(); })}"><span><b>All ${LIST.length} classes</b></span>${svg('M9 5l7 7-7 7', 16)}</button>` : ''}</div></section>`;
 }
-// Once answered, it leaves the list on every page
-{ const f = PEOPLE.prof.f; PEOPLE.prof.f = () => { const t = f(); if (db.flags.boX) { const G = t.pages.grading.tabs[0]; G[1] = G[1].filter(i => i.id !== 'P16'); } return t; }; }

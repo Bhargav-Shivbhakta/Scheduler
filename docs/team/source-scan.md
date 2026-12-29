@@ -13,11 +13,11 @@ Question from the CEO: does every fact on every screen come from somewhere? Two 
 - Office and office hours could not be entered by anyone. Now under Profile, Photo and contact.
 - One contact record for each person. A message came from somebody who was not at that exam.
 
-## Open: professor
-- [ ] The room request is only on the coordinator's side.
-- [ ] The teaching assistant's time is not in To approve. The contract shows 4 h instead of 16 h.
-- [ ] CS 107 Quiz 2 and CS 210 Lab 2, the grader's work, are not in the work list. The grader is in no team.
-- [ ] "Changed twice" and "Extra time" have no entry behind them.
+## Fixed: professor
+- [x] The room request is only on the coordinator's side.
+- [x] The teaching assistant's time is not in To approve. The contract shows 4 h instead of 16 h.
+- [x] CS 107 Quiz 2 and CS 210 Lab 2, the grader's work, are not in the work list. The grader is in no team.
+- [x] "Changed twice" and "Extra time" have no entry behind them.
 
 ## Open: coordinator
 - [ ] A student worker guards exams of CS 370, a class the same person takes. That course has no professor.

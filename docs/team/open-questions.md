@@ -106,4 +106,4 @@ The CTO closes these before the block starts.
 - [x] Same job twice: a student declared a job, later that department starts using Quarters. Proposal with the CEO (29 Dec): both count until the student confirms that it is one job, then the department's entry replaces the declared one. Decided 29 Dec: N-133.
 - [x] Work page: first choose the course, then the task. Decided 29 Dec: N-134, N-135.
 - [x] Who uploads the final exam schedule of the university? Decided 29 Dec: N-142. Students see final exam times under My classes.
-- [ ] Do the contract hours of a teaching assistant count toward the same 20-hour limit at SDSU? Until we know, they count.
+- [x] Do the contract hours of a teaching assistant count toward the same 20-hour limit? Yes: N-145.
