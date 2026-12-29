@@ -15,7 +15,7 @@ const lScene = r => [
 ][r]();
 const lSign = () => { st.auth = 'S01'; st.err = ''; draw(); };
 function landTop() {
-  return `<section class="ld-hero">${HILLS}<div class="ld-t"><h1>Every exam covered.</h1><p>Quarters brings professors, student workers and coordinators onto one schedule, from the first quiz to the last hour.</p><div class="ld-b"><button type="button" class="btn main" data-a="${act(lSign)}">Sign in</button><button type="button" class="btn" data-a="${act(() => { const e = document.querySelector('.gcard.on .ld-steps,#device .ld-steps'); if (e) e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); })}">See how it works</button></div></div>
+  return `<section class="ld-hero">${HILLS}<div class="ld-t"><h1>Every exam covered.</h1><p>Quarters brings professors, student workers and coordinators onto one schedule, from the first quiz to the last hour.</p><div class="ld-b"><button type="button" class="btn main" data-a="${act(lSign)}">Sign in</button><button type="button" class="btn" data-a="${act(() => openDemo(+(st.f.lr ?? Math.max(0, ['isa', 'prof', 'coord'].indexOf(st.role)))))}">See how it works</button></div></div>
     <div class="ld-card" aria-label="Example: an exam fills up" role="img"><div class="ld-e"><i class="day t-mint"><span>Feb</span><b>3</b></i><span><b>CS 160 Midterm</b><span>Wednesday, 10:00 AM</span></span></div><div class="ld-s">${SEATS0.map((n, k) => `<span style="--k:${k}"><i></i>${fc(n, 'l')}</span>`).join('')}</div><p class="ld-n"><span>Looking for 4 workers</span><b>${svg('M5 12.500l4.500 4.500L19 7.500', 18)}4 of 4, all set</b></p></div></section>`;
 }
 function landRest(part = 'all') {

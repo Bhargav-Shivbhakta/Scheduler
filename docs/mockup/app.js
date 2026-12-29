@@ -171,7 +171,7 @@ function sheets(i) {
   return `<div class="veil"><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s.title)}" data-sc="sheet"><header><h2>${esc(s.title)}</h2><button type="button" aria-label="Close" data-a="${act(() => { st.sheet = null; st.err = ''; draw(); })}">${svg('M6 6l12 12M18 6L6 18')}</button></header>${s.b.map(b => block(b, b && b.k === 'A' ? { ...ctx, key: null, sheet: true, back: ctx.key } : ctx)).join('')}</section></div>`;
 }
 const pop = () => (st.toast ? `<div class="toast"><span>${esc(st.toast)}</span>${st.last && !st.last.key && st.last.db ? `<button type="button" class="un" data-a="${act(() => { db = st.last.db; st.last = null; toast('Undone. Nothing was changed.'); draw(); })}">Undo</button>` : ''}<button type="button" aria-label="Close message" data-a="${act(() => { toast(''); draw(); })}">${svg('M6 6l12 12M18 6L6 18', 18)}</button></div>` : '') + overlay();
-const soon = () => todayBox() + soon0();
+let soon = () => todayBox() + soon0();
 const soon0 = () => { const page = st.role === 'isa' ? 'shifts' : PEOPLE[st.role].nav[1][0], l = st.show === 'empty' ? [] : listOf(page, 0).filter(i => !i.big).slice(0, 4); return l.length ? `<section class="soon"><h2>${{ isa: 'Your shifts', prof: 'Your exams', coord: 'Exams to fill', admin: 'Departments', owner: 'Universities' }[st.role]}</h2><div>${l.map(i => row(i, null, () => { go(page, 0, i.key); here().from = 'home'; draw(); })).join('')}</div></section>` : ''; };
 const onSwitch = (k, d = true) => st.g[k] ?? d;       // a switch someone set, on another screen or in another profile
 

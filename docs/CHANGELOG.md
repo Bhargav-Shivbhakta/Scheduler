@@ -13,3 +13,4 @@
 - Mockup: two test agents worked a semester as professor and as coordinator. The clear gaps they found are fixed: exams in several rooms, taking someone off a shift, asked is not filled, pay and hours for everyone, sharing the coordinator's work, course access, amounts hidden from professors, and more.
 - Mockup: starts at the login. A Login button sits next to the profiles, and "Start over" begins there too.
 - Mockup: the platform owner has a separate sign-in and own settings. The university sign-in is now one main button and two small links.
+- Mockup: "See how it works" plays a separate demo for student, professor and coordinator. Students see "My courses" on Home and in the profile.
