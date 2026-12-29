@@ -8,7 +8,7 @@ function suggestion() {
     const known = new Set(db.ex.filter(mine).map(e => e.prof));
     const best = db.ex.filter(e => open(e) && !mine(e) && !myBk(e) && !blocked(e) && !skip[e.id]).map(e => ({ e, n: (known.has(e.prof) ? 2 : 0) + (e.int.includes(ME) ? 1 : 0) + (e.d.startsWith('Sat') ? -2 : 0) })).sort((a, b) => b.n - a.n)[0];
     if (!best) return null; const e = best.e;
-    return { id: e.id, t: full(e), s: when(e), why: ['You\'re free', known.has(e.prof) && `With ${e.prof}`, `${hm(Math.max(0, week(e.wk).left - e.min))} to spare`], cta: 'See this shift', go: () => { follow(`x:${e.id}:${e.int.includes(ME) ? 'i' : 'o'}`); here().from = 'home'; draw(); } };
+    return { id: e.id, t: full(e), s: when(e), why: ['You\'re free', known.has(e.prof) && `With ${e.prof}`, `${hm(Math.max(0, week(e.wk).left - e.min))} to spare`], cta: 'See this exam', go: () => { follow(`x:${e.id}:${e.int.includes(ME) ? 'i' : 'o'}`); here().from = 'home'; draw(); } };
   }
   if (r === 'prof') {
     const w = db.work.find(q => q.st === 'sent' && !skip[q.id]), a = w && db.alloc.find(q => q.id === w.a); if (!w || !a || a.log > a.min) return null;

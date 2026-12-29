@@ -39,12 +39,12 @@ AUTH.L02 = ['How it works', '', []];
 { const f = compose; compose = function (L) { if (st.auth !== 'L02' || st.wait && st.wait.k === 'open') return f(L); const at = L.mode === 'stack' ? L.segs.length - 1 : 0; return L.segs.map((_, j) => j === at ? demoView() : `<div class="cover-art">${HILLS}<h1>Quarters</h1></div>`); }; }
 { let x0 = null; document.addEventListener('pointerdown', e => { x0 = e.target.closest('[data-demo]') && !e.target.closest('button') ? e.clientX : null; }); document.addEventListener('pointerup', e => { if (x0 == null || st.auth !== 'L02') return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) < 40) return; const k = st.dm.k + (d < 0 ? 1 : -1); if (k < 0 || k >= dList().length) return; dTo(k); draw(); }); }
 // ---- a student sees the courses they are registered for and the ones they help with, together, on Home and in the profile
-function myCourses() {
+let myCourses = function() {
   const take = db.classes, help = [...new Set([...db.alloc.map(a => a.c), ...db.items.filter(i => i.split && i.split[ME]).map(i => i.c)])].filter(c => /^[A-Z]+ \d+/.test(c || '')), chips = l => l.map(c => `<i class="mc-c ${tint(c)}">${esc(c)}</i>`).join('');
   const r = (t, s, l, none, go1) => `<button type="button" class="mc-r" data-a="${act(() => { go1(); draw(); })}"><span><b>${t}</b><span>${l.length ? s : none}</span></span>${l.length ? `<span class="mc-l">${chips(l)}</span>` : ''}${svg('M9 6l6 6-6 6', 18)}</button>`;
   return `<section class="mc"><h2>My courses</h2><div>${r('I take', 'No shifts during these classes', take.map(q => q[0]), 'Add the classes you are registered for', () => goItem('cal', 'Free time', 'My classes'))}${r('I help with', 'Your course work', help, 'Your coordinator adds these', () => go('grading', 0))}</div></section>`;
 }
-{ const f = soon; soon = () => f() + (st.role === 'isa' && st.show === 'normal' ? myCourses() : ''); }
-{ const f = meParts; meParts = function () { const m = f(), k = ['isa', 'prof', 'coord'].indexOf(st.role); if (st.role === 'isa' && st.show === 'normal') m.mine0 = myCourses() + m.mine0; if (k >= 0) m.out = `<section class="grpc"><div><button type="button" class="ln" data-a="${act(() => openDemo(k, ''))}"><b>See how it works</b></button></div></section>${m.out}`; return m; }; }
+{ const f = soon; soon = () => f() + (st.role === 'isa' && !['empty', 'loading', 'error'].includes(st.show) ? myCourses() : ''); }
+{ const f = meParts; meParts = function () { const m = f(), k = ['isa', 'prof', 'coord'].indexOf(st.role);  if (k >= 0) m.out = `<section class="grpc"><div><button type="button" class="ln" data-a="${act(() => openDemo(k, ''))}"><b>See how it works</b></button></div></section>${m.out}`; return m; }; }
 // ---- on the first day the demo is one tap away
 { const f = firstItem; firstItem = function () { const i = f(); i.b.splice(1, 0, A(['Watch the short demo', 'ghost', () => { openDemo(0, ''); return { fill: 1 }; }])); return i; }; }

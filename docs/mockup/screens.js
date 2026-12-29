@@ -8,7 +8,7 @@ const SCREENS = [
   ["S05","Identity review pending"],
   ["S06","Profile completion"],
   ["S07","Role and department switch"],
-  ["S08","Profile and access history"],
+  ["J01","First sign-in, about you"],["J07","Weekend question"],
   ["S09","Access ended and rehire"],
   ["S10","More and navigation"],
   ["S11","Preferences and devices"],

@@ -6,7 +6,7 @@
     const j = e.target.closest('[data-j]'); if (j) { if (e.target.closest('#chart')) return; $('#find').hidden = true; charting = false; return jump(j.dataset.j); }
     const b = e.target.closest('.dev [data-a]'); if (!b) return;
     if (b.dataset.home && !here().item) { go('home'); return draw(); }
-    acts[+b.dataset.a]();
+    tapRun(+b.dataset.a, b);
   });
   document.addEventListener('change', e => { if (e.target.type === 'range' && e.target.closest('.dev')) return draw(); const fi = e.target.dataset.file; if (fi != null) { const all = [...e.target.files], f = all[0]; e.target.value = ''; if (f) acts[+fi](f, all); return; } if (e.target.tagName === 'SELECT' && e.target.dataset.f) { st.f[e.target.dataset.f] = e.target.value; return draw(); } const c = e.target.dataset.c; if (c && e.target.tagName === 'SELECT') control(c, e.target.value); });
   document.addEventListener('input', e => {
@@ -15,7 +15,7 @@
     if (t.id === 'c-angle') return control('angle', t.value);
     if (t.dataset.f) { if (t.closest('.code')) t.value = t.value.replace(/\D/g, ''); st.f[t.dataset.f] = t.value; if (t.dataset.num != null) return acts[+t.dataset.num](t.value); if (t.type === 'range') slide(t); if (t.id === 'f-lm' && !st.f.lst) { const s = document.getElementById('f-lst'); if (s) s.value = hhmm(logStart()); } (t.closest('.dev') || device).querySelectorAll('[data-live]').forEach(l => { l.textContent = lives[+l.dataset.live](); }); if (['f-q', 'f-xq', 'f-hq', 'f-dq', 'f-pq', 'f-unq'].includes(t.id)) draw(); }
   });
-  document.addEventListener('submit', e => { e.preventDefault(); const f = e.target.dataset.form; if (f) acts[+f](); });
+  document.addEventListener('submit', e => { e.preventDefault(); const f = e.target.dataset.form; if (f) tapRun(+f, e.target); });
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#find').hidden) { $('#find').hidden = true; controls(); } else if (st.sheet) { st.sheet = null; st.err = ''; draw(); } });
   $('#c-angle')?.blur();
   const start = d => { try { if (d && d.db) { db = d.db; Object.assign(st, d.st); Object.assign(dev, d.dev); setFont(dev.font); } } catch { } draw(); };

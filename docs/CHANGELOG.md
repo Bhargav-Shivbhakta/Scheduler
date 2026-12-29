@@ -14,3 +14,5 @@
 - Mockup: starts at the login. A Login button sits next to the profiles, and "Start over" begins there too.
 - Mockup: the platform owner has a separate sign-in and own settings. The university sign-in is now one main button and two small links.
 - Mockup: "See how it works" plays a separate demo for student, professor and coordinator. Students see "My courses" on Home and in the profile.
+- Mockup: access by email, required sign-up for students, weekend question about other jobs, required location, device list, limits for stars and backup places, exact Back.
+- Mockup: "Who sees my profile" removed, clearer question for two entries in one hour, uneven boxes on the exam page fixed.

@@ -27,14 +27,14 @@ const LINES = {
   admin: [['University', ['rules', 0, 'Rules'], ['links', 0, 'Connected systems'], ['dept', 1, 'Calendars']]],
   owner: [['Platform', ['release', 0, 'Releases'], ['release', 1, 'Health']]],
 };
-const PRIV = [['set', 'Who sees my profile', 'Who sees my profile'], ['set', 'Privacy and policies', 'Privacy and policies']];
-const SETS = [['set', 'Photo and contact', 'Photo and contact'], ['set', 'Notifications', 'Notifications'], ['set', 'Calendar link', 'Calendar link'], ['set', 'Text size and contrast', 'Text size and contrast'], ['set', 'Sign-in accounts', 'Sign-in accounts'], ['set', 'Devices', 'Devices'], ['set', 'Report a concern', 'Report a concern']];
+const PRIV = [['set', 'Privacy and policies', 'Privacy and policies']];
+const SETS = [['set', 'Photo and contact', 'Photo and contact'], ['set', 'Notifications', 'Notifications'], ['set', 'Calendar link', 'Calendar link'], ['set', 'Text size and contrast', 'Text size and contrast'], ['set', 'Sign-in accounts', 'Sign-in accounts'], ['set', 'Devices', 'Devices'], ['set', 'Location', 'Location'], ['set', 'Report a concern', 'Report a concern']];
 function openFrom(page, tab, key) { go(page, tab, key || null); here().from = 'me'; draw(); }
 function findSet(t) { for (let i = 0; i < tree.pages.set.tabs.length; i++) { const x = listOf('set', i).find(q => q.title === t); if (x) return [i, x]; } return null; }
 const line = (l, val, fn, tone) => `<button type="button" class="ln" data-a="${act(fn)}"><b>${esc(l)}</b><span class="${tone || ''}">${esc(val || '')}</span>${svg('M9 5l7 7-7 7', 17)}</button>`;
 function meParts() {
   const p = PEOPLE[st.role], r = st.role, group = (h, html) => `<section class="grpc"><h2>${h}</h2><div>${html}</div></section>`;
-  const sets = l => l.map(([, t, name]) => { const f = findSet(t); return f ? line(name, { 'Text size and contrast': TEXT[st.f['ez-text'] || 0][0], 'Privacy and policies': f[1].tag, 'Who sees my profile': f[1].tag, 'Devices': f[1].sub, 'Sign-in accounts': f[1].tag, 'Notifications': 'On' }[t] || '', () => openFrom('set', f[0], f[1].key), f[1].tone === 'blue' ? 'blue' : '') : ''; }).join('');
+  const sets = l => l.map(([, t, name]) => { const f = findSet(t); return f ? line(name, { 'Text size and contrast': TEXT[st.f['ez-text'] || 0][0], 'Privacy and policies': f[1].tag, 'Who sees my profile': f[1].tag, 'Devices': f[1].sub, Location: f[1].tag, 'Sign-in accounts': f[1].tag, 'Notifications': 'On' }[t] || '', () => openFrom('set', f[0], f[1].key), f[1].tone === 'blue' ? 'blue' : '') : ''; }).join('');
   const facts = { isa: [['Coordinator', 'Sam Ortiz'], ['Can do', 'Exams and course work'], ['Access until', 'May 14, 2027']], prof: [['Coordinator', 'Sam Ortiz'], ['Teaching assistant', 'Dana Whitfield']], coord: [['University admin', 'Jordan Lee'], ['Approves up to', '$' + db.sam.max]], admin: [['Second admin', 'Pat Quinn']], owner: [['Universities', String(1 + db.unis.length)]] }[r];
   const id = `<h1 class="met">My profile</h1><section class="idc">${HILLS}<div class="pic">${db.photo[r] ? `<img src="${esc(db.photo[r])}" alt="Photo of ${p.name}">` : `<span aria-hidden="true">${p.init}</span>`}</div><h2>${p.name}</h2><p>${p.role}</p><p>${p.org}</p></section><dl class="facts mef">${facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
   const none = st.show === 'empty', past = r === 'isa' && !none ? worked().length : 0, work = none ? 0 : hist().reduce((s, w) => s + w.min, 0);

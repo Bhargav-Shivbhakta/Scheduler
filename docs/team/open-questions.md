@@ -9,6 +9,10 @@
 - [ ] Four screens not yet in the mockup (a TA runs a room, the professor signs it, saying yes to leading a room, the safe link after leaving): may they be added?
 
 **Waiting for an answer**
+- [ ] Location (N-104) against the old rule R-CHK-022: legal check, SDSU's agreement, and what happens for a student without a phone. Until then the professor can still mark a person present.
+- [ ] Location limits to tell everyone: a web app gets a position only while it is open, and a phone knows the building, not the room.
+- [ ] Limit of 5 starred exams (N-106) and 30 days signed in (N-105): the CTO's numbers, not confirmed.
+- [ ] The architecture doesn't have access by email, sign-up, the weekend question, device list and location yet. Add them before their blocks start.
 - [ ] New Courses pages for professor and coordinator (N-89 to N-91): waiting for approval.
 - [ ] Must a professor or coordinator give a reason when an exam is cancelled? Now it only asks once if they are sure.
 - [ ] Weekend exceptions for course work: old questions Q47 to Q49 against P-75 (no weekend work). None built.

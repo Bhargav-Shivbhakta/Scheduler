@@ -3,7 +3,7 @@ const LIMIT = 20 * 60;
 function freshDb() {
   const d = seedPlan({
     moment: 'am',
-    policy: { taMore: 0, ratio: 35, tol: 15, ahead: 10, perWeek: 3, turn: 7, due: 'Sun, 11:59 PM', tolFrom: '', travel: 15, window: 30, places: 2, step: 50, bkHow: 0, bkRatio: 3, bkRisk: 95, cut: 6, ack: 30, nom: 0, rem: 1, perDay: 1, dropH: 24, gap: 15, ciOpen: 15, ciClose: 10, ciExt: 10, extMax: 30, extOk: 30, rnd: 10, gDiv: 15, gOff: 15, gRnd: 0, gPool: 0, review: 48, late1: 3, late2: 5, moveH: 48, moveAlt: 0, resv: 5, chat: 48, a72: 1, a48: 1, a24: 1, rate: 20, budWarn: 80, budOver: 0, budMove: 500, budLim: 1, budProf: 0, disp: 21, payH: 4 },
+    policy: { taMore: 0, stars: 5, ratio: 35, tol: 15, ahead: 10, perWeek: 3, turn: 7, due: 'Sun, 11:59 PM', tolFrom: '', travel: 15, window: 30, places: 2, step: 50, bkHow: 0, bkRatio: 3, bkRisk: 95, cut: 6, ack: 30, nom: 0, rem: 1, perDay: 1, dropH: 24, gap: 15, ciOpen: 15, ciClose: 10, ciExt: 10, extMax: 30, extOk: 30, rnd: 10, gDiv: 15, gOff: 15, gRnd: 0, gPool: 0, review: 48, late1: 3, late2: 5, moveH: 48, moveAlt: 0, resv: 5, chat: 48, a72: 1, a48: 1, a24: 1, rate: 20, budWarn: 80, budOver: 0, budMove: 500, budLim: 1, budProf: 0, disp: 21, payH: 4 },
     lock: { taMore: 1, travel: 1, places: 1 }, vers: [{ n: 1, who: 'Sam Ortiz', from: '2027-01-11', why: 'More time for students to plan', ch: [['ahead', 10, 14], ['rem', 1, 0]], on: true }], look: 'horizon', titles: [['Student worker', [0, 1], 64], ['Teaching assistant', [1, 2, 3], 6], ['Professor', [2, 3, 4], 11]],
     ex: [
       { id: 'e1', c: 'CS 107', n: 'Quiz 3', d: 'Today', t: '2:00 to 3:00 PM', min: 60, wk: 0, room: 'Hall 405', prof: 'Prof. Chen', dept: 'CS', by: '1:45 PM', st: 110, seats: ['Alex R.', 'Bo T.', 'Cam L.'], bk: [], int: [] },
@@ -138,7 +138,8 @@ function backup(e) {
   return `You're a verified backup, number ${e.bk.length} in line. ${hm(e.min)} is held for you.`;
 }
 function unstar(e) { e.int = e.int.filter(n => n !== ME); return 'Removed from Interested.'; }
-function interest(e) { if (!e.int.includes(ME)) e.int.push(ME); return 'You\'re on the interested list. No hours are held.'; }
+function interest(e) { const n = starN(), m = db.policy.stars; if (!e.int.includes(ME)) { if (n >= m) return `You can star ${m} exams at a time. Remove one first.`; e.int.push(ME); } return `Starred, ${starN()} of ${m}. No hours are held.`; }
+const starN = () => db.ex.filter(x => x.int.includes(ME) && isoOf(x) >= TODAY && !mine(x)).length, bkN = () => db.ex.filter(x => myBk(x)).length;
 function confirmAgain(e) {
   const b = myBk(e), no = clash(e); if (no) return no; if (!fits(e, e.min)) return `${hm(e.min)} doesn't fit that week. You keep your place, but you'd be skipped.`;
   b.ok = true; b.held = 0; b.again = ''; return `Confirmed. You kept place ${e.bk.indexOf(b) + 1} of ${e.bk.length}.`;
