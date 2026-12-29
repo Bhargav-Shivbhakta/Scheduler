@@ -7,6 +7,7 @@
 - Jobs: department jobs show by themselves, own entries can be removed, job history, and the question "Is this the same job?" (N-130 to N-133).
 - Work is course, task, time, with a row for Additional grading. Exams have an access filter (N-134 to N-136).
 - A second independent test of these parts found six problems and two small ones. All are fixed, except that Additional grading stays for student workers only, as P-75 says.
+- The first Work screen is simpler: one question and plain rows (N-137).
 - New accounts: grader and teaching assistant.
 - Coordinator: class schedule upload and the add/drop deadline under Setup, Class changes under Requests.
 - About 180 student texts rewritten. They are kept in one place, `words.js`.
