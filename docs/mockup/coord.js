@@ -4,7 +4,7 @@ const scenCost = (rate, grow) => Math.round((5700 - db.budget) * rate / 20 * (1 
 function stepsNow(e) {
   const ok = e.bk.filter(b => b.ok), no = e.bk.filter(b => !b.ok), why = [...new Set(no.map(b => b.why).filter(Boolean))].join(', '), it0 = e.stage === 'int', late = db.moment === 'during' || db.moment === 'end';
   return [[ok.length ? `${ok.length} ${ok.length === 1 ? 'backup is' : 'backups are'} ready` : no.length ? `${no.length} of ${no.length} backups can't take it` : 'No backups yet', ok.length ? 'You can assign them now' : why ? why[0].toUpperCase() + why.slice(1) : 'Nobody signed up as a backup', 1],
-    it0 ? ['The interested list can claim first', `${e.int.length} ${e.int.length === 1 ? 'person' : 'people'}, until 2:30 PM`, !late] : ['The interested list went first', e.int.length ? `${e.int.length} ${e.int.length === 1 ? 'person is' : 'people are'} still interested` : 'Nobody is on it now', 1], ['Open to everyone', it0 && !late ? 'From 2:30 PM' : 'Now', !it0 || late]];
+    it0 ? ['The interested list can claim first', `${e.int.length} ${e.int.length === 1 ? 'person' : 'people'}, until 9:15 AM`, !late] : ['The interested list went first', e.int.length ? `${e.int.length} ${e.int.length === 1 ? 'person is' : 'people are'} still interested` : 'Nobody is on it now', 1], ['Open to everyone', it0 && !late ? 'From 9:15 AM' : 'Now', !it0 || late]];
 }
 function lastWeek(l) {
   const h = db.flags.hand, bo = l.find(q => q[0] === 'Bo T.').at(-1), cam = l.find(q => q[0] === 'Cam L.').at(-1);

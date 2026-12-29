@@ -3,7 +3,7 @@
 const SAY = {
   'You can edit or withdraw a message for 5 minutes. The original stays on record for authorized staff.': 'Edit or withdraw within 5 minutes. Staff can still see the original.', 'Student workers can\'t message each other directly. Use the exam\'s conversation.': 'To reach a coworker, use the exam\'s conversation.', 'Outside the reporting line': 'Independent of your department', 'The real app lists only the roles you hold. Here you can open all five.': 'In this demo you can open all five roles.',
   'Can\'t claim': 'Not a match', 'Needs you': 'Up next for you', 'Suggested': 'Picked for you',
-  'You can claim first until 2:30 PM': 'You go first until 2:30 PM', 'CS 210 Lab exam has an open shift': 'CS 210 Lab exam has a spot', 'A replacement is needed': 'We\'re finding a replacement', '1 job failed twice': '1 job needs a look',
+  'You can claim first until 9:15 AM': 'You go first until 9:15 AM', 'CS 210 Lab exam has an open shift': 'CS 210 Lab exam has a spot', 'A replacement is needed': 'We\'re finding a replacement', '1 job failed twice': '1 job needs a look',
   'Nothing booked': 'Your week is open', 'Open exams are waiting.': 'New exams are waiting for you.',
   'You\'re on the interested list. No hours are held.': 'You\'re on the list. We\'ll tell you when a spot opens.',
   'No hours are held for you. If you can\'t become a backup, you stay on this list.': 'We\'ll tell you when a spot opens. Your hours stay free until then.',
@@ -11,7 +11,7 @@ const SAY = {
     'If you drop, you can\'t come back to this exam, also not as a backup.': 'Dropping is final for this exam, also as a backup.',
   'It\'s less than 24 hours away, so your coordinator decides. The shift stays yours, and you\'re expected, until they agree. After that you can\'t come back to this exam.': 'It\'s today, so Sam Ortiz decides. Please plan to be there until you hear back. A drop is final for this exam.',
   'Log the time you really worked, even if it\'s more than planned. Exams aren\'t logged here, because check-in counts them. Never write student names or grades.': 'Log all the time you worked. Exams count by themselves. Leave out student names and grades.',
-    'A shift opened and no backup could take it. People on this list can claim it first until 2:30 PM. The first valid claim gets it.': 'A spot opened, and your list goes first until 2:30 PM. The first to claim gets it.',
+    'A shift opened and no backup could take it. People on this list can claim it first until 9:15 AM. The first valid claim gets it.': 'A spot opened, and your list goes first until 9:15 AM. The first to claim gets it.',
   'If someone drops and you\'re next, the shift becomes yours automatically. Your total hours stay the same.': 'If someone drops and you\'re next, it\'s yours. Your hours stay the same.',
   'We only give you this shift at the time, length and building shown here. Waiting as a backup isn\'t paid.': 'It only becomes yours at this time and place. Waiting is unpaid.',
     'Check-in opens at 1:45 PM. You\'ll scan your professor\'s code or type it here.': 'Check-in opens at 1:45 PM. Bring your phone.',
@@ -50,7 +50,7 @@ const SAY2 = [
 ];
 // The last step: plain, professional English
 const FINAL = {
-  'Up next for you': 'Your next steps', 'Picked for you': 'Recommended for you', 'MATH 150 Midterm got longer': 'MATH 150 Midterm now ends at 1:00 PM', 'You go first until 2:30 PM': 'Priority access until 2:30 PM', 'CS 210 Lab exam has a spot': 'A shift is open for CS 210 Lab exam',
+  'Up next for you': 'Your next steps', 'Picked for you': 'Recommended for you', 'MATH 150 Midterm got longer': 'MATH 150 Midterm now ends at 1:00 PM', 'You go first until 9:15 AM': 'Priority access until 9:15 AM', 'CS 210 Lab exam has a spot': 'A shift is open for CS 210 Lab exam',
       'A person reads it': 'Reviewed by a person', 'Ask to take it anyway': 'Request an exception', 'You can ask to take it': 'Needs an exception', 'You have free next week': 'Free next week', 'Goes to someone independent': 'Reviewed by someone independent', 'Choose what fits': 'Choose the best match',
   'You let this one go. Plenty of others are open.': 'You dropped this exam, so it can\'t be claimed again.', 'You let this one go': 'You dropped this exam', 'Prof. Chen looks at it first': 'Prof. Chen reviews it first', 'Just filled. You can still be a backup.': 'This shift was just filled. You can still be a backup.', 'Your week is open': 'No shifts this week yet',
   'Took over quickly': 'Stepped in quickly',
@@ -86,7 +86,7 @@ const PRO = {
   'Sam Ortiz has your request. The place is yours until you hear back.': 'Sam Ortiz has your request. You keep your backup place until Sam answers.',
   'Decide later': 'Save for later',
   'You\'re off the list.': 'You have been removed from the Interested list.',
-  'A spot opened, and your list goes first until 2:30 PM. The first to claim gets it.': 'A shift is open, and the Interested list has priority until 2:30 PM. The first person to claim it gets it.',
+  'A spot opened, and your list goes first until 9:15 AM. The first to claim gets it.': 'A shift is open, and the Interested list has priority until 9:15 AM. The first person to claim it gets it.',
   'There\'s still room. You can claim it any time.': 'Shifts are still open. You can claim one at any time.',
   'Nobody showed me a code': 'I was not shown a code',
   'You can send this once, within 21 days. It never affects which exams you can take.': 'You can send this once, within 21 days. It never affects which exams you can claim.',

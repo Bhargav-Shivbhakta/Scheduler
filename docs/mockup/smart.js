@@ -17,7 +17,7 @@ function suggestion() {
   if (r === 'coord') {
     const e = db.ex.find(q => q.dept === 'CS' && open(q) && !skip[q.id]); if (!e) return null;
     const best = cands(e)[0], who = best && best.n; if (!who) return null;
-    return { id: e.id, t: `${who} can cover ${full(e)}`, s: when(e), why: ['Nothing else that day', ...best.why, e.stage === 'int' && `Or wait: ${e.int.length === 1 ? '1 person' : e.int.length + ' people'} can claim first until 2:30 PM`], cta: `Ask ${who.split(' ')[0]}`, go: () => run(() => assign(e, who), 'smart' + e.id) };
+    return { id: e.id, t: `${who} can cover ${full(e)}`, s: when(e), why: ['Nothing else that day', ...best.why, e.stage === 'int' && `Or wait: ${e.int.length === 1 ? '1 person' : e.int.length + ' people'} can claim first until 9:15 AM`], cta: `Ask ${who.split(' ')[0]}`, go: () => run(() => assign(e, who), 'smart' + e.id) };
   }
   return null;
 }

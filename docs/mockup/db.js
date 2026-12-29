@@ -15,7 +15,7 @@ function freshDb() {
       { id: 'e7', c: 'CS 160', n: 'Quiz 4', d: 'Tue, Feb 9', t: '1:00 to 2:00 PM', min: 60, wk: 2, room: 'Hall 120', prof: 'Prof. Chen', dept: 'CS', by: '12:45 PM', st: 75, seats: ['Bo T.', 'Cam L.'], bk: [{ n: 'Hana W.', ok: true }, { n: 'Alex R.', ok: true }], int: [] },
       { id: 'e8', c: 'CS 210', n: 'Lab exam', d: 'Sat, Feb 6', t: '9:00 to 11:00 AM', min: 120, wk: 1, room: 'Lab 2', prof: 'Prof. Chen', dept: 'CS', by: '8:45 AM', st: 40, seats: [null], bk: [], int: ['Alex R.', 'Ivy S.'], stage: 'int' },
       { id: 'e9', c: 'CS 107', n: 'Makeup exams', d: 'Thu, Feb 11', t: '12:00 to 5:00 PM', min: 300, wk: 2, room: 'Hall 405', prof: 'Prof. Chen', dept: 'CS', by: '11:45 AM', st: 45, seats: [null], bk: [], int: [] },
-      { id: 'e10', iso: '2027-02-24', c: 'MATH 151', n: 'Quiz 2', d: 'Wed, Feb 24', t: '11:00 AM to 12:00 PM', min: 60, wk: 4, room: 'Hall 310', prof: 'Prof. Duarte', dept: 'MATH', by: '10:45 AM', st: 70, seats: [null, null], bk: [], int: [], opens: 'Sun, Feb 14', openIso: '2027-02-10' },
+      { id: 'e10', iso: '2027-02-24', c: 'MATH 151', n: 'Quiz 2', d: 'Wed, Feb 24', t: '11:00 AM to 12:00 PM', min: 60, wk: 4, room: 'Hall 310', prof: 'Prof. Duarte', dept: 'MATH', by: '10:45 AM', st: 70, seats: [null, null], bk: [], int: [], opens: 'Sun, Feb 14', openIso: '2027-02-14' },
       { id: 'e11', c: 'MATH 151', n: 'Midterm', d: 'Thu, Feb 11', t: '3:00 to 5:00 PM', min: 120, wk: 2, room: 'Hall 310', prof: 'Prof. Duarte', dept: 'MATH', by: '2:45 PM', st: 70, seats: ['Kit O.', 'Lou B.'], bk: [], int: [] },
       { id: 'e12', c: 'PHYS 180', n: 'Lab exam', d: 'Fri, Feb 12', t: '1:00 to 3:00 PM', min: 120, wk: 2, room: 'Science 120', prof: 'Prof. Okafor', dept: 'PHYS', by: '12:45 PM', st: 60, seats: ['Jo M.', 'Nia J.'], bk: [{ n: 'Kit O.', ok: true }], int: [] },
       { id: 'e13', c: 'STAT 119', n: 'Midterm', d: 'Wed, Feb 10', t: '2:00 to 3:15 PM', min: 75, wk: 2, room: 'Arts 204', prof: 'Prof. Ellison', dept: 'STAT', by: '1:45 PM', st: 65, seats: [null, 'Rosa M.'], bk: [], int: [] },
@@ -39,9 +39,11 @@ function freshDb() {
     oth: [{ id: 'g1', who: 'Hugo R.', t: 'CS 107, Quiz 2', d: 'Wed, Jan 27', at: '10:00 to 11:30 AM', min: 90, note: 'Graded questions 1 and 2', st: 'sent' }, { id: 'o1', who: 'Cam L.', t: 'CS 160, Quiz 3', d: 'Tue, Jan 26', at: '9:00 to 11:00 AM', min: 120, note: 'Graded questions 5 and 6 for both sections', st: 'sent' }, { id: 'o2', who: 'Bo T.', t: 'CS 160, Homework 2', d: 'Wed, Jan 27', at: '3:00 to 5:00 PM', min: 120, note: 'Graded problems 4 to 6 for section 1', st: 'sent' }, { id: 'o3', who: 'Fay K.', t: 'CS 210, Lab 2', d: 'Wed, Jan 27', at: '1:00 to 4:00 PM', min: 180, over: 60, note: 'Checked 40 lab reports, some needed a second look', st: 'sent' }], photo: { ...FACES }, prof: {}, link: {}, read: {}, cal: { isa: 'k3f9q2', prof: 'p8d1x7', coord: 'c5m2t4', admin: 'a7v6b1', ta: 't4d9w3', grader: 'g2h6r8' }, devs: { isa: ['This phone', 'Alex\'s iPad'], prof: ['This phone', 'Office laptop'], coord: ['This phone'], admin: ['This phone'], ta: ['This phone', 'Office laptop'], grader: ['This phone'] },
     draft: { c: 'CS 210', n: 'Final exam', day: '2027-05-11', start: '08:00', len: 120, st: 150, rooms: ['Hall 214', 'Hall 310'], groups: 1, lead: 'Dana Whitfield', leads: ['Dana Whitfield'] },
     timer: null, blocks: [['Fri', '17:00', '21:00'], ['Sun', '00:00', '23:59']], classes: [['CS 460', '2027-05-10', 'Mon Thu', '17:30', '18:45', '19:00', '21:00'], ['CS 530', '2027-05-12', 'Tue', '18:00', '20:40', '18:00', '20:00'], ['STAT 350', '', 'Tue', '16:00', '17:15'], ['MATH 254', '2027-05-14', 'Wed', '16:00', '16:50', '08:00', '10:00']],
-    extra: [{ id: 'x1', t: 'CS 210 lab reports', by: 'Mon, Feb 1', min: 180 }], jobs: [], cases: [], temps: [], unis: [], depts: [], duties: [['Lab', '2 h'], ['Office hour', '1 h']], taw: [{ k: 'lab', t: 'CS 210, Lab section', d: 'Tue, Jan 26', at: '1:00 to 3:00 PM', min: 120, st: 'sent', note: 'Ran lab 2 for section 1' }, { k: 'off', t: 'CS 210, Office hours', d: 'Wed, Jan 27', at: '2:00 to 3:00 PM', min: 60, st: 'sent', note: 'Helped with linked lists' }], job: 'bad', cam: 'Email bounced', flags: {},
+    extra: [{ id: 'x1', t: 'CS 210 lab reports', by: 'Mon, Feb 1', min: 180 }], jobs: [], cases: [], temps: [], unis: [], depts: [], duties: [['Lab', '2 h'], ['Office hour', '1 h']], taw: [{ k: 'lab', t: 'CS 210, Lab section', d: 'Tue, Jan 26', at: '1:00 to 3:00 PM', min: 120, st: 'sent', note: 'Ran lab 2 for section 1' }, { k: 'off', t: 'CS 210, Office hours', d: 'Wed, Jan 27', at: '2:00 to 3:00 PM', min: 60, st: 'sent', note: 'Helped with linked lists' }, { k: 'grd', t: 'CS 210, Grading', d: 'Fri, Jan 22', at: '9:00 AM to 3:00 PM', min: 360, st: 'ok', note: 'Graded lab 1 reports' }, { k: 'prp', t: 'CS 210, Preparation', d: 'Thu, Jan 21', at: '9:00 AM to 12:00 PM', min: 180, st: 'ok', note: 'Tested the lab 2 exercises' }, { k: 'lab', t: 'CS 210, Lab section', d: 'Thu, Jan 21', at: '1:00 to 3:00 PM', min: 120, st: 'ok', note: 'Ran practice lab, second group' }, { k: 'off', t: 'CS 210, Office hours', d: 'Wed, Jan 20', at: '2:00 to 4:00 PM', min: 120, st: 'ok', note: 'Answered questions about functions' }, { k: 'lab', t: 'CS 210, Lab section', d: 'Tue, Jan 19', at: '1:00 to 3:00 PM', min: 120, st: 'ok', note: 'Ran practice lab for section 1' }, { k: 'grd', t: 'CS 210, Grading', d: 'Fri, Jan 15', at: '9:00 AM to 1:00 PM', min: 240, st: 'ok', note: 'Graded lab reports of the first exercise' }, { k: 'prp', t: 'CS 210, Preparation', d: 'Thu, Jan 14', at: '9:00 AM to 12:00 PM', min: 180, st: 'ok', note: 'Prepared exercises for lab 2' }, { k: 'lab', t: 'CS 210, Lab section', d: 'Thu, Jan 14', at: '1:00 to 3:00 PM', min: 120, st: 'ok', note: 'Ran lab 1, second group' }, { k: 'off', t: 'CS 210, Office hours', d: 'Wed, Jan 13', at: '2:00 to 4:00 PM', min: 120, st: 'ok', note: 'Helped with setting up the tools' }, { k: 'lab', t: 'CS 210, Lab section', d: 'Tue, Jan 12', at: '1:00 to 3:00 PM', min: 120, st: 'ok', note: 'Ran lab 1 for section 1' }, { k: 'mtg', t: 'CS 210, Meeting with Prof. Chen', d: 'Mon, Jan 11', at: '9:00 to 10:00 AM', min: 60, st: 'ok', note: 'Planned labs 1 to 4' }], job: 'bad', cam: 'Email bounced', flags: {},
     move: { min: 60 },
+    assigned: [{ c: 'MATH 150', prof: 'Prof. Duarte', d: 'MATH', task: 'Quizzes' }],
     old: [
+  { id: 'h8', t: 'MATH 150, Quizzes', d: 'Wed, Jan 27', at: '11:00 AM to 12:00 PM', min: 0, held: 60, st: 'held', by: 'Wed, Jan 27, 5:30 PM', note: 'Checked the answer key for Quiz 1' },
   { id: 'h1', t: 'MATH 150, Quizzes', d: 'Thu, Jan 28', at: '1:00 to 5:00 PM', min: 240, note: 'Graded Quiz 1 for sections 3 and 4', n: 62 }, { id: 'h2', t: 'MATH 150, Quizzes', d: 'Tue, Jan 26', at: '10:00 AM to 12:00 PM', min: 60, was: 120, st: 'cut', why: 'Wrong time', note: 'Entered practice quiz scores for section 2' },
   { id: 'h3', t: 'CS 160, Homework 1', d: 'Fri, Jan 22', at: '8:30 AM to 12:30 PM', min: 180, was: 240, st: 'cut', why: 'Some time was for another course', note: 'Wrote feedback on problems 3 and 4' }, { id: 'h4', t: 'MATH 150, Quizzes', d: 'Fri, Jan 22', at: '2:00 to 5:00 PM', min: 180, note: 'Prepared the Quiz 1 answer key and rubric' },
   { id: 'h5', t: 'CS 160, Questions and gradebook', d: 'Thu, Jan 21', at: '10:00 AM to 1:00 PM', min: 180, note: 'Answered 18 questions about loops, updated the gradebook' }, { id: 'h6', t: 'MATH 150, Quizzes', d: 'Wed, Jan 20', at: '9:00 AM to 1:00 PM', min: 240, note: 'Reviewed the quiz questions with Prof. Duarte' }, { id: 'h7', t: 'CS 160, Homework 1', d: 'Tue, Jan 19', at: '10:00 AM to 2:00 PM', min: 240, note: 'Graded problems 1 and 2 for both sections', n: 70 },
@@ -56,13 +58,13 @@ function freshDb() {
       { who: 'Prof. Chen', t: 'Please bring a photo ID today. Doors open at 1:45 PM.', at: '8:10 AM' },
       { who: 'Bo T.', t: 'I will be there at 1:40.', at: '8:32 AM' },
     ],
-    oldChat: [{ who: 'Cam L.', t: 'All papers are with Prof. Chen.', at: 'Jan 20' }, { who: 'Prof. Chen', t: 'Thank you all.', at: 'Jan 20' }],
+    oldChat: [{ who: 'Bo T.', t: 'All papers are with Prof. Chen.', at: 'Jan 20' }, { who: 'Prof. Chen', t: 'Thank you all.', at: 'Jan 20' }],
     'dm:Alex R.|Sam Ortiz': [{ who: 'Sam Ortiz', t: 'You can move next week\'s homework to Monday if that helps.', at: 'Yesterday' }], 'dm:Prof. Chen|Sam Ortiz': [{ who: 'Sam Ortiz', t: 'Thanks, the team for CS 107 looks good.', at: 'Jan 27' }],
     chk: { in: {}, out: {}, off: false, more: false }, sv: null, contest: '', last: 1080,
     note: {
-      isa: [['Confirm your backup place', 'MATH 150 Midterm got longer', 'x:e6:b'], ['You can claim first until 2:30 PM', 'CS 210 Lab exam has an open shift', 'x:e8:i'], ['Answer a question about overlapping time', 'Wednesday, 11:00 AM to 12:00 PM', 'g:q']],
+      isa: [['Confirm your backup place', 'MATH 150 Midterm got longer', 'x:e6:b'], ['You can claim first until 9:15 AM', 'CS 210 Lab exam has an open shift', 'x:e8:i'], ['Answer a question about overlapping time', 'Wednesday, 11:00 AM to 12:00 PM', 'g:q']],
       prof: [['A replacement is needed', 'CS 160 Midterm, Wed 10:00 AM', 'p:e2'], ['Time to check', 'Due Tuesday, 11:59 PM', 'p:g'], ['Choose what happens to 1 hour', 'After a corrected entry', 'p:l']],
-      coord: [['CS 160 Midterm has no cover yet', '4 people can claim first until 2:30 PM', 'c:e2'], ['Work past the weekly limit', '1 person, ended the week at 20 h 30', 'c:lim'], ['Approval ends Feb 5', '$60 of $200 not used', 'c:apr']],
+      coord: [['CS 160 Midterm has no cover yet', '4 people can claim first until 9:15 AM', 'c:e2'], ['Work past the weekly limit', '1 person, ended the week at 20 h 30', 'c:lim'], ['Approval ends Feb 5', '$60 of $200 not used', 'c:apr']],
       admin: [['A rule change needs your review', 'Travel time from 15 to 20 minutes', 'u:rule'], ['1 person has two accounts', 'Check before they\'re joined', 'u:two']],
       ta: [['Your week report is due', 'CS 210, by Sunday, 11:59 PM', 'grading.0.0', 1]], grader: [['New papers to grade', 'CS 107 Quiz 2, finish by Sunday', 'grading.0.0', 1]],
       owner: [['1 job needs a look', 'A sync failed twice at Demo University', 'o:job'], ['Support access ends today', 'Demo University, 5:00 PM', 'o:sup']],
@@ -124,7 +126,7 @@ const unlist = e => { e.bk = e.bk.filter(b => b.n !== ME); e.int = e.int.filter(
 const turnOf = e => e.first || e.int;                    // who was on the list when the shift opened: joining later doesn't jump the line
 function claim(e) {
   if (mine(e)) return 'This shift is already yours.';
-  if (e.stage === 'int' && !turnOf(e).includes(ME)) return 'The interested list goes first until 2:30 PM. After that it\'s open to everyone.';
+  if (e.stage === 'int' && !turnOf(e).includes(ME)) return 'The interested list goes first until 9:15 AM. After that it\'s open to everyone.';
   const why = blocked(e); if (why) return why;
   if (!open(e)) return 'Someone else just took the last shift. You can be a backup.';
   unlist(e); e.moved = ''; e.seats[e.seats.indexOf(null)] = ME; if (!open(e)) e.stage = null;
@@ -173,7 +175,7 @@ function vacate(e, i) {
     return true;
   }
   if (late) { if (myBk(e)) tell('isa', 'Your backup place has ended', `${full(e)} starts in less than ${db.policy.cut} hours`, 'n'); e.bk = []; }
-  e.first = [...e.int]; e.stage = toGo(e) > 1440 && e.int.length ? 'int' : null; if (e.int.includes(ME) && !e.barred) tell('isa', e.stage ? 'You can claim first until 2:30 PM' : 'A spot is open', full(e), `x:${e.id}:i`);
+  e.first = [...e.int]; e.stage = toGo(e) > 1440 && e.int.length ? 'int' : null; if (e.int.includes(ME) && !e.barred) tell('isa', e.stage ? `You can claim first until ${e.till = clk(NOWMIN[db.moment] + db.policy.window)}` : 'A spot is open', full(e), `x:${e.id}:i`);
   if (e.prof === 'Prof. Chen') tell('prof', `${full(e)}: a replacement is needed`, 'The spot is open. We\'re looking, or you can add your TA', 'p:' + e.id);
   if (e.dept === 'CS') tell('coord', `${full(e)} needs cover`, late ? `Less than ${db.policy.cut} hours left. Please assign someone` : 'No backup could take it', 'c:' + e.id);
   return false;
@@ -193,8 +195,8 @@ const examStart = () => X('e1') ? span(X('e1'))[0] : 840, opensAt = () => clk(ex
 const examEnd = () => X('e1') ? span(X('e1'))[1] : 900;
 function setMoment(m) {
   db.moment = m; const k = db.chk, late = m === 'during' || m === 'end';
-  db.ex.forEach(e => { if (late && e.stage === 'int') { e.stage = null; e.wasInt = true; } else if (!late && e.wasInt && open(e)) { e.stage = 'int'; e.wasInt = false; } });   // the head start ends at 2:30 PM
-  if (late) { db.note.isa = db.note.isa.filter(n => !/claim first/.test(n[0])); db.note.coord.forEach(n => { if (/claim first/.test(n[1])) n[1] = 'Open to everyone now'; }); }
+  db.ex.forEach(e => { if (m !== 'am' && e.stage === 'int') { e.stage = null; e.wasInt = true; } else if (m === 'am' && e.wasInt && open(e)) { e.stage = 'int'; e.wasInt = false; } });   // the head start ends at 9:15 AM
+  if (m !== 'am') { db.note.isa = db.note.isa.filter(n => !/claim first/.test(n[0])); db.note.coord.forEach(n => { if (/claim first/.test(n[1])) n[1] = 'Open to everyone now'; }); }
   if (m !== 'am') k.in['Bo T.'] = k.in['Bo T.'] || clk(examStart() - 14);
   if (m === 'during' || m === 'end') k.in['Cam L.'] = k.in['Cam L.'] || clk(examStart() + 4);
   if (m === 'end') k.out['Bo T.'] = k.out['Bo T.'] || clk(examEnd() + 1);

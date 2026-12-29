@@ -105,3 +105,4 @@ The CTO closes these before the block starts.
 - [ ] Architecture page and block plan do not include N-97 to N-127 yet. Update both before the blocks concerned start.
 - [x] Same job twice: a student declared a job, later that department starts using Quarters. Proposal with the CEO (29 Dec): both count until the student confirms that it is one job, then the department's entry replaces the declared one. Decided 29 Dec: N-133.
 - [x] Work page: first choose the course, then the task. Decided 29 Dec: N-134, N-135.
+- [ ] Who uploads the final exam schedule of the university? Students see final exam times under My classes.
