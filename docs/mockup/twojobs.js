@@ -1,6 +1,6 @@
 // One person, one account, one or more jobs. Access goes by course: the course a person picks says which job the time belongs to, so nobody switches roles.
 const JB2 = c => ({ who: 'Dana W.', role: 'ISA', c, h: 4, from: TODAY }), two = () => db.two, twoL = () => two() ? thisWk(tRows()).filter(w => w.t.startsWith(two().c)) : [];
-const P2 = { 'CS 107': ['Quiz 2', '110 papers, shared with Hugo R.', '2027-01-31', 'Quiz or exam'], 'CS 160': ['Quiz 3', '140 papers, shared with the team', '2027-01-31', 'Quiz or exam'] };
+const P2 = { 'CS 107': ['Quiz 2', '110 papers, shared with Hugo R.', '2027-01-31', 'Quiz or exam'], 'CS 160 Section 2': ['Quiz 3', '70 papers, shared with the team', '2027-01-31', 'Quiz or exam'] };
 const twoItem = c => db.items.find(i => i.c === c && i.t === P2[c][0]);   // the professor sees the same share
 function twoWork() {
   const j = two(), [t, info, by, kind] = P2[j.c], l = twoL(), keep = t1 => (d, s, m, n) => { putRow(db.oth, { who: j.who, t: `${j.c}, ${t1 || KINDS[v('lkk') ?? 4]}`, d, s, min: m, note: n }); tell('prof', 'Time to check', `${j.who}, ${j.c}, ${hm(m)}`, 'p:g'); return 'Recorded.'; };
@@ -24,9 +24,9 @@ const STUR = ['isa', 'ta'], jobsOn = () => st.role === 'ta' ? { ta: 1, sw: two()
 const JOBN = { sw: 'ISA', ta: 'Teaching associate' }, roleSay = () => { const o = jobsOn(); return o.sw && o.ta ? 'ISA and Teaching associate' : JOBN[o.ta ? 'ta' : 'sw']; };
 const profileList = () => Object.entries(PEOPLE).filter(([k]) => !STUR.includes(k) || k === (STUR.includes(st.role) ? st.role : 'isa')).map(([k, p]) => [k, STUR.includes(k) ? 'Student account' : p.role]);
 const jobsBar = () => STUR.includes(st.role) && !st.auth ? `<div class="cr"><span class="cl">Jobs</span><div class="seg-c" role="group" aria-label="Jobs on this account">${Object.keys(JOBN).map(k => `<button type="button" aria-pressed="${!!jobsOn()[k]}" data-c="job" data-v="${k}">${jobsOn()[k] ? svg('M5 12.500l4.500 4.500L19 7.500', 15) : ''}${JOBN[k]}</button>`).join('')}</div><span class="dim">Choose one or both. Example person: ${esc(PEOPLE[st.role].name)}</span></div>` : '';
-// Alex keeps the same courses, and the teaching contract covers MATH 150. A teaching contract alone is Dana
+// Alex keeps the same courses, and the teaching contract covers MATH 150 Section 3. A teaching contract alone is Dana
 function setJobs(o) {
-  const keep = here().page; cleanDesk(); if (o.sw) { st.role = 'isa'; db.assigned = (db.assigned || []).map(({ role, h, ...q }) => o.ta && q.c === 'MATH 150' ? { ...q, role: 'Teaching associate', h: 5 } : q); }
+  const keep = here().page; cleanDesk(); if (o.sw) { st.role = 'isa'; db.assigned = (db.assigned || []).map(({ role, h, ...q }) => o.ta && q.c === 'MATH 150 Section 3' ? { ...q, role: 'Teaching associate', h: 5 } : q); }
   else { st.role = 'ta'; if (two()) { const i = twoItem(two().c); if (i) delete i.split[two().who]; db.two = null; } }
   tree = PEOPLE[st.role].f(); st.sheet = null; st.over = null; st.err = ''; go(tree.pages[keep] ? keep : 'home', 0);
 }

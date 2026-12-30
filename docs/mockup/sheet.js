@@ -17,9 +17,9 @@ async function xlsxSheets(buf) {
 }
 // ---- which column is what
 const SHEETS = [
-  { k: 1, t: 'Classes and enrollment', need: ['course', 'st'], more: ['sec', 'prof', 'room'], ex: [['Course', 'Section', 'Professor', 'Room', 'Students'], ['CS 160', '1', 'Prof. Chen', 'Hall 120', '72'], ['CS 210', '1', 'Prof. Chen', 'Hall 101', '150']] },
+  { k: 1, t: 'Classes and enrollment', need: ['course', 'st'], more: ['sec', 'prof', 'room'], ex: [['Course', 'Section', 'Professor', 'Room', 'Students'], ['CS 160', '1', 'Prof. Chen', 'Hall 120', '142'], ['CS 210', '1', 'Prof. Chen', 'Hall 101', '150']] },
   { k: 2, t: 'Professors', need: ['name', 'email'], more: [], ex: [['Name', 'Email'], ['Prof. Nair', 'nair@demo.edu']] },
-  { k: 0, t: 'People and roles', need: ['name', 'email'], more: ['role', 'course', 'hours', 'end'], ex: [['Name', 'Email', 'Role', 'Course', 'Hours a week', 'End date'], ['Ria Shah', 'ria.shah@demo.edu', 'ISA', 'CS 160', '10', '2027-05-14'], ['Omar Lee', 'omar.lee@demo.edu', 'Teaching associate', 'CS 210', '16', '2027-05-14']] },
+  { k: 0, t: 'People and roles', need: ['name', 'email'], more: ['role', 'course', 'hours', 'end'], ex: [['Name', 'Email', 'Role', 'Course', 'Hours a week', 'End date'], ['Ria Shah', 'ria.shah@demo.edu', 'ISA', 'CS 160-1', '10', '2027-05-14'], ['Omar Lee', 'omar.lee@demo.edu', 'Teaching associate', 'CS 210', '16', '2027-05-14']] },
   { k: 3, t: 'Workers\' class times', need: ['name', 'course', 'days', 'from', 'to'], more: [], ex: [['Name', 'Course', 'Days', 'From', 'To'], ['Bo T.', 'CS 480', 'Wed', '11:00', '12:15']] },
 ], listOfKind = k => SHEETS.find(q => q.k === k);
 const HEAD = { course: /^(course|class|subject)( code| name)?$/i, cat: /^(cat|catalog|cat\.?|number|course (no|number|#))\b/i, sec: /^sect?(ion)?\b/i, prof: /^(prof|instructor|faculty|teacher)/i, room: /^(room|location|facility|building)/i, st: /(enrol|enrl|students|head ?count|^size$|^count$|^total$)/i, name: /^(name|worker|person|full name|professor|instructor)/i, email: /e-?mail/i, role: /^(role|job|title|position)/i, hours: /^(hours|max|h ?\/|weekly)/i, end: /^(end|until|access)/i, days: /^(days?|weekdays?|pattern)/i, from: /^(start|from)/i, to: /^(end|to)\b/i };
@@ -29,7 +29,7 @@ function findHead(rows, want) {
   for (const q of order) for (let r = 0; r < Math.min(20, rows.length); r++) { const at = {}, h = rows[r]; for (const k of [...q.need, ...q.more, ...(q.need.includes('course') ? ['cat'] : [])]) { const i = h.findIndex((x, j) => HEAD[k].test(x.trim()) && !(k === 'st' && /cap|max|limit|wait|avail/i.test(x)) && !Object.values(at).includes(j)); if (i >= 0) at[k] = i; } if (q.need.every(k => at[k] != null) && !(q.k === 0 && want == null && ['role', 'hours', 'end', 'course'].every(k => at[k] == null))) return { q, r, at, h }; }
   return null;
 }
-const tidyCourse = (a, b) => { const m = /^([A-Za-z]{2,5})[\s-]*0*(\d{2,3}[A-Za-z]?)\b/.exec(`${a} ${b || ''}`.trim()); return m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : a; };
+const tidyCourse = (a, b) => { if (!b && classOf(a) && / Section /.test(classOf(a)) && !/^[A-Za-z]+[\s-]*\d+$/.test(a.trim())) return classOf(a); const m = /^([A-Za-z]{2,5})[\s-]*0*(\d{2,3}[A-Za-z]?)\b/.exec(`${a} ${b || ''}`.trim()); return m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : a; };
 const tidyProf = x => { if (!x || /^(staff|tba|tbd|n\/a|-)$/i.test(x)) return ''; const last = x.includes(',') ? x.split(',')[0].trim() : x.replace(/^(prof|dr)\.?\s+/i, '').trim().split(' ').pop(), old = [...new Set([...db.sections.map(s => s.prof), 'Prof. Chen', 'Prof. Reed', 'Prof. Nair'])].find(p => p && p.split(' ').pop().toLowerCase() === last.toLowerCase()); return old || (x.includes(',') ? `Prof. ${last}` : x); };
 function takeSheets(sheets, name, want) {
   sheets = sheets.filter(r => r.length); if (!sheets.length) return 'That sheet is empty.';

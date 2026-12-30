@@ -14,6 +14,7 @@
 - One account with several jobs, access by course (N-143). Names and wording for university and department (N-144).
 - Professor: the four gaps of the source scan are closed (N-145, N-146).
 - Mockup: one student account with combinable jobs instead of three profiles (N-147).
+- Every section is a class of its own (N-154, N-155). New file `docs/mockup/sections.js`.
 - Repeating tasks for ISAs and the teaching associate, planned by the professor (N-151 to N-153). New file `docs/mockup/repeat.js`.
 - ISA and Teaching associate are the words on the screens, the grader profile is gone (N-148). Roles by the coordinator, then the people file with roles (N-149, N-150).
 - New accounts: grader and teaching assistant.

@@ -62,7 +62,7 @@ function shapeProf(t) {
     ['Work', [...too(W), ...too(g(tl, 'Plan and assign').map(bare)).map(i => ({ ...i, nc: 1 }))]],
     ['Exams', [...too(EX.filter(i => i.title.startsWith(c))).map(i => ({ ...i, nc: i.grp === TOFIN || i.grp === NOPOST ? 0 : 1 })), ...too(g(NEW.filter(i => ['Create an exam', 'Post exams'].includes(i.title)), 'Add an exam').map(bare)).map(i => ({ ...i, nc: 1 }))]],
     ['Team', [...g(team, 'Workers'), ...too(g(more, 'More')).map(i => ({ ...i, nc: 1 }))]],
-    ['Setup', [...g([...id(pl, 'P05').map(bare).map(i => ({ ...i, tag: i.title === 'Add a syllabus' ? db.courses[c].syl ? 'Added' : 'Start' : 'Fall 2026', tone: 'plain' })), ...id(pl, 'P07').map(bare)], 'Set up'), ...g(cl.filter(i => i.title === `Close ${c}`), 'End of semester')].map(i => ({ ...i, nc: 1 }))]] }; });
+    ['Setup', [...g([copySec(c), ...id(pl, 'P05').map(bare).map(i => ({ ...i, tag: i.title === 'Add a syllabus' ? db.courses[c].syl ? 'Added' : 'Start' : 'Fall 2026', tone: 'plain' })), ...id(pl, 'P07').map(bare)], 'Set up'), ...g(cl.filter(i => i.title === `Close ${c}`), 'End of semester')].map(i => ({ ...i, nc: 1 }))]] }; });
   return t;
 }
 const GORD = [TOFIN, 'Today', 'Coming up', NOPOST], gAt = g => g === 'Today' && db.moment !== 'am' ? -1 : GORD.indexOf(g);   // a running exam comes first
@@ -77,7 +77,7 @@ const P0fin = () => tree.pages.check.tabs.slice(1).flatMap((_, k) => listOf('che
 // ---- Courses: a card for every class, however many there are
 function classCard1(c) {
   const l = classSteps(c), n = l.filter(q => q[2]).length, shut = (db.shut || {})[c], o = db.courses[c], k = clsPage(c), P = tree.pages[k], todo1 = P ? P.tabs.reduce((s, q) => s + q[1].filter(i => !i.nc && (i.grp !== 'Finish this week')).length, 0) : 0, e = db.ex.filter(x => x.c === c && isoOf(x) >= TODAY).sort((a, b) => isoOf(a) < isoOf(b) ? -1 : 1)[0], nx = l.findIndex((q, j) => !q[2] && j < 5);
-  return `<button type="button" class="ccd ${shut ? 'shut' : ''}" data-a="${act(() => { goClass(c); draw(); })}"><span class="ccd-h ${tint(c)}"><span><b>${esc(c)}</b><span>${o.sec === 1 ? '1 section' : `${o.sec} sections`}, ${o.st} students</span></span>${quartersH(shut ? 1 : n / 6, 'cq')}</span><span class="ccd-b"><span><i>${svg(ICON.exams, 18)}</i>${e ? `${esc(e.n || full(e).replace(`${c} `, ''))}, ${isoOf(e) === TODAY ? 'today' : esc(label(isoOf(e)))}` : 'No exam posted'}</span><span><i>${svg(shut || nx < 0 ? 'M5 12.500l4.500 4.500L19 7.500' : 'M5 12h13M13 7l5 5-5 5', 18)}</i><span>${shut ? 'Closed' : nx < 0 ? 'Up to date' : nx === 0 ? 'Add a syllabus' : `Next: ${esc(l[nx][0].toLowerCase())}`}</span>${todo1 && !shut ? `<em>${todo1} to do</em>` : ''}</span></span></button>`;
+  return `<button type="button" class="ccd ${shut ? 'shut' : ''}" data-a="${act(() => { goClass(c); draw(); })}"><span class="ccd-h ${tint(c)}"><span><b>${esc(c)}</b><span>${esc([clsMeet(c), `${o.st} students`].filter(Boolean).join(', '))}</span></span>${quartersH(shut ? 1 : n / 6, 'cq')}</span><span class="ccd-b"><span><i>${svg(ICON.exams, 18)}</i>${e ? `${esc(e.n || full(e).replace(`${c} `, ''))}, ${isoOf(e) === TODAY ? 'today' : esc(label(isoOf(e)))}` : 'No exam posted'}</span><span><i>${svg(shut || nx < 0 ? 'M5 12.500l4.500 4.500L19 7.500' : 'M5 12h13M13 7l5 5-5 5', 18)}</i><span>${shut ? 'Closed' : nx < 0 ? 'Up to date' : nx === 0 ? 'Add a syllabus' : `Next: ${esc(l[nx][0].toLowerCase())}`}</span>${todo1 && !shut ? `<em>${todo1} to do</em>` : ''}</span></span></button>`;
 }
 function classGrid(kind) {
   if (kind === 'b') return `<div class="mev" data-sc="cgb">${needCard()}</div>`; const on1 = LIST.filter(c => !(db.shut || {})[c]), off1 = LIST.filter(c => (db.shut || {})[c]);
@@ -91,9 +91,11 @@ document.addEventListener('change', e => { if (e.target.id === 'clsw') { const k
 const clsSteps1 = () => { const c = clsAt(); if (!c || here().tab !== 0 || !small1() || st.show !== 'normal') return ''; const i = listOf(here().page, 0)[0], n = here(); return i ? `<div class="cov">${i.b.filter(Boolean).filter(b => b.k !== 'A' || !/^Next/.test(b.r[0][0]) || b.r.length > 1).map(b => block(b, { id: i.id, key: st.role + n.page + n.tab + i.key })).join('')}</div>` : ''; };
 // My classes are the sections the university gave me. A new one gets its card by itself, and one I no longer teach leaves.
 function syncMine() {
-  const own = [...new Set(db.sections.filter(q => q.prof === 'Prof. Chen').map(q => q.course))], now = [...LIST.filter(c => own.includes(c)), ...['CS 160', 'CS 210', 'CS 107'].filter(c => own.includes(c) && !LIST.includes(c)), ...own.filter(c => !LIST.includes(c) && !['CS 160', 'CS 210', 'CS 107'].includes(c))];
+  fixSecs(db.sections, db.courses);
+  const own = [...new Set(db.sections.filter(q => q.prof === 'Prof. Chen').map(q => q.course))], now = [...LIST.filter(c => own.includes(c)), ...['CS 160 Section 1', 'CS 160 Section 2', 'CS 210', 'CS 107'].filter(c => own.includes(c) && !LIST.includes(c)), ...own.filter(c => !LIST.includes(c) && !['CS 160 Section 1', 'CS 160 Section 2', 'CS 210', 'CS 107'].includes(c))];
+  now.sort((a, b) => baseC(a) === baseC(b) ? a < b ? -1 : 1 : now.findIndex(q => baseC(q) === baseC(a)) - now.findIndex(q => baseC(q) === baseC(b)));
   if (now.length && now.join() !== LIST.join()) LIST.splice(0, LIST.length, ...now);
-  LIST.forEach(c => { const l = db.sections.filter(q => q.course === c && q.prof === 'Prof. Chen'); if (!db.courses[c]) db.courses[c] = { st: l.reduce((n, q) => n + q.st, 0), sec: l.length, syl: null }; if (!db.team[c]) db.team[c] = {}; });
+  LIST.forEach(c => { const l = db.sections.filter(q => q.course === c && q.prof === 'Prof. Chen'); if (!db.courses[c]) db.courses[c] = { st: l.reduce((n, q) => n + q.st, 0), syl: null }; if (!db.team[c]) db.team[c] = {}; });
 }
 { const f = draw; draw = function () { syncMine(); if (st.role === 'prof' && isCls(here().page) && !LIST[+here().page.slice(1)]) go('courses'); return f(); }; }
 { const f = PEOPLE.prof.f; PEOPLE.prof.f = () => { syncMine(); return f(); }; }

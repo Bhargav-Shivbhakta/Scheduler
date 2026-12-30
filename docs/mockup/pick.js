@@ -74,7 +74,7 @@ function postTeam(f, id) {
 }
 
 // ---- the record: how many TAs and how many ISAs, by course
-const taCount = c => { const l = [...everyone(), { n: ME, c: 'CS 160' }].filter(p => p.c === c && !isTA(p.n)).length; return [pkTAs().filter(t => t.c === c).length, l]; };
+const taCount = c => { const l = [...everyone(), { n: ME, c: 'CS 160 Section 1' }].filter(p => p.c === c && !isTA(p.n)).length; return [pkTAs().filter(t => t.c === c).length, l]; };
 const taCountT = l => T('How many people', ['Course', 'TAs', 'ISAs'], ...l.map(c => [c, ...taCount(c).map(String)]));
 const taTable = l => l.length ? T('Teaching associates', ['Name', 'Course', 'Exams booked', 'Extra time'], ...l.map(t => { const x = db.ex.filter(e => e.seats.includes(t.n)); const o = taAdj().filter(q => q.n === t.n); return [t.n, t.c || 'Any', x.length ? `${x.length}, ${hm(x.reduce((s, e) => s + e.min, 0))}` : 'None', o.length ? o.map(q => q.next ? `${hm(q.min)}, less the week after` : `${hm(q.min)} over`).join('; ') : 'None']; })) : N('info', 'No TA yet.');
 { const f = PEOPLE.prof.f; PEOPLE.prof.f = () => { const t = f(); LIST.forEach(c => { const p = t.pages[clsPage(c)], T1 = p && p.tabs.find(q => q[0] === 'Team'); if (!T1) return; const a = taCount(c)[0], b = T1[1].filter(i => i.id === 'P09' && i.face).length; T1[1].unshift({ ...it('TAR', 'TAs and ISAs', `${taN(a)}, ${swN(b)}`, String(a + b), 'plain', taTable(taMine().filter(t => t.c === c)), N('info', 'TAs are paid by their contract, so you can add them to your exams yourself. ISAs claim shifts.')), cls: c, grp: 'Workers', nc: 1, ic: 'people' }); }); return t; }; }

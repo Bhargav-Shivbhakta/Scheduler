@@ -5,7 +5,7 @@ const PAT = [['Mon Wed', '08:00', '09:15', '2027-05-10', '08:00'], ['Tue Thu', '
 const FIXED = { 'CS 460': ['Mon Thu', '17:30', '18:45', '2027-05-10', '19:00'], 'CS 530': ['Tue', '18:00', '20:40', '2027-05-12', '18:00'], 'STAT 350': ['Tue', '16:00', '17:15', '', ''], 'MATH 254': ['Wed', '16:00', '16:50', '2027-05-14', '08:00'] };
 const SCHED0 = (() => {
   const out = [], PR = [...new Set(C54.map(q => q.prof).filter(Boolean))]; let no = 20410;
-  [...C54.map(q => [q.c, TITLES[q.c.slice(3)] || 'Computer Science', q.prof, q.sec]), ...OTHER.map((q, i) => [q[0], q[1], '', 1 + i % 3])].forEach(([c, t, p, n], i) => { const n1 = Math.max(n, +c.split(' ')[1] < 300 ? 3 : 2);
+  [...C54.courses.map(q => [q.c, TITLES[q.c.slice(3)] || 'Computer Science', q.prof, q.sec]), ...OTHER.map((q, i) => [q[0], q[1], '', 1 + i % 3])].forEach(([c, t, p, n], i) => { const n1 = Math.max(n, +c.split(' ')[1] < 300 ? 3 : 2);
     for (let s = 0; s < n1; s++) { const f = s === 0 && FIXED[c] || PAT[(i * 3 + s * 2 + s) % 8], onl = i % 13 === 7 && s === n1 - 1, end = f[4] ? hhmm(toMin(f[4]) + 120) : ''; no += 7 + (i + s) % 5;
       out.push({ no: String(no), c, t, s: String(s + 1), p: p || PR[(i + s * 3) % PR.length], mode: onl ? 'Online' : 'In person', m: onl ? [] : [[f[0], f[1], f[2], `${['Hall', 'Science', 'Arts'][i % 3]} ${101 + (i * 17 + s * 9) % 320}`]], fin: onl || !f[3] ? null : [f[3], f[4], end] }); } }); return out;
 })();
@@ -32,9 +32,9 @@ const addBy = () => db.addBy || '2027-01-25', pastAdd = () => TODAY > addBy(), d
 const clog = () => db.clog || (db.clog = [
   { id: 'k3', who: 'Gus N.', kind: 'Drop', from: 'CS 420', to: '', on: '2027-01-28', why: 'My adviser approved a late drop.', hit: [], st: 'wait' },
   { id: 'k2', who: 'Fay K.', kind: 'Drop', from: 'MATH 245', to: '', on: '2027-01-22', why: '', hit: [], st: 'done' },
-  { id: 'k1', who: 'Bo T.', kind: 'Switch', from: 'CS 370, Tue, Thu, 9:30 to 10:45 AM', to: 'CS 370, Mon, Wed, 2:00 to 3:15 PM', on: '2027-01-20', why: '', hit: ['CS 160 Quiz 4'], st: 'done' }]);
+  { id: 'k1', who: 'Bo T.', kind: 'Switch', from: 'CS 370, Tue, Thu, 9:30 to 10:45 AM', to: 'CS 370, Mon, Wed, 2:00 to 3:15 PM', on: '2027-01-20', why: '', hit: ['CS 160 Section 1 Quiz 4'], st: 'done' }]);
 const secSay = x => `${x.c}, ${meetsAt(x.m)}`, nextCl = z => { const l = db.classes.filter(q => q[0] !== z.old); return z.no ? [...l, ...rowsFor(schedule().find(s => s.no === z.no) || { c: '', m: [], no: '' })] : l; };
-function hitsOf(z) { const was = db.classes; let r = []; try { db.classes = nextCl(z); r = db.ex.filter(e => mine(e) && isoOf(e) >= TODAY && (clash(e) || db.classes.some(q => q[0] === e.c))).map(full); } finally { db.classes = was; } return r; }
+function hitsOf(z) { const was = db.classes; let r = []; try { db.classes = nextCl(z); r = db.ex.filter(e => mine(e) && isoOf(e) >= TODAY && (clash(e) || db.classes.some(q => q[0] === baseC(e.c)))).map(full); } finally { db.classes = was; } return r; }
 const kindSay = q => q.kind === 'Add' ? `Add ${q.to}` : q.kind === 'Drop' ? `Drop ${q.from}` : `Change ${q.from} to ${q.to.replace(/^\S+ \S+, /, '')}`;
 function changeSheet() {
   const k = v('clk'), l = myCl(), old = k === 1 || k === 2 ? (l[v('clo')] || {}).c : '', no = v('cln'), x = no && schedule().find(s => s.no === no), late = pastAdd(), ready = k === 2 ? old : x && (k === 0 || old), z = { old: old || '', no: x ? x.no : '' }, hit = ready ? hitsOf(z) : [];

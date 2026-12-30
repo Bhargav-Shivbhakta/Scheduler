@@ -50,7 +50,7 @@ const SAY2 = [
 ];
 // The last step: plain, professional English
 const FINAL = {
-  'Up next for you': 'Your next steps', 'Picked for you': 'Recommended for you', 'MATH 150 Midterm got longer': 'MATH 150 Midterm now ends at 1:00 PM', 'You go first until 9:15 AM': 'Priority access until 9:15 AM', 'CS 210 Lab exam has a spot': 'A shift is open for CS 210 Lab exam',
+  'Up next for you': 'Your next steps', 'Picked for you': 'Recommended for you', 'MATH 150 Section 3 Midterm got longer': 'MATH 150 Section 3 Midterm now ends at 1:00 PM', 'You go first until 9:15 AM': 'Priority access until 9:15 AM', 'CS 210 Lab exam has a spot': 'A shift is open for CS 210 Lab exam',
       'A person reads it': 'Reviewed by a person', 'Ask to take it anyway': 'Request an exception', 'You can ask to take it': 'Needs an exception', 'You have free next week': 'Free next week', 'Goes to someone independent': 'Reviewed by someone independent', 'Choose what fits': 'Choose the best match',
   'You let this one go. Plenty of others are open.': 'You dropped this exam, so it can\'t be claimed again.', 'You let this one go': 'You dropped this exam', 'Prof. Chen looks at it first': 'Prof. Chen reviews it first', 'Just filled. You can still be a backup.': 'This shift was just filled. You can still be a backup.', 'Your week is open': 'No shifts this week yet',
   'Took over quickly': 'Stepped in quickly',

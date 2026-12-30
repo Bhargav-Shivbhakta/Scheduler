@@ -1,7 +1,7 @@
 // One search with the same sort and filter for Upcoming, Past and the calendar of a student.
 const onSh = () => { const n = here(); return ['isa', 'ta'].includes(st.role) && ['normal', 'offline'].includes(st.show) && (n.page === 'shifts' && n.tab < 2 || n.page === 'cal' && n.tab === 0); }, onCalS = () => onSh() && here().page === 'cal';
 const SHS = [['Soonest first', 'Latest first', 'Longest first'], ['Latest first', 'Oldest first', 'Longest first']], shN = () => [st.f.sfs > 0 && !onCalS(), st.f.sfc, st.f.sfw > 0 && !onCalS(), st.f.sfk].filter(Boolean).length, shQ = () => String(v('sfq') || '').trim().toLowerCase();
-const shIso = i => i.ex ? isoOf(i.ex) : isoOf({ d: (/(\w{3}, \w{3} \d+)/.exec(i.sub) || [])[1] || 'Today' }), shMin = i => i.ex && i.ex.min || (worked().find(w => w.t === i.title) || {}).min || 0, crsOf = t => (/^[A-Z]{2,5} \d{2,3}/.exec(t) || [''])[0];
+const shIso = i => i.ex ? isoOf(i.ex) : isoOf({ d: (/(\w{3}, \w{3} \d+)/.exec(i.sub) || [])[1] || 'Today' }), shMin = i => i.ex && i.ex.min || (worked().find(w => w.t === i.title) || {}).min || 0, crsOf = t => (/^[A-Z]{2,5} \d{2,3}(?: Section \d+)?/.exec(t) || [''])[0];
 const shWeek = [['Any time'], ['This week'], ['Next week'], ['Later']], shPast = [['Any time'], ['This week'], ['Earlier']];
 function shPass(l) {
   const q = shQ(), past = here().tab === 1, w = st.f.sfw || 0, ok = i => { if (q && !`${i.title} ${i.sub} ${i.tag} ${i.ex ? `${i.ex.room} ${i.ex.prof}` : ''}`.toLowerCase().includes(q)) return false; if (st.f.sfc && !i.title.startsWith(st.f.sfc)) return false; if (!w) return true; const k = wkOf(shIso(i)); return past ? w === 1 ? k === 0 : k < 0 : w === 1 ? k === 0 : w === 2 ? k === 1 : k > 1; };
