@@ -5,8 +5,8 @@ function fixSecs(l, known = {}) {
   l.forEach(s => { s.base = baseC(s.base || s.course); }); const many = b => l.filter(s => s.base === b).length > 1;
   l.forEach(s => { s.course = (many(s.base) || String(s.sec) !== '1') && !(String(s.sec) === '1' && known[s.base]) ? `${s.base} Section ${s.sec}` : s.base; }); return l;
 }
-// The detailed grading plan is a switch of the university, off by default (simple.js)
-const planOn = () => !!db.plan;
+// The detailed grading plan is a switch the university admin sets for each department, off by default (simple.js)
+const CSD = 'Computer Science', deptN = c => /^MATH/.test(c || '') ? 'Mathematics' : CSD, planOn = (d = CSD) => d === CSD ? !!db.plan : !!(db.plans || {})[d];
 // The other sections of the same course that the same professor teaches
 const sibsOf = c => LIST.filter(q => q !== c && baseC(q) === baseC(c));
 // "CS 160-1", "CS 160-01" and "CS 160 section 1" in a file all mean the same class

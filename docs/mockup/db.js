@@ -226,7 +226,7 @@ function leave0(at) {
 // From the start of the exam, or from when you came if that was later, until you left
 const mins = t => { const [, h, m, p] = /(\d+):(\d+) (AM|PM)/.exec(t); return (+h % 12 + (p === 'PM' ? 12 : 0)) * 60 + +m; }, countFrom = () => Math.max(examStart(), mins(db.chk.in[ME] || clk(examStart()))), stayed = () => mins(db.chk.out[ME]) - countFrom() - outMin(ME, mins(db.chk.out[ME]));
 // Grading time
-const SKIND = ['Grading', 'Office hours', 'Questions and email', 'Preparing materials', 'Meeting with the professor', 'Something else'], kindsW = () => planOn() ? KINDS : SKIND;
+const SKIND = ['Grading', 'Office hours', 'Questions and email', 'Preparing materials', 'Meeting with the professor', 'Something else'], kindsW = c => planOn(deptN(c)) ? KINDS : SKIND;
 const KINDS = ['Course questions and email', 'Checking the gradebook', 'Preparing materials', 'Meeting with the professor', 'Something else'];
 function logTime(a, day, start, min, what = {}) {
   min = Math.round(+min); if (!start) return 'Add the time you started.';
