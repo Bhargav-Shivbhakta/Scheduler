@@ -21,7 +21,7 @@ function follow(ref) {                             // 'x:e6:b' and friends, or '
   const name = X(b) ? full(X(b)) : '';
   const at = { 'g:later': ['grading', 0, 2], 'h:job': ['hours', 3, 0], 'u:case': ['records', 0, 0], 'g:a1': ['grading', 0, 0], 'g:a2': ['grading', 0, 1], 'p:g': ['grading', 0, 0], 'p:chk': ['check', 0, 0], 'c:lim': ['people', 1, 0], 'c:apr': ['money', 1, 0], 'c:req': ['req', 0, 0], 'c:ovl': ['req', 1, 0], 'u:rule': ['rules', 0, 0], 'u:two': ['access', 0, 0], 'o:job': ['jobs', 0, 0], 'o:sup': ['support', 0, 0], n: ['inbox', 0], chat: ['inbox', 1, 0], req: ['inbox', 2, 0] }[ref];
   const own = { 'g:q': ['grading', 1, 'G06'], 'g:cut': ['grading', 1, 'G07'], 'g:x': ['grading', 5, 'G08'], 'c:exc': ['staff', 1, ''] }[ref]; if (own) { const i = listOf(own[0], own[1]).find(z => z.id === own[2]); return go(own[0], own[1], i ? i.key : null); }
-  if (ref === 'pl:new') return goItem('grading', 'Assign', 'Create work'); if (ref === 'p:l') return openScreen('grading', 'P13'); if (ref === 'p:plan') return openScreen('courses', 'P06');
+  if (ref === 'pl:new') return goItem('grading', 'Assign', planOn() ? 'Create work' : 'Repeating tasks'); if (ref === 'p:l') return openScreen('grading', 'P13'); if (ref === 'p:plan') return openScreen('courses', 'P06');
   if (ref === 'g:sch') return find('grading', 'My schedule'); if (ref === 'p:sch') return find('grading', 'Alex asks for another time');
   if (ref === 'c:hand') return find('staff', 'Handover overlaps logged time'); if (ref === 'c:room') return find('staff', 'Late change, CS 107 Quiz 3');
   if (ref.startsWith('dm:')) return find('inbox', ref.slice(3));
@@ -78,7 +78,7 @@ function qrPath() {
 }
 function field(r) {
   const [key, label, type, extra, def] = r, id = 'f-' + key, cur = st.f[key];
-  if (type === 'sel') return `<label for="${id}">${esc(label)}<select id="${id}" data-f="${key}">${extra.map(o => `<option${o === (cur ?? def ?? extra[0]) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  if (type === 'sel') return `<label for="${id}"${extra.some(o => String(o).length > 14) ? ' class="wide"' : ''}>${esc(label)}<select id="${id}" data-f="${key}">${extra.map(o => `<option${o === (cur ?? def ?? extra[0]) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
   if (type === 'area') return `<label for="${id}" class="wide">${esc(label)}<textarea id="${id}" data-f="${key}" rows="3" maxlength="400">${esc(cur ?? '')}</textarea></label>`;
   if (type === 'long') return `<label for="${id}" class="wide">${esc(label)}<textarea id="${id}" data-f="${key}" rows="5" maxlength="60000">${esc(cur ?? '')}</textarea></label>`;
   const text = type === 'text', wide = text || type === 'email', bad = st.err && st.bad === key ? ' class="bad" aria-invalid="true"' : '';

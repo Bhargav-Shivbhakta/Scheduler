@@ -1,7 +1,7 @@
 // The landing page: what anyone sees before signing in. The picture plays the product, with made-up people.
 const LROLE = [
   ['ISAs', 'Pick shifts that fit your week', ['See only times that fit around your classes', 'Check in with a code or the camera', 'Watch your hours add up, all jobs together']],
-  ['Professors', 'Plan a class in minutes', ['Drop in a syllabus and get every date', 'Create, assign and schedule many at once', 'See who is coming before the exam starts']],
+  ['Professors', 'Run your class with less work', ['Post an exam and get the right people', 'Approve recorded time in one tap', 'See who is coming before the exam starts']],
   ['Coordinators', 'Keep the whole department covered', ['Fill open shifts from one screen', 'Set the rules, the limits and the budget', 'Settle time before payroll closes']],
 ];
 const LSTEP = [['Post', 'A professor posts an exam or course work.'], ['Fill', 'Workers who are free take a place.'], ['Check in', 'Each person checks in with their own code.'], ['Settle', 'The hours are approved and ready for payroll.']];
