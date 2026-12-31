@@ -21,7 +21,7 @@ function follow(ref) {                             // 'x:e6:b' and friends, or '
   const name = X(b) ? full(X(b)) : '';
   const at = { 'g:later': ['grading', 0, 2], 'h:job': ['hours', 3, 0], 'u:case': ['records', 0, 0], 'g:a1': ['grading', 0, 0], 'g:a2': ['grading', 0, 1], 'p:g': ['grading', 0, 0], 'p:chk': ['check', 0, 0], 'c:lim': ['people', 1, 0], 'c:apr': ['money', 1, 0], 'c:req': ['req', 0, 0], 'c:ovl': ['req', 1, 0], 'u:rule': ['rules', 0, 0], 'u:two': ['access', 0, 0], 'o:job': ['jobs', 0, 0], 'o:sup': ['support', 0, 0], n: ['inbox', 0], chat: ['inbox', 1, 0], req: ['inbox', 2, 0] }[ref];
   const own = { 'g:q': ['grading', 1, 'G06'], 'g:cut': ['grading', 1, 'G07'], 'g:x': ['grading', 5, 'G08'], 'c:exc': ['staff', 1, ''] }[ref]; if (own) { const i = listOf(own[0], own[1]).find(z => z.id === own[2]); return go(own[0], own[1], i ? i.key : null); }
-  if (ref === 'pl:new') return goItem('grading', 'Assign', planOn() ? 'Create work' : 'Repeating tasks'); if (ref === 'p:l') return openScreen('grading', 'P13'); if (ref === 'p:plan') return openScreen('courses', 'P06');
+  if (ref === 'pl:new') return goItem('grading', 'Assign', planOn() ? 'Create work' : 'Planned tasks'); if (ref === 'p:l') return openScreen('grading', 'P13'); if (ref === 'p:plan') return openScreen('courses', 'P06');
   if (ref === 'g:sch') return find('grading', 'My schedule'); if (ref === 'p:sch') return find('grading', 'Alex asks for another time');
   if (ref === 'c:hand') return find('staff', 'Handover overlaps logged time'); if (ref === 'c:room') return find('staff', 'Late change, CS 107 Quiz 3');
   if (ref.startsWith('dm:')) return find('inbox', ref.slice(3));
@@ -177,7 +177,7 @@ const onSwitch = (k, d = true) => st.g[k] ?? d;       // a switch someone set, o
 
 const picked1 = () => st.show === 'empty' ? '' : smart();
 const nextUp = () => calm() ? picked1() + todo() : todo() + picked1();
-const home = more => body('home', 'home', `<div class="hm">${hero()}${stats()}</div>${timerBar()}${st.role === 'prof' ? '' : manage()}${more ? quickRow() : ''}<div class="hm2">${nextUp()}</div>${st.role === 'prof' ? manage() : ''}${more ? '' : quickRow()}${soon()}${more && G0.mode !== 'short' ? week0() : ''}`);
+const home = more => body('home', 'home', `<div class="hm">${hero()}${st.role === 'prof' && small1() ? '' : stats()}</div>${timerBar()}${st.role === 'prof' ? '' : manage()}${more ? quickRow() : ''}<div class="hm2">${nextUp()}</div>${st.role === 'prof' ? (small1() ? stats() : '') + manage() : ''}${more ? '' : quickRow()}${soon()}${more && G0.mode !== 'short' ? week0() : ''}`);
 let auth = () => { const [t, s, b] = AUTH[st.auth]; return `<div class="auth" data-sc="auth"><div>${LOGO}<h1>${esc(t)}</h1><p>${esc(s)}</p>${(typeof b === 'function' ? b() : b).map(q => block(q, { id: st.auth, key: 'auth' + st.auth })).join('').replace(/<(\/?)h3>/g, '<$1h2>')}</div></div>`; };
 
 // How the app fills one screen, or several with a hinge between them

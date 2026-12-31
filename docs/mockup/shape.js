@@ -35,7 +35,7 @@ const isCls = p => /^c\d+$/.test(p), clsAt = (p = here().page) => ['prof', 'coor
 function goClass(c, title, part = 0) {
   const p = clsPage(c); if (!tree.pages[p]) tree = PEOPLE[st.role].f(); if (title) for (const k of [part, 0, 1, 2, 3, 4]) { const x = listOf(p, k).find(i => i.title === title); if (x) return go(p, k, x.key); } go(p, part);
 }
-const clsKeys = c => { Object.assign(st.f, { sylc: c, cpc: c, howc: c, cwc: c, course: c, bac: c, pxc: c }); }, clsClear = () => ['sylc', 'cpc', 'howc', 'cwc', 'course', 'bac', 'pxc'].forEach(k => delete st.f[k]);
+const clsKeys = c => { Object.assign(st.f, { sylc: c, cpc: c, howc: c, cwc: c, course: c, bac: c, pxc: c, dc: c }); }, clsClear = () => ['sylc', 'cpc', 'howc', 'cwc', 'course', 'bac', 'pxc', 'dc'].forEach(k => delete st.f[k]);
 function shapeProf(t) {
   const P = t.pages, tabOf = (p, n) => (P[p].tabs.find(q => q[0] === n) || [0, []])[1];
   // Work
@@ -46,9 +46,9 @@ function shapeProf(t) {
   // Courses
   const my = tabOf('courses', 'My courses'), pl = tabOf('courses', 'Plan'), tm = tabOf('courses', 'Team'), cl = tabOf('courses', 'Close'), id = (l, x) => l.filter(i => i.id === x), g = (l, n) => l.filter(Boolean).map(i => ({ ...i, grp: n })), used = new Set();
   const pages = LIST.map(c => { const has = i => i.title.includes(c) || i.sub.includes(c), team = tm.filter(i => i.id === 'P09' && /^Helps with/.test(i.sub) && i.sub.includes(c)).map(i => { const d = used.has(i.title); used.add(i.title); return { ...i, dup: d, nc: 1 }; }), dates = pl.filter(i => i.grp === 'Dates to confirm' || / clear dates? in /.test(i.title)).filter(has);
-    const too = l => l.filter(Boolean).map(i => ({ ...i, dup: 1 })), W = P.grading.tabs[0][1].filter(i => i.id !== 'APPR' && has(i)), tl = tool.filter(i => ['Create work', 'Assign many at once', 'Repeating tasks'].includes(i.title));
+    const too = l => l.filter(Boolean).map(i => ({ ...i, dup: 1 })), W = P.grading.tabs[0][1].filter(i => i.id !== 'APPR' && has(i)), tl = tool.filter(i => ['Create work', 'Assign many at once', 'Planned tasks'].includes(i.title));
     return [c, dates, W, tl, team, tool.filter(i => ['P15', 'P12'].includes(i.id) && !tl.includes(i) && i.title !== 'Schedule' && has(i)), too, my.find(i => i.title.startsWith(c))]; });
-  const inOne = new Set([...my, ...tm.filter(i => /^Helps with/.test(i.sub) && used.has(i.title)), ...pages.flatMap(q => q[1]), ...cl.filter(i => LIST.some(c => i.title === `Close ${c}`))].map(i => i.id + i.title)), rest = [...pl, ...tm, ...cl].filter(i => !inOne.has(i.id + i.title));
+  const inOne = new Set([...my, ...tm.filter(i => /^Helps with/.test(i.sub) && used.has(i.title)), ...pages.flatMap(q => q[1]), ...cl.filter(i => LIST.some(c => i.title === `Close ${c}`) || i.title === 'Finish last semester')].map(i => i.id + i.title)), rest = [...pl, ...tm, ...cl].filter(i => !inOne.has(i.id + i.title));
   const G1 = i => i.id === 'P05' ? 'Start a class' : ['P09', 'P10', 'P11'].includes(i.id) ? 'People' : 'For every class'; P.courses.tabs = [[MYC, []], [SHT, ['Start a class', 'For every class', 'People'].flatMap(n => g(rest.filter(i => G1(i) === n), n))]];
   // Exams
   const up = tabOf('exams', 'Coming up'), C = P.check.tabs[0][1], fin = P.check.tabs.slice(1).flatMap(q => q[1]);
@@ -62,7 +62,7 @@ function shapeProf(t) {
     ['Work', [...too(W), ...too(g(tl, 'Plan and assign').map(bare)).map(i => ({ ...i, nc: 1 }))]],
     ['Exams', [...too(EX.filter(i => i.title.startsWith(c))).map(i => ({ ...i, nc: i.grp === TOFIN || i.grp === NOPOST ? 0 : 1 })), ...too(g(NEW.filter(i => ['Create an exam', 'Post exams'].includes(i.title)), 'Add an exam').map(bare)).map(i => ({ ...i, nc: 1 }))]],
     ['Team', [...g(team, 'Workers'), ...too(g(more, 'More')).map(i => ({ ...i, nc: 1 }))]],
-    ['Setup', [...g([copySec(c), ...id(pl, 'P05').map(bare).map(i => ({ ...i, tag: i.title === 'Add a syllabus' ? db.courses[c].syl ? 'Added' : 'Start' : 'Fall 2026', tone: 'plain' })), ...id(pl, 'P07').map(bare)], 'Set up'), ...g(cl.filter(i => i.title === `Close ${c}`), 'End of semester')].map(i => ({ ...i, nc: 1 }))]] }; });
+    ['Setup', [...g([copySec(c), ...id(pl, 'P05').map(bare).map(i => ({ ...i, tag: i.title === 'Add a syllabus' ? db.courses[c].syl ? 'Added' : 'Start' : 'Fall 2026', tone: 'plain' })), ...id(pl, 'P07').map(bare)], 'Set up'), ...g(cl.filter(i => i.title === `Close ${c}` || i.title === 'Finish last semester' && c === 'CS 160 Section 1'), 'End of semester')].map(i => ({ ...i, nc: 1 }))]] }; });
   return t;
 }
 const GORD = [TOFIN, 'Today', 'Coming up', NOPOST], gAt = g => g === 'Today' && db.moment !== 'am' ? -1 : GORD.indexOf(g);   // a running exam comes first
@@ -85,7 +85,7 @@ function classGrid(kind) {
 }
 // The name of the open class is also the way to the next one
 const clsTitle = c => `<div class="lt"><label class="clsw"><span class="sr">Class</span><select id="clsw">${classList().map(q => `<option${q === c ? ' selected' : ''}>${esc(q)}</option>`).join('')}</select><h1 aria-hidden="true">${esc(c)}${classList().length > 1 ? svg('M6 9.500l6 6 6-6', 20) : ''}</h1></label>${clsAdd()}</div>`;
-const clsAdd = () => { if (st.role !== 'prof') return ''; const a = { 1: planOn() ? ['Create', 'Create work'] : ['New task', 'Repeating tasks'], 2: ['New exam', 'Create an exam'] }[here().tab], c = clsAt(); return a && !(db.shut || {})[c] ? `<button type="button" class="btn add" data-a="${act(() => { goClass(c, a[1]); draw(); })}">${svg('M12 5v14M5 12h14', 18)}${a[0]}</button>` : ''; };
+const clsAdd = () => { if (st.role !== 'prof') return ''; const a = { 1: planOn() ? ['Create', 'Create work'] : ['New task', 'Planned tasks'], 2: ['New exam', 'Create an exam'] }[here().tab], c = clsAt(); return a && !(db.shut || {})[c] ? `<button type="button" class="btn add" data-a="${act(() => { goClass(c, a[1]); draw(); })}">${svg('M12 5v14M5 12h14', 18)}${a[0]}</button>` : ''; };
 document.addEventListener('change', e => { if (e.target.id === 'clsw') { const k = here().tab; goClass(e.target.value, null, k); draw(); } });
 // On a small screen the steps are the first thing you see in a class
 const clsSteps1 = () => { const c = clsAt(); if (!c || here().tab !== 0 || !small1() || st.show !== 'normal') return ''; const i = listOf(here().page, 0)[0], n = here(); return i ? `<div class="cov">${i.b.filter(Boolean).filter(b => b.k !== 'A' || !/^Next/.test(b.r[0][0]) || b.r.length > 1).map(b => block(b, { id: i.id, key: st.role + n.page + n.tab + i.key })).join('')}</div>` : ''; };

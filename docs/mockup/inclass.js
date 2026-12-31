@@ -3,7 +3,7 @@ MORE.prof.courses = [WEEKT, EXT, 'To approve', TOOLT, 'New exam', 'History', SHT
 { const f = moreRows; moreRows = function () { return st.role === 'prof' && !isCls(here().page) && (views().home === 'courses') ? '' : f(); }; }
 { const f = subName; subName = t => t === WEEKT ? 'Work in all classes' : t === EXT ? 'All exams' : t === 'To approve' ? 'Time to approve' : t === SHT ? 'People and jobs' : f(t); }
 // One count for every place that shows it: Home, the card and the class page
-const toDoOf = c => { const p = tree.pages[clsPage(c)], l = p ? p.tabs.flatMap(q => q[1]) : [], ap = wList(c).length, fin = l.filter(i => i.grp === TOFIN).length, w = `${ap} time ${ap === 1 ? 'entry' : 'entries'} to approve`, x = `${fin} ${fin === 1 ? 'exam' : 'exams'} to finish`; return { ap, fin, n: ap + fin, l: [...(fin ? [x] : []), ...(ap ? [w] : [])] }; };
+const toDoOf = c => { const p = tree.pages[clsPage(c)], l = p ? p.tabs.flatMap(q => q[1]) : [], ap = wList(c).length, fin = l.filter(i => i.grp === TOFIN && i.tone === 'warn').length, w = `${ap} time ${ap === 1 ? 'entry' : 'entries'} to approve`, x = `${fin} ${fin === 1 ? 'exam' : 'exams'} to finish`; return { ap, fin, n: ap + fin, l: [...(fin ? [x] : []), ...(ap ? [w] : [])] }; };
 // The entries of one class, also the ones about extra time
 const inCls = (c, i) => { const w = i.wid && db.oth.find(q => q.id === i.wid); return !!w && w.t.startsWith(c); };
 function classLog(c) {

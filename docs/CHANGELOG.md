@@ -2,6 +2,7 @@
 
 ## 31 December 2026
 - Professor: Courses shows only the classes, everything else is inside each class (N-159, N-160). One count on Home, card and class. A new exam is filled in from the class.
+- Professor walked through from sign-in to a finished exam, on phone and laptop. Contradictions, double entries and wrong defaults fixed (N-161, N-162).
 - Hosting and cost talk of 30 December, nothing decided: push through Firebase is free; 75,000 emails a month cost about $7.50 to $12 with Amazon SES. The university's own cloud agreement looks like the best fit for real data, and a small own project with invented data is enough to start. Prices need a fresh check before use.
 
 ## 29 December 2026

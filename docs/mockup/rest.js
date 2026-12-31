@@ -141,4 +141,4 @@ function restIn(role, t) {
   if (role === 'admin') { const ro = t.pages.access.tabs.find(z => z[1].some(i => i.title === 'Job titles')); if (ro) ro[1].splice(ro[1].findIndex(i => i.title === 'Job titles') + 1, 0, leadRule()); }
   return t;
 }
-for (const r of Object.keys(PEOPLE)) { const f = PEOPLE[r].f; PEOPLE[r].f = () => { if (r === 'prof') { LEADS.length = 3; if (db.lead.on) db.lead.l.forEach(q => LEADS.push([q.n, `Certified student lead, calls ${q.by}`])); const n = db.note.prof.find(z => z[0] === 'Time to check' && /^Due /.test(z[1])); if (n) n[1] = `Due ${stamp(checkBy().at)}`; } return restIn(r, f()); }; }
+for (const r of Object.keys(PEOPLE)) { const f = PEOPLE[r].f; PEOPLE[r].f = () => { if (r === 'prof') { LEADS.length = 3; if (db.lead.on) db.lead.l.forEach(q => LEADS.push([q.n, `Certified student lead, calls ${q.by}`])); const n = db.note.prof.find(z => z[0] === 'Time to approve' && /^Due /.test(z[1])); if (n) n[1] = `Due ${stamp(checkBy().at)}`; } return restIn(r, f()); }; }

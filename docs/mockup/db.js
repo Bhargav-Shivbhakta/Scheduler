@@ -63,7 +63,7 @@ function freshDb() {
     chk: { in: {}, out: {}, off: false, more: false }, sv: null, contest: '', last: 1080,
     note: {
       isa: [['Confirm your backup place', 'MATH 150 Section 3 Midterm got longer', 'x:e6:b'], ['You can claim first until 9:15 AM', 'CS 210 Lab exam has an open shift', 'x:e8:i'], ['Answer a question about overlapping time', 'Wednesday, 11:00 AM to 12:00 PM', 'g:q']],
-      prof: [['A replacement is needed', 'CS 160 Section 1 Midterm, Wed 10:00 AM', 'p:e2'], ['Time to check', 'Due Tuesday, 11:59 PM', 'p:g'], ['Choose what happens to 1 hour', 'After a corrected entry', 'p:l']],
+      prof: [['A replacement is needed', 'CS 160 Section 1 Midterm, Wed 10:00 AM', 'p:e2'], ['Time to approve', 'Due Tuesday, 11:59 PM', 'p:g'], ['Choose what happens to 1 hour', 'After a corrected entry', 'p:l']],
       coord: [['CS 160 Section 1 Midterm has no cover yet', '4 people can claim first until 9:15 AM', 'c:e2'], ['Work past the weekly limit', '1 person, ended the week at 20 h 30', 'c:lim'], ['Approval ends Feb 5', '$60 of $200 not used', 'c:apr']],
       admin: [['A rule change needs your review', 'Travel time from 15 to 20 minutes', 'u:rule'], ['1 person has two accounts', 'Check before they\'re joined', 'u:two']],
       ta: [['Your week report is due', 'CS 210, by Sunday, 11:59 PM', 'grading.0.0', 1]],
@@ -234,7 +234,7 @@ function logTime(a, day, start, min, what = {}) {
   const it0 = what.k && db.items.find(z => z.id === what.k), x = what.off ? min : 0, over = false, h = +start.slice(0, 2), m0 = +start.slice(3), f = x => { x %= 1440; const H = Math.floor(x / 60); return `${H % 12 || 12}:${String(x % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
   a.off = (a.off || 0) + x; a.log += min - x; db.counted[a.wk] += min;
   db.work.unshift({ id: 'w' + (db.work.length + 1) + Date.now(), who: ME, t: `${a.t}, ${what.t || 'Homework 2'}`, k: what.k || '', n: what.n || 0, note: what.note || '', off: !!what.off, x, a: a.id, d: day, at: between(h * 60 + m0, h * 60 + m0 + min), min, st: 'sent', after: Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(isoOf({ d: day }))) / 864e5)) });
-  tell('prof', 'Time to check', `Alex R., ${a.t}, ${what.t || 'Homework 2'}, ${hm(min)}`, 'p:g');
+  tell('prof', 'Time to approve', `Alex R., ${a.t}, ${what.t || 'Homework 2'}, ${hm(min)}`, 'p:g');
   { const w0 = db.work[0], days = new Set(db.work.filter(q => q.after > 0 && q !== w0).map(q => q.d)); if (w0.after > 0 && !days.has(w0.d)) { const n = days.size + 1; if (n === db.policy.late1) tell('prof', 'Several late entries', `Alex R., ${n} days in 30`, 'p:g'); if (n === db.policy.late2) { tell('prof', 'Several late entries', `Alex R., ${n} days in 30`, 'p:g'); tell('coord', 'Several late entries', `Alex R., ${n} days in 30. Have a friendly talk first`, 'n'); } } }
   if (week(a.wk).all > LIMIT) { tell('coord', 'Work past the weekly limit', `Alex R., ${hm(week(a.wk).all)}`, 'c:lim'); return 'Recorded. This takes you past 20 hours, so your coordinator was told. All of your time is kept.'; }
   return over ? 'Recorded. It\'s more than planned, so Prof. Chen will review it.' : 'Logged. Your week is up to date.';

@@ -3,7 +3,7 @@ const JB2 = c => ({ who: 'Dana W.', role: 'ISA', c, h: 4, from: TODAY }), two = 
 const P2 = { 'CS 107': ['Quiz 2', '110 papers, shared with Hugo R.', '2027-01-31', 'Quiz or exam'], 'CS 160 Section 2': ['Quiz 3', '70 papers, shared with the team', '2027-01-31', 'Quiz or exam'] };
 const twoItem = c => db.items.find(i => i.c === c && i.t === P2[c][0]);   // the professor sees the same share
 function twoWork() {
-  const j = two(), [t, info, by, kind] = P2[j.c], l = twoL(), keep = t1 => (d, s, m, n) => { putRow(db.oth, { who: j.who, t: `${j.c}, ${t1 || KINDS[v('lkk') ?? 4]}`, d, s, min: m, note: n }); tell('prof', 'Time to check', `${j.who}, ${j.c}, ${hm(m)}`, 'p:g'); return 'Recorded.'; };
+  const j = two(), [t, info, by, kind] = P2[j.c], l = twoL(), keep = t1 => (d, s, m, n) => { putRow(db.oth, { who: j.who, t: `${j.c}, ${t1 || KINDS[v('lkk') ?? 4]}`, d, s, min: m, note: n }); tell('prof', 'Time to approve', `${j.who}, ${j.c}, ${hm(m)}`, 'p:g'); return 'Recorded.'; };
   const lines = [{ key: 'tj1', c: j.c, n: t, info, plan: j.h * 60, done: byKey(l, `${j.c}, ${t}`), by: label(by), kind, save: keep(t) }, { key: 'tj2', c: j.c, n: `Other work for ${j.c}`, plan: 0, done: 0, by: '', kind: 'Other', other: 1, save: keep('') }];
   return courseWork(j.c, 'Prof. Chen', l, j.h * 60, lines, busyR, L => START[L.kind], [N('info', `You are an ISA for ${j.c}. You see its papers and record your time here. Its exams and settings stay with Prof. Chen and the course team.`)]);
 }
