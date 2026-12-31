@@ -2,7 +2,7 @@
 const CONTROL = ['P', 'G', 'I', 'LIVE', 'CODE', 'A', 'TOOLS', 'WHO'];
 const QUICK = {
   isa: [['Log time', 'grading', '!G03'], ['Open exams', 'exams', 'exams.0.0'], ['Hours by week', 'hours', 'hours.0.0'], ['Ask Sam', 'req', 'inbox.2.0']],
-  prof: [['New exam', 'exams', 'exams.1.0'], ['Check work', 'grading', 'p:g'], ['Announce', 'inbox', 'inbox.3.0'], ['Plan a course', 'courses', 'courses.1.0']],
+  prof: [['New exam', 'exams', 'exams.1.0'], ['Check work', 'grading', 'p:g'], ['Announce', 'inbox', 'inbox.3.0'], ['Plan a task', 'courses', 'pl:new']],
   coord: [['Decide requests', 'req', 'c:req'], ['Budget', 'money', 'money.0.0'], ['Customize', 'tune', 'setup.0'], ['Announce', 'inbox', 'inbox.2.0']],
   admin: [['Review a rule', 'rules', 'u:rule'], ['Check accounts', 'access', 'u:two'], ['Customize', 'tune', 'rules.0'], ['Open cases', 'records', 'records.0.0']],
   owner: [['Run the job', 'jobs', 'o:job'], ['Support access', 'support', 'o:sup'], ['Add a university', 'unis', 'unis.0.1'], ['Release', 'release', 'release.0.0']],

@@ -22,7 +22,7 @@ function moreRows() {
 }
 const LINES = {
   isa: [['My work', ['hours', 0, 'Hours by week'], ['hours', 1, 'Timesheet'], ['hours', 2, 'My jobs'], ['hours', 3, 'Job openings'], ['grading', 4, 'Work history'], ['shifts', 1, 'Past shifts']]],
-  prof: [['My work', ['courses', 0, 'My classes'], ['courses', 1, 'Workload and shared tools'], ['grading', 3, 'Approved work']]],
+  prof: [['My work', ['courses', 0, 'My classes'], ['courses', 1, 'People and jobs'], ['grading', 3, 'Approved work']]],
   coord: [['Department', ['money', 0, 'Budget'], ['money', 3, 'Payroll'], ['reports', 0, 'Reports'], ['setup', 0, 'Setup steps'], ['setup', 1, 'Classes and uploads'], ['setup', 2, 'Customize']]],
   admin: [['University', ['rules', 0, 'Rules'], ['links', 0, 'Connected systems'], ['dept', 1, 'Calendars']]],
   owner: [['Platform', ['release', 0, 'Releases'], ['release', 1, 'Health']]],
