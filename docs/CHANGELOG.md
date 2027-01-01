@@ -1,5 +1,8 @@
 # What changed
 
+## 1 January 2027
+- Public landing page in `docs/landing/`, without sign-in or register (N-163, N-164). It is ready but not at a public web address yet.
+
 ## 31 December 2026
 - Professor: Courses shows only the classes, everything else is inside each class (N-159, N-160). One count on Home, card and class. A new exam is filled in from the class.
 - Professor walked through from sign-in to a finished exam, on phone and laptop. Contradictions, double entries and wrong defaults fixed (N-161, N-162).

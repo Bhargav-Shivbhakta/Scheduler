@@ -7,7 +7,7 @@ The app is being built new. Branch `quarters`. The branch `main` still holds the
 
 | | |
 |---|---|
-| Design | The mockup in `docs/mockup`. The CEO calls it final. On 28 December Courses changed for professor and coordinator (N-88 to N-95), and on 29 December the whole student side (N-109 to N-162), not approved yet. The architecture does not include N-97 to N-162 yet. Five small screens are still missing (`docs/design`) |
+| Design | The mockup in `docs/mockup`. The CEO calls it final. On 28 December Courses changed for professor and coordinator (N-88 to N-95), and on 29 December the whole student side (N-109 to N-164), not approved yet. The architecture does not include N-97 to N-164 yet. Five small screens are still missing (`docs/design`) |
 | Architecture | 19 engines, 103 actions, 25 blocks, 480 code files planned (`docs/architecture`, `docs/files.md`). Tested on Postgres 16 with 194 tests, not approved as a whole yet |
 | App code | None yet |
 | Rules | All 663 old rules compared and kept, 8 new (`docs/rules`) |
